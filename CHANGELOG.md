@@ -10,6 +10,9 @@ follow semantic versioning (docs/VERSIONING.md).
 Changes on the main branch since the last release. Each pull request a user
 would notice adds a line here; the release moves them under a new version.
 
+- **Arabic screens:** the screens' words (greetings, who is home, commutes, notes
+  after a press) are available in Arabic with `?locale=ar`. The admin, the
+  Android apps and a full right-to-left layout are not translated yet.
 - **Updates in one place:** Settings → System → Updates lists the server, the
   Raspberry Pi screens and every TV and tablet app with its version. The
   add-on links to Home Assistant's update; a Docker install checks GitHub once

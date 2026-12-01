@@ -32,6 +32,7 @@
 
 import { isolate } from './format.js';
 import screens from '../i18n/en/screens.json';
+import screensAr from '../i18n/ar/screens.json';
 
 const catalogs = new Map(); // locale -> { id: message }
 const parsed = new Map(); // `${locale}\u0000${id}` -> parsed message
@@ -321,3 +322,4 @@ export function pseudo(text) {
 // The screens' English is bundled here; the admin registers its own
 // (admin/components/Shell.tsx), so a wall never carries the admin's words.
 registerCatalog('en', screens);
+registerCatalog('ar', screensAr);

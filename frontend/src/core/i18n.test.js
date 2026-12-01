@@ -4,6 +4,8 @@
  * every English catalog message parsing with sane placeholders.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import en from '../i18n/en/screens.json';
+import ar from '../i18n/ar/screens.json';
 import { catalogIds, formatList, formatNumber, parse, pseudo, registerCatalog, setLocale, t } from './i18n.js';
 
 afterEach(() => setLocale('en'));
@@ -79,5 +81,27 @@ describe('the English catalogs', () => {
   });
   it('every message parses', () => {
     for (const id of ids) expect(() => t(id, {}), id).not.toThrow();
+  });
+});
+
+describe('the Arabic screens catalog', () => {
+  const english = catalogIds('en').filter((id) => !id.startsWith('test.'));
+  const arabic = catalogIds('ar');
+  const placeholders = (message) => [...new Set([...message.matchAll(/\{(\w+)(?:,|\})/g)].map((m) => m[1]))].sort();
+
+  it('only translates ids that exist in English', () => {
+    for (const id of arabic) expect(english, id).toContain(id);
+  });
+  it('translates every screen message', () => {
+    expect(arabic.sort()).toEqual([...english].sort());
+  });
+  it('keeps every placeholder of the English message', () => {
+    for (const id of arabic) expect(placeholders(ar[id]), id).toEqual(placeholders(en[id]));
+  });
+  it('says the words in Arabic when the locale is ar', () => {
+    setLocale('ar');
+    expect(t('glance.allSecure')).toBe('كل شيء مؤمَّن');
+    expect(t('phone.out', { name: 'Sam' })).toBe('Sam بالخارج');
+    expect(t('glance.attention', { name: 'Sam', more: 0 })).toBe('Sam');
   });
 });
