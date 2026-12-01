@@ -3,4 +3,4 @@ mkdocs==1.6.1
 mkdocs-material==9.8.2
 # The gallery's themes are compiled by the backend's own compiler (tools/gallery/gallery_index.py
 # compiled_themes) for the demo: as backend/requirements.lock pins it.
-pydantic==2.13.4
+pydantic==2.14.4
