@@ -14,10 +14,10 @@
 # stays beside it for people. To move one: `docker buildx imagetools inspect
 # <image>:<tag>`, take the top "Digest:", change both here, and run
 # tools/updater-e2e/run.sh.
-FROM ghcr.io/sigstore/cosign/cosign:v2.4.1@sha256:b03690aa52bfe94054187142fba24dc54137650682810633901767d8a3e15b31 AS cosign
+FROM ghcr.io/sigstore/cosign/cosign:v3.1.6@sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 AS cosign
 
 # 3.13.5 or later: tarfile's data filter carries the 2025 fixes the helper relies on.
-FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
+FROM python:3.15.2-alpine3.24@sha256:0f9552bb28711333da16915ec146f5e6bb44a7fdac9ced15dc17c2e0206346dd
 RUN apk add --no-cache docker-cli docker-cli-compose
 COPY --from=cosign /ko-app/cosign /usr/local/bin/cosign
 COPY backend/homeframe/system/helper.py /app/helper.py

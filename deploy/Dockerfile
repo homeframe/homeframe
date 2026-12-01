@@ -8,7 +8,7 @@
 # plus `docker compose up` yields a working system — the M0 gate's first line —
 # without anyone having to remember to run `npm run build` first.
 
-FROM node:22-slim AS frontend
+FROM node:25-slim AS frontend
 
 WORKDIR /build
 COPY frontend/package.json frontend/package-lock.json ./
@@ -26,7 +26,7 @@ RUN npm run build:runtime \
     && npm run build:admin
 
 
-FROM python:3.13-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1
@@ -51,7 +51,7 @@ RUN python -m venv /opt/venv \
     && /opt/venv/bin/pip check
 
 
-FROM python:3.13-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Which commit this image was built from, readable off the image itself:
 #   docker image inspect homeframe-local/server:latest --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
