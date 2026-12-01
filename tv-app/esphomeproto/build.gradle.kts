@@ -14,7 +14,7 @@ java {
 
 kotlin { jvmToolchain(17) }
 
-val protobufVersion = "4.28.3"
+val protobufVersion = "4.36.2"
 
 protobuf {
     protoc { artifact = "com.google.protobuf:protoc:$protobufVersion" }
@@ -32,7 +32,7 @@ protobuf {
 tasks.withType<JavaCompile>().configureEach { options.isWarnings = false }
 
 dependencies {
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     api("com.google.protobuf:protobuf-javalite:$protobufVersion")
     api("com.google.protobuf:protobuf-kotlin-lite:$protobufVersion")
 }
