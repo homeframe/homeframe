@@ -170,7 +170,7 @@ androidComponents {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.lifecycle:lifecycle-service:2.8.7")
     implementation("com.squareup.okhttp3:okhttp:4.12.1")
