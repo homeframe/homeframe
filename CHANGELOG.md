@@ -165,6 +165,9 @@ would notice adds a line here; the release moves them under a new version.
   pieces around a code, an address or a rule are one message now (a new
   `sentence()` helper puts elements where the translation's placeholders
   are), and the chores' "by 6:00 PM" and "after 3:00 PM" can be translated.
+- **YouTube start times (code scanning):** a pasted link's start time is
+  length-checked before it is read, so a very long `t=` value is ignored
+  instead of slowing the server.
 - **YouTube: playlists, search on the speakers, and sending from a phone:**
   a YouTube playlist link (or a video in one) now plays on a wall screen,
   every link form pastes (Shorts, `youtu.be`, YouTube Music, a link inside a

@@ -197,10 +197,13 @@ def youtube_start(value: str) -> int:
     except ValueError:
         return 0
     raw = (query.get("t") or query.get("start") or [""])[0]
-    if raw.isdigit():
+    # A link is whatever was pasted: its length is checked before anything reads it.
+    if not raw or len(raw) > 16:
+        return 0
+    if raw.isascii() and raw.isdigit():
         return min(int(raw), 86_400)
-    match = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", raw)
-    if not match or not raw:
+    match = re.fullmatch(r"(?:(\d{1,3})h)?(?:(\d{1,4})m)?(?:(\d{1,5})s)?", raw)
+    if not match:
         return 0
     hours, minutes, seconds = (int(part or 0) for part in match.groups())
     return min(hours * 3600 + minutes * 60 + seconds, 86_400)
