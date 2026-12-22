@@ -27,6 +27,7 @@ export function installPages(w) {
   const { root, tilesNode } = w;
   w.page = 0;
   const count = () => w.pages.length;
+  w.justSwiped = () => false;
   if (count() < 2) {
     w.goPage = () => {};
     w.stopPages = () => {};
@@ -139,6 +140,7 @@ export function installPages(w) {
 
   const stopRest = onRest(() => goPage(0));
   w.goPage = goPage;
+  w.justSwiped = () => Date.now() - swipedAt < 400;
   w.stopPages = () => {
     gone.abort();
     stopRest();

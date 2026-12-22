@@ -336,7 +336,9 @@ export function installTiles(w) {
       if (tile.when) Object.assign(made, { rule: tile.when, shown: null, noSince: null });
       return made;
     }
-    const built = tileButton(tile, () => w.activate(tile), SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
+    // The tap a swipe to another page ends on is not a press (window-pages.js),
+    // even on a tile the page turn has already taken off the glass.
+    const built = tileButton(tile, () => { if (!w.justSwiped?.()) w.activate(tile); }, SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
       (text) => w.showNote?.(text, 'info'));
     if (tile.when) Object.assign(built, { rule: tile.when, shown: null, noSince: null });
     return built;
