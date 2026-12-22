@@ -286,13 +286,16 @@ def test_walls_and_the_homeframe_apps_are_offered(admin_client: AdminClient, scr
     _tablet(admin_client)
     _tablet(admin_client, "phone", {**ANDROID, "platform": "ios"})
     # A tablet in another kiosk app is not.
-    assert admin_client.post("/api/panels", json={"id": "fully", "name": "Fully"}).status_code == 201
+    made = admin_client.post("/api/panels", json={"id": "fully", "name": "Fully"})
+    assert made.status_code == 201
     ctx = app.state.ctx
     ctx.panels.save(ctx.panels.get("fully").model_copy(update={"kind": "fully"}))
     choices = admin_client.get("/api/voice/realtime").json()["screen_choices"]
-    assert {c["id"]: c["kind"] for c in choices} == {"kitchen": "pi", "tab": "android", "phone": "ios"}
+    assert {c["id"]: c["kind"] for c in choices} == {
+        "kitchen": "pi", "tab": "android", "phone": "ios"}
     assert all(c["hands_over"] is None for c in choices)
-    assert save(admin_client, screens=["kitchen", "tab", "fully"])["screens"] == ["kitchen", "tab"]
+    saved = save(admin_client, screens=["kitchen", "tab", "fully"])
+    assert saved["screens"] == ["kitchen", "tab"]
 
 
 def test_an_app_is_told_realtime_and_hands_back(admin_client: AdminClient, screen) -> None:
