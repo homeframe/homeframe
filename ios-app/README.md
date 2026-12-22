@@ -51,6 +51,15 @@ xcrun simctl launch booted app.homeframe.ios
 
 Or open `Homeframe.xcodeproj` in Xcode, choose a simulator and press Run.
 
+**The demo house** ("Try a demo house", `Homeframe/Demo`,
+[docs/DEMO.md](../docs/DEMO.md#in-the-apps)) is built from the repository by
+`ios-app/scripts/demo-assets.sh` (node, or docker with the node image) into
+`ios-app/demo-assets/`, never committed; run it before building, or before
+`scripts/test.sh` copies `ios-app/` to a Mac. A debug build without it has no
+demo button; **a release build refuses to go without it**.
+`DemoFlowTests` (in `HomeframeUITests`, no server needed) taps into it and
+checks the board draws.
+
 `CODE_SIGNING_ALLOWED=NO` is enough for the app, its board and the unit
 tests. **The widgets and the control need the simulator's own signing** (leave
 that setting out; it still needs no Apple account): without it the app and
@@ -93,6 +102,7 @@ skip the steps that need a real network:
 | `-hf.debug.voicePort 16053` | The voice satellite's port, when 6053 is taken |
 | `-hf.debug.voiceLoopback YES` | The voice satellite listens and is announced on the Mac's loopback only, so a Home Assistant on your network does not discover a simulator |
 | `-hf.debug.provisionalNotifications YES` | Takes iOS's no-question notification permission (delivered quietly), so alarms can wait as notifications in a simulator nobody taps |
+| `-hf.debug.demo YES` | Starts in the demo house, as if **Try a demo house** had been tapped (a build with it) |
 | `-hf.debug.settings YES` | Opens the app's settings at launch (a personal app's open from its board's menu, a web page a script cannot tap) |
 
 `simctl` cannot tap. Allow the microphone with `xcrun simctl privacy booted

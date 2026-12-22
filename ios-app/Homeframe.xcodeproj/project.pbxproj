@@ -327,6 +327,7 @@
 				4F0000000000000000000060 /* Sources */,
 				4F0000000000000000000050 /* Frameworks */,
 				4F0000000000000000000062 /* Resources */,
+				4F00000000000000000000D0 /* Bundle the demo house */,
 				4F00000000000000000000A1 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -654,6 +655,29 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		4F00000000000000000000D0 /* Bundle the demo house */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Bundle the demo house";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# Try a demo house (Homeframe/Demo): the demo house's board, built from the repo by\n# scripts/demo-assets.sh into demo-assets/ (never committed), copied into the app.\n# A debug build without it has no demo button; a release build refuses to go without it.\nsrc=\"$SRCROOT/demo-assets/demo\"\ndst=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/DemoHouse\"\nif [ -f \"$src/app/index.html\" ]; then\n  mkdir -p \"$dst\"\n  rsync -a --delete \"$src/\" \"$dst/demo/\"\nelif [ \"$CONFIGURATION\" = Release ] && [ \"${HF_DEMO_OPTIONAL:-}\" != YES ]; then\n  echo \"error: no demo house in demo-assets/: run ios-app/scripts/demo-assets.sh first (docs/DEMO.md, In the apps)\"\n  exit 1\nelse\n  rm -rf \"$dst\"\n  echo \"note: no demo house in this build (ios-app/scripts/demo-assets.sh adds it)\"\nfi\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		4F0000000000000000000060 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -828,6 +852,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(HF_APP_ENTITLEMENTS)";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",
@@ -856,6 +881,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "$(HF_APP_ENTITLEMENTS)";
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = NO;
 				HEADER_SEARCH_PATHS = (
 					"$(inherited)",

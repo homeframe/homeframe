@@ -24,6 +24,8 @@ struct DebugOptions {
     var roomServer: String?
     /// "room" or "personal": skip the first screen's question.
     var use: Use?
+    /// Start in the demo house, as if "Try a demo house" had been tapped (when the build has it).
+    var demo = false
 
     static func fromLaunchArguments(_ defaults: UserDefaults = .standard) -> DebugOptions {
         #if DEBUG
@@ -32,7 +34,8 @@ struct DebugOptions {
             skipDiscovery: defaults.bool(forKey: "hf.debug.skipDiscovery"),
             reset: defaults.bool(forKey: "hf.debug.reset"),
             roomServer: defaults.string(forKey: "hf.debug.roomServer"),
-            use: Use.parse(defaults.string(forKey: "hf.debug.use")))
+            use: Use.parse(defaults.string(forKey: "hf.debug.use")),
+            demo: defaults.bool(forKey: "hf.debug.demo"))
         #else
         return DebugOptions()
         #endif
@@ -50,6 +53,8 @@ final class AppModel: ObservableObject {
         case screen(RoomModel)
         /// The key was refused: removed in the admin, or the screen was paired again elsewhere.
         case removed
+        /// "Try a demo house": the bundle's demo board in this folder, no server (Demo/DemoHouse.swift).
+        case demo(URL)
     }
 
     /// Why the use could not be switched from the settings.
@@ -76,10 +81,14 @@ final class AppModel: ObservableObject {
     private let options: DebugOptions
     /// False in the tests: no directive socket is opened.
     private let liveSockets: Bool
+    /// The demo house this build has (Demo/DemoHouse.swift); nil: no "Try a demo house".
+    let demoFolder: URL?
 
     init(store: PairingStore, glass: Glass, transport: Transport, pairTransport: Transport,
-         device: DeviceIdentity, options: DebugOptions = DebugOptions(), liveSockets: Bool = true) {
+         device: DeviceIdentity, options: DebugOptions = DebugOptions(), liveSockets: Bool = true,
+         demoFolder: URL? = nil) {
         self.liveSockets = liveSockets
+        self.demoFolder = demoFolder
         self.store = store
         self.glass = glass
         self.transport = transport
@@ -93,6 +102,8 @@ final class AppModel: ObservableObject {
                         use: options.use ?? .room)
         } else if let pairing = store.load() {
             enterScreen(pairing, use: Use.current(stored: store.use?.rawValue, paired: true) ?? .room)
+        } else if store.demo || options.demo, let demoFolder {
+            phase = .demo(demoFolder)
         } else if let use = options.use ?? store.use {
             enterSetup(use)
         } else {
@@ -119,6 +130,25 @@ final class AppModel: ObservableObject {
         model.stop()
         store.use = nil
         phase = .chooseUse(suggested: model.use)
+    }
+
+    /// "Try a demo house", from pairing: the demo board, and nothing set up.
+    func startDemo() {
+        guard case .setup(let model) = phase, let demoFolder else { return }
+        model.stop()
+        store.demo = true
+        phase = .demo(demoFolder)
+    }
+
+    /// Leave demo: back to pairing, as it was chosen.
+    func leaveDemo() {
+        guard case .demo = phase else { return }
+        store.demo = false
+        if let use = options.use ?? store.use {
+            enterSetup(use)
+        } else {
+            phase = .chooseUse(suggested: Use.suggested(isPhone: device.isPhone))
+        }
     }
 
     private func enterSetup(_ use: Use) {
@@ -152,6 +182,7 @@ final class AppModel: ObservableObject {
         let pairing = Pairing(serverURL: base, panelId: paired.panelId, token: paired.token,
                               discoverySecret: paired.discoverySecret)
         guard store.save(pairing) else { return false }
+        store.demo = false
         var chosen = Use.room
         if case .setup(let model) = phase {
             chosen = model.use

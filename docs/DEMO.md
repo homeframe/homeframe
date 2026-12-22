@@ -366,10 +366,11 @@ Safari's engine, at an iPhone's size.
 
 ## In the apps
 
-Both Android apps offer **Try a demo house** on their first screen, beside
-pairing: the same house, with no Homeframe server, no Home Assistant and no
-network. It is how somebody without a server sees the apps, and how Google
-Play's reviewers do (docs/store/DECLARATIONS.md, "App access").
+Both Android apps and the iPhone and iPad app offer **Try a demo house** on
+their first screen, beside pairing: the same house, with no Homeframe server,
+no Home Assistant and no network. It is how somebody without a server sees the
+apps, and how Google Play's and the App Store's reviewers do
+(docs/store/DECLARATIONS.md, "App access").
 
 - **The TV** (`tv-app/app`, `Demo.kt`) runs its own native screens on the demo
   house: Home with the weather, today's calendar, who is home, the note, the
@@ -385,6 +386,19 @@ Play's reviewers do (docs/store/DECLARATIONS.md, "App access").
 - **The tablet** (`tv-app/tablet`, `Demo.kt`) shows the in-browser demo's board
   (above) from its own assets, through `WebViewAssetLoader`; every request that
   is not the APK's own is refused.
+- **The iPhone and iPad app** (`ios-app`, `Homeframe/Demo`) shows the same
+  board from its bundle, at its own `homeframe-demo://` scheme through a
+  `WKURLSchemeHandler`; a content blocker and the page's Content Security
+  Policy refuse every other load, and nothing is kept after it closes (a
+  non-persistent website data store). A phone shows the web demo's phone board,
+  an iPad its tablet board. `ios-app/scripts/demo-assets.sh` runs the tablet's
+  build below and copies it to `ios-app/demo-assets/` (never committed), the app's
+  "Bundle the demo house" build phase copies that into the app, and a release
+  build refuses to go without it (`HF_DEMO_OPTIONAL=YES` overrides); a debug
+  build without it has no demo button. The `ios` workflow makes it first.
+- **The Apple TV app** has no demo house: tvOS has no web view, and its native
+  screens need a server's socket; a stand-in hub like the Android TV's
+  (`DemoHub.kt`) would be needed first.
 - **Where the house comes from:** at build time, `tv-app/scripts/demo-assets.sh`
   makes `tv-app/demo-assets/` (never committed) from the same fixtures as the web
   demo: `tools/demo/app_house.py` turns `frontend/demo/fixtures/capture.json`

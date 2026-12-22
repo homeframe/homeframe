@@ -204,6 +204,26 @@ enum L10n {
     static var setupChangeUse: String {
         String(localized: "setup.changeUse", defaultValue: "Change how this device is used")
     }
+    /// First run, under pairing: the way in without a server.
+    static var demoNoneYet: String {
+        String(localized: "demo.noneYet", defaultValue: "No Homeframe server yet?")
+    }
+    /// First run: opens the demo house, a board with made-up data and no server.
+    static var demoTry: String {
+        String(localized: "demo.try", defaultValue: "Try a demo house")
+    }
+    /// The demo house: while its board loads.
+    static var demoOpening: String {
+        String(localized: "demo.opening", defaultValue: "Opening the demo house…")
+    }
+    /// The demo house: the label over its board.
+    static var demoLabel: String {
+        String(localized: "demo.label", defaultValue: "Demo house · made-up data")
+    }
+    /// The demo house: the button back to pairing.
+    static var demoLeave: String {
+        String(localized: "demo.leave", defaultValue: "Leave demo")
+    }
     /// The first screen: heading.
     static var useTitle: String {
         String(localized: "use.title", defaultValue: "How will you use this device?")
