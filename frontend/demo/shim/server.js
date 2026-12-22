@@ -15,7 +15,7 @@ import { createMockMusicServer } from '../../src/pages/music-mode/mock.js';
 import { createHouse } from './house.js';
 import { createQueues } from './queues.js';
 import { calendarEvents, eventsBetween, forecast, shifter, sunUp } from './time.js';
-import { DOOR_CAMERA, eventFrames } from './events.js';
+import { eventFrames } from './events.js';
 import { hear, read, tell, write } from './shared.js';
 import { deviceLocales, t } from '../../src/core/i18n.js';
 import { createMeals } from './meals.js';
@@ -846,7 +846,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
     ['GET', /^\/api\/alerts\/live$/, () => json({ alerts: copy(liveAlerts) })],
     ['GET', /^\/api\/notes\/here$/, () => json({ notes: copy(notes) })],
     // The made-up front door camera (pictures.js paints its picture); no stream.
-    ['GET', /^\/api\/frigate\/cameras$/, () => json({ cameras: [{ camera: DOOR_CAMERA, name: DOOR_CAMERA, label: t('demo.camera.front') }] })],
+    ['GET', /^\/api\/frigate\/cameras$/, () => json({ cameras: [{ camera: 'front_door', name: 'front_door', label: t('demo.camera.front') }] })],
     ['POST', /^\/api\/frigate\/webrtc$/, () => json({ detail: 'The demo has no camera stream.' }, 503)],
     ['GET', /^\/api\/frigate\/events$/, () => json({ events: [] })],
     // The room editor (admin RoomWindow.tsx), in memory.

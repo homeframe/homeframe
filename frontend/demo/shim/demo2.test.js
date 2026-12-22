@@ -67,7 +67,7 @@ describe('the living house (events.js)', () => {
     const [frame] = eventFrames('doorbell');
     expect(frame.type).toBe('intercom');
     expect(frame.call).toMatchObject({ mode: 'doorbell', state: 'ringing', role: 'callee',
-      door: { camera: 'front_door', who: null } });
+      door: { camera: 'camera.front_door', who: null } });
     expect(frame.call.peer.kind).toBe('doorbell');
   });
 
