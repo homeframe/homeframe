@@ -12,13 +12,15 @@ from __future__ import annotations
 import asyncio
 import io
 import json
+import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from homeframe.tv import health, server, tv_api
+from homeframe.tv import health, server, tv_api, tvs
 from homeframe.tv import store as tv_store
 from tests.conftest import without_session
 
@@ -767,3 +769,72 @@ def test_an_apple_tv_says_what_it_is_in_its_hello(admin_client, tv) -> None:
         row = tv_store.q("select * from tvs where room = ?", "den")[0]
         assert tv_platform.is_apple(row)
         assert json.loads(row["state"])["os"] == "tvOS 26.2"
+
+
+def test_the_editor_is_offered_every_kind_of_entity_it_lists(admin_client, monkeypatch) -> None:
+    """The TV editor asks once, without `domains`, and each of its lists keeps its own
+    (`ofDomain`): a domain left out of the default is a search box that never finds
+    anything. People, alarms and timers were, so a person removed from a TV could not
+    be put back (#300)."""
+    editor = Path(__file__).parents[3] / "frontend/admin/components/TvEditor.tsx"
+    listed = {
+        domain
+        for call in re.findall(r"\bofDomain\(('[^)]*)\)", editor.read_text())
+        for domain in re.findall(r"'(\w+)'", call)
+    }
+    assert {"person", "input_datetime", "timer"} <= listed
+
+    async def states() -> list[dict]:
+        return [
+            {"entity_id": f"{domain}.example", "state": "on", "attributes": {}}
+            for domain in (*sorted(listed), "automation")
+        ]
+
+    monkeypatch.setattr(tvs, "_ha_states", states)
+    r = admin_client.get("/api/tv-hub/ha/entities")
+    assert r.status_code == 200, r.text
+    assert {e["entity_id"].split(".")[0] for e in r.json()} == listed
+
+
+def test_a_tv_says_a_person_by_their_name_under_people(
+    admin_client, app, tv, monkeypatch
+) -> None:
+    """A name given under People is the one the editor offers and the TV shows, at once;
+    a name the TV has of its own wins, and none is stored with the TV."""
+
+    async def states() -> list[dict]:
+        return [
+            {"entity_id": f"person.{who}_doe", "state": "home",
+             "attributes": {"friendly_name": f"{who.title()} Doe"}}
+            for who in ("alex", "sam")
+        ]
+
+    monkeypatch.setattr(tvs, "_ha_states", states)
+    monkeypatch.setattr(tv_api, "people_names", app.state.ctx.people.names)
+    token = _new_tv(admin_client, "den")
+    people = {"people": ["person.alex_doe", "person.sam_doe"]}
+    admin_client.put("/api/tv-hub/tvs/den/config", json={"entities": people})
+
+    def rename(name: str) -> None:
+        r = admin_client.patch(
+            "/api/people/person_alex_doe",
+            json={"display_name": name, "entity_id": "person.alex_doe"},
+        )
+        assert r.status_code == 200, r.text
+
+    with tv.websocket_connect(f"/api/tv/ws?token={token}") as ws:
+        assert ws.receive_json()["config"]["entities"]["names"] == {}
+        rename("Lexie")
+        assert ws.receive_json()["config"]["entities"]["names"] == {"person.alex_doe": "Lexie"}
+        offered = {e["entity_id"]: e["name"] for e in
+                   admin_client.get("/api/tv-hub/ha/entities").json()}
+        assert offered == {"person.alex_doe": "Lexie", "person.sam_doe": "Sam Doe"}
+        # Sent, not stored: the editor never saves it back as the TV's own.
+        assert admin_client.get("/api/tv-hub/tvs/den").json()["config"]["entities"]["names"] == {}
+        own = {**people, "names": {"person.alex_doe": "A."}}
+        admin_client.put("/api/tv-hub/tvs/den/config", json={"entities": own})
+        assert ws.receive_json()["config"]["entities"]["names"] == {"person.alex_doe": "A."}
+        admin_client.put("/api/tv-hub/tvs/den/config", json={"entities": people})
+        ws.receive_json()
+        assert admin_client.delete("/api/people/person_alex_doe").status_code == 200
+        assert ws.receive_json()["config"]["entities"]["names"] == {}

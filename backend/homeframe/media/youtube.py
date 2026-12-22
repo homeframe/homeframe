@@ -50,6 +50,7 @@ around that:
 from __future__ import annotations
 
 import asyncio
+import html
 import re
 import threading
 import time
@@ -159,6 +160,11 @@ def thumbnail_url(snippet: dict[str, Any]) -> str | None:
 _LIST_ID = re.compile(r"[A-Za-z0-9_-]{12,64}")
 
 
+def _plain(text: Any) -> str:
+    """Search's titles come HTML-escaped ("Rock &amp; Roll"); the screens show text."""
+    return html.unescape(str(text or ""))
+
+
 def _result(item: Any) -> dict[str, Any] | None:
     """One of `search.list`'s items as the page lists it, YouTube's words
     unchanged: a video (`video_id`) or a playlist (`list_id`)."""
@@ -171,8 +177,8 @@ def _result(item: Any) -> dict[str, Any] | None:
     if isinstance(listed, str) and _LIST_ID.fullmatch(listed) and not video:
         return {
             "list_id": listed,
-            "title": str(snippet.get("title") or "")[:200],
-            "channel": str(snippet.get("channelTitle") or "")[:120],
+            "title": _plain(snippet.get("title"))[:200],
+            "channel": _plain(snippet.get("channelTitle"))[:120],
             "live": False,
             "thumbnail": thumbnail_url(snippet),
         }
@@ -180,8 +186,8 @@ def _result(item: Any) -> dict[str, Any] | None:
         return None
     return {
         "video_id": video,
-        "title": str(snippet.get("title") or "")[:200],
-        "channel": str(snippet.get("channelTitle") or "")[:120],
+        "title": _plain(snippet.get("title"))[:200],
+        "channel": _plain(snippet.get("channelTitle"))[:120],
         "live": snippet.get("liveBroadcastContent") == "live",
         "thumbnail": thumbnail_url(snippet),
     }

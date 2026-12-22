@@ -75,7 +75,7 @@ export function sampleWeatherAlert({ now = Date.now() } = {}) {
 }
 
 /** The made-up front door camera the doorbell shows (pictures.js paints it). */
-export const DOOR_CAMERA = 'front_door';
+export const DOOR_CAMERA = 'camera.front_door';
 
 /**
  * The doorbell's ring as the server sends it to a screen (intercom/calls.py

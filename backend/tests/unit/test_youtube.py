@@ -471,3 +471,13 @@ def test_a_playlist_played_is_in_the_row_by_its_list_and_keeps_its_name() -> Non
     it.service.played("kitchen", {"list_id": listed})
     assert it.service.recent() == [
         {"list_id": listed, "title": "Road trip", "channel": "", "live": False}]
+
+
+def test_search_titles_are_plain_text() -> None:
+    from homeframe.media.youtube import _result
+
+    row = _result({"id": {"videoId": "dQw4w9WgXcQ"},
+                   "snippet": {"title": "Lo-fi &amp; jazz &#39;26", "channelTitle": "A &amp; B"}})
+    assert row is not None
+    assert row["title"] == "Lo-fi & jazz '26"
+    assert row["channel"] == "A & B"
