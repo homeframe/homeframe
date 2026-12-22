@@ -126,13 +126,14 @@ async def test_not_offered_while_the_integration_is_missing_then_offered_after()
     offers: list = []
     offer = addon.IntegrationOffer(Ctx(ha), offer=recorder(offers), recheck=3600)
     await offer.start()
-    assert ha.hooks == [offer.check]
+    assert ha.hooks == [offer.on_connect]
     assert await offer.check() is False
     assert offers == []
     assert ha.asked[-1] == ("manifest/get", {"integration": "homeframe"})
     # Installed, Home Assistant restarted: the reconnect hook offers it, once.
     ha.answer = {"domain": "homeframe"}
     assert await ha.hooks[0]() is True
+    assert ha.hooks[0]() is None  # offered: nothing more to ask
     assert await offer.check() is True
     assert offers == [8095]
     await offer.stop()

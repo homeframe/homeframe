@@ -223,14 +223,27 @@ class IntegrationOffer:
         self._recheck = recheck
         self._lock = asyncio.Lock()
         self._task: asyncio.Task[None] | None = None
+        self._checks: set[asyncio.Task[bool]] = set()
         self._said_missing = False
         self.offered = False
 
     async def start(self) -> None:
-        self._ctx.ha.on_connect(self.check)
+        self._ctx.ha.on_connect(self.on_connect)
         self._task = asyncio.create_task(self._loop())
 
+    def on_connect(self) -> asyncio.Task[bool] | None:
+        """Asked again after each (re)connect, in its own task: the offer
+        talks to the Supervisor, and must not hold up the other hooks."""
+        if self.offered:
+            return None
+        task = asyncio.create_task(self.check())
+        self._checks.add(task)
+        task.add_done_callback(self._checks.discard)
+        return task
+
     async def stop(self) -> None:
+        for check in list(self._checks):
+            check.cancel()
         if self._task is not None:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
