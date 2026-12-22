@@ -373,3 +373,14 @@ def test_the_checklist_ticks_cameras_for_a_house_with_only_home_assistant_camera
     reolink = registry(("camera.front_door", "reolink"), ("light.porch", "hue"))
     assert starter_set.detected(probe(reolink))["cameras"]
     assert not starter_set.detected(probe(registry(("light.porch", "hue"))))["cameras"]
+
+
+def test_a_republished_window_keeps_a_frigate_camera_while_the_list_is_home_assistants() -> None:
+    from homeframe.core import window_plan
+
+    keep = {"cameras": [{"camera": "frontdoor", "label": "Front door"},
+                        {"camera": "camera.gone", "label": "Gone"}]}
+    context = {"cameras": [{"camera": "camera.garden", "label": "Garden"}]}
+    merged = window_plan.build_config(candidates=[], picks=[], scenes=[], context=context,
+                                      keep=keep)["cameras"]
+    assert [c["camera"] for c in merged] == ["frontdoor", "camera.garden"]

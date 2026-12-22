@@ -27,7 +27,7 @@ export const isHaCamera = (name) => typeof name === 'string' && /^camera\.[a-z0-
  */
 export function haPlayerApi() {
   return {
-    negotiateWebRTC: () => Promise.reject(new Error('No WebRTC for a Home Assistant camera')),
+    negotiateWebRTC: () => Promise.reject(new Error('ha_camera_no_webrtc')),
     // Home Assistant starts a camera's stream when it is asked for: its first
     // part comes some seconds later (measured on Home Assistant 2026.12 with an
     // RTSP camera: 4 to 9 s). The poster shows meanwhile.

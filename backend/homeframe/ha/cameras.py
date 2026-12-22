@@ -324,7 +324,7 @@ class HACameras:
 
         async def body() -> AsyncIterator[bytes]:
             try:
-                async for chunk in response.aiter_raw():
+                async for chunk in response.aiter_bytes():
                     yield chunk
             except httpx.HTTPError as exc:
                 log.info("ha_camera_mjpeg_ended", entity_id=entity_id, error=type(exc).__name__)
