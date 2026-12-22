@@ -1147,7 +1147,12 @@ public_backend() {
   tar -C "$ROOT" --exclude=./.git --exclude=./frontend/node_modules --exclude=./tv-app/.gradle --exclude=./tv-app/.kotlin \
     --exclude='*/build' -cf - . | tar -C "$pub" -xf - || rc=$?
   if [ "$rc" -eq 0 ]; then
-    (cd "$pub" && bash scripts/set-owner.sh "$PUBLIC_OWNER" "$PUBLIC_REPO" | tail -1) || rc=$?
+    # The public repository's own tree has them filled already (development
+    # moved there, #296): set-owner's "already set" is fine here.
+    local said
+    said="$(cd "$pub" && bash scripts/set-owner.sh "$PUBLIC_OWNER" "$PUBLIC_REPO" 2>&1)" \
+      || printf '%s\n' "$said" | grep -q "already set?" || rc=1
+    printf '%s\n' "$said" | tail -1
   fi
   if [ "$rc" -eq 0 ]; then
     while IFS= read -r f; do
