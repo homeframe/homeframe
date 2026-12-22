@@ -64,11 +64,34 @@ const base = edge ? edgeBoard(BOARDS[name] ?? BOARDS.kitchen) : (BOARDS[name] ??
 const lockCount = Math.max(0, Math.min(40, Number(params.get('locks')) || 0));
 const manyLocks = Array.from({ length: lockCount }, (_, i) => `lock.door_${i + 1}`);
 const withLocks = lockCount ? { ...base, config: { ...base.config, locks: { entities: manyLocks } } } : base;
+// `?devices=1`: tiles for any device after the room's own (core/device-tiles.js),
+// past the row, so the board has a second page a swipe away (window-pages.js):
+// a washer that just finished and a door left unlocked ask for a look, the rest are calm.
+const devicesOn = params.get('devices') === '1';
+const DEVICE_TILES = [
+  { kind: 'sensor', entity: 'sensor.crawl_temperature', label: 'Inside' },
+  { kind: 'switch', entity: 'switch.crawl_coffee', label: 'Coffee maker' },
+  { kind: 'lock', entity: 'lock.crawl_back_door', label: 'Back door' },
+  { kind: 'power', entity: 'sensor.crawl_dryer_power', label: 'Dryer' },
+  { kind: 'appliance', entity: 'binary_sensor.crawl_washer', label: 'Washer' },
+  { kind: 'vacuum', entity: 'vacuum.crawl_robot', label: 'Vacuum' },
+  { kind: 'alarm', entity: 'alarm_control_panel.crawl_house', label: 'Alarm' },
+];
+const DEVICE_STATES = {
+  'sensor.crawl_temperature': { state: '70.4', attributes: { unit_of_measurement: '°F', device_class: 'temperature', friendly_name: 'Inside' } },
+  'switch.crawl_coffee': { state: 'off', attributes: { friendly_name: 'Coffee maker' } },
+  'lock.crawl_back_door': { state: 'unlocked', attributes: { friendly_name: 'Back door' } },
+  'sensor.crawl_dryer_power': { state: '1850', attributes: { unit_of_measurement: 'W', device_class: 'power', friendly_name: 'Dryer power' } },
+  'binary_sensor.crawl_washer': { state: 'off', last_changed: new Date(Date.now() - 10 * 60_000).toISOString(), attributes: { device_class: 'running', friendly_name: 'Washer' } },
+  'vacuum.crawl_robot': { state: 'docked', attributes: { battery_level: 96, friendly_name: 'Vacuum' } },
+  'alarm_control_panel.crawl_house': { state: 'armed_home', attributes: { code_format: 'number', supported_features: 3, friendly_name: 'Alarm' } },
+};
+const withDevices = devicesOn ? { ...withLocks, config: { ...withLocks.config, tiles: [...(withLocks.config.tiles ?? []), ...DEVICE_TILES] } } : withLocks;
 // `?stage=1`: the room's TV is on in an app, so the board is its media stage
 // (window-playing.js: now playing with the TV's remote beside it, the living
 // room tablet's usual evening face), the rooms' speakers at low levels.
 const stageOn = params.get('stage') === '1';
-const staged = stageOn ? { ...withLocks, config: { ...withLocks.config, media: { entity: 'media_player.living', tv_room: 'living_room' } } } : withLocks;
+const staged = stageOn ? { ...withDevices, config: { ...withDevices.config, media: { entity: 'media_player.living', tv_room: 'living_room' } } } : withDevices;
 // `?access=kid|guest`: the board as a kid's or a guest's screen is served it
 // (docs/PERMISSIONS.md, the server's permissions/service.py `board_for`): the
 // doors as status only with a calm line under them, a tile for a thing the
@@ -154,6 +177,7 @@ if (musicServer) {
 
 const states = edge ? edgeStates(houseStates()) : houseStates();
 manyLocks.forEach((id, i) => { states[id] = { entity_id: id, state: 'locked', attributes: { friendly_name: `Door number ${i + 1}` } }; });
+if (devicesOn) for (const [id, state] of Object.entries(DEVICE_STATES)) states[id] = { entity_id: id, ...state };
 if (stageOn) {
   // Quiet rooms: the levels where a pill-shaped fill went to a sliver (GLITCH SLIDER-LENS).
   for (const [id, v] of [['media_player.bedroom', 0.04], ['media_player.office', 0.01], ['media_player.kitchen', 0.12]]) {

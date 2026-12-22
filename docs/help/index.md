@@ -18,7 +18,7 @@
 - Your own accounts: [Apple iCloud calendars](icloud-calendar.md) · [Nextcloud](nextcloud.md) · [Photos from Nextcloud](nextcloud-photos.md) · [CalDAV accounts](caldav.md) · [Todoist](todoist.md) · [Microsoft To Do](microsoft-to-do.md) · [Paperless-ngx](paperless.md)
 
 ## The home
-- [Blinds and garage](blinds-and-covers.md) · [Heating and cooling](thermostat.md) · [Robot vacuum](vacuum.md) · [Energy](energy.md)
+- [Blinds and garage](blinds-and-covers.md) · [Heating and cooling](thermostat.md) · [Robot vacuum](vacuum.md) · [Energy](energy.md) · [Tiles for any device](tiles-for-any-device.md)
 
 ## People and presence
 - [Room presence](room-presence.md) · [Bermuda](bermuda.md) · [Bluetooth proxies](bluetooth-proxies.md) · [Presence sensors](occupancy-sensors.md) · [Bed and sleep sensors](sleep-sensors.md) · [OK-to-wake clock](ok-to-wake.md)

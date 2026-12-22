@@ -189,9 +189,45 @@ def apply(tiles: list[dict[str, Any]], arrange: Mapping[str, Any] | None) -> lis
             out["pinned"] = True
         if own.get("when"):
             out["when"] = dict(own["when"])
+        if _asked_page(own) is not None:
+            out["page"] = own["page"]
         keyed.append((0 if out.get("pinned") else 1, rank.get(key, len(rank) + index), out))
     keyed.sort(key=lambda item: (item[0], item[1]))
     return [out for _, _, out in keyed]
+
+
+# --- pages --------------------------------------------------------------------
+
+
+def _asked_page(tile: Mapping[str, Any]) -> int | None:
+    page = tile.get("page")
+    return page if isinstance(page, int) and not isinstance(page, bool) and page >= 1 else None
+
+
+def paginate(
+    tiles: list[dict[str, Any]], per_page: int = 6, max_pages: int = 4
+) -> list[list[dict[str, Any]]]:
+    """The arranged tiles as pages of a row each: a tile the arrangement put on
+    a page (`page`, from 1) goes there, or to the next page with room; the
+    others fill the pages in order, from the first. Each page keeps the tiles'
+    order, and empty pages are left out. The screens do the same
+    (frontend/src/core/arrange.js `paginate`)."""
+    pages: list[list[int]] = [[] for _ in range(max_pages)]
+
+    def room_from(start: int) -> int:
+        for page in range(start, max_pages):
+            if len(pages[page]) < per_page:
+                return page
+        return -1
+
+    for index, tile in enumerate(tiles):
+        asked = _asked_page(tile)
+        if asked is not None and (page := room_from(min(asked, max_pages) - 1)) >= 0:
+            pages[page].append(index)
+    for index, tile in enumerate(tiles):
+        if _asked_page(tile) is None and (page := room_from(0)) >= 0:
+            pages[page].append(index)
+    return [[tiles[i] for i in sorted(page)] for page in pages if page]
 
 
 def rule_entities(arrange: Mapping[str, Any] | None) -> set[str]:

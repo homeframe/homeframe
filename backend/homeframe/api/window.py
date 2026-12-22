@@ -25,10 +25,19 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core import board_templates
 from homeframe.core.context import AppContext
+from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, kinds_of
 from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
-from homeframe.models.dashboard import MAX_TILES, Background, Dashboard, Page, WidgetInstance
+from homeframe.models.dashboard import (
+    ENTITY_ID_RE,
+    MAX_BOARD_TILES,
+    MAX_TILES,
+    Background,
+    Dashboard,
+    Page,
+    WidgetInstance,
+)
 from homeframe.models.panel import Room
 from homeframe.tv import store as tv_db
 
@@ -90,6 +99,12 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
             for entity in panel.own_entities
         ],
     )
+    if await _has_energy(ctx):
+        # Today's energy (HA's energy dashboard): one house-wide tile, offered
+        # once Home Assistant has a grid source, and never picked for anybody.
+        energy = Candidate("energy", ENERGY_KIND, "Energy", default=False)
+        plan["_objects"].append(energy)
+        plan["candidates"].append(energy.to_dict())
     if _has_pets(ctx):
         # The house's pets (#157): one "Pets fed" tile, offered once there is
         # a pet, and never picked for anybody.
@@ -99,6 +114,9 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
     return {
         "name": name,
         "plan": plan,
+        # For a device picked from the list (`device:<entity>`, device_candidate).
+        "states": states,
+        "registry": registry,
         "context": house_context(
             states,
             cameras,
@@ -111,6 +129,59 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
             car=vehicles.house_car(ctx.registry),
         ),
     }
+
+
+async def _has_energy(ctx: AppContext) -> bool:
+    """Whether Home Assistant's energy dashboard has a grid source (api/ha.py
+    `energy_summary` reads the same)."""
+    try:
+        prefs = await ctx.ha.send_command("energy/get_prefs")
+    except Exception:  # noqa: BLE001 - no energy dashboard is no energy tile
+        return False
+    from homeframe.api.ha import _grid_flows
+
+    return isinstance(prefs, dict) and bool(_grid_flows(prefs))
+
+
+#: A device picked from the list, not one of the room's own candidates.
+DEVICE_PREFIX = "device:"
+
+
+def device_candidate(
+    inputs: dict[str, Any], entity_id: str, kind: str | None, label: str | None = None
+) -> Candidate:
+    """A tile for any device (`device:<entity>`): the kind asked for when the
+    entity can be one (core/device_tiles.py), else the one it suits best. An
+    entity Home Assistant does not have, or one that makes no tile, is refused."""
+    states = inputs.get("states") or {}
+    if not ENTITY_ID_RE.match(entity_id) or entity_id not in states:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "That device is not in Home Assistant any more. Pick it again from the list.",
+        )
+    kinds = kinds_of(entity_id, (inputs.get("registry") or {}).get(entity_id), states[entity_id])
+    if not kinds:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That device cannot be a tile."
+        )
+    if kind is not None and kind not in kinds:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "That kind of tile does not suit that device."
+        )
+    chosen = kind or kinds[0]
+    attrs = states[entity_id].get("attributes") or {}
+    name = str(attrs.get("friendly_name") or "") or entity_id.split(".", 1)[1].replace(
+        "_", " "
+    ).capitalize()
+    return Candidate(
+        f"{DEVICE_PREFIX}{entity_id}",
+        chosen,
+        label or name,
+        entity=entity_id,
+        entities=[entity_id] if chosen in ("light", "cover") else [],
+        default=False,
+        kinds=kinds,
+    )
 
 
 def _window_of(dashboard: Dashboard | None) -> dict[str, Any] | None:
@@ -153,7 +224,9 @@ def _room_board(ctx: AppContext, room_id: str) -> Dashboard | None:
     return None
 
 
-def _keep_unmatched(plan: dict[str, Any], current: dict[str, Any] | None) -> None:
+def _keep_unmatched(
+    plan: dict[str, Any], current: dict[str, Any] | None, inputs: dict[str, Any] | None = None
+) -> None:
     """A tile the current board has and HA's area does not explain (the kitchen's
     blinds are the living room's in HA) stays offered as it is: hand-tuned
     choices are never dropped silently. Keys are the tile's place on the board."""
@@ -161,6 +234,27 @@ def _keep_unmatched(plan: dict[str, Any], current: dict[str, Any] | None) -> Non
         return
     for index, tile in enumerate(current.get("tiles") or []):
         if any(_matches(c, tile) for c in plan["candidates"]):
+            continue
+        entity = tile.get("entity")
+        key = f"{DEVICE_PREFIX}{entity}"
+        if (
+            tile.get("kind") in DEVICE_KINDS
+            and isinstance(entity, str)
+            and not any(c["key"] == key for c in plan["candidates"])
+        ):
+            # A device picked from the list: offered again under its own key.
+            states = (inputs or {}).get("states") or {}
+            kinds = (
+                kinds_of(entity, (inputs or {}).get("registry", {}).get(entity), states[entity])
+                if entity in states
+                else []
+            )
+            device = Candidate(
+                key, str(tile["kind"]), str(tile.get("label") or entity), entity=entity,
+                default=False, kinds=kinds or [str(tile["kind"])],
+            )
+            plan["_objects"].append(device)
+            plan["candidates"].append(device.to_dict())
             continue
         kept = Candidate(
             key=f"kept:{index}",
@@ -218,6 +312,7 @@ def _pick_from(
     defaults = [
         {"key": c["key"], "label": c["label"]} for c in candidates if c.get("default", True)
     ]
+    # A new board starts with one page; the household adds the rest.
     return defaults[:MAX_TILES], []
 
 
@@ -266,7 +361,7 @@ async def get_room_window(
     plan = inputs["plan"]
     board_id = _board_for(ctx, room_id)
     current = _window_of(ctx.dashboards.get_published(board_id))
-    _keep_unmatched(plan, current)
+    _keep_unmatched(plan, current, inputs)
     picks, unmatched = _pick_from(current, plan["candidates"])
     scenes = (
         [s["entity"] for s in (current or {}).get("scenes", [])]
@@ -307,10 +402,14 @@ async def get_room_window(
 class TilePick(BaseModel):
     key: str = Field(max_length=200)
     label: str | None = Field(default=None, max_length=64)
+    # A device picked from the list (`key` is `device:<entity>`): which kind of
+    # tile it is (core/device_tiles.py); none, the one it suits best.
+    kind: str | None = Field(default=None, max_length=16)
 
 
 class WindowPick(BaseModel):
-    tiles: list[TilePick] = Field(default_factory=list, max_length=MAX_TILES)
+    # More than a row (a second page, core/arrange.py `paginate`).
+    tiles: list[TilePick] = Field(default_factory=list, max_length=MAX_BOARD_TILES)
     scenes: list[str] = Field(default_factory=list, max_length=12)
     assign: bool = False
     # A board template (core/board_templates.py): its window settings are
@@ -433,7 +532,7 @@ async def compose_board(
     # starting from the published copy threw unpublished edits away.
     previous = ctx.dashboards.get_draft(board_id) or ctx.dashboards.get_published(board_id)
     keep = _window_of(previous)
-    _keep_unmatched(plan, keep)
+    _keep_unmatched(plan, keep, inputs)
     # A pick that is a tile the board already has keeps that tile's own make-up
     # (its hand-chosen member lights, its camera): the generator proposes, it
     # does not overwrite. Re-publishing the office replaced its three lamps with
@@ -446,6 +545,19 @@ async def compose_board(
             candidate.entities = list(tile.get("entities") or candidate.entities)
             candidate.camera = tile.get("camera") or candidate.camera
             candidate.tv_room = tile.get("tv_room") or candidate.tv_room
+    # A device picked from the list (`device:<entity>`), or a kind changed on one.
+    objects = {c.key: c for c in plan["_objects"]}
+    for pick in tiles:
+        if not pick.key.startswith(DEVICE_PREFIX):
+            continue
+        have = objects.get(pick.key)
+        if have is not None and (pick.kind is None or pick.kind == have.kind):
+            continue
+        made = device_candidate(inputs, pick.key[len(DEVICE_PREFIX):], pick.kind)
+        if have is not None:
+            plan["_objects"].remove(have)
+        plan["_objects"].append(made)
+        objects[made.key] = made
     scenes_by_id = {s["entity"]: s for s in plan["scenes"]}
     # When it is night here (a bedroom: from drowsy on): the template chosen, else the one
     # the room's name suggests ("Bedroom", "Primary suite").

@@ -241,10 +241,13 @@ export interface WindowCandidate {
   camera?: string;
   tv_room?: string;
   default?: boolean;
+  /** A device picked from the list: the kinds of tile it could be, the one it suits best first. */
+  kinds?: string[];
 }
 
 export interface RoomWindowPick {
-  tiles: { key: string; label?: string | null }[];
+  /** `kind`: a device picked from the list (`device:<entity>`), as which kind of tile (src/core/device-tiles.js). */
+  tiles: { key: string; label?: string | null; kind?: string | null }[];
   scenes: string[];
 }
 

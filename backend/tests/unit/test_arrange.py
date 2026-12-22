@@ -367,3 +367,22 @@ def test_the_six_tile_row_is_said_once_on_each_side() -> None:
     assert board_templates.MAX_TILES is MAX_TILES
     assert board_proposal.MAX_TILES is MAX_TILES
     assert schema.MAX_TILES is MAX_TILES
+
+
+@pytest.mark.parametrize("case", CASES["pages"], ids=lambda c: c["name"])
+def test_pages(case: dict) -> None:
+    layer = case.get("arrange")
+    tiles = arrange.apply(case["tiles"], layer) if layer else case["tiles"]
+    pages = arrange.paginate(tiles, case.get("per_page", 6))
+    assert [[t["label"] for t in page] for page in pages] == case["pages"]
+
+
+def test_a_boards_pages_are_said_once_on_each_side() -> None:
+    import re
+
+    from homeframe.models.dashboard import MAX_BOARD_TILES, MAX_PAGES
+
+    source = (Path(__file__).parents[3] / "frontend" / "src" / "core" / "arrange.js").read_text()
+    said = re.search(r"^export const MAX_PAGES = (\d+);", source, re.MULTILINE)
+    assert said is not None and int(said.group(1)) == MAX_PAGES
+    assert MAX_BOARD_TILES == MAX_TILES * MAX_PAGES

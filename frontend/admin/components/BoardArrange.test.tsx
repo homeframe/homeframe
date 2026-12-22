@@ -437,3 +437,36 @@ describe('restoring one scope (#200)', () => {
     expect(scopeArranged(null, 'all')).toBe(false);
   });
 });
+
+describe('Pages (more than six tiles)', () => {
+  const EIGHT = Array.from({ length: 8 }, (_, i) => ({ kind: 'switch', entity: `switch.s${i + 1}`, label: `S${i + 1}` }));
+  function eight(arrange: Arrange | null = null): Dashboard {
+    return { ...board(arrange), pages: [{ id: 'home', name: 'Home', widgets: [{ id: 'window', type: 'window', config: { tiles: EIGHT } }] }] } as unknown as Dashboard;
+  }
+  function PagesHarness({ spy }: { spy: (a: Arrange | null) => void }) {
+    const [dashboard, setDashboard] = useState(eight());
+    return <BoardArrange dashboard={dashboard} context={CONTEXT} onChange={(arrange) => { spy(arrange); setDashboard((d) => ({ ...d, arrange })); }} />;
+  }
+
+  it('says the tiles take two pages, which page each is on, and moves one to another page', () => {
+    const spy = vi.fn();
+    render(<PagesHarness spy={spy} />);
+    expect(screen.getByText(/These tiles take 2 pages, 6 to a page/)).toBeTruthy();
+    const row = (label: string) => screen.getAllByRole('listitem').find((li) => li.querySelector('bdi')?.textContent === label)!;
+    expect(row('S7').textContent).toContain('page 2');
+    expect(row('S1').textContent).toContain('page 1');
+    const select = screen.getByLabelText('Page for S1') as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toEqual(['Next free page', 'Page 1', 'Page 2', 'Page 3']);
+    fireEvent.change(select, { target: { value: '2' } });
+    expect(spy).toHaveBeenLastCalledWith({ order: [], tiles: { 'switch:switch.s1': { page: 2 } } });
+    expect(row('S1').textContent).toContain('page 2');
+    expect(row('S7').textContent).toContain('page 1');
+    fireEvent.change(screen.getByLabelText('Page for S1'), { target: { value: '' } });
+    expect(spy).toHaveBeenLastCalledWith(null);
+  });
+
+  it('a board of six: no pages to speak of', () => {
+    render(<Harness spy={vi.fn()} />);
+    expect(screen.queryByText(/These tiles take/)).toBe(null);
+  });
+});

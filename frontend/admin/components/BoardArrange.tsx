@@ -27,7 +27,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Pin, PinOff, Trash2 } from 'lucide-react';
 
-import { MAX_COPIES, SHAPES, WALL_ROW, copyKey, expandTiles, hasLayer } from '../../src/core/arrange.js';
+import { MAX_COPIES, MAX_PAGES, SHAPES, WALL_ROW, copyKey, expandTiles, hasLayer, paginate } from '../../src/core/arrange.js';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
 import type { Arrange, ArrangeContext, ArrangeLayer, ArrangeShape, Dashboard, TileArrange, TileSize, TileWhen } from '../types';
@@ -83,6 +83,7 @@ function tidy(layer: Required<ArrangeLayer>, generated: Tile[]): ArrangeLayer | 
     if (own.pinned) kept.pinned = true;
     if (own.hidden) kept.hidden = true;
     if (own.when && Object.keys(own.when).length) kept.when = own.when;
+    if (own.page) kept.page = own.page;
     if (Object.keys(kept).length) tiles[key] = kept;
   }
   // The order only says something when it is not the generated one.
@@ -110,7 +111,8 @@ function joined(base: ArrangeLayer | null, shapes: Arrange['shapes']): Arrange |
   return { ...(base ?? { order: [], tiles: {} }), shapes: own };
 }
 
-const KINDS = ['light', 'cover', 'media', 'climate', 'fan', 'timer', 'camera', 'scene', 'page', 'custom'];
+const KINDS = ['light', 'cover', 'media', 'climate', 'fan', 'timer', 'camera', 'scene', 'page', 'custom',
+  'sensor', 'switch', 'lock', 'appliance', 'power', 'vacuum', 'alarm', 'energy'];
 const kindName = (kind: string | undefined) => t(`admin.arrange.kind.${KINDS.includes(kind ?? '') ? kind : 'entity'}`);
 
 /** "18:00–23:00 · someone is home · Guests is on": what a rule says, in a line. */
@@ -183,10 +185,18 @@ export function BoardArrange({ dashboard, context, onChange, scope: scopeProp, o
   /** Settings and copies kept for tiles the board does not have now (they apply again if the tile comes back). */
   const dormant = [...new Set([...Object.keys(layer.tiles), ...Object.keys(layer.copies)])].filter((key) => !keys.includes(key));
   const copiesLeft = MAX_COPIES - Object.keys(layer.copies).length;
-  /** The tiles a wall's row has no room for: it holds six, the shown tiles past the sixth are not drawn. */
-  const offTheRow = useMemo(
-    () => (scope === 'phone' ? [] : rows.filter((row) => !row.own.hidden).slice(WALL_ROW)),
-    [rows, scope],
+  /* The pages the shown tiles fall on (src/core/arrange.js paginate): six to
+   * a page, a tile put on a page there, the rest in order. A tile past the
+   * last page is not drawn. */
+  const pageOf = useMemo(() => {
+    const shown = rows.filter((row) => !row.own.hidden);
+    const pages = paginate(shown.map((row) => ({ page: row.own.page ?? null, key: row.key }))) as { key: string }[][];
+    return new Map(pages.flatMap((page, index) => page.map((item) => [item.key, index + 1] as const)));
+  }, [rows]);
+  const pageCount = Math.max(1, ...pageOf.values());
+  const pastTheEnd = useMemo(
+    () => (scope === 'phone' ? [] : rows.filter((row) => !row.own.hidden && !pageOf.has(row.key))),
+    [rows, scope, pageOf],
   );
   const [said, setSaid] = useState('');
   const [opened, setOpened] = useState<string | null>(null);
@@ -321,11 +331,16 @@ export function BoardArrange({ dashboard, context, onChange, scope: scopeProp, o
           </span>
         </Note>
       )}
-      {!follows && offTheRow.length > 0 && (
+      {!follows && pageCount > 1 && (
+        <Note>{t('admin.arrange.pages', { count: pageCount, perPage: WALL_ROW })}</Note>
+      )}
+      {!follows && pastTheEnd.length > 0 && (
         <Note tone="alert">
-          {t(scope === 'tv' || scope === 'tablet' ? `admin.arrange.offTheRow.${scope}` : 'admin.arrange.offTheRow', {
-            count: offTheRow.length,
-            labels: offTheRow.map((row) => isolate(rowLabel(row))).join(', '),
+          {t('admin.arrange.pastTheEnd', {
+            count: pastTheEnd.length,
+            pages: MAX_PAGES,
+            perPage: WALL_ROW,
+            labels: pastTheEnd.map((row) => isolate(rowLabel(row))).join(', '),
           })}
         </Note>
       )}
@@ -367,6 +382,12 @@ export function BoardArrange({ dashboard, context, onChange, scope: scopeProp, o
                 if (patch.pinned !== undefined) setSaid(t(patch.pinned ? 'admin.arrange.pinnedSaid' : 'admin.arrange.unpinnedSaid', { label: rowLabel(row) }));
                 if (patch.hidden !== undefined) setSaid(t(patch.hidden ? 'admin.arrange.hiddenSaid' : 'admin.arrange.shownSaid', { label: rowLabel(row) }));
               }}
+              page={pageOf.get(row.key) ?? null}
+              pages={Math.min(MAX_PAGES, pageCount + 1)}
+              onPage={(page) => {
+                setOwn(row.key, { page });
+                setSaid(t('admin.arrange.pageSaid', { label: rowLabel(row), page: page ?? 1 }));
+              }}
               canDuplicate={copiesLeft > 0}
               onDuplicate={() => duplicate(row)}
               onRemoveCopy={() => removeCopy(row)}
@@ -402,8 +423,14 @@ const rowLabel = (row: Row) => {
   return row.nth > 1 ? t('admin.arrange.copyLabelN', { label, n: row.nth }) : t('admin.arrange.copyLabel', { label });
 };
 
-function TileRow({ row, index, count, canUp, canDown, context, ruleOpen, onRuleOpen, onMove, onOwn, onAnnounce, dragged, shift, onDrag, canDuplicate, onDuplicate, onRemoveCopy }: {
+function TileRow({ row, index, count, canUp, canDown, context, ruleOpen, onRuleOpen, onMove, onOwn, onAnnounce, dragged, shift, onDrag, canDuplicate, onDuplicate, onRemoveCopy, page, pages, onPage }: {
   row: Row;
+  /** The page this tile is drawn on (from 1), or null when it is hidden or past the last page. */
+  page: number | null;
+  /** How many pages the page choice offers: the board's, and one more to start. */
+  pages: number;
+  /** Put the tile on a page, or (null) let it fill the pages in order. */
+  onPage: (page: number | null) => void;
   index: number;
   count: number;
   canUp: boolean;
@@ -515,6 +542,7 @@ function TileRow({ row, index, count, canUp, canDown, context, ruleOpen, onRuleO
             {isCopy ? ` · ${row.nth > 1 ? t('admin.arrange.copyN', { n: row.nth }) : t('admin.arrange.copy')}` : ''}
             {own.pinned ? ` · ${t('admin.arrange.pinned')}` : ''}
             {own.hidden ? ` · ${t('admin.arrange.hidden')}` : ''}
+            {page && pages > 1 ? ` · ${t('admin.arrange.onPage', { page })}` : ''}
             {summary ? ` · ${t('admin.arrange.onlyWhenShort')} ${summary}` : ''}
           </span>
         </div>
@@ -528,6 +556,16 @@ function TileRow({ row, index, count, canUp, canDown, context, ruleOpen, onRuleO
           ]}
           onChange={(next) => onOwn({ size: next })}
         />
+        <Select
+          aria-label={t('admin.arrange.page', { label })}
+          value={own.page ? String(own.page) : ''}
+          onChange={(event) => onPage(event.target.value ? Number(event.target.value) : null)}
+        >
+          <option value="">{t('admin.arrange.pageAny')}</option>
+          {Array.from({ length: Math.max(pages, own.page ?? 0) }, (_, at) => (
+            <option key={at + 1} value={String(at + 1)}>{t('admin.arrange.pageN', { page: at + 1 })}</option>
+          ))}
+        </Select>
         <Button
           size="tiny"
           variant="quiet"

@@ -2,32 +2,54 @@
  * A room's tiles and scenes: what its screens show at rest and in use (api/window.py).
  *
  * The candidates come from Home Assistant: the room's lights, blinds, speaker,
- * TV, climate, fans, timers and the house's cameras. This picks up to six,
- * orders and names them, chooses the room's scenes, and publishes — then, if
+ * TV, climate, fans, timers and the house's cameras, and any other device a
+ * household picks from the list (a sensor, a switch, a lock, an appliance, a
+ * plug's power, a vacuum, an alarm: src/core/device-tiles.js). This picks up
+ * to four pages of six, orders and names them, chooses the room's scenes, and publishes — then, if
  * asked, puts the room's panels on it. A board template (kitchen, bedroom,
  * hallway, kids' room, guest) is a starting point: it picks from this room's
  * own candidates and sets a few of the window's settings when published. A new room in HA is a new window here,
  * not a change to anybody's script.
  */
 
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 
 import { api, ApiError, type BoardTemplate, type RoomWindowPlan, type WindowCandidate } from '../api';
-import { Button, Check, ChipButton, Empty, EmptyState, Input, Note, Status, Table } from './ui/ad';
+import { Button, Check, ChipButton, Empty, EmptyState, Input, Note, Select, Status, Table } from './ui/ad';
 import { useUnsaved } from '../hooks/useUnsavedGuard';
-import { WALL_ROW } from '../../src/core/arrange.js';
+import { BOARD_TILES, WALL_ROW } from '../../src/core/arrange.js';
+import { DEVICE_DOMAINS, kindsFor } from '../../src/core/device-tiles.js';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
+import { EntityPicker } from './EntityPicker';
 
-type Pick = { key: string; label: string };
+/** `kind`, `kinds`: a device picked from the list (`device:<entity>`), the kind of tile it is and the ones it could be. */
+type Pick = { key: string; label: string; kind?: string; kinds?: string[] };
 type Feedback = { tone: 'busy' | 'ok' | 'error'; message: string } | null;
 
-/** A board holds what the room's row draws (core/arrange.js): one limit, said once. */
-const MAX_TILES = WALL_ROW;
+/** A board holds pages of the room's row (core/arrange.js): six to a page, four pages at most. */
+const MAX_TILES = BOARD_TILES;
+const DEVICE = 'device:';
+/** A tile kind in the household's words: the room's own kinds here, the rest Arrange mode's. */
+const kindWords = (kind: string | undefined) => KIND_NAMES[kind ?? ''] ?? t(`admin.arrange.kind.${kind ?? 'entity'}`);
 const KIND_NAMES: Record<string, string> = {
   light: 'Lights', cover: 'Blinds', media: 'Speaker / TV', climate: 'Climate', fan: 'Fan',
   timer: 'Timer', camera: 'Camera', pets: 'Pets',
 };
+
+/** The room's pick as the editor holds it: a device's tile with its kind, and the kinds it could be. */
+function picksOf(plan: RoomWindowPlan): Pick[] {
+  const byKey = new Map(plan.candidates.map((c) => [c.key, c]));
+  return plan.pick.tiles.map((tile) => {
+    const candidate = byKey.get(tile.key);
+    const pick: Pick = { key: tile.key, label: tile.label ?? candidate?.label ?? tile.key };
+    if (tile.key.startsWith(DEVICE) && candidate) {
+      pick.kind = candidate.kind;
+      pick.kinds = candidate.kinds?.length ? candidate.kinds : [candidate.kind];
+    }
+    return pick;
+  });
+}
 
 function describe(candidate: WindowCandidate | undefined): string {
   if (!candidate) return '';
@@ -58,8 +80,7 @@ export function RoomWindow({ roomId, onDirty }: {
   async function startFrom(id: string) {
     try {
       const next = await api.roomWindow(roomId, id);
-      const byKey = new Map(next.candidates.map((c) => [c.key, c]));
-      setPicks(next.pick.tiles.map((t) => ({ key: t.key, label: t.label ?? byKey.get(t.key)?.label ?? t.key })));
+      setPicks(picksOf(next));
       setScenes(next.pick.scenes);
       setTemplate(id);
       setStatus(null);
@@ -77,8 +98,7 @@ export function RoomWindow({ roomId, onDirty }: {
       .then((next) => {
         if (!live) return;
         setPlan(next);
-        const byKey = new Map(next.candidates.map((c) => [c.key, c]));
-        setPicks(next.pick.tiles.map((t) => ({ key: t.key, label: t.label ?? byKey.get(t.key)?.label ?? t.key })));
+        setPicks(picksOf(next));
         setScenes(next.pick.scenes);
         setTemplate(null);
         setAssign(next.panels.some((p) => p.dashboard_id !== next.board_id));
@@ -87,10 +107,9 @@ export function RoomWindow({ roomId, onDirty }: {
     return () => { live = false; };
   }, [roomId, read]);
 
+  const said = (list: Pick[]) => JSON.stringify(list.map(({ key, label, kind }) => [key, label, kind ?? null]));
   const dirty = plan !== null && (
-    JSON.stringify(picks) !== JSON.stringify(plan.pick.tiles.map((t) => ({
-      key: t.key, label: t.label ?? plan.candidates.find((c) => c.key === t.key)?.label ?? t.key,
-    })))
+    said(picks) !== said(picksOf(plan))
     || JSON.stringify(scenes) !== JSON.stringify(plan.pick.scenes)
   );
   useEffect(() => onDirty?.(dirty), [dirty, onDirty]);
@@ -113,7 +132,8 @@ export function RoomWindow({ roomId, onDirty }: {
     setSaving(true);
     setStatus({ tone: 'busy', message: 'Publishing…' });
     try {
-      const out = await api.publishRoomWindow(roomId, { tiles: picks, scenes, assign, ...(template ? { template } : {}) });
+      const tiles = picks.map(({ key, label, kind }) => (key.startsWith(DEVICE) ? { key, label, kind } : { key, label }));
+      const out = await api.publishRoomWindow(roomId, { tiles, scenes, assign, ...(template ? { template } : {}) });
       setStatus({
         tone: 'ok',
         message: `${plan ? isolate(plan.room.name) : 'The room'}'s board is published.`
@@ -180,7 +200,15 @@ export function RoomWindow({ roomId, onDirty }: {
         <Table>
           <tbody>
             {picks.map((pick, index) => (
-              <tr key={pick.key}>
+              <Fragment key={pick.key}>
+              {picks.length > WALL_ROW && index % WALL_ROW === 0 && (
+                <tr>
+                  <th colSpan={3} scope="rowgroup" className="text-start text-sm font-semibold">
+                    {t('admin.roomWindow.page', { n: index / WALL_ROW + 1 })}
+                  </th>
+                </tr>
+              )}
+              <tr>
                 <td>
                   <Input
                     size="sm"
@@ -192,7 +220,22 @@ export function RoomWindow({ roomId, onDirty }: {
                     }}
                   />
                 </td>
-                <td className="hda-dim hda-small">{KIND_NAMES[byKey.get(pick.key)?.kind ?? ''] ?? ''} · {describe(byKey.get(pick.key))}</td>
+                <td className="hda-dim hda-small">
+                  {(pick.kinds?.length ?? 0) > 1 ? (
+                    <Select
+                      aria-label={t('admin.roomWindow.kindFor', { label: isolate(pick.label) })}
+                      value={pick.kind}
+                      onChange={(event) => {
+                        const kind = event.target.value;
+                        setPicks((current) => current.map((p, at) => (at === index ? { ...p, kind } : p)));
+                      }}
+                    >
+                      {pick.kinds!.map((kind) => <option key={kind} value={kind}>{kindWords(kind)}</option>)}
+                    </Select>
+                  ) : (
+                    <>{kindWords(pick.kind ?? byKey.get(pick.key)?.kind)}{describe(byKey.get(pick.key)) ? ` · ${describe(byKey.get(pick.key))}` : ''}</>
+                  )}
+                </td>
                 <td>
                   <div className="hda-table__actions">
                     <Button size="tiny" icon variant="quiet" disabled={index === 0} aria-label="Move up" onClick={() => move(index, -1)}>↑</Button>
@@ -201,10 +244,12 @@ export function RoomWindow({ roomId, onDirty }: {
                   </div>
                 </td>
               </tr>
+              </Fragment>
             ))}
           </tbody>
         </Table>
       )}
+      {picks.length > WALL_ROW && <Note>{t('admin.roomWindow.pagesHint', { perPage: WALL_ROW })}</Note>}
       {unpicked.length > 0 && (
         <div id="room-window-choices" className="flex flex-wrap gap-2xs">
           {unpicked.map((c) => (
@@ -219,6 +264,26 @@ export function RoomWindow({ roomId, onDirty }: {
           ))}
         </div>
       )}
+
+      <div className="grid gap-2xs">
+        <EntityPicker
+          label={t('admin.roomWindow.addDevice')}
+          value={null}
+          allowClear={false}
+          domains={DEVICE_DOMAINS}
+          area={roomId}
+          onChoose={(entity) => {
+            if (!entity || picks.length >= MAX_TILES) return;
+            const key = `${DEVICE}${entity.entity_id}`;
+            const kinds = kindsFor({ domain: entity.domain, device_class: entity.device_class, unit: entity.unit_of_measurement }) as string[];
+            if (!kinds.length) return;
+            setPicks((current) => (current.some((p) => p.key === key) ? current
+              : [...current, { key, label: entity.name || entity.entity_id, kind: kinds[0], kinds }]));
+          }}
+          onChange={() => undefined}
+        />
+        <span className="hda-dim hda-small">{t('admin.roomWindow.addDeviceHint')}</span>
+      </div>
 
       <h4 className="mt-xs mb-0 font-semibold">Scenes</h4>
       {plan.scenes.length === 0 ? <Empty nothingToDo>This room has no scenes in Home Assistant.</Empty> : (

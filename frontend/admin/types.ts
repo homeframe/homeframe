@@ -281,6 +281,8 @@ export interface TileArrange {
   pinned?: boolean;
   hidden?: boolean;
   when?: TileWhen | null;
+  /** The page it is on, from 1 (a second page of tiles); none: it fills the pages in order. */
+  page?: number | null;
 }
 
 /** One arrangement of a board's generated tiles, by tile key (#121). */

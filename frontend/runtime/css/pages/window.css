@@ -196,6 +196,31 @@
 .hd-win__tile.is-on { background-image: linear-gradient(160deg, var(--hd-win-warm-a32), var(--hd-win-fg-a12)); }
 .hd-win__tile.is-on .hd-win__tile-label svg { color: var(--hd-win-warm); }
 .hd-win__tile--media.is-on { background-image: linear-gradient(160deg, var(--hd-win-media-a32), var(--hd-win-fg-a12)); }
+/* Quiet until it matters (tiles for any device, core/device-tiles.js): a
+   washer that finished, a door left unlocked, the alarm going off. Every other
+   state of those tiles is as calm as a light that is off. */
+.hd-win__tile.is-attention { border-color: var(--hd-win-attention); box-shadow: inset 0 0 0 1px var(--hd-win-attention); }
+.hd-win__tile.is-attention .hd-win__tile-label svg,
+.hd-win__tile.is-attention .hd-win__tile-value { color: var(--hd-win-attention); }
+/* A second page of tiles (pages/window-pages.js): a sideways swipe is the
+   board's, a vertical one still scrolls a pocket glass. The dots sit in the
+   window's bottom padding, under the row, and say which page this is. */
+.hd-win__tiles.has-pages { touch-action: pan-y; }
+.hd-win__pages { position: absolute; inset-inline: 0; bottom: calc(var(--hd-win-h) * .016); display: flex; justify-content: center; pointer-events: none; }
+.hd-win__page-dots { display: flex; gap: .5em; }
+.hd-win__page-dot { width: .5em; height: .5em; border-radius: 50%; background: var(--hd-win-fg-a20); }
+.hd-win__page-dot.is-current { background: var(--hd-win-fg-a80); }
+.hd-win__pages-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hd-win.is-handheld .hd-win__pages, .hd-win.is-media > .hd-win__pages { visibility: hidden; }
+/* A person's phone face draws its own sections, not the row's pages. */
+.hd-win--phone > .hd-win__pages { display: none; }
+/* The alarm's keypad (pages/window-device-sheets.js): the digits as dots, keys a finger wide. */
+.hd-win__alarm-pad { display: grid; gap: .6em; justify-items: center; }
+.hd-win__alarm-code { font-size: 1.6em; letter-spacing: .3em; min-height: 1.4em; }
+.hd-win__alarm-code.is-empty { font-size: 1em; letter-spacing: 0; color: var(--hd-win-fg-a72); }
+.hd-win__keypad { display: grid; grid-template-columns: repeat(3, minmax(var(--hd-touch-min, 48px), 4.2em)); gap: .5em; }
+.hd-win__keypad .hd-win__chip { justify-content: center; min-height: var(--hd-touch-min, 48px); }
+.hd-win__big.is-attention .hd-win__big-value { color: var(--hd-win-attention); }
 /* A custom tile (#42, pages/window-custom.js): a card like the others, not a
    button; its sandboxed frame fills the space under the board's own label. */
 .hd-win__tile--custom { cursor: default; justify-content: flex-start; }
