@@ -515,4 +515,5 @@ def test_any_save_of_the_guide_clears_open_on_arrival(admin_client: AdminClient)
     assert admin_client.get("/api/setup/progress").json()["open_on_arrival"] is True
     saved = admin_client.put("/api/setup/progress", json={"current_step": "welcome"})
     assert saved.status_code == 200, saved.text
-    assert saved.json()["open_on_arrival"] is False
+    assert "open_on_arrival" not in saved.json()
+    assert ctx.setup_progress.get().open_on_arrival is False
