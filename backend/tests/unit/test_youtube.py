@@ -66,6 +66,17 @@ class Watch:
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, dict]] = []
         self.youtube: Any = None
+        self.sessions: dict[str, dict] = {}
+        self.told: list[tuple[str, dict]] = []
+
+    def session(self, panel_id: str) -> dict | None:
+        return self.sessions.get(panel_id)
+
+    def check_youtube(self, panel_id: str) -> None:
+        return None
+
+    def tell_queue(self, panel_id: str, queue: dict) -> None:
+        self.told.append((panel_id, queue))
 
     def served(self, panel: Any) -> dict | None:
         return panel.watch
@@ -135,7 +146,8 @@ def test_off_answers_nothing_and_keeps_nothing() -> None:
 
 def test_the_screens_listed_are_those_that_may_play_youtube() -> None:
     it = make()
-    assert it.service.status()["screens"] == [{"id": "kitchen", "name": "Kitchen"}]
+    assert it.service.status()["screens"] == [
+        {"id": "kitchen", "name": "Kitchen", "playing": False, "queued": 0}]
 
 
 def test_a_switch_that_cannot_be_read_is_off() -> None:
@@ -481,3 +493,84 @@ def test_search_titles_are_plain_text() -> None:
     assert row is not None
     assert row["title"] == "Lo-fi & jazz '26"
     assert row["channel"] == "A & B"
+
+
+A, B, C = "aaaaaaaaaaa", "bbbbbbbbbbb", "ccccccccccc"
+
+
+def playing(it, state: str = "playing") -> None:
+    it.watch.sessions["kitchen"] = {"kind": "youtube", "state": state}
+
+
+def test_a_video_sent_while_nothing_plays_plays_now_and_while_one_plays_waits() -> None:
+    it = make()
+    now = it.service.enqueue("kitchen", A, by="u")
+    assert now["queued"] is False and [s[1] for s in it.watch.sent] == [A]
+    playing(it)
+    first = it.service.enqueue("kitchen", B, by="u", title="Second")
+    assert first == {"queued": True, "count": 1}
+    # Play next goes to the front, Add to queue to the end.
+    it.service.enqueue("kitchen", C, by="u", last=True)
+    it.service.enqueue("kitchen", A, by="u", title="Front")
+    assert [r["video_id"] for r in it.service.queue("kitchen")] == [A, B, C]
+    assert [s[1] for s in it.watch.sent] == [A]
+    assert it.watch.told[-1] == ("kitchen", {"count": 3, "next": "Front"})
+    assert it.service.status()["screens"][0]["queued"] == 3
+    assert it.service.status()["screens"][0]["playing"] is True
+
+
+def test_a_playlist_plays_now_even_while_one_plays() -> None:
+    it = make()
+    playing(it)
+    done = it.service.enqueue("kitchen", f"https://www.youtube.com/playlist?list=PL{A}", by="u")
+    assert done["queued"] is False and it.service.queue("kitchen") == []
+
+
+def test_the_end_of_a_video_plays_the_next_and_closing_clears_the_rest() -> None:
+    it = make()
+    playing(it)
+    for video in (A, B, C):
+        it.service.enqueue("kitchen", video, by="u", last=True)
+    it.service.stopped("kitchen", ended=True)
+    assert [s[1] for s in it.watch.sent] == [A]
+    assert [r["video_id"] for r in it.service.queue("kitchen")] == [B, C]
+    assert it.watch.told[-1] == ("kitchen", {"count": 2, "next": ""})
+    it.service.stopped("kitchen", ended=False)
+    assert it.service.queue("kitchen") == []
+    assert it.watch.told[-1] == ("kitchen", {"count": 0, "next": ""})
+
+
+def test_skip_plays_the_next_and_its_own_close_of_the_old_player_is_not_a_stop() -> None:
+    it = make()
+    playing(it)
+    assert it.service.skip("kitchen", by="u") is False
+    it.service.enqueue("kitchen", A, by="u", last=True)
+    it.service.enqueue("kitchen", B, by="u", last=True)
+    assert it.service.skip("kitchen", by="u") is True
+    assert [s[1] for s in it.watch.sent] == [A]
+    it.service.stopped("kitchen", ended=False)
+    assert [r["video_id"] for r in it.service.queue("kitchen")] == [B]
+    # A real close a while later does clear it.
+    it.service.stopped("kitchen", ended=False)
+    assert it.service.queue("kitchen") == []
+
+
+def test_playing_something_now_replaces_the_queue_and_it_is_capped() -> None:
+    it = make()
+    playing(it)
+    it.service.enqueue("kitchen", A, by="u")
+    it.service.play("kitchen", B, by="u")
+    assert it.service.queue("kitchen") == []
+    from homeframe.media.youtube import QUEUE_MOST
+
+    for _ in range(QUEUE_MOST):
+        it.service.enqueue("kitchen", A, by="u", last=True)
+    with pytest.raises(WatchRefused) as full:
+        it.service.enqueue("kitchen", A, by="u", last=True)
+    assert full.value.code == "queue_full"
+
+
+def test_off_queues_nothing() -> None:
+    it = make(on=False)
+    with pytest.raises(WatchRefused):
+        it.service.enqueue("kitchen", A, by="u")

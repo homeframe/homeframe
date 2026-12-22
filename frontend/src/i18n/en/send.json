@@ -26,5 +26,9 @@
   "send.noSpeakers": "No speaker can play this right now.",
   "send.nowhere": "Nothing in this house can play YouTube yet. Ask whoever runs Homeframe to turn on YouTube on wall screens, or YouTube Music in Music Assistant.",
   "send.linkOnly": "Paste a YouTube link. Searching needs a YouTube API key, or YouTube Music in Music Assistant.",
-  "send.failed": "That did not work. Try again."
+  "send.failed": "That did not work. Try again.",
+  "send.nextOnScreen": "Play next on {name}",
+  "send.queueOnScreen": "Add to {name}’s queue",
+  "send.queuedNext": "Up next on {name}.",
+  "send.queuedLast": "Added to {name}’s queue."
 }

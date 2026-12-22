@@ -1313,6 +1313,22 @@ describe('a YouTube video', () => {
     ]);
   });
 
+  it('shows how many are up next and skips on a press, and shows nothing while none is', () => {
+    const skip = vi.fn();
+    const player = openPlayer({ kind: 'youtube', video_id: VIDEO, start_s: 0 }, { api, volume: 40, skip });
+    const button = player.node.querySelector('.hd-watch__btn--skip');
+    expect(button.hidden).toBe(true);
+    player.setQueue({ count: 3 });
+    expect(button.hidden).toBe(false);
+    expect(button.textContent).toBe('3');
+    expect(button.getAttribute('aria-label')).toBe('Next video (3 up next)');
+    button.click();
+    expect(skip).toHaveBeenCalledTimes(1);
+    player.setQueue({ count: 0 });
+    expect(button.hidden).toBe(true);
+    player.close();
+  });
+
   it('closes itself when the video ends, and says so when YouTube refuses it', () => {
     const first = open();
     first.hear({ event: 'infoDelivery', info: { playerState: 1 } });

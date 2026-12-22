@@ -103,6 +103,8 @@
 /* Subtitles: lit while they show. */
 .hd-watch__btn--cc { grid-auto-flow: column; gap: .3em; font-weight: 700; letter-spacing: .04em; }
 .hd-watch__btn--cc > [hidden] { display: none; }
+.hd-watch__btn--skip { grid-auto-flow: column; gap: .3em; font-weight: 700; }
+.hd-watch__btn--skip[hidden] { display: none; }
 .hd-watch__btn--cc[data-on='true'] { background: #fff; color: #000; }
 /* The picker (#242): the film's audio tracks where there is a choice, then
    Off and its subtitle tracks, over the picture above the bar's end. Its

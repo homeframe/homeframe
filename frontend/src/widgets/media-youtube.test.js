@@ -38,6 +38,7 @@ beforeEach(() => {
   api = {
     youtubeStatus: vi.fn(),
     youtubePlay: vi.fn(() => Promise.resolve({ ok: true })),
+    youtubeQueue: vi.fn(() => Promise.resolve({ ok: true, queued: true, count: 1 })),
     youtubeSearch: vi.fn(() => Promise.resolve({ results: [] })),
     youtubeClearRecent: vi.fn(() => Promise.resolve({ ok: true })),
   };
@@ -83,6 +84,34 @@ describe('a link', () => {
     choices[1].run();
     await flush();
     expect(api.youtubePlay).toHaveBeenCalledWith(expect.objectContaining({ screen: 'desk' }));
+  });
+
+  it('asks how where a video is playing already, and queues next or last', async () => {
+    const part = mount({ screens: [{ ...DESK, playing: true }] });
+    submit(part, LINK);
+    await flush();
+    expect(api.youtubePlay).not.toHaveBeenCalled();
+    const [heading, choices] = ask.mock.calls[0];
+    expect(heading).toBe('Already playing there');
+    expect(choices.map((choice) => choice.name)).toEqual(['Play now', 'Play next', 'Add to queue']);
+    choices[1].run();
+    await flush();
+    expect(api.youtubeQueue).toHaveBeenCalledWith(expect.objectContaining({ url: LINK, screen: 'desk', last: false }));
+    expect(part._refs.said.textContent).toBe('Up next on Desk.');
+    choices[2].run();
+    await flush();
+    expect(api.youtubeQueue).toHaveBeenLastCalledWith(expect.objectContaining({ last: true }));
+    choices[0].run();
+    await flush();
+    expect(api.youtubePlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('never queues a playlist', async () => {
+    const part = mount({ screens: [{ ...DESK, playing: true }] });
+    submit(part, 'https://www.youtube.com/playlist?list=PLabc');
+    await flush();
+    expect(ask).not.toHaveBeenCalled();
+    expect(api.youtubePlay).toHaveBeenCalled();
   });
 
   it('says so where no screen can play YouTube', () => {

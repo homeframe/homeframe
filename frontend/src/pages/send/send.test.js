@@ -56,6 +56,27 @@ describe('a shared link', () => {
     expect(root._refs.said.textContent).toBe('Playing on Kitchen.');
   });
 
+  it('waits in line on a screen that is already playing, and says so', async () => {
+    api.youtubeStatus.mockResolvedValue({ on: true, search: false, screens: [{ id: 'kitchen', name: 'Kitchen', playing: true, queued: 0 }], recent: [] });
+    api.youtubeQueue = vi.fn(() => Promise.resolve({ ok: true, queued: true, count: 1 }));
+    const root = await page(`?text=${encodeURIComponent(`https://youtu.be/${VIDEO}`)}&title=A+Song`);
+    expect(buttons(root).map((b) => b.textContent)).toEqual(['Play on Kitchen', 'Play next on Kitchen', 'Add to Kitchen’s queue']);
+    buttons(root)[2].click();
+    await flush();
+    expect(api.youtubeQueue).toHaveBeenCalledWith(expect.objectContaining({ screen: 'kitchen', last: true }));
+    expect(root._refs.said.textContent).toBe('Added to Kitchen’s queue.');
+    buttons(root)[1].click();
+    await flush();
+    expect(api.youtubeQueue).toHaveBeenLastCalledWith(expect.objectContaining({ last: false }));
+    expect(root._refs.said.textContent).toBe('Up next on Kitchen.');
+  });
+
+  it('offers no queue for a playlist or a screen that is not playing', async () => {
+    api.youtubeStatus.mockResolvedValue({ on: true, search: false, screens: [{ id: 'kitchen', name: 'Kitchen', playing: true }], recent: [] });
+    const root = await page(`?text=${encodeURIComponent('https://www.youtube.com/playlist?list=PLabc')}`);
+    expect(buttons(root).map((b) => b.textContent)).toEqual(['Play on Kitchen']);
+  });
+
   it('plays on the speakers through music mode where YouTube Music is there', async () => {
     api.musicYoutube.mockResolvedValue({ available: true });
     const root = await page(`?url=${encodeURIComponent(`https://music.youtube.com/watch?v=${VIDEO}`)}`);
