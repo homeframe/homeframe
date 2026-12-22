@@ -36,7 +36,7 @@ export function LinkedAlbum({ onDone }: { onDone: () => void }) {
     }).catch(() => undefined);
     return () => { live = false; };
   }, []);
-  const steps = { icloud: 'admin.solo.photos.icloud.steps', links: 'admin.solo.photos.links.steps', nextcloud: 'admin.solo.photos.nextcloud.steps' }[kind];
+  const steps = { icloud: 'admin.solo.photos.icloud.howTo', links: 'admin.solo.photos.links.steps', nextcloud: 'admin.solo.photos.nextcloud.steps' }[kind];
   const create = () => run(t('admin.solo.saving'), async () => {
     const sent = kind === 'nextcloud' ? `${account}:${source.trim()}${subfolders ? '\nsubfolders' : ''}` : source;
     await tvHub.createAlbum({ name: name.trim(), kind, source: sent });
