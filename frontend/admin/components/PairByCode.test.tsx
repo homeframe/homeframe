@@ -93,6 +93,19 @@ describe('pairing a screen by its code', () => {
     expect(await screen.findByText(/Hall screen is paired\. The screen is opening its board now\./)).toBeTruthy();
   });
 
+  it('gives each control its own label (#296)', async () => {
+    render(<PairByCode />);
+    fireEvent.change(screen.getByLabelText('Code on the screen'), { target: { value: 'ACD-3FG' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Find the screen' }));
+    await screen.findByText(/Chromium on Linux/);
+    // One control per label: the Board hint names the room, but not the Room select.
+    expect(screen.getAllByLabelText(/Room/i)).toHaveLength(1);
+    expect(screen.getAllByLabelText(/Board/i)).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Room' })).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: 'Board' })).toBeTruthy();
+    expect(screen.getAllByLabelText(/^Screen name/)).toHaveLength(1);
+  });
+
   it('a room that has a board needs no starter; a Fully tablet cannot be replaced', async () => {
     render(<PairByCode />);
     fireEvent.change(screen.getByLabelText('Code on the screen'), { target: { value: 'ACD-3FG' } });
@@ -138,7 +151,7 @@ describe('pairing a screen by its code', () => {
     fireEvent.change(screen.getByLabelText('Code on the screen'), { target: { value: 'XKN-KF6' } });
     fireEvent.click(screen.getByRole('button', { name: 'Find the screen' }));
     await screen.findByText(/moto g play/);
-    const nameField = screen.getByRole('textbox', { name: /^Name/ }) as HTMLInputElement;
+    const nameField = screen.getByRole('textbox', { name: /^Screen name/ }) as HTMLInputElement;
     expect(nameField.placeholder).toBe('Their phone');
     await waitFor(() => expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain('Kai'));
     const whose = screen.getByRole('combobox', { name: /Whose app/ });
@@ -160,7 +173,7 @@ describe('pairing a screen by its code', () => {
     await screen.findByText(/SM-X200/);
     await waitFor(() => expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain('Sam'));
     fireEvent.change(screen.getByRole('combobox', { name: /Whose app/ }), { target: { value: 'sam' } });
-    expect((screen.getByRole('textbox', { name: /^Name/ }) as HTMLInputElement).value).toBe('Sam’s tablet');
+    expect((screen.getByRole('textbox', { name: /^Screen name/ }) as HTMLInputElement).value).toBe('Sam’s tablet');
   });
 
   it('a device picked from the list arrives with its code, looked up at once (#108)', async () => {

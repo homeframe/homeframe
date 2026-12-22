@@ -183,6 +183,20 @@ def server_ports(user: User | None = Depends(current_user)) -> dict:
     return {"moved": listen.notices()}
 
 
+@router.get("/api/server/ha-place")
+def ha_place(user: User | None = Depends(current_user)) -> dict:
+    """Home Assistant's time zone, whether it and its location look left at
+    onboarding's defaults, and the zone this server started in (core/timezone.py),
+    for the admin's home page (#296)."""
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required"
+        )
+    from homeframe.core import timezone
+
+    return timezone.ha_place()
+
+
 @router.get("/api/plugins")
 def list_plugins(
     ctx: AppContext = Depends(get_context),

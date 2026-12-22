@@ -195,3 +195,29 @@ describe('what needs attention', () => {
     });
   });
 });
+
+describe("Home Assistant's place left at onboarding's default (#296)", () => {
+  const LEFT = { ha_time_zone: 'UTC', default_zone: true, default_location: true, server_time_zone: null };
+
+  it('says so when this browser is elsewhere, with where to change it', () => {
+    const list = concerns({ ...BASE, haPlace: LEFT, browserZone: 'America/Los_Angeles' }, NOW);
+    const row = list.find((item) => item.key === 'ha-place');
+    expect(row?.title).toBe('Home Assistant’s location and time zone look unset');
+    expect(row?.detail).toContain('America/Los_Angeles');
+    expect(row?.detail).toContain('Settings → System → General');
+    expect(row?.tone).toBe('warn');
+    expect(row?.href).toBeUndefined();
+  });
+
+  it('says so when the server was started elsewhere', () => {
+    const list = concerns({ ...BASE, haPlace: { ...LEFT, ha_time_zone: 'Europe/Amsterdam', server_time_zone: 'America/Chicago' }, browserZone: 'Europe/Amsterdam' }, NOW);
+    expect(list.some((item) => item.key === 'ha-place')).toBe(true);
+  });
+
+  it('keeps quiet for a house really on UTC or in Amsterdam, or one that chose its zone', () => {
+    expect(concerns({ ...BASE, haPlace: LEFT, browserZone: 'Etc/UTC' }, NOW)).toEqual([]);
+    expect(concerns({ ...BASE, haPlace: { ...LEFT, ha_time_zone: 'Europe/Amsterdam' }, browserZone: 'Europe/Amsterdam' }, NOW)).toEqual([]);
+    expect(concerns({ ...BASE, haPlace: { ...LEFT, ha_time_zone: 'America/Denver', default_zone: false }, browserZone: 'America/New_York' }, NOW)).toEqual([]);
+    expect(concerns({ ...BASE, haPlace: null, browserZone: 'America/New_York' }, NOW)).toEqual([]);
+  });
+});

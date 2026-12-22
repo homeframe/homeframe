@@ -1,5 +1,8 @@
 {
   "admin.home.screensWorking": "{working} of {total, plural, one {# screen} other {# screens}} working",
   "admin.home.integration.screens": "{count, plural, one {# screen relies on it.} other {# screens rely on it.}}",
-  "admin.home.integration.noScreens": "No screen relies on it right now."
+  "admin.home.integration.noScreens": "No screen relies on it right now.",
+  "admin.home.haPlace.title": "Home Assistant’s location and time zone look unset",
+  "admin.home.haPlace.detail": "Home Assistant’s time zone is {zone}, but this house looks to be in {here}. Clocks, night hours and the weather follow it. Set it in Home Assistant under Settings → System → General.",
+  "admin.home.haPlace.detailLocation": "Home Assistant’s time zone is {zone} and its home is pinned in Amsterdam, but this house looks to be in {here}. Clocks, night hours and the weather follow it. Set both in Home Assistant under Settings → System → General."
 }

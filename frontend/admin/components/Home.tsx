@@ -13,7 +13,7 @@ import { useEffect, useState } from 'react';
 
 import { api, type Integration, type IntegrationsView, type LiveAlert, type SetupProgress, type StatusScreen } from '../api';
 import type { AttentionItem, FeatureInfo } from '../api/features';
-import type { MovedPort } from '../api/system';
+import type { HaPlace, MovedPort } from '../api/system';
 import { useFeatures } from './features/useFeatures';
 import { setupStep, skippedSteps } from '../lib/setupSteps';
 import { statusLine, useHouseStatus, useHouseStatusError } from '../lib/houseStatus';
@@ -58,6 +58,29 @@ export interface HouseState {
   ports?: MovedPort[];
   /** Every connected service and its state (/api/integrations): the broken ones are rows. */
   integrations?: Integration[];
+  /** Home Assistant's time zone and place (/api/server/ha-place). */
+  haPlace?: HaPlace | null;
+  /** This browser's time zone (`America/Chicago`). */
+  browserZone?: string;
+}
+
+/** UTC by any of its names, so UTC and Etc/UTC are one zone. */
+function sameZone(a: string, b: string): boolean {
+  const plain = (zone: string) => (['UTC', 'Etc/UTC', 'Etc/GMT', 'GMT', 'Etc/Universal', 'Universal', 'Zulu'].includes(zone) ? 'UTC' : zone);
+  return plain(a) === plain(b);
+}
+
+/**
+ * Home Assistant's time zone left at onboarding's default (UTC, or
+ * Amsterdam's with the house pinned there) while this server or this browser
+ * says the house is elsewhere: clocks, night hours and the weather follow
+ * Home Assistant. A house really on UTC or in Amsterdam says nothing (#296).
+ */
+export function placeLooksUnset(place: HaPlace | null | undefined, browserZone?: string): boolean {
+  const zone = place?.ha_time_zone;
+  if (!place || !zone || !place.default_zone) return false;
+  const elsewhere = [place.server_time_zone, browserZone].filter((other): other is string => Boolean(other));
+  return elsewhere.some((other) => !sameZone(other, zone));
 }
 
 const RANK: Record<Tone, number> = { alert: 0, warn: 1, idle: 2 };
@@ -131,6 +154,15 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
   for (const moved of state.ports ?? []) {
     list.push({ key: `port-${moved.listener}`, tone: 'warn', title: moved.title, detail: moved.detail });
   }
+  if (placeLooksUnset(state.haPlace, state.browserZone)) {
+    list.push({
+      key: 'ha-place', tone: 'warn', title: t('admin.home.haPlace.title'),
+      detail: t(state.haPlace?.default_location ? 'admin.home.haPlace.detailLocation' : 'admin.home.haPlace.detail', {
+        zone: state.haPlace?.ha_time_zone ?? '',
+        here: state.browserZone ?? state.haPlace?.server_time_zone ?? '',
+      }),
+    });
+  }
   // The morning check-in, as one row: much of it repeats the live rows above
   // ("offline"), and the rest ("the morning screen didn't show") is the
   // history TV health shows in full. Only today's; yesterday's is history.
@@ -181,6 +213,15 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
   return list.sort((a, b) => RANK[a.tone] - RANK[b.tone]);
 }
 
+/** This browser's own time zone, or nothing when it does not say. */
+function browserZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function Home() {
   const house = useHouseStatus();
   const houseError = useHouseStatusError();
@@ -201,13 +242,14 @@ export function Home() {
     let live = true;
     const load = async () => {
       // Each read stands alone: one service down must not blank the others.
-      const [alerts, tvHealth, setup, ports, integrations] = await Promise.allSettled([
+      const [alerts, tvHealth, setup, ports, integrations, place] = await Promise.allSettled([
         api.liveAlerts(), tvHub.health(),
         // Light, so a failed read is simply no row rather than an "unread".
         Promise.resolve().then(api.getSetupProgress),
         Promise.resolve().then(api.serverPorts),
         // A failed read is no banner and no rows: the others still say what they know.
         Promise.resolve().then(() => api.integrations()),
+        Promise.resolve().then(() => api.haPlace()),
       ]);
       if (!live) return;
       setServices(integrations.status === 'fulfilled' ? integrations.value ?? null : null);
@@ -217,6 +259,8 @@ export function Home() {
         today: tvHealth.status === 'fulfilled' ? tvHealth.value.today : undefined,
         setup: setup.status === 'fulfilled' ? setup.value : null,
         ports: ports.status === 'fulfilled' ? ports.value?.moved ?? [] : [],
+        haPlace: place.status === 'fulfilled' ? place.value ?? null : null,
+        browserZone: browserZone(),
         unread: [[alerts, 'the alerts'], [tvHealth, 'the TV check-in']]
           .filter(([result]) => (result as PromiseSettledResult<unknown>).status === 'rejected')
           .map(([, name]) => name as string),

@@ -81,3 +81,68 @@ def test_a_revoked_token_is_replaced(monkeypatch) -> None:
 
 def test_no_primary_interface_means_the_loopback() -> None:
     assert addon.host_address({"data": {"interfaces": []}}) == "127.0.0.1"
+
+
+# --- offered only once Home Assistant has the integration -------------------
+
+class FakeHA:
+    def __init__(self, answer: object) -> None:
+        self.answer = answer
+        self.asked: list[tuple[str, dict]] = []
+        self.hooks: list = []
+
+    def on_connect(self, callback) -> None:
+        self.hooks.append(callback)
+
+    async def send_command(self, command_type: str, **payload: Any) -> Any:
+        self.asked.append((command_type, payload))
+        if isinstance(self.answer, Exception):
+            raise self.answer
+        return self.answer
+
+
+class Ctx:
+    def __init__(self, ha: FakeHA) -> None:
+        self.ha = ha
+        self.secrets = Secrets()
+        self.api_tokens = Tokens()
+
+        class S:
+            port = 8095
+        self.settings = S()
+
+
+def recorder(offers: list):
+    def offer(secrets, tokens, port) -> bool:
+        offers.append(port)
+        return True
+    return offer
+
+
+async def test_not_offered_while_the_integration_is_missing_then_offered_after() -> None:
+    from homeframe.ha.errors import HACommandError
+
+    ha = FakeHA(HACommandError("not_found", "Integration not found"))
+    offers: list = []
+    offer = addon.IntegrationOffer(Ctx(ha), offer=recorder(offers), recheck=3600)
+    await offer.start()
+    assert ha.hooks == [offer.check]
+    assert await offer.check() is False
+    assert offers == []
+    assert ha.asked[-1] == ("manifest/get", {"integration": "homeframe"})
+    # Installed, Home Assistant restarted: the reconnect hook offers it, once.
+    ha.answer = {"domain": "homeframe"}
+    assert await ha.hooks[0]() is True
+    assert await offer.check() is True
+    assert offers == [8095]
+    await offer.stop()
+
+
+async def test_not_offered_when_home_assistant_cannot_be_asked() -> None:
+    from homeframe.ha.errors import HACommandError, HANotConnected
+
+    for answer in (HANotConnected("down"), HACommandError("unknown_error", "x")):
+        offers: list = []
+        offer = addon.IntegrationOffer(Ctx(FakeHA(answer)), offer=recorder(offers))
+        assert await offer.check() is False
+        assert offers == []

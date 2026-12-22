@@ -159,7 +159,7 @@ async def _call_with_response(
 
 @router.get("/calendar")
 async def calendar_events(
-    entity_ids: str = Query(..., max_length=2048),
+    entity_ids: str = Query(default="", max_length=2048),
     start: str | None = Query(default=None, max_length=64),
     end: str | None = Query(default=None, max_length=64),
     editable: bool = Query(default=False),
@@ -177,7 +177,9 @@ async def calendar_events(
     calendar it may change or delete on is read with each event's `uid` —
     which `get_events` does not give, and an edit cannot be aimed without.
     """
-    entities = _entity_list(entity_ids, domain="calendar")
+    # No calendars yet (a fresh install's board): nothing to read, not an
+    # error in the screen's console (#296).
+    entities = _entity_list(entity_ids, domain="calendar") if entity_ids.strip() else []
 
     now = datetime.now(UTC)
     start_dt = _parse_time(start) or now
@@ -191,6 +193,12 @@ async def calendar_events(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail=f"Range must be at most {MAX_CALENDAR_DAYS} days",
         )
+
+    if not entities:
+        empty: dict[str, Any] = {
+            "events": [], "start": start_dt.isoformat(), "end": end_dt.isoformat(),
+        }
+        return {**empty, "editable": {}} if editable else empty
 
     response = await _call_with_response(
         ctx,
@@ -577,7 +585,7 @@ async def entity_picture(
 
 @router.get("/weather/forecast")
 async def weather_forecast(
-    entity_id: str = Query(..., max_length=255),
+    entity_id: str = Query(default="", max_length=255),
     forecast_type: str = Query(default="daily", pattern="^(daily|hourly|twice_daily)$"),
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_viewer),
@@ -588,6 +596,10 @@ async def weather_forecast(
     attributes would show current conditions and an empty forecast, which looks
     like a bug in us rather than a moved API.
     """
+    # No weather entity yet (a fresh install): an empty forecast, not a 422
+    # in the screen's console (#296).
+    if not entity_id.strip():
+        return {"entity_id": "", "type": forecast_type, "forecast": []}
     _validated(entity_id, domain="weather")
     response = await _call_with_response(
         ctx,

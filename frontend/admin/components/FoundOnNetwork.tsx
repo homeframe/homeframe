@@ -12,13 +12,17 @@
  * network) says so and why. The server keeps the list for a minute; "Scan
  * again" asks it to look now.
  *
- * Above that list, at once and without waiting for the look: the devices
+ * The look's list is folded under "Found on your network (N)": the fastest
+ * way in is a code, so the section leads with what shows one. At once and
+ * without waiting for the look: the devices
  * showing a pairing code right now (backend GET /api/pair/waiting, #108) — the
  * Homeframe app, the TV app, a browser at /pair — each a card with its code and
  * "Set it up", which opens "Enter the code on the screen" with the code filled
  * in. They answer no knock and announce nothing (a phone on another network
  * never would), so they come from the server's own pairing book, not the look.
- * A Pi waiting is listed above, under "Waiting to be set up", without its code.
+ * A Pi waiting is listed under "Waiting to be set up", without its code.
+ * Their slot keeps one card's height and a card that arrives later goes
+ * last, so the page holds still under the pointer while they come in.
  *
  * A device that will never be a screen (a TV set's own built-in Google TV, a
  * smart display) can be hidden; the server remembers it, and "N hidden · Show"
@@ -26,7 +30,7 @@
  * as set up, hidden or not.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError } from '../api';
 import type { FoundScreen, FoundScreens, ScreenWaiting } from '../api';
@@ -166,102 +170,139 @@ export function FoundOnNetwork({ onSetUp, waiting = [] }: {
 
   const devices = found?.devices ?? [];
   const hidden = found?.hidden ?? [];
-  const withCode = waitingWithCode(waiting);
+  const withCode = useFirstSeenOrder(waitingWithCode(waiting), waitingKey);
+  const summary = looking && !found
+    ? t('admin.found.list.looking')
+    : t('admin.found.list.summary', { count: devices.length });
   return (
     <Section
       id="found"
-      title="Found on your network"
-      hint="TVs, tablets and screens that show a pairing code, announce themselves or answer on a screen's ports. Each opens the guide that sets it up."
-      // With nothing found, the empty state carries Scan again; one button, one place.
-      actions={found && devices.length === 0 && hidden.length === 0 && !looking ? undefined
-        : <Button size="sm" variant="quiet" disabled={looking} state={looking ? 'loading' : 'idle'} onClick={() => look(true)}>Scan again</Button>}
+      title={t('admin.found.title')}
+      hint={t('admin.found.hint')}
     >
       <div className="hda-stack min-w-0">
-        {withCode.length > 0 && (
-          <ul className="hda-stack m-0 list-none p-0" aria-label={t('admin.found.waiting.list')}>
-            {withCode.map((entry) => (
-              <WaitingCard key={`${entry.kind}-${entry.address}-${entry.label}`} entry={entry} onSetUp={onSetUp} />
-            ))}
-          </ul>
-        )}
-        {found?.note && <Note tone={found.network_mode === 'bridge' ? 'alert' : 'default'}>{found.note}</Note>}
-        {error && <Status status={{ tone: 'error', message: error }} />}
-        {looking && !found && <Status status={{ tone: 'busy', message: 'Looking… (up to half a minute)' }} />}
-        {found && devices.length === 0 && hidden.length === 0 && withCode.length === 0 && !looking && (
-          <EmptyState
-            title="Nothing found right now"
-            action={<Button variant="primary" onClick={() => look(true)}>Scan again</Button>}
-          >
-            A TV shows up once it is on; a tablet once Wireless debugging is on;
-            a new Pi once it has booted. Screens on another network: add it under Settings → Network & sign-in.
-          </EmptyState>
-        )}
-        {devices.length > 0 && (
-          <Table>
-            <thead>
-              <tr><th>Name</th><th>What</th><th>Address</th><th>Found by</th><th aria-label="Actions" /></tr>
-            </thead>
-            <tbody>
-              {devices.map((device) => {
-                const prefill = prefillFor(device);
-                return (
-                  <tr key={device.address}>
-                    <td>
-                      <strong dir="auto">{device.name}</strong>
-                      {device.model ? <span className="hda-dim hda-small"> · {device.model}</span> : null}
-                    </td>
-                    <td className="hda-small">{kindWords(device)}</td>
-                    <td className="hda-small"><code className="hda-id">{device.address}</code></td>
-                    <td className="hda-small hda-dim">{foundByWords(device)}</td>
-                    <td>
-                      <div className="hda-table__actions">
-                        {device.known ? (
-                          <Chip tone="ok">{t('admin.found.setUp', { name: device.known.name })}</Chip>
-                        ) : prefill ? (
-                          <Button size="sm" onClick={() => onSetUp(prefill)}>{prefill.flow === 'kiosk' ? t('admin.found.kioskSatellite.action') : ACTION_WORDS[prefill.flow]}</Button>
-                        ) : (
-                          <span className="hda-dim hda-small">No guide for this yet</span>
-                        )}
-                        {!device.known && (
-                          <Button size="tiny" variant="quiet" aria-label={`Hide ${isolate(device.name)}`} onClick={() => setHidden(device, true)}>
-                            Hide
-                          </Button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        )}
-        {hidden.length > 0 && (
-          <p className="hda-small hda-dim">
-            {hidden.length} hidden ·{' '}
-            <Button size="tiny" variant="quiet" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)}>
-              {showHidden ? 'Hide them' : 'Show'}
-            </Button>
-          </p>
-        )}
-        {showHidden && hidden.length > 0 && (
-          <Table>
-            <tbody>
-              {hidden.map((device) => (
-                <tr key={device.key}>
-                  <td className="hda-dim" dir="auto">{device.name}</td>
-                  <td className="hda-small hda-dim">{kindWords(device)}</td>
-                  <td className="hda-small"><code className="hda-id">{device.address}</code></td>
-                  <td>
-                    <div className="hda-table__actions">
-                      <Button size="tiny" aria-label={`Unhide ${isolate(device.name)}`} onClick={() => setHidden(device, false)}>Unhide</Button>
-                    </div>
-                  </td>
-                </tr>
+        {/* The fastest way in: a screen showing a code now. Its slot keeps one
+            card's height, and new ones are added below, so nothing moves
+            under the pointer while they arrive. */}
+        <div className="min-h-[4.5rem]" data-waiting-slot="">
+          {withCode.length > 0 ? (
+            <ul className="hda-stack m-0 list-none p-0" aria-label={t('admin.found.waiting.list')}>
+              {withCode.map((entry) => (
+                <WaitingCard key={waitingKey(entry)} entry={entry} onSetUp={onSetUp} />
               ))}
-            </tbody>
-          </Table>
-        )}
+            </ul>
+          ) : (
+            <p className="m-0 hda-dim">{t('admin.found.waiting.none')}</p>
+          )}
+        </div>
+        <details className="hda-disclosure" data-found-list="">
+          <summary>{summary}</summary>
+          <div className="hda-stack mt-sm min-w-0">
+            <p className="m-0 hda-small hda-dim">{t('admin.found.list.hint')}</p>
+            {found?.note && <Note tone={found.network_mode === 'bridge' ? 'alert' : 'default'}>{found.note}</Note>}
+            {error && <Status status={{ tone: 'error', message: error }} />}
+            {looking && !found && <Status status={{ tone: 'busy', message: 'Looking… (up to half a minute)' }} />}
+            {found && devices.length === 0 && hidden.length === 0 && !looking && (
+              <EmptyState
+                title="Nothing found right now"
+                action={<Button variant="primary" onClick={() => look(true)}>Scan again</Button>}
+              >
+                A TV shows up once it is on; a tablet once Wireless debugging is on;
+                a new Pi once it has booted. Screens on another network: add it under Settings → Network & sign-in.
+              </EmptyState>
+            )}
+            {(!found || devices.length > 0 || hidden.length > 0 || looking) && (
+              <div>
+                <Button size="sm" variant="quiet" disabled={looking} state={looking ? 'loading' : 'idle'} onClick={() => look(true)}>Scan again</Button>
+              </div>
+            )}
+            {devices.length > 0 && (
+              <Table>
+                <thead>
+                  <tr><th>Name</th><th>What</th><th>Address</th><th>Found by</th><th aria-label="Actions" /></tr>
+                </thead>
+                <tbody>
+                  {devices.map((device) => {
+                    const prefill = prefillFor(device);
+                    return (
+                      <tr key={device.address}>
+                        <td>
+                          <strong dir="auto">{device.name}</strong>
+                          {device.model ? <span className="hda-dim hda-small"> · {device.model}</span> : null}
+                        </td>
+                        <td className="hda-small">{kindWords(device)}</td>
+                        <td className="hda-small"><code className="hda-id">{device.address}</code></td>
+                        <td className="hda-small hda-dim">{foundByWords(device)}</td>
+                        <td>
+                          <div className="hda-table__actions">
+                            {device.known ? (
+                              <Chip tone="ok">{t('admin.found.setUp', { name: device.known.name })}</Chip>
+                            ) : prefill ? (
+                              <Button size="sm" onClick={() => onSetUp(prefill)}>{prefill.flow === 'kiosk' ? t('admin.found.kioskSatellite.action') : ACTION_WORDS[prefill.flow]}</Button>
+                            ) : (
+                              <span className="hda-dim hda-small">No guide for this yet</span>
+                            )}
+                            {!device.known && (
+                              <Button size="tiny" variant="quiet" aria-label={`Hide ${isolate(device.name)}`} onClick={() => setHidden(device, true)}>
+                                Hide
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </Table>
+            )}
+            {hidden.length > 0 && (
+              <p className="hda-small hda-dim">
+                {hidden.length} hidden ·{' '}
+                <Button size="tiny" variant="quiet" aria-expanded={showHidden} onClick={() => setShowHidden(!showHidden)}>
+                  {showHidden ? 'Hide them' : 'Show'}
+                </Button>
+              </p>
+            )}
+            {showHidden && hidden.length > 0 && (
+              <Table>
+                <tbody>
+                  {hidden.map((device) => (
+                    <tr key={device.key}>
+                      <td className="hda-dim" dir="auto">{device.name}</td>
+                      <td className="hda-small hda-dim">{kindWords(device)}</td>
+                      <td className="hda-small"><code className="hda-id">{device.address}</code></td>
+                      <td>
+                        <div className="hda-table__actions">
+                          <Button size="tiny" aria-label={`Unhide ${isolate(device.name)}`} onClick={() => setHidden(device, false)}>Unhide</Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            )}
+          </div>
+        </details>
       </div>
     </Section>
   );
+}
+
+/** One waiting device, the same across polls. */
+function waitingKey(entry: ScreenWaiting): string {
+  return `${entry.kind}-${entry.address}-${entry.label}`;
+}
+
+/**
+ * The list in the order each entry was first seen: one that arrives later is
+ * added at the end, never in between, so a card does not move once shown.
+ */
+export function useFirstSeenOrder<T>(items: T[], keyOf: (item: T) => string): T[] {
+  const seen = useRef(new Map<string, number>());
+  const order = seen.current;
+  for (const item of items) {
+    const key = keyOf(item);
+    if (!order.has(key)) order.set(key, order.size);
+  }
+  return [...items].sort((a, b) => (order.get(keyOf(a)) ?? 0) - (order.get(keyOf(b)) ?? 0));
 }

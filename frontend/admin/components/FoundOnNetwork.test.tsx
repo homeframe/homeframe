@@ -159,13 +159,17 @@ describe('devices showing a pairing code (#108)', () => {
     expect(screen.queryByText(/Raspberry Pi 5/)).toBeNull();
   });
 
-  it('says nothing is found only when nothing waits either', async () => {
+  it('says nothing shows a code only when nothing does; the empty network list stays folded', async () => {
     mocks.foundScreens.mockResolvedValue({ network_mode: 'host', note: '', subnets: [], devices: [] });
-    render(<FoundOnNetwork onSetUp={() => undefined} waiting={[{ ...phone, kind: 'tv', label: 'Chromecast', code: 'ACD-3FG' }]} />);
+    const { container, rerender } = render(<FoundOnNetwork onSetUp={() => undefined} waiting={[{ ...phone, kind: 'tv', label: 'Chromecast', code: 'ACD-3FG' }]} />);
     await waitFor(() => expect(mocks.foundScreens).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText('Looking… (up to half a minute)')).toBeNull());
     expect(screen.getByText('Homeframe TV app on Chromecast')).toBeTruthy();
-    expect(screen.queryByText(/Nothing found right now/)).toBeNull();
+    expect(screen.queryByText(/Nothing is showing a code yet/)).toBeNull();
+    const list = container.querySelector('details[data-found-list]') as HTMLElement;
+    expect(list.contains(screen.getByText(/Nothing found right now/))).toBe(true);
+    rerender(<FoundOnNetwork onSetUp={() => undefined} waiting={[]} />);
+    expect(screen.getByText(/Nothing is showing a code yet/)).toBeTruthy();
   });
 
   it('names each kind', () => {
@@ -173,5 +177,29 @@ describe('devices showing a pairing code (#108)', () => {
     expect(waitingTitle({ ...phone, kind: 'browser', label: 'Chrome on Linux' })).toBe('Browser: Chrome on Linux');
     expect(waitingTitle({ ...phone, kind: 'tv', label: '' })).toBe('Homeframe TV app');
     expect(waitingWithCode([phone, pi, { ...phone, code: undefined }])).toEqual([phone]);
+  });
+  it('leads with what shows a code, the network list folded and counted (#296)', async () => {
+    mocks.foundScreens.mockResolvedValue({ network_mode: 'host', note: '', subnets: [], devices: [
+      device({}), device({ address: '192.0.2.60', name: 'Den TV', key: 'tv@192.0.2.60' }),
+    ] });
+    const browser: ScreenWaiting = { kind: 'browser', kind_label: 'A browser', label: 'Chromium on Linux', address: '192.0.2.40', code: 'K6C-HW6' } as ScreenWaiting;
+    const { container } = render(<FoundOnNetwork onSetUp={() => undefined} waiting={[browser]} />);
+    expect(screen.getByRole('button', { name: /Set up Browser: Chromium on Linux/ })).toBeTruthy();
+    const list = container.querySelector('details[data-found-list]') as HTMLDetailsElement;
+    expect(list.open).toBe(false);
+    expect(await screen.findByText('Found on your network (2)')).toBeTruthy();
+    expect(list.contains(screen.getByRole('button', { name: 'Hide Den TV' }))).toBe(true);
+  });
+
+  it('keeps the cards where they are as more arrive', () => {
+    mocks.foundScreens.mockReturnValue(new Promise(() => undefined));
+    const one = { kind: 'browser', kind_label: 'A browser', label: 'Hall', address: '192.0.2.41', code: 'AAA-AAA' } as ScreenWaiting;
+    const two = { kind: 'tablet', kind_label: 'Tablet', label: 'Kitchen', address: '192.0.2.42', code: 'BBB-BBB' } as ScreenWaiting;
+    const { container, rerender } = render(<FoundOnNetwork onSetUp={() => undefined} waiting={[one]} />);
+    expect(screen.getByText('Found on your network (looking…)')).toBeTruthy();
+    // The server lists the newcomer first: it still goes last here.
+    rerender(<FoundOnNetwork onSetUp={() => undefined} waiting={[two, one]} />);
+    const titles = [...container.querySelectorAll('[data-waiting-code] strong')].map((el) => el.textContent);
+    expect(titles).toEqual(['Browser: Hall', 'Homeframe app on Kitchen']);
   });
 });

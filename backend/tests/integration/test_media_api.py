@@ -187,6 +187,13 @@ def test_an_empty_query_is_refused_before_overseerr(
     assert len(overseerr.requests) == seen_before
 
 
+def test_recent_without_configuration_is_an_empty_rail(admin_client: AdminClient) -> None:
+    """A fresh install's board asks for the rail too: no 503 in its console (#296)."""
+    response = admin_client.get("/api/media/recent")
+    assert response.status_code == 200
+    assert response.json() == {"items": []}
+
+
 def test_search_without_configuration_is_a_503_with_a_code(
     admin_client: AdminClient,
 ) -> None:

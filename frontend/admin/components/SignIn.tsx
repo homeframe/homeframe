@@ -5,9 +5,24 @@ import { useState } from 'react';
 import { api, ApiError } from '../api';
 import { MIN_LENGTH } from './ChangePassword';
 import { Button, Field, Input, Status } from './ui/ad';
-import { withBase } from '../lib/base';
+import { basePath, withBase } from '../lib/base';
+import { t } from '../../src/core/i18n.js';
 
 export function SignInNotice() {
+  // Inside Home Assistant (the add-on's ingress) Home Assistant signs people
+  // in, and its ingress answers /login with a bare 401: a reload is the way
+  // back in (#296).
+  if (basePath()) {
+    return (
+      <div className="hda-boot p-lg">
+        <h1 className="hda-h2 text-ink">{t('admin.signIn.ingress.title')}</h1>
+        <p className="m-0">{t('admin.signIn.ingress.line')}</p>
+        <button type="button" className="hda-btn hda-btn--primary mt-sm justify-self-center" onClick={() => window.location.reload()}>
+          {t('admin.signIn.ingress.reload')}
+        </button>
+      </div>
+    );
+  }
   const next = encodeURIComponent(`${window.location.pathname}${window.location.hash}`);
   return (
     <div className="hda-boot p-lg">

@@ -23,6 +23,8 @@ log = get_logger(__name__)
 # What counts as "nobody chose": unset, or the compose file's default.
 UNCHOSEN = {"", "UTC", "Etc/UTC"}
 _set_by_env = os.environ.get("TZ", "") not in UNCHOSEN
+#: The zone this server started in (its `TZ`), before any adopted from Home Assistant.
+_started_in = os.environ.get("TZ", "").lstrip(":")
 
 
 def adopt(zone: str | None) -> bool:
@@ -90,6 +92,37 @@ def japan_mains_hz() -> int | None:
     return 50 if _longitude >= JAPAN_SPLIT_LONGITUDE else 60
 
 
+#: Home Assistant's own zone and place as last read ("" / None until read).
+_ha_zone = ""
+_ha_place: tuple[float, float] | None = None
+
+#: What Home Assistant's onboarding leaves when nobody changes it: UTC, or
+#: Amsterdam's zone, and the house pinned in central Amsterdam.
+HA_DEFAULT_ZONES = {"UTC", "Etc/UTC", "Europe/Amsterdam"}
+HA_DEFAULT_PLACE = (52.3731339, 4.8903147)
+
+
+def ha_place() -> dict[str, Any]:
+    """Home Assistant's time zone and whether it and its location look left
+    at onboarding's defaults, with the zone this server started in, for the
+    admin's "looks unset" row (#296). The admin decides with the browser's
+    own zone too: a house really in Amsterdam, or on UTC, is left alone."""
+    place = _ha_place
+    default_place = place is not None and all(
+        abs(have - default) < 0.01 for have, default in zip(place, HA_DEFAULT_PLACE, strict=True))
+    started = _started_in if _started_in not in UNCHOSEN else None
+    return {
+        "ha_time_zone": _ha_zone or None,
+        "default_zone": _ha_zone in HA_DEFAULT_ZONES,
+        "default_location": default_place,
+        "server_time_zone": started,
+    }
+
+
+def _number(raw: Any) -> float | None:
+    return float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) else None
+
+
 def follower(ha: Any):
     """An on-connect hook: read HA's configuration and adopt its time zone."""
 
@@ -99,11 +132,13 @@ def follower(ha: Any):
         except Exception as exc:  # noqa: BLE001 - HA config is advisory here
             log.info("timezone_not_read", error=str(exc))
             return
-        global _country, _longitude
+        global _country, _longitude, _ha_zone, _ha_place
         adopt((config or {}).get("time_zone"))
+        _ha_zone = str((config or {}).get("time_zone") or "").strip()
         _country = str((config or {}).get("country") or "").strip().upper()
-        raw = (config or {}).get("longitude")
-        _longitude = float(raw) if isinstance(raw, (int, float)) and not isinstance(raw, bool) \
+        _longitude = _number((config or {}).get("longitude"))
+        latitude = _number((config or {}).get("latitude"))
+        _ha_place = (latitude, _longitude) if latitude is not None and _longitude is not None \
             else None
 
     return follow

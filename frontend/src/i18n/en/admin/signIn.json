@@ -1,0 +1,5 @@
+{
+  "admin.signIn.ingress.title": "Reload this page",
+  "admin.signIn.ingress.line": "Home Assistant signs you in here. Reload this page to carry on.",
+  "admin.signIn.ingress.reload": "Reload this page"
+}
