@@ -574,6 +574,23 @@ describe('the panel console', () => {
     expect(screen.queryByRole('checkbox', { name: 'Show this device’s camera in calls' })).toBeNull();
   });
 
+  it('says the tablet is not listening while Home Assistant has no ESPHome connection to it (#299)', async () => {
+    registerCatalog('en', adminWords);
+    const tablet = {
+      ...PANEL, id: 'hall', platform: 'android',
+      tablet_voice: { enabled: true, wake_word: 'okay_nabu', second_wake_word: null, name: null },
+      voice_status: { connected: false, at: '2026-12-22T00:00:00Z' },
+    } as unknown as PanelInfo;
+    const { unmount } = render(<PanelConsole panel={tablet} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    const voice = screen.getByRole('region', { name: 'Voice satellite' });
+    expect(voice.textContent).toContain('Not listening for the wake word: Home Assistant is not connected to homeframe-hall');
+    unmount();
+    render(<PanelConsole panel={{ ...tablet, voice_status: { connected: true, at: '2026-12-22T00:00:00Z' } } as PanelInfo} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    expect(screen.getByRole('region', { name: 'Voice satellite' }).textContent).not.toContain('Not listening');
+  });
+
   it('keeps a Kid or Guest tablet\'s voice assistant off, and says why (docs/PERMISSIONS.md)', async () => {
     registerCatalog('en', adminWords);
     mocks.tabletVoice.mockResolvedValue({});

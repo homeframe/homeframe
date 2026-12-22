@@ -277,6 +277,10 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
           <code>{name || fallback}</code>. Nothing is sent until it hears the wake word.
         </p>
       )}
+      {/* On, and Home Assistant does not hold its ESPHome connection: no wake word (#299). */}
+      {saved.enabled && panel.voice_status?.connected === false ? (
+        <Note tone="alert">{t('admin.voice.noHomeAssistant', { name: name || fallback })}</Note>
+      ) : null}
       {heldBy ? (
         <Note tone="accent">{t(`admin.voice.held.${why}`, { profile: t(`admin.permissions.profile.${heldBy}`) })}</Note>
       ) : null}

@@ -102,6 +102,7 @@ def listing(ctx: AppContext) -> list[dict]:
             "charge_limit_percent": charge_limit.limit_for(panel),
             **_voice_held(ctx, panel),
             **_speaker_status(ctx, panel),
+            **_voice_status(ctx, panel),
             **_bluetooth_proxy_status(ctx, panel),
             **looking_camera.public(ctx, panel),
             # An old iPad on the basic page (panels/basic_face.py, #77); absent otherwise.
@@ -141,6 +142,7 @@ def public(ctx: AppContext, panel: Panel) -> dict:
         "charge_limit_percent": charge_limit.limit_for(panel),
         **_voice_held(ctx, panel),
         **_speaker_status(ctx, panel),
+        **_voice_status(ctx, panel),
         **_bluetooth_proxy_status(ctx, panel),
         **looking_camera.public(ctx, panel),
         **_watch(ctx, panel),
@@ -169,6 +171,17 @@ def _speaker_status(ctx: AppContext, panel: Panel) -> dict:
     from homeframe.panels import android
 
     return {"speaker_status": android.speaker_status(ctx, panel)}
+
+
+def _voice_status(ctx: AppContext, panel: Panel) -> dict:
+    """`voice_status`: whether Home Assistant has a tablet's voice satellite
+    (its ESPHome connection), as its app last said (panels/android.py
+    `voice_status`). Absent for other screens."""
+    if panel.platform not in ("android", "ios"):
+        return {}
+    from homeframe.panels import android
+
+    return {"voice_status": android.voice_status(ctx, panel)}
 
 
 def _sound_rooms(ctx: AppContext, panel: Panel) -> dict:

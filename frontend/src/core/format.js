@@ -265,9 +265,32 @@ export function isActive(state) {
  */
 let clockPreference = { hour12: true };
 
-/** Set from the panel's config on boot; `null` (or unset) leaves it to the language. */
-export function setClockFormat({ hour12 = null } = {}) {
+/**
+ * The house's time zone (its tz-database name, from the server's appearance
+ * record), for the times of the house's events: a board on a device set to
+ * another zone (an emulator on UTC, a Pi never set up) said a 7 PM dinner was
+ * at 12:00 AM (#299). Null: this device's own zone.
+ */
+let houseZone = null;
+
+/** A zone this engine knows, else null. */
+function knownZone(zone) {
+  if (typeof zone !== 'string' || !zone) return null;
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: zone });
+    return zone;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Set from the panel's config on boot; `null` (or unset) leaves it to the
+ * language. `zone`: the house's time zone; unset or unknown, the device's.
+ */
+export function setClockFormat({ hour12 = null, zone = null } = {}) {
   clockPreference = { hour12: typeof hour12 === 'boolean' ? hour12 : null };
+  houseZone = knownZone(zone);
 }
 
 /** Whether times are on a 12-hour clock here: the setting, else the language's own. */
@@ -285,13 +308,14 @@ export function clockIsTwelveHour() {
  * the ":00" of a whole hour, a 24-hour clock never does ("at 20:00", not "at
  * 20", and the hour strip's "09:00", not "09").
  */
-export function shortTime(when) {
-  const text = formatTime(when);
+export function shortTime(when, { house = false } = {}) {
+  const text = formatTime(when, { house });
   return clockIsTwelveHour() ? text.replace(':00', '') : text;
 }
 
 export function _resetClockFormat() {
   clockPreference = { hour12: true };
+  houseZone = null;
 }
 
 /**
@@ -301,7 +325,7 @@ export function _resetClockFormat() {
  * have all three and each was formatting inline. One function so a panel cannot
  * show 3:30 in one tile and 15:30 in another — which it did.
  */
-export function formatTime(when, { seconds = false } = {}) {
+export function formatTime(when, { seconds = false, house = false } = {}) {
   // `new Date(null)` is epoch zero — a perfectly valid date — so a null
   // timestamp would format as 1970 rendered in local time rather than as
   // nothing. A camera event with no time printed "4:00 PM" on a wall, which is
@@ -321,6 +345,9 @@ export function formatTime(when, { seconds = false } = {}) {
   // Only pinned when a preference exists: passing `hour12: undefined` to
   // `toLocaleTimeString` is not the same as omitting it in every engine.
   if (clockPreference.hour12 !== null) options.hour12 = clockPreference.hour12 !== false;
+  // `house`: an instant the house keeps (an event's start), on the house's
+  // clock rather than this device's (#299).
+  if (house && houseZone) options.timeZone = houseZone;
 
   return date.toLocaleTimeString(formatLocale(), options);
 }

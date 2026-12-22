@@ -152,5 +152,6 @@
   "admin.screen.homeIcon.confirmTitle": "Sign out the Home Screen icon of {name}?",
   "admin.screen.homeIcon.confirmBody": "The icon on the iPad stops working the moment this succeeds and opens the pairing page. The screen keeps its own sign-in in Safari.",
   "admin.screen.homeIcon.busy": "Signing out…",
-  "admin.screen.homeIcon.done": "The Home Screen icon of {name} is signed out. Make a new one from Safari to use it again."
+  "admin.screen.homeIcon.done": "The Home Screen icon of {name} is signed out. Make a new one from Safari to use it again.",
+  "admin.screen.policy.idleFloor": "It rests after 30 seconds without a touch at the least: a shorter time set for it is not used."
 }

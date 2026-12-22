@@ -80,6 +80,8 @@ export interface DoorbellTest {
   place: string;
   /** Each screen that did not ring, and why. */
   skipped: { screen: string; name: string; why: 'quiet' | 'busy' | 'no_page' | 'access' }[];
+  /** The TVs told, by name (asked for with `tvs`); a server from before #299 sends none. */
+  tvs?: string[];
 }
 
 export type WifiSecurity = 'WPA' | 'WEP' | 'nopass';

@@ -235,6 +235,23 @@ def test_kitchen_shows_a_clock_after_its_idle_window(panels) -> None:
     assert directive["mode"] == "clock"
 
 
+def test_an_idle_time_under_thirty_seconds_counts_as_thirty(panels) -> None:
+    """#299: a tablet tells of a touch every 30 s; the admin says so."""
+    from homeframe.rules.screen import MIN_IDLE_SECONDS
+
+    short = KITCHEN.model_copy(update={"idle_seconds": 20})
+    panels.save(Panel(id="kitchen", name="Kitchen", screen=short))
+    sched, bus, _services, clock = scheduler(panels)
+    sched.tick()
+    clock.advance(21)
+    sched.tick()
+    sent = bus.for_panel("kitchen")
+    assert not [d for d in sent if d["type"] == "screensaver" and d["state"] == "on"]
+    clock.advance(MIN_IDLE_SECONDS - 21 + 1)
+    sched.tick()
+    assert saver(bus, "kitchen")["mode"] == "clock"
+
+
 def test_kitchen_stays_lit_while_the_screen_is_on_for_the_clock(panels) -> None:
     """A clock screensaver still needs the backlight — and the backlight is
     already lit, because the wake a person made asserted it.

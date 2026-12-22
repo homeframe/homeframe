@@ -378,6 +378,31 @@ def heard_speaker(ctx: Any, panel: Panel, said: Any) -> None:
         log.info("tablet_speaker_state", panel=panel.id, state=state)
 
 
+def heard_voice(ctx: Any, panel: Panel, said: Any) -> None:
+    """The app's report: its voice satellite (`{state, connected, ...}`), or
+    nothing while it is off. `connected` is whether Home Assistant holds the
+    tablet's ESPHome connection: the tablet listens for the wake word only
+    while it does (#299). Kept in memory for the console (`voice_status`)."""
+    kept = ctx.av.setdefault(panel.id, {})
+    connected = said.get("connected") if isinstance(said, dict) else None
+    if not isinstance(connected, bool):
+        kept.pop("tablet_voice", None)
+        return
+    before = (kept.get("tablet_voice") or {}).get("connected")
+    kept["tablet_voice"] = {"connected": connected, "at": utcnow_iso()}
+    if before != connected:
+        log.info("tablet_voice_connection", panel=panel.id, connected=connected)
+
+
+def voice_status(ctx: Any, panel: Panel) -> dict[str, Any] | None:
+    """Whether Home Assistant has a tablet's voice satellite, for the admin:
+    `None` when the voice is off (or the app has not said yet), else
+    `{connected, at}`."""
+    if panel.platform not in ("android", "ios") or not _voice(panel).enabled:
+        return None
+    return (getattr(ctx, "av", None) or {}).get(panel.id, {}).get("tablet_voice")
+
+
 def _plain_error(text: str | None) -> str | None:
     """A connection error without the address it names."""
     if not text:

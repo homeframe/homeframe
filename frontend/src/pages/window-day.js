@@ -104,7 +104,7 @@ export function nextEventLines(events = [], now = new Date(), count = 1) {
     const next = new Date(now); next.setDate(next.getDate() + 1);
     const tomorrow = next.toDateString() === start.toDateString();
     // Isolated too: "8 م" keeps its place after "at" in a left-to-right sentence.
-    const when = allDay ? '' : isolate(shortTime(start));
+    const when = allDay ? '' : isolate(shortTime(start, { house: true }));
     if (sameDay) out.push(allDay ? `Today: ${summary}` : `${summary} at ${when}`);
     else if (tomorrow) out.push(allDay ? `Tomorrow: ${summary}` : `Tomorrow: ${summary} at ${when}`);
     else break;
@@ -185,7 +185,7 @@ export function todayLines(events = [], now = new Date(), count = 2) {
     .slice(0, count)
     .map(({ event, start }) => {
       const summary = isolate(String(event.summary ?? '').replace(/!+$/, '').trim());
-      return event.start?.date && !event.start?.dateTime ? `Today: ${summary}` : `${shortTime(start)} · ${summary}`;
+      return event.start?.date && !event.start?.dateTime ? `Today: ${summary}` : `${shortTime(start, { house: true })} · ${summary}`;
     });
 }
 

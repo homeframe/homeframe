@@ -265,6 +265,19 @@ describe('a screen’s page', () => {
     expect(patch.screen).toMatchObject({ night_mode: 'dim' });
   });
 
+  it('says a rest timer under 30 seconds is not used (#299)', async () => {
+    mocks.getPanel.mockResolvedValue({ ...KITCHEN, screen: { ...KITCHEN.screen, idle_seconds: 20 } });
+    page();
+    const editor = await screen.findByTestId('screen-policy-editor');
+    expect(within(editor).getByRole('note').textContent).toMatch(/30 seconds without a touch at the least/);
+  });
+
+  it('says nothing of the floor at an ordinary rest timer', async () => {
+    page();
+    const editor = await screen.findByTestId('screen-policy-editor');
+    expect(within(editor).queryByRole('note')).toBeNull();
+  });
+
   it('keeps the entity its brightness follows, and saves the limits (#85)', async () => {
     mocks.getPanel.mockResolvedValue({
       ...KITCHEN,

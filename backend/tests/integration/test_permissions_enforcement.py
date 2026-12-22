@@ -312,6 +312,18 @@ def test_a_simple_screen_wears_clear_with_the_largest_text(house) -> None:
     assert hello["appearance"]["theme"]["id"] == "clear"
 
 
+def test_a_screen_is_told_the_houses_time_zone(house, monkeypatch) -> None:
+    """#299: a board's event times are on the house's clock, not the device's."""
+    from homeframe.api.panel_ws import hello as hello_module
+
+    monkeypatch.setattr(hello_module, "house_zone_name", lambda: "America/Chicago")
+    admin, token = house
+    with without_session(admin) as anon, anon.websocket_connect(
+            f"/ws/panel?dashboard_id=kitchen&token={token}") as ws:
+        hello = hello_of(ws)
+    assert hello["appearance"]["zone"] == "America/Chicago"
+
+
 # --- the other rules, each once ----------------------------------------------
 
 

@@ -186,7 +186,7 @@ async def save_settings(
 
 
 @router.post("/doorbell/test")
-def test_doorbell(
+async def test_doorbell(
     request: Request,
     body: DoorbellTestBody | None = None,
     ctx: AppContext = Depends(get_context),
@@ -196,7 +196,11 @@ def test_doorbell(
     press would, marked "Test ring". `rang` is how many were rung: 0 when every
     screen is asleep, busy or has no page open; `skipped` says which and why
     (quiet, busy, no_page, access). `anyway` rings through quiet hours. Never a
-    missed call."""
+    missed call. `tvs`: the TVs told, by name (asked for with `tvs`).
+
+    Async on purpose: the TVs are told in a task on the server's loop, and a
+    synchronous route runs in a worker thread with no loop, so a test with
+    `tvs` reached none of them (#299)."""
     body = body or DoorbellTestBody()
     if body.screen is not None and not any(p.id == body.screen for p in ctx.panels.list()):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such screen")

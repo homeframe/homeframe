@@ -173,6 +173,10 @@ export function ScreenPolicyEditor({
 
       <div className={FIELD_FLOW}>
         <ScreensaverPicker value={screensaver} onChange={setScreensaver} />
+        {/* A rest timer under 30 s (set over the API) counts as 30 (rules/screen.py, #299). */}
+        {(panel.screen?.idle_seconds ?? 0) > 0 && (panel.screen?.idle_seconds ?? 0) < 30
+          ? <p className="hda-frow__from" role="note">{t('admin.screen.policy.idleFloor')}</p>
+          : null}
         {/* Dark by default and by direct instruction — a resting screen is a
             screen at rest, and a bright rectangle on a wall is not rest.
             "Follow the theme" is the artifact's per-theme behavior, kept as

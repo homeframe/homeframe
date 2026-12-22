@@ -759,6 +759,16 @@ export interface SpeakerStatus {
   at: string;
 }
 
+/**
+ * Whether Home Assistant holds a tablet's voice satellite (its ESPHome connection), as
+ * the app last said (backend panels/android.py `voice_status`, #299). The tablet
+ * listens for the wake word only while it does.
+ */
+export interface VoiceStatus {
+  connected: boolean;
+  at: string;
+}
+
 /** A tablet as a Bluetooth proxy (backend models/panel.py `TabletBluetoothProxy`, #241). */
 export interface TabletBluetoothProxy {
   enabled: boolean;
@@ -1054,6 +1064,8 @@ export interface PanelInfo {
   tablet_speaker?: TabletSpeaker;
   /** What that speaker is doing, as the app last said; null when it is off or has not said yet (#112). */
   speaker_status?: SpeakerStatus | null;
+  /** Whether Home Assistant has its voice satellite; null while the voice is off or not said yet. */
+  voice_status?: VoiceStatus | null;
   /** The tablet as a Bluetooth proxy (#241); absent from an older server. */
   tablet_bluetooth_proxy?: TabletBluetoothProxy;
   /** What its scanner is doing, as the app last said; null when it is off or has not said yet. */

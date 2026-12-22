@@ -7,6 +7,7 @@ from homeframe.core import arrange, frames
 from homeframe.core.languages import screen_choice
 from homeframe.core.logging import get_logger
 from homeframe.core.screensavers import board_for_wall
+from homeframe.core.timezone import house_zone_name
 from homeframe.models.person import person_id_for
 from homeframe.models.rotation import page_rotation
 from homeframe.models.tiers import capabilities_for
@@ -254,6 +255,9 @@ class HelloMixin:
             getattr(panel, "locale", None),
             account.locale if account is not None else None,
         )
+        # The house's time zone, for the times of its events on a device set
+        # to another (#299); None: the device keeps its own.
+        out["zone"] = house_zone_name()
         return out
 
     def _resolved_tier(self, profile) -> str:

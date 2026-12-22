@@ -4,6 +4,7 @@ import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.os.Build
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -17,11 +18,16 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -132,29 +138,71 @@ fun PairScreen(look: Look) {
     }
 }
 
+/**
+ * The keys of "Type an address" (#299). The Connect button is a TV Surface, which takes no
+ * touch at all and only D-pad OK it sees itself; and a focused text field keeps D-pad right
+ * for its cursor, so the highlight never left it for Connect. Pure, for its tests.
+ */
+object AddressKeys {
+    enum class Act { NONE, SWALLOW, PRESS }
+
+    private val OK = setOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+        android.view.KeyEvent.KEYCODE_NUMPAD_ENTER)
+
+    /** OK on a button: pressed when let go, the press itself taken so nothing else acts on it too. */
+    fun onButton(code: Int, down: Boolean): Act = when {
+        code !in OK -> Act.NONE
+        down -> Act.SWALLOW
+        else -> Act.PRESS
+    }
+
+    /** D-pad right at the end of the address: the highlight goes on to Connect. */
+    fun leavesField(code: Int, down: Boolean, cursor: Int, length: Int): Boolean =
+        down && code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT && cursor >= length
+}
+
+/** A button of this screen that answers D-pad OK and a touch alike (AddressKeys). */
+private fun Modifier.pressable(onPress: () -> Unit): Modifier =
+    onPreviewKeyEvent { e ->
+        when (AddressKeys.onButton(e.nativeKeyEvent.keyCode, e.type == KeyEventType.KeyDown)) {
+            AddressKeys.Act.NONE -> false
+            AddressKeys.Act.SWALLOW -> true
+            AddressKeys.Act.PRESS -> { onPress(); true }
+        }
+    }.pointerInput(onPress) { detectTapGestures { onPress() } }
+
 @Composable
 private fun TypeAddress(look: Look, note: String, focusField: Boolean = true, onSearch: () -> Unit, onGo: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
+    var value by remember { mutableStateOf(TextFieldValue("")) }
+    val text = value.text
     var error by remember { mutableStateOf("") }
     val field = remember { FocusRequester() }
+    val connect = remember { FocusRequester() }
     val badAddress = stringResource(R.string.pair_bad_address)
-    fun go() { PairLogic.normalise(text)?.let(onGo) ?: run { error = badAddress } }
+    fun go() { PairLogic.normalise(value.text)?.let(onGo) ?: run { error = badAddress } }
     if (note.isNotEmpty()) { T(note, 24, look.sub); Spacer(Modifier.height(8.dp)) }
     T(stringResource(R.string.pair_address), 24, look.sub)
     Spacer(Modifier.height(20.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        BasicTextField(text, { text = it; error = "" }, singleLine = true,
+        BasicTextField(value, { value = it; error = "" }, singleLine = true,
             textStyle = TextStyle(color = look.text, fontSize = 28.sp, fontFamily = LocalLook.current.font),
             cursorBrush = SolidColor(look.accent),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { go() }),
-            modifier = Modifier.width(560.dp).focusRequester(field).clip(RoundedCornerShape(16.dp))
+            modifier = Modifier.width(560.dp).focusRequester(field)
+                .onPreviewKeyEvent { e ->
+                    AddressKeys.leavesField(e.nativeKeyEvent.keyCode, e.type == KeyEventType.KeyDown,
+                        value.selection.end, value.text.length) &&
+                        runCatching { connect.requestFocus() }.isSuccess
+                }
+                .clip(RoundedCornerShape(16.dp))
                 .background(Color(0xFF22252B)).padding(22.dp, 16.dp),
             decorationBox = { inner -> Box { if (text.isEmpty()) T("192.168.0.20:8080", 28, look.sub); inner() } })
         Spacer(Modifier.width(16.dp))
-        HeroButton(stringResource(R.string.pair_connect), look, primary = true) { go() }
+        HeroButton(stringResource(R.string.pair_connect), look,
+            Modifier.focusRequester(connect).pressable { go() }, primary = true) { go() }
         Spacer(Modifier.width(16.dp))
-        HeroButton(stringResource(R.string.pair_search_again), look) { onSearch() }
+        HeroButton(stringResource(R.string.pair_search_again), look, Modifier.pressable { onSearch() }) { onSearch() }
     }
     if (error.isNotEmpty()) { Spacer(Modifier.height(12.dp)); T(error, 22, look.accentText) }
     if (focusField) LaunchedEffect(Unit) { runCatching { field.requestFocus() } }

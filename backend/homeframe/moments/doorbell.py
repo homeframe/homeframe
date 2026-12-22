@@ -694,14 +694,18 @@ class DoorbellMoment:
         bell = Doorbell("event.test_ring", base.name if base else "Door",
                         base.area if base else None, base.camera if base else "")
         skipped: list[dict[str, str]] = []
-        self.ring(bell, test=True, silent=silent, only=screen, tvs=tvs, anyway=anyway,
-                  skipped=skipped)
+        decided = self.ring(bell, test=True, silent=silent, only=screen, tvs=tvs,
+                            anyway=anyway, skipped=skipped)
         call_id = self.calls.get(bell.entity_id)
         rung = self._intercom().ringing_names(call_id) if call_id else []
         if call_id:
             self._spawn(self._who(bell))
+        from homeframe.messages import world
+
+        names = {row["id"]: row.get("name") or row["id"] for row in world.tv_rows()}
+        told = sorted(names.get(tv, tv) for tv in (*decided.tvs_camera, *decided.tvs_plain))
         return {"rang": len(rung), "screens": rung, "camera": bell.camera or None,
-                "place": bell.place, "skipped": skipped}
+                "place": bell.place, "skipped": skipped, "tvs": told}
 
     def ring(self, bell: Doorbell, *, test: bool = False, silent: bool = False,
              only: str | None = None, tvs: bool = False, anyway: bool = False,

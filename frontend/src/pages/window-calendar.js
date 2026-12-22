@@ -63,7 +63,7 @@ export function agendaDays(events = [], now = new Date(), days = 14) {
       if (!out.has(key)) out.set(key, { day: new Date(d), name: dayName(d, now), items: [] });
       out.get(key).items.push({
         at: allDay ? d : start,
-        time: allDay ? 'All day' : formatTime(start),
+        time: allDay ? 'All day' : formatTime(start, { house: true }),
         summary: String(event.summary ?? '').replace(/!+$/, '').trim() || 'Busy',
         entityId: event.entity_id ?? '',
         colour: event.colour ?? '',
@@ -311,7 +311,7 @@ export function calendarSheet(api, calendars, nameOf = (id) => id, {
         name: '',
         items: items.map(({ raw, lanes, copies, span }) => ({
           // Its words are the family view's (i18n/<tag>/calendar.json), here whenever a month is.
-          time: span.allDay ? t('calendar.allDay') : formatTime(span.start),
+          time: span.allDay ? t('calendar.allDay') : formatTime(span.start, { house: true }),
           summary: String(raw.summary ?? '').replace(/!+$/, '').trim() || t('calendar.busy'),
           entityId: raw.entity_id ?? '',
           colour: raw.colour ?? '',

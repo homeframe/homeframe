@@ -77,8 +77,10 @@ export function Moments() {
         silent: trialSilent, tvs: trialTvs, ...(trialScreen ? { screen: trialScreen } : {}), ...(anyway ? { anyway } : {}),
       });
       const skipped = result.skipped ?? [];
-      setQuietLeft(!result.rang && skipped.some((one) => one.why === 'quiet'));
-      if (result.rang) return t('admin.moments.doorbell.tried', { count: result.rang });
+      setQuietLeft(!result.rang && !result.tvs?.length && skipped.some((one) => one.why === 'quiet'));
+      // The TVs told count too: a test with the TVs on that reached only a TV did ring.
+      const reached = result.rang + (result.tvs?.length ?? 0);
+      if (reached) return t('admin.moments.doorbell.tried', { count: reached });
       return skipped.length
         ? t('admin.moments.doorbell.triedNone', {
           reasons: skipped.map((one) => t(`admin.moments.doorbell.${whyKey[one.why]}`, { screen: one.name })).join(', '),

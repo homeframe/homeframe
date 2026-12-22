@@ -635,7 +635,7 @@ export function whenText(startTime, now = Date.now()) {
   if (!startTime) return '';
   const start = Date.parse(startTime);
   if (Number.isNaN(start)) return '';
-  const time = formatTime(new Date(start));
+  const time = formatTime(new Date(start), { house: true });
   const minutes = Math.round((start - now) / 60000);
   if (minutes < 0 || minutes > 180) return time;
   if (minutes < 1) return `${time} · now`;
