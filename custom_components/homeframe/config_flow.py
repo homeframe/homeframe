@@ -47,10 +47,8 @@ DOCKER_DOCS_URL = "https://github.com/homeframe/homeframe#with-docker-on-any-alw
 
 def _on_supervisor(hass: Any) -> bool:
     """Home Assistant OS or Supervised: apps (add-ons) can be installed here."""
-    try:
-        from homeassistant.helpers.hassio import is_hassio
-    except ImportError:  # pragma: no cover - older Home Assistant
-        from homeassistant.components.hassio import is_hassio  # type: ignore[no-redef]
+    from homeassistant.helpers.hassio import is_hassio
+
     try:
         return bool(is_hassio(hass))
     except Exception:  # noqa: BLE001 - unknown: offer the address form
@@ -92,8 +90,11 @@ class HomeframeConfigFlow(ConfigFlow, domain=DOMAIN):
         # usual mistake. Where apps can be installed, ask which it is rather than
         # asking for an address and a token nobody has yet.
         if user_input is None and self._url is None and _on_supervisor(self.hass):
-            return self.async_show_menu(step_id="start", menu_options=["install_app", "connect"])
+            return await self.async_step_start()
         return await self._user_form(user_input)
+
+    async def async_step_start(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="start", menu_options=["install_app", "connect"])
 
     async def async_step_install_app(
         self, user_input: dict[str, Any] | None = None

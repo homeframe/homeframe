@@ -426,22 +426,22 @@ def test_a_room_with_little_in_it_is_more_than_a_clock(
 def test_a_room_with_its_own_devices_keeps_its_face(connected: AdminClient) -> None:
     made = connected.post("/api/starter/rooms/kitchen", json={"choice": "starter"}).json()
     config = _config(connected, made["board_id"])
+    assert len(config["tiles"]) >= 3
     assert "photos_rest" not in made["notes"]
-    assert config.get("rest") != "photo"
 
 
 def test_a_bedroom_with_little_in_it_stays_the_bedside_clock(
     house: MockHA, connected: AdminClient
 ) -> None:
     house.state.area_registry.append(
-        {"area_id": "guest_bedroom", "name": "Guest bedroom", "floor_id": None, "aliases": []}
+        {"area_id": "suite", "name": "Suite", "floor_id": None, "aliases": []}
     )
     connected.post("/api/setup/ha", json={"base_url": house.http_url, "token": VALID_TOKEN})
     connected.put(
-        "/api/rooms/guest_bedroom",
-        json={"id": "guest_bedroom", "name": "Guest bedroom", "occupancy_sources": []},
+        "/api/rooms/suite", json={"id": "suite", "name": "Suite", "occupancy_sources": []}
     )
-    made = connected.post("/api/starter/rooms/guest_bedroom", json={"choice": "starter"}).json()
+    made = connected.post("/api/starter/rooms/suite", json={"choice": "starter"}).json()
+    assert made["kind"] == "bedroom" and "photos_rest" not in made["notes"]
     config = _config(connected, made["board_id"])
     assert config["face"] == "bedside" and config["rest"] == "dark"
 
