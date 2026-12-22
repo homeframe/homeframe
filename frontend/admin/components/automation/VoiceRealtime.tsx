@@ -6,7 +6,8 @@
  * reach unless an adult ticks the box here, and even then only for a voice
  * the house recognizes as a grown-up's. A key is never shown back.
  *
- * The on switch and the wall screens that use it: after its wake word a
+ * The on switch and the screens that use it (walls, and tablets and phones
+ * with the Homeframe app): after its wake word a
  * picked screen talks to the provider through the server (runtime
  * realtime-voice.js). While no key is stored, or the provider just failed,
  * the screens use Home Assistant's pipeline, and this says so and why.
@@ -156,12 +157,17 @@ export function VoiceRealtime() {
           <ul className="grid gap-1">
             {form.screen_choices.map((choice) => {
               const picked = form.screens.includes(choice.id);
+              const app = choice.kind === 'android' || choice.kind === 'ios';
               const note = !choice.voice_on
                 ? t('admin.voiceRealtime.screens.voiceOff')
-                : picked && form.enabled && choice.hands_over === false ? t('admin.voiceRealtime.screens.waiting') : '';
+                : !picked || !form.enabled ? ''
+                  : app ? t('admin.voiceRealtime.screens.appUpdate')
+                    : choice.hands_over === false ? t('admin.voiceRealtime.screens.waiting') : '';
+              const kind = choice.kind === 'android' ? t('admin.voiceRealtime.screens.kind.android')
+                : choice.kind === 'ios' ? t('admin.voiceRealtime.screens.kind.ios') : t('admin.voiceRealtime.screens.kind.wall');
               return (
                 <li key={choice.id}>
-                  <Check label={choice.name} checked={picked} disabled={!form.enabled} onChange={(e) => pick(choice.id, e.target.checked)} />
+                  <Check label={t('admin.voiceRealtime.screens.label', { name: choice.name, kind })} checked={picked} disabled={!form.enabled} onChange={(e) => pick(choice.id, e.target.checked)} />
                   {note ? <p className="text-sm text-ink-2">{note}</p> : null}
                 </li>
               );

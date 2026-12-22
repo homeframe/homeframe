@@ -52,15 +52,14 @@ class SettingsBody(BaseModel):
 
 
 def _screens(ctx: AppContext) -> list[dict[str, Any]]:
-    """The screens that can use it: wall screens with Homeframe's agent. A
-    tablet's app has no realtime side yet and keeps Home Assistant's."""
-    from homeframe.panels.av import is_wall
-
+    """The screens that can use it: wall screens with Homeframe's agent, and
+    tablets and phones with the Homeframe app (`kind` says which). A tablet in
+    another kiosk app keeps Home Assistant's."""
     try:
         panels = ctx.panels.list()
     except Exception:  # noqa: BLE001 - no screens store: nothing to pick
         return []
-    return [_screen(ctx, p) for p in panels if is_wall(p)]
+    return [_screen(ctx, p) for p in panels if realtime_screens.can_use(p)]
 
 
 def _screen(ctx: AppContext, panel: Any) -> dict[str, Any]:
@@ -215,7 +214,8 @@ def _failure(exc: Exception) -> str:
 
 @router.websocket("/session")
 async def session(websocket: WebSocket) -> None:
-    """A wall screen's conversation, opened by its page after the wake word.
+    """A screen's conversation, opened by its page after the wake word (a
+    wall's, or a Homeframe app's).
 
     Refused, with the agent told to hand the request to Home Assistant's
     pipeline (screens.py): a screen not listed or realtime off (4403), no

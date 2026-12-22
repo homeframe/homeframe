@@ -157,4 +157,11 @@ class VoiceTest {
         assertEquals(listOf("alexa"), input.activeWakeWords.value)
         assistant.close()
     }
+
+    @Test
+    fun realtime_is_off_unless_the_server_says() {
+        val o = { t: String -> kotlinx.serialization.json.Json.parseToJsonElement(t) as kotlinx.serialization.json.JsonObject }
+        assertEquals(false, VoiceConfig.from(o("""{"enabled":true}""")).realtime)
+        assertEquals(true, VoiceConfig.from(o("""{"enabled":true,"realtime":true}""")).realtime)
+    }
 }

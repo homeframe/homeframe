@@ -28,6 +28,9 @@ enum Directive: Equatable {
     case remoteTap(x: Double, y: Double)
     /// `{"type":"speaker_duck","seconds":n}`: the page is chiming; the speaker's music dips that long.
     case speakerDuck(seconds: Int)
+    /// `{"type":"voice_handback"}`: realtime voice could not take the wake
+    /// word just heard; Home Assistant's pipeline answers it (#241).
+    case voiceHandback
     /// The server checking on us; answered with `{"type":"pong"}`.
     case ping
     case ignored(type: String?)
@@ -78,6 +81,8 @@ enum Directive: Equatable {
             return .remoteTap(x: x, y: y)
         case "speaker_duck":
             return .speakerDuck(seconds: clamp(number(object["seconds"]) ?? 3, 1, 30))
+        case "voice_handback":
+            return .voiceHandback
         case "ping":
             return .ping
         default:

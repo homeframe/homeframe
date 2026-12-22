@@ -347,6 +347,9 @@ final class RoomFeatures {
         case .speakerDuck(let seconds):
             speaker?.focus.duck(forMs: seconds * 1000)
             return true
+        case .voiceHandback:
+            voice?.handBack()
+            return true
         case .screenshot:
             if let remote { Task { await remote.look() } }
             return true

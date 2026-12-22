@@ -904,6 +904,61 @@ final class VoiceSatelliteTests: XCTestCase {
         XCTAssertEqual(live.report?.connected, true)
     }
 
+    // MARK: realtime voice (#241)
+
+    func testRealtimeTakesTheWakeWordAndTheMicrophoneGoesToThePage() async {
+        let detector = FakeDetector()
+        let voice = connected(detector: detector)
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        detector.drain()
+        var listening = true
+        page.answer = { script in script.contains("__hfMic") ? (listening ? 1 : -1) as NSNumber : nil }
+        microphone.onPcm?(chunk(0xAA))
+        await eventually("the page is told") { self.pageSaid("homeframe-realtime") }
+        XCTAssertTrue(pageSaid("mic:'host'"))
+        XCTAssertEqual(woke, 1)
+        XCTAssertFalse(link.said.contains { if case .voiceRequest = $0 { return true } else { return false } },
+                       "Home Assistant hears nothing of it")
+        // After the wake sound, the sound goes to the page in its own chunk size.
+        speaker.finishChime()
+        for _ in 0..<4 { microphone.onPcm?(chunk(3)) }
+        await eventually("pushed") { self.pageSaid("__hfMic") }
+        XCTAssertTrue(link.audio.isEmpty)
+        // The page closed its microphone: the next wake word is the satellite's again.
+        listening = false
+        for _ in 0..<8 { microphone.onPcm?(chunk(3)) }
+        try? await Task.sleep(nanoseconds: 50_000_000)
+        served.realtime = false
+        voice.follow(served)
+        microphone.onPcm?(chunk(0xAA))
+        await eventually("Home Assistant's run") { voice.state == .listening }
+    }
+
+    func testAHandBackGoesToHomeAssistant() async {
+        let detector = FakeDetector()
+        let voice = connected(detector: detector)
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        detector.drain()
+        // Too soon after nothing: a stray hand-back starts nothing.
+        voice.handBack()
+        XCTAssertEqual(voice.state, .idle)
+        microphone.onPcm?(chunk(0xAA))
+        await eventually("the page is told") { self.pageSaid("homeframe-realtime") }
+        voice.handBack()
+        XCTAssertEqual(voice.state, .listening)
+        XCTAssertEqual(link.said.last, .voiceRequest(start: true, phrase: ""))
+    }
+
+    func testTheServedRealtimeFlag() {
+        XCTAssertFalse(VoiceConfig.from(["enabled": true]).realtime)
+        XCTAssertTrue(VoiceConfig.from(["enabled": true, "realtime": true]).realtime)
+        XCTAssertEqual(Directive.parse(#"{"type":"voice_handback"}"#), .voiceHandback)
+    }
+
     // MARK: the wake-word seam
 
     func testWithADetectorTheMicrophoneListensAtRestAndAWakeWordStartsARun() async {

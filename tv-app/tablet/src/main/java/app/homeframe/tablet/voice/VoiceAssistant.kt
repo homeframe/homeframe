@@ -4,7 +4,8 @@
  * Modified for Homeframe: a [wakeDetected] hook (the screen wakes), the run started
  * with the wake sound rather than after it (the microphone opens when it ends), the words heard
  * and the reply kept in [text] for the page, a clock for the timers, and a ringing
- * timer gives up after fifteen minutes as the Voice PE's does.
+ * timer gives up after fifteen minutes as the Voice PE's does; realtime voice's [handOver]
+ * (#241): the wake word's conversation given to the page instead of Home Assistant.
  */
 package app.homeframe.tablet.voice
 
@@ -41,6 +42,18 @@ data object Responding : EspHomeState
 data object Processing : EspHomeState
 data class VoiceError(val message: String) : EspHomeState
 
+/**
+ * Realtime voice (#241): the conversation after a wake word, run by someone else (the
+ * page, [RealtimeHandOver]) with this microphone's sound.
+ */
+interface HandOver {
+    fun begin()
+    /** The microphone's sound, 16 kHz mono PCM16, from the wake word's chime on. */
+    fun audio(pcm: ByteArray)
+    /** Ended from here ([VoiceAssistant.handBack]): nothing more is sent, [ended] is not called. */
+    fun stop()
+}
+
 /** At most two wake words at once, as on a Voice PE. */
 const val MAX_ACTIVE_WAKE_WORDS = 2
 
@@ -50,6 +63,12 @@ class VoiceAssistant(
     val voiceInput: VoiceInput,
     val voiceOutput: VoiceOutput,
     private val wakeDetected: () -> Unit = {},
+    /**
+     * After a wake word: the conversation's [HandOver] when realtime voice takes it, or null
+     * for Home Assistant's pipeline. Its argument is called once when the conversation ends:
+     * `true` when it was had, `false` when nobody took it (then Home Assistant answers).
+     */
+    private val handOver: ((ended: (Boolean) -> Unit) -> HandOver?) = { null },
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : AutoCloseable {
     private val scope = CoroutineScope(coroutineContext + Job(coroutineContext.job))
@@ -62,6 +81,9 @@ class VoiceAssistant(
     val text = _text.asStateFlow()
 
     private var pipeline: VoicePipeline? = null
+    /** Realtime voice has the conversation now ([HandOver]). */
+    private var handedOver: HandOver? = null
+    private var handedOverAt = 0L
     private var announcement: Announcement? = null
     private val _pendingTimers = MutableStateFlow<Map<String, VoiceTimer>>(emptyMap())
     private val _ringingTimer = MutableStateFlow<VoiceTimer?>(null)
@@ -87,6 +109,23 @@ class VoiceAssistant(
     fun stopAssistant() { scope.launch { doStopAssistant() } }
 
     fun stopTimer() = doStopTimer()
+
+    /**
+     * The server could not take the conversation by realtime voice (`voice_handback`: no
+     * key, the provider failing, no microphone in the page): Home Assistant's pipeline
+     * answers the same request. Only just after a hand-over.
+     */
+    fun handBack() {
+        scope.launch {
+            if (now() - handedOverAt > HAND_BACK_MS) return@launch
+            handedOver?.stop()
+            handedOver = null
+            handedOverAt = 0L
+            voiceInput.isStreaming = false
+            VLog.i("realtime handed back")
+            doWakeAssistant(handedBack = true)
+        }
+    }
 
     suspend fun onConnected() {
         isConnected.value = true
@@ -178,24 +217,41 @@ class VoiceAssistant(
 
     private suspend fun handleAudioResult(audioResult: AudioResult) {
         when (audioResult) {
-            is AudioResult.Audio -> pipeline?.processMicAudio(audioResult.audio)
+            is AudioResult.Audio -> {
+                val talk = handedOver
+                if (talk != null) talk.audio(audioResult.audio.toByteArray()) else pipeline?.processMicAudio(audioResult.audio)
+            }
             is AudioResult.WakeDetected -> onWakeDetected(audioResult.wakeWord)
             is AudioResult.StopDetected -> onStopDetected()
         }
     }
 
     private suspend fun onWakeDetected(wakeWordPhrase: String) {
+        // Realtime voice has the conversation: the page hears the person.
+        if (handedOver != null) return
         // The wake word stops a ringing timer, as on a Voice PE.
         if (isRinging) doStopTimer() else doWakeAssistant(wakeWordPhrase)
     }
 
     private suspend fun onStopDetected() {
+        if (handedOver != null) return
         if (isRinging) doStopTimer() else doStopAssistant()
     }
 
-    private suspend fun doWakeAssistant(wakeWordPhrase: String = "", isContinueConversation: Boolean = false) {
+    private suspend fun doWakeAssistant(
+        wakeWordPhrase: String = "",
+        isContinueConversation: Boolean = false,
+        handedBack: Boolean = false,
+    ) {
         // One wake word can be detected several frames running: wake once.
         if (pipeline?.state == Listening) return
+        if (!isContinueConversation && !handedBack) {
+            var talk: HandOver? = null
+            talk = runCatching { handOver { took -> scope.launch { handOverEnded(talk, took) } } }
+                .onFailure { VLog.w("realtime hand-over failed", it) }.getOrNull()
+            val taken = talk
+            if (taken != null) return startHandOver(taken, wakeWordPhrase)
+        }
         VLog.i("wake${if (wakeWordPhrase.isNotEmpty()) " ($wakeWordPhrase)" else ""}")
         resetState()
         _text.value = null
@@ -211,6 +267,32 @@ class VoiceAssistant(
             voiceOutput.playWakeSound { scope.launch { if (pipeline === run) run.openMic() } }
         } else {
             run.start()
+        }
+    }
+
+    private suspend fun startHandOver(talk: HandOver, wakeWordPhrase: String) {
+        VLog.i("wake${if (wakeWordPhrase.isNotEmpty()) " ($wakeWordPhrase)" else ""}: realtime")
+        resetState()
+        _text.value = null
+        runCatching { wakeDetected() }.onFailure { VLog.w("wake hook failed", it) }
+        handedOver = talk
+        handedOverAt = now()
+        voiceOutput.duck()
+        talk.begin()
+        // As for Home Assistant: the microphone is the conversation's after the chime.
+        voiceOutput.playWakeSound { scope.launch { if (handedOver === talk) voiceInput.isStreaming = true } }
+    }
+
+    private suspend fun handOverEnded(talk: HandOver?, took: Boolean) {
+        if (talk == null || handedOver !== talk) return
+        handedOver = null
+        voiceInput.isStreaming = false
+        if (took) {
+            voiceOutput.unDuck()
+        } else {
+            // Nobody took it (no page, an older page): Home Assistant answers instead.
+            handedOverAt = 0L
+            doWakeAssistant(handedBack = true)
         }
     }
 
@@ -285,5 +367,7 @@ class VoiceAssistant(
     companion object {
         /** A timer nobody stops rings this long (the Voice PE's 15 minutes). */
         const val MAX_RING_MS = 15 * 60_000L
+        /** The server's `voice_handback` comes within this long of the hand-over. */
+        const val HAND_BACK_MS = 30_000L
     }
 }

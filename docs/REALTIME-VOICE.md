@@ -183,6 +183,45 @@ page:  microphone (intercom-audio.js openMic, 16 kHz, echo cancellation)
   minutes; the admin shows when and why, and Test or Save tries again.
 - **The key** stays on the server: the page talks to Homeframe only.
 
+### Tablets and phones (the Homeframe apps)
+
+The Android app (tablets, and phones running it) and the iPhone and iPad
+app are offered too (`screens.py` `can_use`; a tablet in Fully Kiosk or
+another kiosk app is not). The app hears its own wake word, as before; told
+`realtime` in its config's `voice` (re-read on `agent_config` when the
+admin saves), it hands the conversation to its page instead of starting
+Home Assistant's run:
+
+```
+app satellite: wake word --> `homeframe-realtime` {mic: 'host'} to the page; no Home Assistant run
+               its own microphone (16 kHz PCM16, 64 ms chunks, base64)
+                 --> window.__hfMic([...]) --> 1 while the page listens
+page:          the same session as a wall (realtime-voice.js), the app's sound as its microphone
+```
+
+- **Why the app's microphone.** The apps load the server over plain http,
+  and a WebView there is no secure context: no `getUserMedia`, and no
+  permission prompt to answer. So the satellite's microphone, already open
+  for the wake word, feeds the page (tablet `voice/RealtimeHandOver.kt`,
+  ios-app `Voice/RealtimeHandOver.swift`, the same rules). It works on every
+  Android version the app runs on, with no second recorder.
+- **The end.** The page answers each push with 1 while it listens; once it
+  closed its microphone (the conversation ended, or the session was refused)
+  the app goes back to its wake word. A page that takes nothing within 4 s
+  (an older page, no page) means Home Assistant's pipeline answers instead.
+- **No echo cancellation.** The satellite's microphone does not cancel the
+  page's answer, so while an answer plays the page holds the sound back (the
+  last third of a second kept) instead of sending the provider its own
+  voice. Talking over it is decided on the screen as on a wall
+  (`barge-in.js`, the echo-following threshold), and the held sound goes
+  after the `stop`.
+- **`voice_handback`** reaches the app as a directive; within 30 s of a
+  hand-over it starts Home Assistant's run, as a tap would.
+- **Not warm.** Apps send no `voice` report, so the pool above does not keep
+  a connection for them: an app's session opens at the wake word.
+- **In front only.** In the background the Android app gives the wake word
+  to Home Assistant; iOS closes the satellite there anyway.
+
 - **Connections opened ahead** (`voice/realtime/warm.py`). While realtime
   voice is on, the server keeps one provider connection ready for each
   picked screen that could hear a wake word now: realtime on, a key, the
@@ -322,9 +361,10 @@ showed Listening… again 462 ms after the person started talking. Unit tests:
   the first thing to look at on a real wall.
 - **Gemini has no "stop talking" message**: our `interrupt` for it does
   nothing, and the screen's drop of the rest of the old answer does the work.
-- **Tablets and phones.** The Android and Apple apps' satellites still go to
-  Home Assistant; the admin offers wall screens only, and the barge-in above
-  is the wall's.
+- **Tablets and phones on a real device**: the app's path below is proven
+  by unit tests on each side and a simulator build, not yet on a tablet in a
+  room. How loud the answer is in a tablet's microphone (no echo
+  cancellation there) decides whether talking over it needs tuning.
 - **The Voice PE and other Home Assistant speakers** keep their own behavior
   (their "stop" word, their own follow-ups).
 - Gemini's usage figures were not reported on the free tier in the runs above,

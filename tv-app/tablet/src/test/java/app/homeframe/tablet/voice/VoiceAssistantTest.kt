@@ -737,4 +737,81 @@ class VoiceAssistantTest {
 
         voiceAssistant.close()
     }
+
+    private class FakeHandOver : HandOver {
+        var begun = 0
+        var stopped = 0
+        val heard = mutableListOf<Int>()
+        override fun begin() { begun++ }
+        override fun audio(pcm: ByteArray) { heard += pcm.size }
+        override fun stop() { stopped++ }
+    }
+
+    @Test
+    fun realtime_takes_the_wake_word_and_home_assistant_hears_nothing() = runTest {
+        val voiceInput = StubVoiceInput()
+        val talk = FakeHandOver()
+        var end: ((Boolean) -> Unit)? = null
+        val voiceAssistant = VoiceAssistant(
+            coroutineContext = coroutineContext, voiceInput = voiceInput, voiceOutput = StubVoiceOutput(),
+            handOver = { ended -> end = ended; talk },
+        ).apply { start(); onConnected() }
+        advanceUntilIdle()
+        val sentMessages = mutableListOf<MessageLite>()
+        val messageJob = voiceAssistant.subscribe().onEach { sentMessages.add(it) }.launchIn(this)
+
+        voiceInput.audioResults.emit(AudioResult.WakeDetected("wake word"))
+        advanceUntilIdle()
+        assertEquals(1, talk.begun)
+        assertEquals(true, voiceInput.isStreaming)
+        voiceInput.audioResults.emit(AudioResult.Audio(com.google.protobuf.ByteString.copyFrom(ByteArray(320))))
+        // Another wake word during the conversation starts nothing.
+        voiceInput.audioResults.emit(AudioResult.WakeDetected("wake word"))
+        advanceUntilIdle()
+        assertEquals(listOf(320), talk.heard)
+        assertEquals(1, talk.begun)
+        assertEquals(emptyList<MessageLite>(), sentMessages)
+
+        end!!(true)
+        advanceUntilIdle()
+        assertEquals(false, voiceInput.isStreaming)
+        assertEquals(emptyList<MessageLite>(), sentMessages)
+        messageJob.cancel()
+        voiceAssistant.close()
+    }
+
+    @Test
+    fun handed_back_or_not_taken_home_assistant_answers() = runTest {
+        val voiceInput = StubVoiceInput()
+        val talks = mutableListOf<FakeHandOver>()
+        val ends = mutableListOf<(Boolean) -> Unit>()
+        val voiceAssistant = VoiceAssistant(
+            coroutineContext = coroutineContext, voiceInput = voiceInput, voiceOutput = StubVoiceOutput(),
+            handOver = { ended -> ends += ended; FakeHandOver().also { talks += it } },
+        ).apply { start(); onConnected() }
+        advanceUntilIdle()
+        val sentMessages = mutableListOf<MessageLite>()
+        val messageJob = voiceAssistant.subscribe().onEach { sentMessages.add(it) }.launchIn(this)
+
+        // The server hands it back: the same request goes to Home Assistant.
+        voiceInput.audioResults.emit(AudioResult.WakeDetected("wake word"))
+        advanceUntilIdle()
+        voiceAssistant.handBack()
+        advanceUntilIdle()
+        assertEquals(1, talks[0].stopped)
+        assertEquals(Listening, voiceAssistant.state.value)
+        assertEquals(1, sentMessages.filterIsInstance<VoiceAssistantRequest>().size)
+        voiceAssistant.handleMessage(voiceAssistantEventResponse { eventType = VoiceAssistantEvent.VOICE_ASSISTANT_RUN_END })
+        advanceUntilIdle()
+
+        // A page that never took it: Home Assistant too.
+        voiceInput.audioResults.emit(AudioResult.WakeDetected("wake word"))
+        advanceUntilIdle()
+        ends[1](false)
+        advanceUntilIdle()
+        assertEquals(Listening, voiceAssistant.state.value)
+        assertEquals(2, sentMessages.filterIsInstance<VoiceAssistantRequest>().size)
+        messageJob.cancel()
+        voiceAssistant.close()
+    }
 }

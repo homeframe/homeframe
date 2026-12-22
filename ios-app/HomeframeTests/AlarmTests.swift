@@ -384,9 +384,12 @@ final class FakePage: PageAsking {
     var ringing: [String]?
     var snoozes: [[String: Any]]?
     var scripts: [String] = []
+    /// Any other script's answer (realtime voice's `__hfMic`).
+    var answer: ((String) -> Any?)?
 
     func evaluate(_ script: String) async -> Any? {
         scripts.append(script)
+        if let answer { return answer(script) }
         if script == AlarmPolicy.askScript { return ringing }
         if script == AlarmPolicy.snoozesScript { return snoozes }
         return nil
