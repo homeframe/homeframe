@@ -31,5 +31,11 @@
   "youtube.videos": "Videos",
   "youtube.playlists": "Playlists",
   "youtube.playlist": "PLAYLIST",
-  "youtube.untitledList": "YouTube playlist"
+  "youtube.untitledList": "YouTube playlist",
+  "youtube.how": "Already playing there",
+  "youtube.playNow": "Play now",
+  "youtube.playNext": "Play next",
+  "youtube.addToQueue": "Add to queue",
+  "youtube.queuedNext": "Up next on {name}.",
+  "youtube.queuedLast": "Added to {name}’s queue."
 }

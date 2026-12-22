@@ -161,19 +161,27 @@ export function createYoutubePart({ status, api, here, ask }) {
     if (!places().length) say(t('youtube.noScreen'));
   }
 
-  async function send(video, place) {
+  /** Whether a place is playing a video now (the server's last word), and so can have one wait in line. */
+  const busyPlace = (place) => Boolean((place.id ? screens.find((screen) => screen.id === place.id) : screens.find((screen) => screen.here))?.playing);
+
+  async function send(video, place, how = 'now') {
     if (busy) return;
     busy = true;
     say(t('youtube.sending'));
     try {
-      await api().youtubePlay({
+      const said = {
         url: linkOf(video),
         screen: place.id,
         title: video.title ?? '',
         channel: video.channel ?? '',
         live: Boolean(video.live),
-      });
-      say(place.id ? t('youtube.sent', { name: place.name }) : '');
+      };
+      // The server plays it now if the screen stopped meanwhile, and says so.
+      const done = how === 'now' ? null : await api().youtubeQueue({ ...said, last: how === 'last' });
+      if (how === 'now') await api().youtubePlay(said);
+      const queued = Boolean(done) && done.queued !== false;
+      say(queued ? t(how === 'last' ? 'youtube.queuedLast' : 'youtube.queuedNext', { name: place.name })
+        : place.id ? t('youtube.sent', { name: place.name }) : '');
       input.value = '';
       refresh();
     } catch (error) {
@@ -187,8 +195,20 @@ export function createYoutubePart({ status, api, here, ask }) {
   function play(video) {
     const now = places();
     if (!now.length) { say(t('youtube.noScreen'), 'error'); return; }
-    if (now.length === 1) { send(video, now[0]); return; }
-    ask(t('youtube.where'), now.map((place) => ({ name: place.name, run: () => send(video, place) })));
+    if (now.length === 1) { start(video, now[0]); return; }
+    ask(t('youtube.where'), now.map((place) => ({ name: place.name, run: () => start(video, place) })));
+  }
+
+  /** Where a video is playing already (and this is not a playlist), the card asks how: now, next or last. */
+  async function start(video, place) {
+    // What is playing where changes: ask the server before deciding.
+    await refresh();
+    if (!busyPlace(place) || video.list_id || /[?&]list=/.test(linkOf(video))) { send(video, place); return; }
+    ask(t('youtube.how'), [
+      { name: t('youtube.playNow'), run: () => send(video, place) },
+      { name: t('youtube.playNext'), run: () => send(video, place, 'next') },
+      { name: t('youtube.addToQueue'), run: () => send(video, place, 'last') },
+    ]);
   }
 
   function row(video) {

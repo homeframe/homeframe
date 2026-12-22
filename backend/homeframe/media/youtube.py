@@ -97,6 +97,11 @@ _QUOTA_ZONE = "America/Los_Angeles"
 _TIMEOUT_S = 8.0
 
 
+QUEUE_MOST = 25
+#: A skip's own close of the old player is heard this long as not a stop.
+SKIP_GRACE_S = 10.0
+
+
 class YouTubeError(Exception):
     """A search that could not be had. `code` is what the page words."""
 
@@ -230,6 +235,11 @@ class YouTubeService:
         self._used_up = False
         #: The video each screen was last sent: whose title its player then says.
         self._sent: dict[str, str] = {}
+        #: Each screen's "up next" (`enqueue`): panel id -> videos, in order.
+        #: Kept in memory only; gone with the player.
+        self._queues: dict[str, list[dict[str, Any]]] = {}
+        #: A skip closes the player it replaces: that close is not a stop.
+        self._skipping: dict[str, float] = {}
         #: Whether a video has captions, as YouTube said (`captions_of`).
         self._captions: OrderedDict[str, bool] = OrderedDict()
         self._looked = 0
@@ -272,7 +282,9 @@ class YouTubeService:
             served = self._watch.served(panel)
             if served and served.get("youtube"):
                 name = str(getattr(panel, "name", "") or panel.id)
-                found.append({"id": str(panel.id), "name": name})
+                found.append({"id": str(panel.id), "name": name,
+                              "playing": self.playing(str(panel.id)),
+                              "queued": len(self._queues.get(str(panel.id), ()))})
         return sorted(found, key=lambda screen: screen["name"].casefold())
 
     def status(self) -> dict[str, Any]:
@@ -290,7 +302,116 @@ class YouTubeService:
         said: dict[str, Any] = {"title": title, "channel": channel, "live": live}
         if captions is not None:
             said["captions"] = captions
-        return self._watch.play_youtube(panel_id, link, by=by, **said)
+        item = self._watch.play_youtube(panel_id, link, by=by, **said)
+        # Playing something now replaces what was up next.
+        with self._lock:
+            self._queues.pop(panel_id, None)
+        return item
+
+    # --- up next ---------------------------------------------------------------------
+
+    def playing(self, panel_id: str) -> bool:
+        """Whether this screen is playing a YouTube video right now."""
+        found = self._watch.session(panel_id)
+        return bool(found and found.get("kind") == "youtube" and found.get("state") != "idle")
+
+    def queue(self, panel_id: str) -> list[dict[str, Any]]:
+        with self._lock:
+            return [dict(row) for row in self._queues.get(panel_id, ())]
+
+    def _tell_queue(self, panel_id: str) -> None:
+        rows = self.queue(panel_id)
+        self._watch.tell_queue(
+            panel_id, {"count": len(rows), "next": rows[0]["title"] if rows else ""}
+        )
+
+    def enqueue(self, panel_id: str, link: str, *, by: str, last: bool = False, title: str = "",
+                channel: str = "", live: bool = False,
+                captions: bool | None = None) -> dict[str, Any]:
+        """Play next (or, with `last`, at the end) on a screen that is playing a
+        video; plays it now where nothing is, and a playlist always plays now."""
+        from homeframe.media.youtube_links import parse
+
+        if not self.enabled():
+            raise WatchRefused("youtube_feature_off", "YouTube on wall screens is off")
+        found = parse(link)
+        if found is None:
+            raise WatchRefused("not_youtube", "That is not a YouTube video link")
+        if found.list_id or not self.playing(panel_id):
+            item = self.play(panel_id, link, by=by, title=title, channel=channel, live=live,
+                             captions=captions)
+            return {"queued": False, "item": item, "count": 0}
+        self._watch.check_youtube(panel_id)
+        row = {"url": link[:500], "video_id": found.video_id, "start_s": found.start_s,
+               "title": title[:200] or "", "channel": channel[:120], "live": bool(live),
+               "captions": captions}
+        with self._lock:
+            rows = self._queues.setdefault(panel_id, [])
+            if len(rows) >= QUEUE_MOST:
+                raise WatchRefused("queue_full", "The queue is full")
+            if last:
+                rows.append(row)
+            else:
+                rows.insert(0, row)
+            count = len(rows)
+        self._tell_queue(panel_id)
+        return {"queued": True, "count": count}
+
+    def _advance(self, panel_id: str, *, by: str) -> bool:
+        """Play the next in the queue; False when there is none."""
+        with self._lock:
+            rows = self._queues.get(panel_id)
+            row = rows.pop(0) if rows else None
+            if not rows:
+                self._queues.pop(panel_id, None)
+        if row is None:
+            return False
+        rest = self.queue(panel_id)
+        try:
+            self._watch.play_youtube(
+                panel_id, row["url"], by=by, title=row["title"], channel=row["channel"],
+                live=row["live"],
+                **({} if row["captions"] is None else {"captions": row["captions"]}),
+            )
+        except WatchRefused:
+            with self._lock:
+                self._queues.pop(panel_id, None)
+            return False
+        with self._lock:
+            if rest:
+                self._queues[panel_id] = rest
+        self._tell_queue(panel_id)
+        return True
+
+    def skip(self, panel_id: str, *, by: str) -> bool:
+        """Go on to the next now. False (and nothing changes) where none is up."""
+        if not self._queues.get(panel_id):
+            return False
+        self._skipping[panel_id] = self._clock()
+        if not self._advance(panel_id, by=by):
+            self._skipping.pop(panel_id, None)
+            return False
+        return True
+
+    def clear_queue(self, panel_id: str) -> None:
+        with self._lock:
+            had = self._queues.pop(panel_id, None)
+        if had:
+            self._tell_queue(panel_id)
+
+    def stopped(self, panel_id: str, *, ended: bool) -> None:
+        """A screen's YouTube player closed (api/wallwatch.py state): on to the
+        next where it played to its end; the queue is gone where it was closed."""
+        if not self._queues.get(panel_id):
+            self._skipping.pop(panel_id, None)
+            return
+        skipped = self._skipping.pop(panel_id, None)
+        if skipped is not None and self._clock() - skipped < SKIP_GRACE_S:
+            return
+        if ended:
+            self._advance(panel_id, by="queue")
+        else:
+            self.clear_queue(panel_id)
 
     # --- recently played -------------------------------------------------------------
 

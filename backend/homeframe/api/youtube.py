@@ -11,6 +11,12 @@ itself is never here: the screen's page embeds YouTube's own player
 - `POST /api/media/youtube/play`: a link (a video or a playlist, any form),
   a video id, a phone share's words or a search result, to this screen or
   the one named.
+- `POST /api/media/youtube/queue`: "Play next" / "Add to queue" on a screen
+  that is playing a video (it plays at once where none is, and a playlist
+  always does). `GET` says what is up next, `DELETE` clears it, and
+  `POST /queue/skip` goes on to the next now. Kept per screen on the server
+  (in memory), so the phone and the screen agree; closing the player clears
+  it, and a video that ends plays the next (api/wallwatch.py state).
 - `GET /api/media/youtube/search?kind=video|playlist`: with the household's
   own API key only.
 - `GET /api/media/youtube/picture?url=`: a search result's picture, fetched
@@ -105,6 +111,83 @@ async def play(
     except WatchRefused as exc:
         raise refused(exc) from exc
     return {"ok": True, "item": item}
+
+
+class QueueBody(PlayBody):
+    # "Play next" (the default) or at the end of what is up next.
+    last: bool = False
+
+
+class ScreenBody(BaseModel):
+    screen: str | None = Field(default=None, max_length=64)
+
+
+def _target(screen: str | None, panel: Any) -> str:
+    target = screen or getattr(panel, "id", None)
+    if not target:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, {"error": "Which screen?", "code": "no_screen"}
+        )
+    return str(target)
+
+
+def _by(panel: Any, user: Any) -> str:
+    return f"panel:{panel.id}" if panel is not None else f"user:{getattr(user, 'id', '')}"
+
+
+@router.post("/queue")
+async def enqueue(
+    body: QueueBody,
+    ctx: AppContext = Depends(get_context),
+    user: User = Depends(require_viewer),
+    panel: Any = Depends(current_panel),
+) -> dict:
+    target = _target(body.screen, panel)
+    found = parse_link(body.url)
+    video = found.video_id if found else None
+    captions = await ctx.youtube.captions_of(video) if video and not found.list_id else None
+    try:
+        done = await run_in_threadpool(
+            ctx.youtube.enqueue, target, body.url, by=_by(panel, user), last=body.last,
+            title=body.title, channel=body.channel, live=body.live, captions=captions,
+        )
+    except WatchRefused as exc:
+        raise refused(exc) from exc
+    return {"ok": True, **done}
+
+
+@router.get("/queue")
+def queue(
+    screen: str | None = Query(default=None, max_length=64),
+    ctx: AppContext = Depends(get_context),
+    _user: User = Depends(require_viewer),
+    panel: Any = Depends(current_panel),
+) -> dict:
+    rows = ctx.youtube.queue(_target(screen, panel))
+    return {"queue": [{"title": row["title"], "channel": row["channel"], "live": row["live"]}
+                      for row in rows]}
+
+
+@router.delete("/queue")
+def clear_queue(
+    screen: str | None = Query(default=None, max_length=64),
+    ctx: AppContext = Depends(get_context),
+    _user: User = Depends(require_viewer),
+    panel: Any = Depends(current_panel),
+) -> dict:
+    ctx.youtube.clear_queue(_target(screen, panel))
+    return {"ok": True}
+
+
+@router.post("/queue/skip")
+def skip(
+    body: ScreenBody,
+    ctx: AppContext = Depends(get_context),
+    user: User = Depends(require_viewer),
+    panel: Any = Depends(current_panel),
+) -> dict:
+    skipped = ctx.youtube.skip(_target(body.screen, panel), by=_by(panel, user))
+    return {"ok": True, "skipped": skipped}
 
 
 @router.get("/search")

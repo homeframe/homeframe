@@ -133,6 +133,11 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
     if (picked.kind === 'youtube') {
       for (const screen of screens) {
         buttons.push(button(t('send.onScreen', { name: screen.name }), () => toScreen(screen)));
+        // Already playing a video there (and this is not a playlist): wait in line.
+        if (screen.playing && !/[?&]list=/.test(picked.link)) {
+          buttons.push(button(t('send.nextOnScreen', { name: screen.name }), () => toScreen(screen, 'next')));
+          buttons.push(button(t('send.queueOnScreen', { name: screen.name }), () => toScreen(screen, 'last')));
+        }
       }
     }
     if (music && (picked.uri || picked.kind === 'youtube')) {
@@ -162,6 +167,14 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
     picked = thing;
     say('');
     paintWhere();
+    // Which screens are playing now decides what can wait in line.
+    if (thing.kind === 'youtube') {
+      api.youtubeStatus?.().then((found) => {
+        if (picked !== thing || !found?.on || !Array.isArray(found.screens)) return;
+        screens = found.screens;
+        paintWhere();
+      }).catch(() => {});
+    }
     chosen.scrollIntoView?.({ block: 'nearest' });
   }
 
@@ -171,7 +184,7 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
     say(t('send.sending'));
     try {
       await work();
-      say(done, 'ok');
+      say(typeof done === 'function' ? done() : done, 'ok');
     } catch (error) {
       failed(error);
     } finally {
@@ -179,9 +192,18 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
     }
   }
 
-  function toScreen(screen) {
-    return guarded(() => api.youtubePlay({ url: picked.link, screen: screen.id, title: picked.kind === 'youtube' ? picked.title : '' }),
-      t('send.sentScreen', { name: screen.name }));
+  function toScreen(screen, wait = null) {
+    const title = picked.kind === 'youtube' ? picked.title : '';
+    if (!wait) {
+      return guarded(() => api.youtubePlay({ url: picked.link, screen: screen.id, title }),
+        t('send.sentScreen', { name: screen.name }));
+    }
+    // The server plays it now if the screen stopped meanwhile, and says so.
+    let queued = true;
+    return guarded(async () => {
+      const done = await api.youtubeQueue({ url: picked.link, screen: screen.id, title, last: wait === 'last' });
+      queued = done?.queued !== false;
+    }, () => t(!queued ? 'send.sentScreen' : wait === 'last' ? 'send.queuedLast' : 'send.queuedNext', { name: screen.name }));
   }
 
   /** The speakers' address of what was picked: a YouTube link is looked up as YouTube Music's. */

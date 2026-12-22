@@ -10,6 +10,10 @@ from homeframe.media.youtube import API_KEY
 from tests.conftest import AdminClient, without_session
 from tests.integration.test_wallwatch_api import VIDEO, as_panel, kitchen, patch, screen  # noqa: F401
 
+_SEEN = {"playing": False, "queued": 0}
+KITCHEN_HERE = {"id": "kitchen", "name": "Kitchen", "here": True, **_SEEN}
+KITCHEN_THERE = {"id": "kitchen", "name": "Kitchen", "here": False, **_SEEN}
+WHERE = {"screen": "kitchen"}
 KEY = "household-key-0123456789"
 
 
@@ -56,14 +60,14 @@ def test_a_screen_plays_a_link_on_itself_and_a_phone_sends_one_to_it(
     with without_session(admin_client) as raw:
         here = raw.get("/api/media/youtube", headers=as_panel(raw, kitchen)).json()
         assert here["on"] is True and here["here"] is True and here["search"] is False
-        assert here["screens"] == [{"id": "kitchen", "name": "Kitchen", "here": True}]
+        assert here["screens"] == [KITCHEN_HERE]
         played = raw.post("/api/media/youtube/play", headers=as_panel(raw, kitchen),
                           json={"url": f"https://youtu.be/{VIDEO}?t=5"})
         assert played.status_code == 200, played.text
 
         there = raw.get("/api/media/youtube", headers=as_panel(raw, phone)).json()
         assert there["here"] is False
-        assert there["screens"] == [{"id": "kitchen", "name": "Kitchen", "here": False}]
+        assert there["screens"] == [KITCHEN_THERE]
         sent = raw.post("/api/media/youtube/play", headers=as_panel(raw, phone), json={
             "url": VIDEO, "screen": "kitchen", "title": "A DJ Set", "channel": "Some Channel",
             "live": True})
@@ -198,3 +202,47 @@ def test_a_play_tells_the_screen_whether_the_video_has_captions(
         assert played.status_code == 200, played.text
     assert got[-1]["item"]["captions"] is False
     assert [r.url.path for r in seen] == ["/youtube/v3/videos", "/youtube/v3/captions"]
+
+
+def test_a_phone_queues_videos_on_a_playing_screen_and_the_end_plays_the_next(
+    admin_client: AdminClient, kitchen: str  # noqa: F811
+) -> None:
+    turn_on(admin_client)
+    phone = screen(admin_client, "phone")
+    ctx = admin_client.raw.app.state.ctx
+    got: list[dict] = []
+    ctx.directives.subscribe("kitchen", got.append)
+    other = "aaaaaaaaaaa"
+    with without_session(admin_client) as raw:
+        k, p = as_panel(raw, kitchen), as_panel(raw, phone)
+        # Nothing plays: it plays now.
+        first = raw.post("/api/media/youtube/queue", headers=p,
+                         json={"url": VIDEO, "screen": "kitchen"})
+        assert first.json()["queued"] is False
+        raw.post("/api/media/here/state", headers=k, json={
+            "kind": "youtube", "state": "playing", "title": "One", "position_s": 1,
+            "duration_s": 100, "volume": 35, "muted": False})
+        queued = raw.post("/api/media/youtube/queue", headers=p, json={
+            "url": other, "screen": "kitchen", "title": "Two", "last": True})
+        assert queued.status_code == 200
+        assert queued.json() == {"ok": True, "queued": True, "count": 1}
+        shown = raw.get("/api/media/youtube/queue", headers=p, params=WHERE).json()
+        assert [r["title"] for r in shown["queue"]] == ["Two"]
+        assert {"type": "watch", "action": "queue", "queue": {"count": 1, "next": "Two"}} in got
+        screens = raw.get("/api/media/youtube", headers=p).json()["screens"]
+        assert screens[0]["playing"] is True and screens[0]["queued"] == 1
+        # It ends: the next one is sent to the screen.
+        got.clear()
+        raw.post("/api/media/here/state", headers=k,
+                 json={"kind": "youtube", "state": "idle", "ended": True})
+        plays = [d for d in got if d.get("action") == "play"]
+        assert plays and plays[0]["item"]["video_id"] == other
+        # Closed, not ended: nothing is up next any more.
+        playing = {"kind": "youtube", "state": "playing", "title": "Two", "position_s": 1,
+                   "duration_s": 100, "volume": 35, "muted": False}
+        raw.post("/api/media/here/state", headers=k, json=playing)
+        raw.post("/api/media/youtube/queue", headers=p, json={"url": VIDEO, "screen": "kitchen"})
+        waiting = raw.get("/api/media/youtube/queue", headers=p, params=WHERE).json()["queue"]
+        assert len(waiting) == 1
+        raw.post("/api/media/here/state", headers=k, json={"kind": "youtube", "state": "idle"})
+        assert raw.get("/api/media/youtube/queue", headers=p, params=WHERE).json() == {"queue": []}

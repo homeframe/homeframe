@@ -14,6 +14,7 @@
   "wallWatch.shrink": "Shrink to the corner",
   "wallWatch.expand": "Full screen",
   "wallWatch.close": "Close",
+  "wallWatch.skip": "Next video ({count} up next)",
   "wallWatch.youtubeFrame": "YouTube video player",
   "wallWatch.youtubeTitle": "YouTube",
   "wallWatch.failedFile": "This file could not be played on this screen.",

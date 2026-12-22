@@ -7,7 +7,7 @@ vi.mock('../pages/wall-watch/player.js', () => {
     players,
     styles: vi.fn(() => Promise.resolve()),
     openPlayer: vi.fn((item, deps) => {
-      const player = { item, deps, close: vi.fn(), command: vi.fn() };
+      const player = { item, deps, close: vi.fn(), command: vi.fn(), setQueue: vi.fn() };
       players.push(player);
       return player;
     }),
@@ -157,5 +157,33 @@ describe('playing here', () => {
     onWatchDirective({ type: 'watch', action: 'settings', settings: null });
     expect(player.close).toHaveBeenCalled();
     expect(watchHere()).toBeNull();
+  });
+});
+
+describe('up next', () => {
+  it('tells the open player how many are queued, and the next player too', async () => {
+    const rt = boot({ youtube: true, volume: 35 });
+    rt.api.youtubeSkip = vi.fn(async () => ({ ok: true }));
+    await playHere(YOUTUBE);
+    const [first] = playerModule.players;
+    onWatchDirective({ action: 'queue', queue: { count: 2, next: 'B' } });
+    expect(first.setQueue).toHaveBeenLastCalledWith({ count: 2, next: 'B' });
+    first.deps.skip();
+    expect(rt.api.youtubeSkip).toHaveBeenCalled();
+    // The server plays the next one, then says what is still up next.
+    onWatchDirective({ action: 'play', item: YOUTUBE });
+    onWatchDirective({ action: 'queue', queue: { count: 1, next: 'C' } });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const second = playerModule.players.at(-1);
+    expect(second).not.toBe(first);
+    expect(second.setQueue).toHaveBeenLastCalledWith({ count: 1, next: 'C' });
+  });
+
+  it('forgets the queue when something is played that the server did not queue', async () => {
+    boot({ youtube: true, volume: 35 });
+    onWatchDirective({ action: 'queue', queue: { count: 2, next: 'B' } });
+    onWatchDirective({ action: 'play', item: YOUTUBE });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(playerModule.players.at(-1).setQueue).toHaveBeenLastCalledWith(null);
   });
 });

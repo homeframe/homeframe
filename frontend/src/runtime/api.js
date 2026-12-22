@@ -737,6 +737,10 @@ export function createApi() {
     },
     youtubePlay: ({ url, screen = null, title = '', channel = '', live = false }) =>
       postJson('/api/media/youtube/play', { url, screen, title, channel, live }),
+    /** "Play next" or (`last`) "Add to queue" on a screen that is playing; plays now where none is. */
+    youtubeQueue: ({ url, screen = null, last = false, title = '', channel = '', live = false }) =>
+      postJson('/api/media/youtube/queue', { url, screen, last, title, channel, live }),
+    youtubeSkip: (screen = null) => postJson('/api/media/youtube/queue/skip', { screen }),
     youtubeSearch: (q, kind = 'video') => getJson('/api/media/youtube/search', { q, kind }, 12_000),
     youtubeClearRecent: () => sendJson('DELETE', '/api/media/youtube/recent'),
 

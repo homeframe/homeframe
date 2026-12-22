@@ -17,6 +17,8 @@ let settings = null;
 let rt = null;
 let player = null;
 let loading = null;
+/** What is up next on this screen (`{ count, next }`), as the server last said. */
+let queue = null;
 
 /** This screen's watch settings (`{ youtube, volume, youtube_captions }`), or null where it may not. */
 export function watchHere() {
@@ -77,6 +79,7 @@ export async function playHere(item) {
     soundRooms: allowed.sound_rooms === true,
     // YouTube's captions, as this screen last left them: kept by the server (#240).
     captions: allowed.youtube_captions === true,
+    skip: () => rt?.api?.youtubeSkip?.(),
     saveCaptions: (on) => {
       if (settings) settings.youtube_captions = on;
       return rt?.api?.mediaHereYoutubeCaptions?.(on);
@@ -86,6 +89,7 @@ export async function playHere(item) {
     keepAwake: () => { rt?.activity?.touch?.(); rt?.connection?.noteActivity?.(); },
     onClose: (closed) => { if (player === closed) player = null; },
   });
+  player.setQueue?.(queue);
   return true;
 }
 
@@ -107,7 +111,13 @@ export function onWatchDirective(directive) {
       settings = directive.settings ?? null;
       if (!watchHere()) player?.close();
       break;
+    case 'queue':
+      queue = directive.queue ?? null;
+      player?.setQueue?.(queue);
+      break;
     case 'play':
+      // Whatever was up next is the server's to say again, after this.
+      queue = null;
       playHere(directive.item).catch((error) => console.warn('homeframe: could not open the player', error));
       break;
     default:
@@ -127,5 +137,5 @@ export function wireWallWatch(runtime) {
 /** Tests only. */
 export function _resetWallWatch() {
   player?.close({ quiet: true });
-  settings = null; rt = null; player = null; loading = null;
+  settings = null; rt = null; player = null; loading = null; queue = null;
 }

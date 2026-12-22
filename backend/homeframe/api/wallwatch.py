@@ -55,6 +55,7 @@ _REFUSED = {
     "youtube_off": status.HTTP_409_CONFLICT,
     "youtube_feature_off": status.HTTP_409_CONFLICT,
     "offline": status.HTTP_409_CONFLICT,
+    "queue_full": status.HTTP_409_CONFLICT,
     "plex_not_configured": status.HTTP_503_SERVICE_UNAVAILABLE,
     "not_youtube": status.HTTP_422_UNPROCESSABLE_CONTENT,
     "bad_command": status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -429,6 +430,9 @@ async def state(
     kept = ctx.wall_watch.report(
         panel.id, body.model_dump(exclude={"ticket", "ended"}), ticket=body.ticket
     )
+    if kept["state"] == "idle" and body.kind == "youtube":
+        # The player closed: on to what is up next where it played to its end.
+        ctx.youtube.stopped(panel.id, ended=body.ended)
     return {"ok": True, "state": kept["state"]}
 
 

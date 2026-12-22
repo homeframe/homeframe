@@ -1180,6 +1180,14 @@ class WallWatchService:
         self._tell_youtube("played", panel_id, {**item, "channel": channel})
         return item
 
+    def check_youtube(self, panel_id: str) -> None:
+        """Refuse unless this screen may play YouTube."""
+        self._require(panel_id, youtube=True)
+
+    def tell_queue(self, panel_id: str, queue: dict[str, Any]) -> None:
+        """The screen's player says how many are up next, and a way to skip."""
+        self._directives.send(panel_id, {"type": "watch", "action": "queue", "queue": queue})
+
     def _tell_youtube(self, what: str, *args: Any) -> None:
         """The "recently played" row (media/youtube.py), where there is one."""
         keeper = self.youtube

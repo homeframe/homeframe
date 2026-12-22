@@ -790,7 +790,7 @@ function youtubeEngine(item, { onChange, onEnded, onFailed, captions = false, ta
  *   speaker level, 0-100, and how to set it), `keepAwake()`, `onClose(player)`, `root`
  * @returns {{ close: Function, command: Function, node: HTMLElement }}
  */
-export function openPlayer(item, { api, volume = 40, speaker = null, soundRooms = false, captions = false, saveCaptions = null, keepAwake, onClose, root = document.body } = {}) {
+export function openPlayer(item, { api, volume = 40, speaker = null, soundRooms = false, captions = false, saveCaptions = null, skip = null, keepAwake, onClose, root = document.body } = {}) {
   const youtube = item.kind === 'youtube';
   let closed = false;
   let started = false;
@@ -872,6 +872,12 @@ export function openPlayer(item, { api, volume = 40, speaker = null, soundRooms 
   const muteBtn = button('wallWatch.mute', ICONS.volumeHigh, () => setMuted(!engine.muted()));
   const level = el('input', { class: 'hd-watch__volume', attrs: { type: 'range', min: '0', max: '100', value: String(volume), step: '1', 'aria-label': t('wallWatch.volume') } });
   const sizeBtn = button('wallWatch.shrink', ICONS.chevronDown, () => setMode(mode === 'full' ? 'mini' : 'full'));
+  // YouTube's "up next" (backend media/youtube.py): how many are queued here,
+  // and a way to go on to the next one now. Hidden while none is.
+  const skipBtn = youtube
+    ? button('wallWatch.skip', ICONS.next, () => { skip?.(); }, { class: 'hd-watch__btn--skip', text: '0' })
+    : null;
+  if (skipBtn) skipBtn.hidden = true;
   const closeBtn = button('wallWatch.close', ICONS.close, () => close());
   // This screen's sound in other rooms (#265): there only where the household
   // turned it on, and shown once the server says this screen can.
@@ -880,7 +886,7 @@ export function openPlayer(item, { api, volume = 40, speaker = null, soundRooms 
     : null;
   const bar = el('div', {
     class: 'hd-watch__bar',
-    children: [backBtn, playBtn, forwardBtn, time, liveMark, seek, ccBtn, captionsBtn, rooms?.button ?? null, muteBtn, level, sizeBtn, closeBtn],
+    children: [backBtn, playBtn, forwardBtn, skipBtn, time, liveMark, seek, ccBtn, captionsBtn, rooms?.button ?? null, muteBtn, level, sizeBtn, closeBtn],
   });
   const node = el('div', {
     class: ['hd-watch', youtube ? 'hd-watch--youtube' : 'hd-watch--video'],
@@ -1395,7 +1401,17 @@ export function openPlayer(item, { api, volume = 40, speaker = null, soundRooms 
     return last;
   }
 
-  const controller = { node, close, command, hold, release, fail, get mode() { return mode; }, setMode };
+  /** How many videos are up next (`{ count }`, from the server): the bar's skip button. */
+  function setQueue(queue) {
+    if (!skipBtn) return;
+    const count = Math.max(0, Number(queue?.count) || 0);
+    skipBtn.hidden = count === 0;
+    skipBtn.dataset.count = String(count);
+    skipBtn.setAttribute('aria-label', t('wallWatch.skip', { count }));
+    skipBtn.querySelector('span')?.replaceChildren(String(count));
+  }
+
+  const controller = { node, close, command, hold, release, fail, setQueue, get mode() { return mode; }, setMode };
   root.append(node);
   if (rooms) {
     cleanups.push(() => rooms.destroy());
