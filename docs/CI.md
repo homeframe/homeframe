@@ -9,8 +9,8 @@ host is quiet.
 
 | When | Run | Where | How long |
 |---|---|---|---|
-| before every `ci.sh`, and after every fix | `scripts/ci.sh --lint --base shore-up` | here, no runner | 10 to 20 s (a changed shell script adds shellcheck: 12 s) |
-| on a branch, as often as you like | `scripts/ci.sh --fast --base shore-up` | the runner | minutes (264 s measured, below) |
+| before every `ci.sh`, and after every fix | `scripts/ci.sh --lint --base main` | here, no runner | 10 to 20 s (a changed shell script adds shellcheck: 12 s) |
+| on a branch, as often as you like | `scripts/ci.sh --fast --base main` | the runner | minutes (264 s measured, below) |
 | one failing crawl job | `scripts/ci.sh --crawl-only board@variant` | the runner | minutes |
 | the merged batch, before a deploy | `scripts/ci.sh` (the deploy gate) | the runner, lane 1 | about 40 min |
 | weekly, and before a publish | `scripts/ci.sh --full` | the runner | hours |
@@ -390,13 +390,13 @@ they start lanes and locks for real, 334 s here. Not in it, because they are
 suites: pytest (so not the help articles' rules in
 `test_feature_registry.py`), vitest, the builds. Logs: `logs/<sha>-lint/`.
 
-**Fast.** `scripts/ci.sh --fast --base shore-up` is a branch's check while it
+**Fast.** `scripts/ci.sh --fast --base main` is a branch's check while it
 is worked on. It differs from the deploy gate in four ways, and says each in
 its plan (`fast: ...` lines) and in its report (`LEFT TO THE DEPLOY GATE`):
 
 - **The branch's own changes.** The diff is taken from the merge base with
-  `--base`, not from the base's tip: `git diff shore-up HEAD` on a branch that
-  is behind shore-up also lists what shore-up gained since, turned around (a
+  `--base`, not from the base's tip: `git diff main HEAD` on a branch that
+  is behind main also lists what main gained since, turned around (a
   branch 7 commits behind was tested for 113 files, 65 of them its own).
 - **No browser steps:** the crawls, the demo site and its drift check, the
   outage check, the custom tiles' sandbox and the Debian install. They took 8 to 36 minutes of each
@@ -1017,7 +1017,7 @@ is the run that sees what a reused result cannot, a floating container image
 that moved, a tool on the runner that changed, a test tied to a file by no
 selection rule ("What credit cannot see", above). It runs under
 `nice -n 15 ionice -c3`, with the containers at the lowest CPU weight. Its
-green record is a publish gate for that tree. `--ref shore-up` first checks
+green record is a publish gate for that tree. `--ref main` first checks
 out that ref (detached) in a dedicated, clean checkout and runs the ref's own
 copy of the script. With a CI runner configured the steps run there in a
 normal lane and the run is never skipped for load; without one it skips
@@ -1035,7 +1035,7 @@ while a CI run or a release is going (the `pgrep`: add your own release
 script's name to it), so it never takes a lane from one:
 
 ```
-15 21 * * 0 pgrep -f "scripts/ci[.]sh" >/dev/null || (cd $HOME/hf-wt-nightly && git checkout -q --detach shore-up && scripts/ci-nightly.sh --force >/dev/null 2>&1)
+15 21 * * 0 pgrep -f "scripts/ci[.]sh" >/dev/null || (cd $HOME/hf-pub-nightly && git fetch -q origin main && git checkout -q --detach origin/main && scripts/ci-nightly.sh --force >/dev/null 2>&1)
 ```
 
 A week it skips is a week without a full run: `nightly.json`'s date says when
@@ -1137,7 +1137,7 @@ machine `ci.sh` runs on (`tools/pilab/systemd/`: 09:40 UTC every night), with a
 checkout of its own that it moves to the production branch each night:
 
 ```
-git worktree add --detach ~/hf-wt-pilab-nightly shore-up
+git worktree add --detach ~/hf-wt-pilab-nightly main
 mkdir -p ~/.config/systemd/user
 cp tools/pilab/systemd/homeframe-pilab-nightly.service tools/pilab/systemd/homeframe-pilab-nightly.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
@@ -1146,7 +1146,7 @@ sudo loginctl enable-linger "$USER"      # once: user timers run with nobody log
 ```
 
 The unit names the checkout (`%h/hf-wt-pilab-nightly`) and the branch
-(`shore-up`): edit the copy for another path or branch. One night by hand:
+(`main`): edit the copy for another path or branch. One night by hand:
 `systemctl --user start homeframe-pilab-nightly.service`, or
 `scripts/pilab-nightly.sh` from any checkout (its HEAD is what runs). To take
 it out: `systemctl --user disable --now homeframe-pilab-nightly.timer`.

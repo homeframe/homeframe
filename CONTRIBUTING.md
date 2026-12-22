@@ -221,16 +221,13 @@ first push is made.
 
 ## How contributions land
 
-This repository is published from a private source, so a pull request is not
-merged with GitHub's button. A maintainer reviews it here, applies the same
-change in the private source (sometimes adjusted to code that has moved on
-since you branched), runs the checks, and publishes. The pull request is then
-closed with a comment that links the commit carrying your change, and you are
-named on that commit as a co-author (`Co-authored-by:`), so it counts as yours
-on GitHub. Review comments, questions and follow-up commits on your pull
-request are all still welcome while it is open.
+Development happens in this repository. A maintainer reviews a pull request,
+runs the full checks on it (scripts/ci.sh, on the maintainers' runner), tries it
+on real screens, and merges it. Your commits land as you wrote them, so the pull
+request shows as merged and the work is yours on GitHub. Sometimes a maintainer
+adds a commit on top, for example to fit code that has moved on since you
+branched. Review comments, questions and follow-up commits are welcome while the
+pull request is open.
 
-Dependabot's pull requests are not merged here either: maintainers apply the
-same update in the source the repository is published from, and close the pull
-request with a link to the commit that carries it
+Dependabot's pull requests are merged the same way, once the checks pass
 ([docs/RELEASING.md](docs/RELEASING.md), "Dependency updates").
