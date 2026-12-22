@@ -273,11 +273,26 @@ internal class FrontCamera private constructor(
                 setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, cfg.fps.toFloat())
                 setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
             }
+            // KEY_PREPEND_HEADER_TO_SYNC_FRAMES is optional, and an encoder that lacks it
+            // (Android's own software one, as on the emulator) refuses the whole format
+            // with it: then again without it. The sender puts the SPS/PPS before each
+            // IDR itself when the encoder does not (`run`, `idr && nals.none { SPS }`).
             val encoder = try {
-                MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC).apply {
-                    configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+            } catch (e: Exception) {
+                throw RtspException("no H.264 encoder for ${w}x$h")
+            }
+            try {
+                try {
+                    encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                } catch (e: Exception) {
+                    // A failed configure leaves the codec uninitialized: it may be configured again.
+                    format.removeKey(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES)
+                    encoder.reset()
+                    encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 }
             } catch (e: Exception) {
+                encoder.release()
                 throw RtspException("no H.264 encoder for ${w}x$h")
             }
             val surface = encoder.createInputSurface()
