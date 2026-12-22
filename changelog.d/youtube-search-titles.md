@@ -1,0 +1,1 @@
+- **YouTube search:** a title with "&" or a quote mark shows it, not `&amp;`.
