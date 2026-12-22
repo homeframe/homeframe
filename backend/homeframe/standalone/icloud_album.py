@@ -1,6 +1,11 @@
 """iCloud Shared Albums by their public link, without an Apple account.
 
-An iCloud Shared Album with **Public Website** turned on (Photos → the shared
+There are two kinds. An album made in iOS 27 or later has a
+`https://photos.icloud.com/shared/album/<id>` link and is read by
+standalone/icloud_collection.py; `read_album` here takes either. The rest of
+this file is about the older kind.
+
+An iCloud Shared Album from iOS 26 or earlier with **Public Website** turned on (Photos → the shared
 album → People → Public Website) has a link like
 `https://www.icloud.com/sharedalbum/#B0aG6XBubG3Rt2Z`. The page behind it is
 a script that reads two JSON endpoints on Apple's "sharedstreams" servers;
@@ -52,7 +57,12 @@ class AlbumError(Exception):
 
 
 def token_from_link(link: str) -> str:
-    """The album's token from its public link (or the bare token)."""
+    """The album's token from its public link (or the bare token), of either kind."""
+    from homeframe.standalone import icloud_collection
+
+    newer = icloud_collection.album_id(link)
+    if newer:
+        return newer
     link = (link or "").strip()
     if "#" in link:
         link = link.rsplit("#", 1)[1]
@@ -114,7 +124,7 @@ async def _post(
     raise AlbumError("iCloud kept moving the album.", code="unreadable")
 
 
-def _best_derivative(photo: dict[str, Any]) -> dict[str, Any] | None:
+def best_derivative(photo: dict[str, Any]) -> dict[str, Any] | None:
     """The largest rendition up to about 2.6k wide or tall: plenty for a
     screen, not the 48 MP original. Failing that, the smallest there is."""
     sized: list[tuple[int, dict[str, Any]]] = []
@@ -140,7 +150,7 @@ def parse_stream(stream: dict[str, Any]) -> tuple[str, list[dict[str, Any]]]:
         if not isinstance(photo, dict) or photo.get("mediaAssetType") == "video":
             continue
         guid = str(photo.get("photoGuid") or "")
-        best = _best_derivative(photo)
+        best = best_derivative(photo)
         if not guid or best is None:
             continue
         photos.append(
@@ -186,7 +196,10 @@ async def read_album(
     link: str, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> dict[str, Any]:
     """The album's name and photos, each with a download URL valid for a while."""
+    from homeframe.standalone import icloud_collection
+
     token = token_from_link(link)
+    newer = icloud_collection.album_id(link)
     async with httpx.AsyncClient(
         timeout=TIMEOUT,
         headers={
@@ -196,6 +209,8 @@ async def read_album(
         },
         transport=transport,
     ) as client:
+        if newer:
+            return await icloud_collection.read(client, newer)
         host, stream = await _post(
             client, host_for(token), token, "webstream", {"streamCtag": None}
         )

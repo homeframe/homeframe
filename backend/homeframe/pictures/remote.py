@@ -53,6 +53,11 @@ MAX_DOWNLOAD = 30 * 1024 * 1024
 MAX_SIDE = 2560
 MAX_LINKS = 500
 TIMEOUT = 30.0
+#: What Apple may answer for a download link that has expired.
+EXPIRED = (401, 403, 404, 410)
+#: At most one extra read of an album in this many seconds, however many of
+#: its pictures fail.
+RENEW_EVERY = 60.0
 USER_AGENT = "Homeframe photo frame"
 #: The album kinds read from somewhere else, listed and fetched here.
 REMOTE_KINDS = ("icloud", "links", "nextcloud")
@@ -67,6 +72,9 @@ _index: dict[str, str] = {}
 # album id -> (read at, keys, error)
 _albums: dict[str, tuple[float, list[str], str]] = {}
 _locks: dict[str, asyncio.Lock] = {}
+# album id -> the album as last read, and when an expired link last had it read again
+_sources: dict[str, dict[str, Any]] = {}
+_renewed: dict[str, float] = {}
 
 
 def cache_dir() -> str:
@@ -160,6 +168,7 @@ def _save_index() -> None:
 async def album_keys(album: dict[str, Any], *, reader: Any = None) -> list[str]:
     """The picture keys of an icloud or links album (read again when stale)."""
     album_id = str(album["id"])
+    _sources[album_id] = album
     cached = _albums.get(album_id)
     if cached and time.time() - cached[0] < ALBUM_REFRESH:
         return cached[1]
@@ -237,6 +246,8 @@ def album_error(album_id: str) -> str:
 
 def forget(album_id: str) -> None:
     _albums.pop(album_id, None)
+    _sources.pop(album_id, None)
+    _renewed.pop(album_id, None)
 
 
 def _cached_file(key: str) -> str | None:
@@ -274,6 +285,22 @@ async def image_path(key: str, *, transport: httpx.AsyncBaseTransport | None = N
         if data is None:
             return None
         return await _keep(data, out)
+    status, data = await _download(url, transport)
+    if status in EXPIRED:
+        renewed = await _renewed_link(key, url)
+        if renewed:
+            status, data = await _download(renewed, transport)
+    if data is None:
+        if status and status != 200:
+            log.info("remote_picture_failed", status=status)
+        return None
+    return await _keep(data, out)
+
+
+async def _download(url: str, transport: httpx.AsyncBaseTransport | None
+                    ) -> tuple[int, bytes | None]:
+    """(the answer's status, or 0 for none; the picture's bytes when it came)."""
+    buffer = io.BytesIO()
     try:
         async with httpx.AsyncClient(
             timeout=TIMEOUT, follow_redirects=True, headers={"User-Agent": USER_AGENT},
@@ -281,18 +308,36 @@ async def image_path(key: str, *, transport: httpx.AsyncBaseTransport | None = N
         ) as client:
             async with client.stream("GET", url) as response:
                 if response.status_code != 200:
-                    log.info("remote_picture_failed", status=response.status_code)
-                    return None
-                buffer = io.BytesIO()
+                    return response.status_code, None
                 async for chunk in response.aiter_bytes():
                     buffer.write(chunk)
                     if buffer.tell() > MAX_DOWNLOAD:
                         log.info("remote_picture_too_large")
-                        return None
+                        return 200, None
     except httpx.HTTPError as exc:
         log.info("remote_picture_unreachable", error=exc.__class__.__name__)
+        return 0, None
+    return 200, buffer.getvalue()
+
+
+async def _renewed_link(key: str, expired: str) -> str | None:
+    """A fresh download link for an iCloud picture whose link has expired.
+
+    Apple's links last some minutes and an album is read every ALBUM_REFRESH,
+    so a picture first shown late in between has a dead one. Reading its album
+    again gives every picture in it a new link."""
+    album_id = next((a for a, (_, keys, _why) in _albums.items() if key in keys), None)
+    album = _sources.get(album_id or "")
+    if album_id is None or album is None or album.get("kind") != "icloud":
         return None
-    return await _keep(buffer.getvalue(), out)
+    async with _locks.setdefault(f"renew:{album_id}", asyncio.Lock()):
+        # Another picture of the album may have renewed them all meanwhile.
+        if (_index.get(key) == expired
+                and time.time() - _renewed.get(album_id, 0.0) >= RENEW_EVERY):
+            _renewed[album_id] = time.time()
+            await read_now(album)
+    link = _index.get(key)
+    return link if link != expired else None
 
 
 async def _keep(data: bytes, out: str) -> str | None:
