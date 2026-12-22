@@ -426,5 +426,6 @@
   "todo.loading": "Loading…",
   "todo.empty": "Nothing on the list",
   "todo.error.add": "Could not add item",
-  "todo.error.update": "Could not update item"
+  "todo.error.update": "Could not update item",
+  "camera.haUnreachable": "Home Assistant unreachable"
 }

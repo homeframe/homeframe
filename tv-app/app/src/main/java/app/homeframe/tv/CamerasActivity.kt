@@ -66,13 +66,22 @@ object CameraUrls {
         return if (trimmed.startsWith("/")) hub().trimEnd('/').takeIf { it.isNotEmpty() }?.plus(trimmed) else trimmed
     }
 
-    /** Frigate's latest frame of [camera], [height] pixels high. */
-    fun snapshot(base: String, camera: String, height: Int): String? =
-        base(base)?.let { "$it/$camera/latest.webp?h=$height" }
+    /** The hub's path for cameras it reads for a TV (the hub's tv/frigate_proxy.py). */
+    const val HUB_CAMERAS = "/api/tv/frigate"
 
-    /** go2rtc's RTSP restream of [camera] ([suffix]: "_sub", "_tv", "_main"). */
+    /** A camera straight from Home Assistant (`camera.front_door`): a house without Frigate.
+     *  A Frigate camera's name never has a dot. */
+    fun fromHa(camera: String) = camera.startsWith("camera.")
+
+    /** Frigate's latest frame of [camera], [height] pixels high; a Home Assistant camera's
+     *  through the hub, whatever the Frigate connection. */
+    fun snapshot(base: String, camera: String, height: Int): String? =
+        base(if (fromHa(camera)) HUB_CAMERAS else base)?.let { "$it/$camera/latest.webp?h=$height" }
+
+    /** go2rtc's RTSP restream of [camera] ([suffix]: "_sub", "_tv", "_main"). None for a Home
+     *  Assistant camera: the TV shows its refreshing still ([Snapshot]). */
     fun stream(base: String, camera: String, suffix: String = ""): String? =
-        base(base)?.let { "$it/$camera$suffix" }
+        if (fromHa(camera)) null else base(base)?.let { "$it/$camera$suffix" }
 
     /** Frigate's recent events. */
     fun events(base: String, limit: Int): String? = base(base)?.let { "$it/events?limit=$limit" }
@@ -108,7 +117,7 @@ fun noCameraConnection(): String {
 
 /** A camera by the household's name for it (Connections → Camera names), else its own, tidied. */
 fun camName(c: String) = Repo.bundle.value.config.camera_names[c]?.takeIf { it.isNotBlank() }
-    ?: c.replace('_', ' ').replaceFirstChar { it.uppercase() }
+    ?: c.removePrefix("camera.").replace('_', ' ').replaceFirstChar { it.uppercase() }
 
 /**
  * Live cameras. The grid shows every camera at once (sub streams, muted); OK opens one full
@@ -354,9 +363,13 @@ private fun FullCamera(cam: String, cams: List<String>, base: String, snaps: Str
         // config); cameras without one fall back to the main stream.
         var suffix by remember(cam) { mutableStateOf("_tv") }
         val stream = CameraUrls.stream(base, cam, suffix)
-        if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
+        val still = CameraUrls.snapshot(snaps, cam, 1080)
+        // a Home Assistant camera: its still, a few times a second
+        if (stream == null && still != null && CameraUrls.fromHa(cam))
+            Snapshot(still, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Fit)
+        else if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
         else CameraStream(stream, Modifier.fillMaxSize(), audio = !muted, fit = true,
-            still = CameraUrls.snapshot(snaps, cam, 1080), onFail = { if (suffix == "_tv") suffix = "_main" })
+            still = still, onFail = { if (suffix == "_tv") suffix = "_main" })
         AnimatedVisibility(chrome, enter = fadeIn(tween(200)), exit = fadeOut(tween(600))) {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .75f), Color.Transparent))))

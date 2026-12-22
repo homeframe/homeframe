@@ -125,10 +125,16 @@ def bind(ctx: Any) -> None:
     )
     # The entity roles a TV has not set come from HA's registry when its config is sent,
     # and the cameras and their addresses from the Frigate connection.
-    defaults.bind(getattr(ctx, "registry", None), ctx.frigate_config, ctx.frigate)
+    from homeframe.ha.cameras import cameras_of
+
+    ha_cameras = cameras_of(ctx)
+    defaults.bind(getattr(ctx, "registry", None), ctx.frigate_config, ctx.frigate, ha_cameras)
     tv_api.screensavers = ctx.screensavers
     tv_api.appearance = ctx.appearance
-    tv_api.camera_names = ctx.frigate_config.camera_names
+    # The household's camera names; a Home Assistant camera (a doorbell's, with no
+    # Frigate) by Home Assistant's name for it.
+    tv_api.camera_names = lambda: {
+        **{c.entity_id: c.name for c in ha_cameras.cached()}, **ctx.frigate_config.camera_names()}
     tv_api.themes = getattr(ctx, "themes", None)
     tv_api.connection = ctx.tv_connection
     tv_api.secret_store = ctx.secrets

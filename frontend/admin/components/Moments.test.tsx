@@ -36,7 +36,9 @@ const overview = (over: Partial<MomentsOverview> = {}): MomentsOverview => ({
   rooms: [{ id: 'hall', name: 'Hall' }, { id: 'kitchen', name: 'Kitchen' }],
   screens: [{ id: 'kitchen-wall', name: 'Kitchen wall' }, { id: 'hall-tab', name: 'Hall tab' }],
   kitchen: 'kitchen',
-  cameras: ['front_door', 'garden'],
+  // A Frigate camera by its name, a Home Assistant one by its entity id; both by their words.
+  cameras: ['front_door', 'camera.garden'],
+  camera_names: { front_door: 'Front door', 'camera.garden': 'Garden' },
   speakers: [{ entity_id: 'assist_satellite.porch', name: 'Porch satellite' }, { entity_id: 'media_player.porch', name: 'Porch speaker' }],
   tts: false,
   ...over,
@@ -85,7 +87,9 @@ describe('What Homeframe does on its own', () => {
     mocked.saveMoments!.mockImplementation(async (settings) => overview({ settings }));
     render(<Moments />);
     expect(await screen.findByText(/Front Door Doorbell · Someone is at the front door/)).toBeTruthy();
-    expect(screen.getByRole('option', { name: 'The one found: front_door' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'The one found: Front door' })).toBeTruthy();
+    // People pick a camera by its name, never its id.
+    expect(screen.getByRole('option', { name: 'Garden' })).toBeTruthy();
     expect(screen.getByRole('option', { name: 'Found on its own: Kitchen' })).toBeTruthy();
     fireEvent.click(screen.getByRole('checkbox', { name: /turn on the lights of each room you walk into/ }));
     // Turning the lights on shows when they go back off: at the morning's end unless changed.
@@ -94,7 +98,7 @@ describe('What Homeframe does on its own', () => {
     fireEvent.change(screen.getByLabelText('Minutes the room has to be empty first'), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/^Minutes out of the bedroom that still count as a trip/), { target: { value: '90' } });
     fireEvent.click(screen.getByRole('checkbox', { name: /wake the first screen you pass instead/ }));
-    fireEvent.change(screen.getByLabelText('Its camera'), { target: { value: 'garden' } });
+    fireEvent.change(screen.getByLabelText('Its camera'), { target: { value: 'camera.garden' } });
     fireEvent.change(screen.getByLabelText('What it says'), { target: { value: 'Supper!' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocked.saveMoments).toHaveBeenCalled());
@@ -104,7 +108,7 @@ describe('What Homeframe does on its own', () => {
     expect(sent.morning_lights_off_minutes).toBe(5);
     expect(sent.morning_wake_next).toBe(false);
     expect(sent.morning_trip_minutes).toBe(60); // held to the hour at most
-    expect(sent.doorbell_cameras).toEqual({ 'event.front_door_doorbell': 'garden' });
+    expect(sent.doorbell_cameras).toEqual({ 'event.front_door_doorbell': 'camera.garden' });
     expect(sent.dinner_text).toBe('Supper!');
     expect(await screen.findByText('Saved.')).toBeTruthy();
   });

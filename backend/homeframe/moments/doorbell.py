@@ -202,9 +202,13 @@ def _camera_named(base: str, names: Iterable[str]) -> str:
 
 
 def camera_for(
-    bell: Any, cameras: list[Any], frigate: list[str] | None = None
+    bell: Any, cameras: list[Any], frigate: list[str] | None = None, *,
+    ha_cameras: bool = False,
 ) -> str:
-    """The camera at this doorbell, as the screens name it (Frigate's name)."""
+    """The camera at this doorbell, as the screens name it: Frigate's name for
+    it; else, with `ha_cameras` (no Frigate, or a Frigate whose list is known
+    and does not have it), Home Assistant's entity id, `camera.x`, which the
+    screens read from Home Assistant (ha/cameras.py)."""
     frigate = list(frigate or [])
     live = [c for c in cameras if not getattr(c, "disabled", False)]
     chosen = ""
@@ -226,8 +230,11 @@ def camera_for(
         # The screens and the TVs play Frigate's streams: its name for it.
         if chosen and chosen in frigate:
             return chosen
-        return _camera_named(chosen.lower(), frigate) or _camera_named(base, frigate) or chosen
-    return chosen
+        named = _camera_named(chosen.lower(), frigate) or _camera_named(base, frigate)
+        if named:
+            return named
+    # Frigate does not have it: Home Assistant's camera, by its entity id.
+    return f"camera.{chosen}" if chosen and ha_cameras else chosen
 
 
 def discover(
@@ -238,6 +245,7 @@ def discover(
     frigate: list[str] | None = None,
     speakers_set: dict[str, str] | None = None,
     tts_set: dict[str, str] | None = None,
+    ha_cameras: bool = False,
 ) -> list[Doorbell]:
     """The house's doorbells, each with its camera. `only`: just these entities
     (the admin named them); `cameras_set`: a camera the admin picked for one;
@@ -266,7 +274,13 @@ def discover(
     for info in sorted(found, key=lambda e: e.entity_id):
         camera = (cameras_set or {}).get(info.entity_id)
         if camera is None:
-            camera = camera_for(info, cameras, frigate)
+            camera = camera_for(info, cameras, frigate, ha_cameras=ha_cameras)
+        elif camera and ha_cameras and not camera.startswith("camera.") and (
+                camera not in (frigate or [])):
+            # Picked before Home Assistant's cameras were named apart (a bare
+            # `front_door`): Frigate's if Frigate has it, else Home Assistant's.
+            camera = f"camera.{camera}" if any(
+                c.entity_id == f"camera.{camera}" for c in cameras) else camera
         out.append(Doorbell(info.entity_id, info.name or info.entity_id, info.area_id, camera,
                             (speakers_set or {}).get(info.entity_id, ""),
                             (tts_set or {}).get(info.entity_id, "")))
@@ -480,6 +494,10 @@ class DoorbellMoment:
                 await states.release(self._held)
         self._held = set()
 
+    def _frigate_on(self) -> bool:
+        frigate_config = getattr(self._ctx, "frigate_config", None)
+        return bool(frigate_config is not None and getattr(frigate_config, "is_configured", False))
+
     def _frigate_names(self) -> list[str]:
         frigate = getattr(self._ctx, "frigate", None)
         try:
@@ -493,8 +511,12 @@ class DoorbellMoment:
         settings = moment_settings.load(self._ctx)
         snapshot = getattr(getattr(self._ctx, "registry", None), "snapshot", None)
         entities = list((getattr(snapshot, "entities", None) or {}).values())
+        frigate = self._frigate_names()
         return discover(entities, only=settings.doorbell_entities,
-                        cameras_set=settings.doorbell_cameras, frigate=self._frigate_names(),
+                        cameras_set=settings.doorbell_cameras, frigate=frigate,
+                        # Without Frigate, or a camera a Frigate that has answered
+                        # does not have: Home Assistant's camera (ha/cameras.py).
+                        ha_cameras=not self._frigate_on() or bool(frigate),
                         speakers_set=settings.doorbell_speakers,
                         tts_set=settings.doorbell_tts)
 
@@ -922,7 +944,8 @@ class DoorbellMoment:
         "Someone"."""
         frigate = getattr(self._ctx, "frigate", None)
         call_id = self.calls.get(bell.entity_id)
-        if frigate is None or not bell.camera or not call_id:
+        # A Home Assistant camera (`camera.x`) is not Frigate's to ask about.
+        if frigate is None or not bell.camera or bell.camera.startswith("camera.") or not call_id:
             return
         intercom = self._intercom()
         waited = 0.0

@@ -10,7 +10,7 @@
 
 ## Do you need it?
 
-Only for camera features. Homeframe does not record or analyze video itself.
+Not to see your cameras: without Frigate, Homeframe shows the cameras Home Assistant has ([Cameras from Home Assistant](cameras-from-home-assistant.md)). Frigate adds events, people and package popups, faces, talking back and live video on TVs. Homeframe does not record or analyze video itself.
 
 ## What to install, and where
 
@@ -26,6 +26,7 @@ Homeframe reads Frigate's camera list from its API and tests the address when yo
 ## Common problems
 
 - **"Camera not found"**: Frigate is not connected, or the camera's name changed in Frigate. Check Settings → Connections → Frigate first.
+- **"Cameras need Frigate"** on a tile: the tile names a Frigate camera and there is no Frigate connection. Pick the camera again: without Frigate, the list has Home Assistant's cameras.
 - **Snapshots instead of live video**: see [go2rtc](go2rtc.md).
 - **Popups never fire, but Test works**: the test skips Frigate. Check that Frigate's MQTT is on and uses Homeframe's broker.
 - **No cameras on TVs**: TVs reach Frigate and go2rtc directly, without a sign-in. A Frigate or go2rtc that requires one does not work on TVs yet.

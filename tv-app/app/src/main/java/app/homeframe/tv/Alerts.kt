@@ -584,9 +584,13 @@ object CameraPip {
                     key(camera) {
                         var suffix by remember { mutableStateOf("_tv") }
                         val stream = CameraUrls.stream(cfg.camera_stream_base, camera, suffix)
-                        if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
+                        val still = CameraUrls.snapshot(cfg.camera_snapshot_base, camera, 720)
+                        // a Home Assistant camera (no Frigate): its still, a few times a second
+                        if (stream == null && still != null && CameraUrls.fromHa(camera))
+                            Snapshot(still, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Fit)
+                        else if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
                         else CameraStream(stream, Modifier.fillMaxSize(), audio = true, fit = true,
-                            still = CameraUrls.snapshot(cfg.camera_snapshot_base, camera, 720), onFail = { if (suffix == "_tv") suffix = "_main" })
+                            still = still, onFail = { if (suffix == "_tv") suffix = "_main" })
                     }
                 }
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {

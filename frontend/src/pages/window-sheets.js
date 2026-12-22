@@ -687,7 +687,7 @@ export function cameraSheet(live, camera, cameras = [], renderCamera, posterFor 
     talker ??= import('../runtime/camera-talk.js').then((m) => m.addTalk(holder, live));
     talker.then((m) => m.show(name)).catch(() => {});
   };
-  const titleOf = (name) => cameras.find((c) => c.camera === name)?.label ?? name.replace(/_/g, ' ');
+  const titleOf = (name) => cameras.find((c) => c.camera === name)?.label ?? name.replace(/^camera\./, '').replace(/_/g, ' ');
   let current = null;
   let waiting = 0;
   const built = { title: titleOf(camera), icon: 'camera', kind: 'camera', wide: true, setTitle: null };

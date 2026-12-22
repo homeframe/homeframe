@@ -311,12 +311,11 @@ async def _house_inputs(ctx: AppContext) -> dict[str, Any]:
             status.HTTP_503_SERVICE_UNAVAILABLE, "Home Assistant is not reachable"
         ) from exc
     states = {s["entity_id"]: s for s in raw if isinstance(s, dict) and "entity_id" in s}
-    try:
-        cameras = [c.name for c in await ctx.frigate.cameras() if c.enabled]
-    except Exception:  # noqa: BLE001
-        cameras = []
+    from homeframe.ha.cameras import house_cameras
+
+    # Frigate's cameras; without Frigate, Home Assistant's (ha/cameras.py).
+    cameras, names = await house_cameras(ctx, raw)
     registry = dict(ctx.registry.snapshot.entities)
-    names = ctx.frigate_config.camera_names()
     from homeframe.frigate.config import camera_label
 
     candidates: list[Candidate] = []

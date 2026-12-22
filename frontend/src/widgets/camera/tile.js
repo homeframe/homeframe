@@ -9,6 +9,8 @@ import { onDetailChange } from '../../detail/screen.js';
 import { el } from '../../core/dom.js';
 import { ICONS } from '../../core/icons.js';
 import { decodeWithin } from '../../core/picture-bg.js';
+import { t as tr } from '../../core/i18n.js';
+import { isHaCamera } from '../../runtime/frigate.js';
 import { createTile } from '../base.js';
 import { installExpand, wireTap } from './expand.js';
 import { frameFit } from './fit.js';
@@ -21,7 +23,10 @@ import { CAMERA_RETRY_MS } from './timing.js';
 
 /** Build a camera tile; the widget's `render` runs its first update. */
 export function renderCamera(ctx) {
-  const cameraName = ctx.config?.camera ?? '';
+  // A Frigate camera by its name; else a Home Assistant camera picked as the
+  // tile's entity (`camera.x`), which needs no Frigate at all.
+  const cameraName = ctx.config?.camera
+    || (isHaCamera(ctx.config?.entity_id) ? ctx.config.entity_id : '');
 
   const video = el('video', {
     class: 'hd-camera__video',
@@ -230,8 +235,12 @@ export function renderCamera(ctx) {
       // not have — a config to go fix.
       // And a server with no Frigate connection at all is neither: the
       // household has not set cameras up, so the tile says what they need.
+      // A Home Assistant camera (`camera.x`) needs no Frigate: its outage is
+      // Home Assistant's.
+      const fromHa = isHaCamera(state.cameraName);
       setBadge(
-        noFrigate ? 'Cameras need Frigate' : unreachable ? 'Frigate unreachable' : 'Camera not found',
+        noFrigate ? 'Cameras need Frigate'
+          : unreachable ? (fromHa ? tr('camera.haUnreachable') : 'Frigate unreachable') : 'Camera not found',
         'error',
       );
       root.classList.add('hd-tile--broken');
@@ -242,7 +251,7 @@ export function renderCamera(ctx) {
     // A sheet's layer asks the server to start the stream now (config.warm), a
     // moment before the player asks it for one: its first frame waits on the
     // camera, not on the connect (the doorbell's ring does the same, server side).
-    if (ctx.config?.warm) cameraPlayer.loaded?.warmStream(streamFor(state.camera, state.expanded, live().config));
+    if (ctx.config?.warm && state.camera.source !== 'ha') cameraPlayer.loaded?.warmStream(streamFor(state.camera, state.expanded, live().config));
 
     // The camera exists but no frame has arrived yet: say so, quietly,
     // instead of presenting the dead camera's black rectangle.

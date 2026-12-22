@@ -248,6 +248,7 @@ nav:
           - Bed and sleep sensors: help/sleep-sensors.md
           - OK-to-wake clock: help/ok-to-wake.md
       - Cameras:
+          - Cameras from Home Assistant: help/cameras-from-home-assistant.md
           - Frigate: help/frigate.md
           - go2rtc: help/go2rtc.md
           - Face recognition: help/face-recognition.md

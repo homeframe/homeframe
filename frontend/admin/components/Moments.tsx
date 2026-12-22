@@ -95,6 +95,9 @@ export function Moments() {
 
   // Every doorbell found, and any the admin named that is not among them.
   const bells = overview.doorbells;
+  // A camera by the household's words for it, never its id where the server has them.
+  const cameraName = (camera: string) => overview.camera_names?.[camera]
+    ?? camera.replace(/^camera\./, '').replace(/_/g, ' ');
   const only = new Set(form.doorbell_entities);
   const toggleBell = (entity: string, on: boolean) => {
     const all = bells.map((b) => b.entity_id);
@@ -145,9 +148,9 @@ export function Moments() {
                   set('doorbell_cameras', cameras);
                 }}>
                 <option value="@found">{bell.camera
-                  ? t('admin.moments.doorbell.found', { camera: bell.camera })
+                  ? t('admin.moments.doorbell.found', { camera: cameraName(bell.camera) })
                   : t('admin.moments.doorbell.foundNone')}</option>
-                {overview.cameras.map((camera) => <option key={camera} value={camera}>{camera}</option>)}
+                {overview.cameras.map((camera) => <option key={camera} value={camera}>{cameraName(camera)}</option>)}
                 <option value="">{t('admin.moments.doorbell.noCamera')}</option>
               </Select>
             </Field>

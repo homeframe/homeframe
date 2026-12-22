@@ -345,7 +345,9 @@ def plan_room(
                 "camera",
                 camera_label(cam, camera_names),
                 camera=cam,
-                default=cam in room_cams or cam == area_id,
+                # A Home Assistant camera (no Frigate) is named by its entity id.
+                default=cam in room_cams or cam == area_id
+                or cam.removeprefix("camera.") in room_cams,
             )
         )
 

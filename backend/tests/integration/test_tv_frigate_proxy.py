@@ -259,3 +259,30 @@ def test_the_upstream_is_built_from_frigates_stream_never_the_request(admin_clie
                  "porch/live/seg00001.m4s%3Fx"):
         assert tv.get(f"/api/tv/frigate/{path}", headers=key).status_code in (404, 405), path
     assert frigate.hls.asked == []
+
+
+def test_without_frigate_a_tv_gets_a_home_assistant_cameras_still(admin_client, monkeypatch):
+    """A doorbell's camera from Home Assistant (no Frigate, ha/cameras.py): its
+    still through this server, with the server's Home Assistant token."""
+    from homeframe.ha.cameras import HACameraError
+
+    asked: list[tuple[str, int | None]] = []
+
+    class HACameras:
+        async def still(self, entity_id, height=None):
+            asked.append((entity_id, height))
+            if entity_id != "camera.front_door":
+                raise HACameraError("Unknown camera", 404)
+            return b"jpeg-of-the-door", "image/jpeg"
+
+    token = _new_tv(admin_client, "lounge")
+    monkeypatch.setattr(defaults, "_frigate_config", SimpleNamespace(get=lambda: None))
+    monkeypatch.setattr(defaults, "_ha_cameras", HACameras())
+    tv = TestClient(server.create_tv_app())
+    assert tv.get("/api/tv/frigate/camera.front_door/latest.webp").status_code == 401
+    r = tv.get("/api/tv/frigate/camera.front_door/latest.webp?h=720",
+               headers={"x-device-token": token})
+    assert r.status_code == 200 and r.content == b"jpeg-of-the-door"
+    assert tv.get("/api/tv/frigate/camera.garage/latest.webp",
+                  headers={"x-device-token": token}).status_code == 404
+    assert asked == [("camera.front_door", 720), ("camera.garage", None)]

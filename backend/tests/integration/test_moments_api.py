@@ -103,9 +103,10 @@ def test_the_demo_houses_doorbell_rings_where_people_are_awake(
         moment.house_late_within = 0
 
         # Found on its own: the doorbell, and the camera in the hall beside it.
+        # No Frigate here: Home Assistant's camera, by its entity id (ha/cameras.py).
         bells = _until(lambda: moment.bells)
         assert [(b.entity_id, b.camera) for b in bells.values()] == [
-            ("event.front_door_doorbell", "front_door")]
+            ("event.front_door_doorbell", "camera.front_door")]
         status = admin_client.get("/api/moments").json()
         assert status["doorbells"][0]["says"] == "Someone is at the front door"
         assert status["settings"]["doorbell"] is True
@@ -125,7 +126,8 @@ def test_the_demo_houses_doorbell_rings_where_people_are_awake(
 
         call = _until(lambda: _door_call(kitchen))
         assert (call["state"], call["role"]) == ("ringing", "callee")
-        assert call["door"] == {"place": "the front door", "camera": "front_door", "who": None,
+        assert call["door"] == {"place": "the front door", "camera": "camera.front_door",
+                                "who": None,
                                 "by": None, "test": False, "silent": False, "rings": 1}
         assert call["peer"]["kind"] == "doorbell"
         # Not the bedroom: it is asleep, and keeps the ring for the morning.

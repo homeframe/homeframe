@@ -87,8 +87,11 @@ Somebody presses the doorbell, and:
 - **Its camera**: the camera on the doorbell's own device, else the camera in
   the same area, else the camera named like it (`event.front_door_doorbell`
   goes with `camera.front_door`). With Frigate, Frigate's own name for that
-  camera, so the screens and TVs play Frigate's stream. With no camera found,
-  the screens get the words alone.
+  camera, so the screens and TVs play Frigate's stream. Without Frigate, or a
+  camera Frigate does not have, Home Assistant's camera by its entity id: the
+  screens read it from Home Assistant through the server
+  ([Cameras from Home Assistant](help/cameras-from-home-assistant.md)). With no
+  camera found, the screens get the words alone.
 
 `GET /api/moments` (admin) lists the doorbells found, the camera each one
 shows and what the card will say.

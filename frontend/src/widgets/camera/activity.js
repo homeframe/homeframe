@@ -79,7 +79,8 @@ export function applyActivity(root, chip, ctx) {
  * not a sentence about it.
  */
 export function cameraLabel(slug) {
-  const words = String(slug ?? '').replaceAll('_', ' ').trim();
+  // A Home Assistant camera is named by its entity id: its words are after the dot.
+  const words = String(slug ?? '').replace(/^camera\./, '').replaceAll('_', ' ').trim();
   if (!words) return '';
   return words
     .split(/\s+/)
