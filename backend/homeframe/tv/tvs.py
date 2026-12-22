@@ -236,17 +236,20 @@ async def command(tv_id: str, action: str, data: dict[str, Any]) -> list[str]:
 
 
 async def ha_entities(domains: set[str]) -> list[dict[str, Any]]:
-    """The editor's entity pickers: HA's entities in these domains."""
+    """The editor's entity pickers: HA's entities in these domains, a person by the
+    name they have under People."""
     if _ha_states is None:
         raise Unavailable("not connected to Home Assistant")
     try:
         states = await _ha_states()
     except Exception as exc:  # noqa: BLE001 - HA down: the picker says so
         raise Unavailable("Home Assistant did not answer") from exc
+    named = tv_api.named_people()
     return [
         {
             "entity_id": s["entity_id"],
-            "name": s["attributes"].get("friendly_name", s["entity_id"]),
+            "name": named.get(s["entity_id"])
+            or s["attributes"].get("friendly_name", s["entity_id"]),
             "state": s["state"],
         }
         for s in states
