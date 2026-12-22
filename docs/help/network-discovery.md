@@ -23,7 +23,7 @@ None of this decides what a screen trusts. An announcement, relayed or not, only
 
 A new screen says **Looking for Homeframe on your network**. You can press **Type the address instead** at any time; after about ten seconds it says so itself if it has found nothing.
 
-1. In Homeframe, open **Screens**, then **Add a screen**. It shows the address to type: numbers with dots between them, then `:8080`.
+1. In Homeframe, open **Screens**, then **Add a screen**. It shows the address to type: numbers with dots between them, then `:8080`, or `:8095` when Homeframe runs as a Home Assistant app.
 2. On the screen, press **Type the address instead**, type that address with the keys on the screen (or a keyboard), and press **Connect**.
 3. The screen shows its code and setup key. Adopt it as usual.
 

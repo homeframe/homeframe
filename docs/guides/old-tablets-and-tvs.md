@@ -30,7 +30,7 @@ Keep a tablet plugged in. A smart plug can protect its battery: see [A smart plu
 
 You need Homeframe running ([Install the server](../INSTALL.md)) and one old device on the same network.
 
-1. On the device, open `http://<server>:8080/pair` in the browser. It shows a code like `ACD-3FG`, good for ten minutes.
+1. On the device, open `http://<server>:8080/pair` in the browser (`:8095` when Homeframe runs as a Home Assistant app). It shows a code like `ACD-3FG`, good for ten minutes.
 2. In the admin, go to Screens, then Add a screen. Type the code and press **Find the screen**.
 3. Choose **A new screen**, give it a name and a room, and press **Pair**. The screen shows its board.
 4. For a tablet that runs Android 11 or later, use Screens, then Add a screen, then **Android tablet** to install the app. The steps are in [Add a screen](../ADD-A-SCREEN.md).
