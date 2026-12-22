@@ -50,14 +50,18 @@ reported" in [HARDWARE.md](HARDWARE.md) until someone has.
 | **Sunton ESP32-8048S043C** (capacitive) | 4.3", 800×480 | GT911 | [ESPHome device database](https://devices.esphome.io/devices/Sunton-ESP32-8048S043C) (every pin, the timings, the processor options); ESPHome's [`mipi_rgb` model `ESP32-8048S050`](https://esphome.io/components/display/mipi_rgb/), the 5-inch sibling, has the same display pins and timings |
 
 | **ESP32-2432S028R** "cheap yellow display" (CYD), three versions | 2.8", 320×240: ILI9341 (one micro-USB port), ST7789 or ILI9342 (two USB ports) | XPT2046 (resistive) | ESPHome's own [`mipi_spi` models `ESP32-2432S028`, `-7789` and `-9342`](https://esphome.io/components/display/mipi_spi/) (the chip, its chip-select and data/command pins); the bus, backlight and touch pins from the board's [community pin reference](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display/blob/main/PINS.md); the touch calibration from ESPHome's [xpt2046 page](https://esphome.io/components/touchscreen/xpt2046/). The ESPHome device database has no page for it. |
+| **LCDwiki ES3C28P** (capacitive; the ES3N28P is the same board without touch) | 2.8", 320×240, ILI9341V (IPS) | FT6336G | LCDwiki's [pin table](https://www.lcdwiki.com/2.8inch_ESP32-S3_Display) (every pin: the bus, the backlight, the touch chip's bus, interrupt and reset; read 2026-12-20); the display itself is ESPHome's own [`mipi_spi` model `ES3C28P`](https://esphome.io/components/display/mipi_spi/) (ESPHome 2026.12.0 and later), which holds LCDwiki's start-up commands, its chip-select and data/command pins and its inverted colors; the touch chip is ESPHome's [`ft63x6`](https://esphome.io/components/touchscreen/ft63x6/) |
 | **M5Stack Tab5**, first revision | 5", 720×1280, ILI9881C (MIPI-DSI) | GT911 | [ESPHome device database](https://devices.esphome.io/devices/M5Stack-Tab5) (every pin: the ESP32-C6 Wi-Fi co-processor, the regulator, the IO expanders that hold the reset lines and the Wi-Fi power, the touch interrupt, the backlight); ESPHome's [`mipi_dsi` model `M5STACK-TAB5`](https://esphome.io/components/display/mipi_dsi/) |
 
 The Guition and the Sunton are ESP32-S3 boards with 8 MB of PSRAM and 16 MB of
 flash; the Tab5 is an ESP32-P4 with 16 MB of flash and PSRAM, and Wi-Fi from
-the ESP32-C6 beside it; the CYD is a plain ESP32 with 4 MB of flash and no
+the ESP32-C6 beside it; the ES3C28P is an ESP32-S3 with 8 MB of PSRAM and
+16 MB of flash on a 320×240 panel, so it gets the CYD's compact layout without
+the CYD's tight memory; the CYD is a plain ESP32 with 4 MB of flash and no
 PSRAM. All are built with the ESP-IDF framework. The Guition's relay module,
-the Tab5's battery, speaker, microphone and camera, and the CYD's RGB LED,
-light sensor and speaker are not in the config.
+the Tab5's battery, speaker, microphone and camera, the ES3C28P's speaker,
+microphone, RGB LED, battery and card slot, and the CYD's RGB LED, light
+sensor and speaker are not in the config.
 
 **The CYD's three versions.** They share a name and their pins, but not the
 display chip, so the admin lists each one: the micro-USB board has the
