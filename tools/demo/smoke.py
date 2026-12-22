@@ -552,7 +552,9 @@ def landing_checks(browser, base, out: Path, checks: Checks, errors, outside, or
     try:
         # The room editor's own rows: its tiles table, under the room's drawer.
         editor = admin.locator("table:has(button[aria-label='Move up'])").first
-        editor.get_by_role("button", name="Remove").first.click(timeout=15000)
+        # A tile the wall draws: a room's photo album is its resting picture,
+        # not a tile (#296), so not simply the first row.
+        editor.locator("tr", has_text=re.compile(r"Lights\s*·")).get_by_role("button", name="Remove").first.click(timeout=15000)
         admin.get_by_role("button", name=re.compile("Publish changes|Create and publish")).first.click(timeout=5000)
         removed = True
     except Exception:  # noqa: BLE001
