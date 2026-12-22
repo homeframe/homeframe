@@ -264,14 +264,14 @@ internal class FrontCamera private constructor(
                 chars.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_TARGET_FPS_RANGES)?.map { it.lower to it.upper }.orEmpty(), cfg.fps,
             )
 
-            val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
+            fun format(prependHeaders: Boolean) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, w, h).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
                 setInteger(MediaFormat.KEY_BIT_RATE, cfg.bitrateKbps * 1000)
                 setInteger(MediaFormat.KEY_FRAME_RATE, cfg.fps)
                 setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 2)
                 // The camera may run faster than asked; the encoder drops the rest.
                 setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, cfg.fps.toFloat())
-                setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
+                if (prependHeaders) setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
             }
             // KEY_PREPEND_HEADER_TO_SYNC_FRAMES is optional, and an encoder that lacks it
             // (Android's own software one, as on the emulator) refuses the whole format
@@ -284,12 +284,12 @@ internal class FrontCamera private constructor(
             }
             try {
                 try {
-                    encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                    encoder.configure(format(prependHeaders = true), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 } catch (e: Exception) {
-                    // A failed configure leaves the codec uninitialized: it may be configured again.
-                    format.removeKey(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES)
+                    // A failed configure leaves the codec uninitialized: it may be configured again,
+                    // with a fresh format (MediaFormat.removeKey needs Android 10; minSdk is 9).
                     encoder.reset()
-                    encoder.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                    encoder.configure(format(prependHeaders = false), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 }
             } catch (e: Exception) {
                 encoder.release()
