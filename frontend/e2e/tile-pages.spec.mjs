@@ -90,11 +90,17 @@ test('swipes to page two and back', async ({ page }) => {
 test('quiet until it matters: the washer that finished and the open door ask for a look', async ({ page }) => {
   await page.goto(`${BASE}/crawl/index.html?board=kitchen&devices=1`);
   await page.waitForSelector('.hd-win__pages');
-  for (let n = 0; n < 3; n += 1) {
-    const looks = await page.$$eval('.hd-win__tile.is-attention', (nodes) => nodes.map((x) => x.querySelector('.hd-win__tile-label span')?.textContent));
-    if (looks.includes('Washer') || looks.includes('Back door')) {
-      expect(looks.every((label) => label === 'Washer' || label === 'Back door')).toBe(true);
-    }
+  const dots = await page.locator('.hd-win__page-dot').count();
+  const looks = new Set();
+  const seen = new Set();
+  for (let n = 0; n < dots; n += 1) {
+    for (const label of await labels(page)) seen.add(label);
+    const here = await page.$$eval('.hd-win__tile.is-attention', (nodes) => nodes.map((x) => x.querySelector('.hd-win__tile-label span')?.textContent));
+    for (const label of here) looks.add(label);
     await page.keyboard.press('PageDown');
   }
+  for (const label of ['Inside', 'Coffee maker', 'Back door', 'Dryer', 'Washer', 'Vacuum', 'Alarm']) expect(seen.has(label)).toBe(true);
+  expect(looks.has('Washer')).toBe(true);
+  expect(looks.has('Back door')).toBe(true);
+  for (const calm of ['Inside', 'Coffee maker', 'Dryer', 'Vacuum', 'Alarm']) expect(looks.has(calm)).toBe(false);
 });
