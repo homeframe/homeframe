@@ -14,10 +14,8 @@ arch:
   - amd64
   - aarch64
 init: false
-# Home Assistant's own "beta" label: the store marks it experimental until the
-# add-on has had real installs (docs/HARDWARE.md, docs/FEATURES.md "What beta
-# means"). Drop to `stable` once it has.
-stage: experimental
+# No `stage`: stable is the default. It was `experimental` until the add-on had
+# real installs (#296).
 # Screens, tablets and TVs are on your home network, and so must this be: it
 # finds new Raspberry Pis by name, sees each device's real address, and
 # announces itself so screens find it again after an address change.

@@ -24,7 +24,7 @@ on a real device (see [What beta means](FEATURES.md#what-beta-means)).
 |---|---|---|
 | x86-64 PC running Docker (4-core Intel, 16 GB) | Tested | Shares the machine with Frigate, Immich and Plex; the server itself uses a few hundred MB. |
 | ARM64 (Raspberry Pi 4/5 with 4 GB+, ARM NAS) | Not yet reported | The release image is built for ARM64, but this has not been run day to day. |
-| Home Assistant add-on (Home Assistant OS / Supervised) | Beta, not yet reported | Written and unit-tested, and marked experimental in the add-on store; it gets its first real install once the first release image is published. |
+| Home Assistant add-on (Home Assistant OS / Supervised) | Works | Installed from the add-on store on real Home Assistant installs, and on a clean Home Assistant OS in a fresh-install test (#296). |
 
 ## Wall screens (Raspberry Pi)
 
