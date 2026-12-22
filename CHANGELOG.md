@@ -154,6 +154,13 @@ would notice adds a line here; the release moves them under a new version.
   choice, the usual way up or upside down. Upside down turns the picture
   around (LVGL's rotation) and flips the touch to match, so there is no YAML
   to edit by hand.
+- **iCloud shared albums from iOS 27 (#294):** Design → Pictures → An album
+  from a link takes the newer `photos.icloud.com/shared/album/…` links too.
+  They were refused as "not an iCloud shared album link". The album has to be
+  open to anyone with the link; links from iOS 26 and earlier work as before.
+- **iCloud photos shown late (#294):** Apple's download links expire after some
+  minutes. A photo whose link has run out gets a new one, instead of staying
+  missing until the album is next read.
 - **Whole sentences for translators (#74):** a few admin sentences said in
   pieces around a code, an address or a rule are one message now (a new
   `sentence()` helper puts elements where the translation's placeholders

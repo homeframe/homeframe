@@ -78,12 +78,14 @@ what it would add.
 - **Upload** them under Design → Pictures, or put them in the server's picture
   folder (`/data/tv/bundled`, or `HOMEFRAME_TV_BUNDLED`): the built-in album shows
   that folder instead of the samples.
-- **An iCloud shared album**: in Photos, turn on **Public Website** for the shared
-  album and paste its link (Pictures → An album from a link). Homeframe reads it
+- **An iCloud shared album**: in Photos, let anyone with the link open the
+  shared album, choose **Copy Album Link** and paste it (Pictures → An album
+  from a link). An album made in iOS 26 or earlier has **Public Website**
+  instead: turn it on and paste that link. Homeframe reads the album
   the way the album's public web page does. Apple does not document that way in,
   so it is best-effort: it has been stable for years, but if Apple changes it the
   screens keep the photos already downloaded and the admin says the link
-  stopped working. Only albums with Public Website on can be read; Homeframe
+  stopped working. Only albums anyone with the link can open can be read; Homeframe
   never signs in to Apple.
 - **Picture links**: any pictures already on the web, one link per line.
 - **Immich** ([Immich](help/immich.md)) works as it does with Home Assistant.
@@ -130,7 +132,8 @@ makes only these outgoing calls, and only for what you set up:
 | `graph.microsoft.com/v1.0` | on each signed-in Microsoft calendar's refresh interval | the access token, the calendar's id, the dates shown |
 | Each calendar link you paste (Google, iCloud, Outlook, …) | on its refresh interval (5 minutes to 12 hours) | a plain GET of that link |
 | Each CalDAV server you add | on its refresh interval | your user name and app password, a REPORT for the dates shown |
-| `pNN-sharedstreams.icloud.com` (Apple) | every 30 minutes, for each iCloud shared album you add | the album's token from its public link |
+| `pNN-sharedstreams.icloud.com` (Apple) | every 30 minutes, for each iCloud shared album made in iOS 26 or earlier | the album's token from its public link |
+| `ckdatabasews.icloud.com`, `pNN-ckdatabasews.icloud.com` (Apple) | every 30 minutes, for each iCloud shared album made in iOS 27 or later, and when a photo's download link has expired | the album's id from its link, and the short-lived token Apple gives for it |
 | `*.icloud-content.com` (Apple) | once per new photo in such an album | a plain GET of the photo |
 | Each picture link you paste | once per picture | a plain GET of that link |
 | Immich, Plex, Mealie, Music Assistant | only if you connect them | as for any install ([ARCHITECTURE.md](ARCHITECTURE.md#connections)) |

@@ -1292,7 +1292,6 @@
   "admin.solo.photos.nextcloud.folder": "المجلد",
   "admin.solo.photos.nextcloud.folderHint": "كما يظهر في ملفات Nextcloud، مثل Photos/Frame.",
   "admin.solo.photos.nextcloud.subfolders": "تضمين المجلدات الموجودة داخله (حتى 3 مستويات و50 مجلدًا)",
-  "admin.solo.photos.icloud.steps": "في تطبيق «الصور» على iPhone، افتح الألبوم المشترك، واضغط رمز الأشخاص، وفعّل «موقع عام» وانسخ الرابط.",
   "admin.solo.photos.links.steps": "ألصق روابط الصور، رابطًا في كل سطر. ويجب أن يفتح كل منها الصورة نفسها.",
   "admin.solo.photos.icloud.link": "الرابط العام للألبوم",
   "admin.solo.photos.links.list": "روابط الصور، رابط في كل سطر",

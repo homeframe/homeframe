@@ -194,7 +194,7 @@
   "admin.solo.photos.nextcloud.folder": "Folder",
   "admin.solo.photos.nextcloud.folderHint": "As it shows in Nextcloud Files, like Photos/Frame.",
   "admin.solo.photos.nextcloud.subfolders": "Include the folders inside it (up to 3 levels, 50 folders)",
-  "admin.solo.photos.icloud.steps": "In Photos on your iPhone, open the shared album, tap the people icon, turn on Public Website and copy the link.",
+  "admin.solo.photos.icloud.howTo": "In Photos on your iPhone, let anyone with the link open the shared album, then choose Copy Album Link. For an album made in iOS 26 or earlier, turn on Public Website and copy that link.",
   "admin.solo.photos.links.steps": "Paste the links of the pictures, one per line. Each must open the picture itself.",
   "admin.solo.photos.icloud.link": "The album's public link",
   "admin.solo.photos.links.list": "Picture links, one per line",
