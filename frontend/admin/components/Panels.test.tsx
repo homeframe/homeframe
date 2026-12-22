@@ -224,7 +224,7 @@ describe('the token is shown exactly once (FR-SEC-2)', () => {
     const form = screen.getByRole('region', { name: 'Set one up by hand' });
     // No Id field: the id is made from the name (ADMIN-UX-PLAN §7.2).
     expect(within(form).queryByLabelText(/^Id/)).toBeNull();
-    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Hall' } });
+    fireEvent.change(within(form).getByLabelText('Name for the new screen'), { target: { value: 'Hall' } });
     expect(add).toHaveProperty('disabled', false);
     fireEvent.click(add);
 

@@ -98,12 +98,11 @@ describe('pairing a screen by its code', () => {
     fireEvent.change(screen.getByLabelText('Code on the screen'), { target: { value: 'ACD-3FG' } });
     fireEvent.click(screen.getByRole('button', { name: 'Find the screen' }));
     await screen.findByText(/Chromium on Linux/);
-    // One control per label: the Board hint names the room, but not the Room select.
-    expect(screen.getAllByLabelText(/Room/i)).toHaveLength(1);
-    expect(screen.getAllByLabelText(/Board/i)).toHaveLength(1);
-    expect(screen.getByRole('combobox', { name: 'Room' })).toBeTruthy();
-    expect(screen.getByRole('combobox', { name: 'Board' })).toBeTruthy();
-    expect(screen.getAllByLabelText(/^Screen name/)).toHaveLength(1);
+    // One control per name: the Board hint mentions the room, but names nothing.
+    expect(screen.getAllByRole('combobox', { name: /room/i }).map((el) => el.getAttribute('aria-label'))).toEqual(['Room']);
+    expect(screen.getAllByRole('combobox', { name: /board/i }).map((el) => el.getAttribute('aria-label'))).toEqual(['Board']);
+    expect(screen.getAllByRole('textbox', { name: /name/i })).toHaveLength(1);
+    expect(screen.getByRole('textbox', { name: 'Screen name' })).toBeTruthy();
   });
 
   it('a room that has a board needs no starter; a Fully tablet cannot be replaced', async () => {

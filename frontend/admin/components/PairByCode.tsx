@@ -389,16 +389,17 @@ export function PairByCode({ focus = false, onPaired, adopting, handed }: {
                     onChange={(event) => setName(event.target.value)}
                   />
                 </Field>
-                {/* Each select named by its own label alone: the Board hint
-                    mentions the room, and must not name the Room select too. */}
-                {!personal && <Field label={t('admin.pair.room')}>
+                {/* Each select named by its own word alone (#296): the Board
+                    hint mentions the room, so no <label> holds it, and a
+                    search for "Room" finds one select. */}
+                {!personal && <Field as="div" label={t('admin.pair.room')}>
                   <Select aria-label={t('admin.pair.room')} value={room} onChange={(event) => setRoom(event.target.value)}>
                     <option value="">{tv ? 'Choose a room' : '—'}</option>
                     {rooms.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                   </Select>
                 </Field>}
                 {!tv && !frame && !personal && (
-                  <Field label={t('admin.pair.board')} hint="Empty: the room's board.">
+                  <Field as="div" label={t('admin.pair.board')} hint="Empty: the room's board.">
                     <Select aria-label={t('admin.pair.board')} value={board} onChange={(event) => setBoard(event.target.value)}>
                       <option value="">The room’s board</option>
                       {boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
