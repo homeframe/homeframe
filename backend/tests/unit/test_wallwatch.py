@@ -73,6 +73,11 @@ def test_a_links_start_time() -> None:
     assert youtube_start(f"https://www.youtube.com/watch?v={VIDEO}&start=15") == 15
     assert youtube_start(f"https://youtu.be/{VIDEO}") == 0
     assert youtube_start(f"https://youtu.be/{VIDEO}?t=soon") == 0
+    assert youtube_start(f"https://youtu.be/{VIDEO}?t=1h2m3s") == 3723
+    # Whatever was pasted: long, or digits Python's int() would refuse.
+    assert youtube_start(f"https://youtu.be/{VIDEO}?t={'0' * 50_000}") == 0
+    assert youtube_start(f"https://youtu.be/{VIDEO}?t={'0' * 5_000}s") == 0
+    assert youtube_start(f"https://youtu.be/{VIDEO}?t=\u00b2") == 0
 
 
 def _media(container: str, video: str, audio: str) -> dict:
