@@ -517,6 +517,14 @@ export class CameraPlayer {
           this._failLive(error);
         };
 
+        /* go2rtc's fragments start at time zero; Home Assistant's HLS parts
+         * carry the stream's own clock (a viewer joining a minute in starts at
+         * 60 s), and a <video> at 0 waits forever in front of a gap. */
+        const startAtPicture = () => {
+          const have = this.video.buffered;
+          if (have?.length && this.video.currentTime < have.start(0)) this.video.currentTime = have.start(0);
+        };
+
         const drain = () => {
           if (!sourceBuffer || sourceBuffer.updating || !queue.length) return;
           try {
@@ -548,7 +556,10 @@ export class CameraPlayer {
                 try {
                   sourceBuffer = mediaSource.addSourceBuffer(`video/mp4; codecs="${message.value}"`);
                   sourceBuffer.mode = 'segments';
-                  sourceBuffer.addEventListener('updateend', drain);
+                  sourceBuffer.addEventListener('updateend', () => {
+                    startAtPicture();
+                    drain();
+                  });
                   live = true;
                   resolve();
                 } catch (error) {
@@ -565,7 +576,9 @@ export class CameraPlayer {
         socket.onerror = () => fail(new Error('MSE socket error'));
         socket.onclose = () => fail(new Error('MSE socket closed'));
       }),
-      ATTEMPT_TIMEOUT_MS,
+      // A Home Assistant camera's stream starts when asked (its HLS needs a
+      // keyframe and a first part): its API allows longer (runtime/frigate.js).
+      this.api.mseStartMs ?? ATTEMPT_TIMEOUT_MS,
       'MSE did not initialize',
     );
 

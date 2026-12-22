@@ -100,8 +100,10 @@ def detected(probe: detect.Probe) -> dict[str, bool]:
         return any(s.get("kind") == kind for s in screens)
 
     return {
+        # Frigate, or any camera Home Assistant has (ha/cameras.py: no Frigate needed).
         "cameras": _check(probe, "ha_integration", domain="frigate")
-        or _check(probe, "service_record", record="frigate"),
+        or _check(probe, "service_record", record="frigate")
+        or _check(probe, "ha_entity_domain", domain="camera"),
         "plex": _check(probe, "ha_integration", domain="plex")
         or _check(probe, "setting_set", any_keys=["seasons.plex_url", "plex.token"]),
         "music": _check(probe, "ha_integration", domain="music_assistant")

@@ -198,6 +198,17 @@ dependencies:
       found: {method: ha_entity_domain, domain: weather}
       working: {method: ha_service, domain: weather, service: get_forecasts}
 
+  - id: ha_cameras
+    name: Cameras in Home Assistant
+    kind: ha_integration
+    core: false
+    what_it_is: Any camera Home Assistant has, such as Reolink, UniFi Protect, Ring, Nest, ONVIF or an RTSP camera.
+    why_you_might_want_it: Cameras on screens and the doorbell's camera without Frigate. Homeframe reads them through Home Assistant.
+    setup_link: https://www.home-assistant.io/integrations/camera/
+    help_article: cameras-from-home-assistant
+    detect:
+      found: {method: ha_entity_domain, domain: camera}
+
   - id: ha_calendar
     name: Calendars in Home Assistant
     kind: ha_integration
@@ -1842,13 +1853,13 @@ features:
     summary: Live cameras on screens, tablets, phones and TVs.
     devices: [wall, tablet, phone, tv]
     enable:
-      admin: "Settings → Connections → Frigate"
-    help_article: frigate
+      admin: "Settings → Connections → Frigate, or nothing: Home Assistant's cameras are used without Frigate"
+    help_article: cameras-from-home-assistant
     depends_on:
-      - id: frigate
+      - any_of: [frigate, ha_cameras]
         required: true
-        user_explanation: Needs Frigate, connected under Settings → Connections.
-        when_missing: The camera tile says "Camera not found" today; it should say Frigate is not connected (see gaps).
+        user_explanation: Needs a camera in Home Assistant, or Frigate connected under Settings → Connections.
+        when_missing: No camera is offered for a board or a doorbell. A tile naming a Frigate camera with no Frigate connection says "Cameras need Frigate".
       - id: go2rtc
         required: false
         adds: Smooth live video instead of still pictures.

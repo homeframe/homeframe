@@ -29,6 +29,7 @@ import { createRemote } from './window-media.js';
 import { HVAC_WORDS, chip, chips, hasNumber, label, optimistic, roomReadingOf, row, rowLevel, rowName, rows, section, sheetNote, stateWords, switchButton } from './window-parts.js';
 import { refusalWords } from '../core/access.js';
 import { formatLocale } from '../core/i18n.js';
+import { isHaCamera } from '../runtime/frigate.js';
 import { getIntercom } from '../core/intercom.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
@@ -751,7 +752,8 @@ export function cameraSheet(live, camera, cameras = [], renderCamera, posterFor 
       showChosen();
       holder.insertBefore(next, holder.firstChild);
       current = next;
-      if (talk && getIntercom().canCall) talkTo(name);
+      // Talking back is Frigate's go2rtc's (docs/help/cameras-from-home-assistant.md).
+      if (talk && getIntercom().canCall && !isHaCamera(name)) talkTo(name);
       const started = performance.now();
       let seen = 0;
       const check = () => {

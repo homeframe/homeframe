@@ -346,3 +346,30 @@ def test_the_settings_keep_a_home_assistant_camera_by_its_entity_id() -> None:
     for wrong in ("camera.", "camera.a b", "a.b", "../x"):
         with pytest.raises(ValidationError):
             MomentSettings(doorbell_cameras={"event.front_door_doorbell": wrong})
+
+
+# --- the first run's checklist ------------------------------------------------
+
+
+def test_the_checklist_ticks_cameras_for_a_house_with_only_home_assistant_cameras() -> None:
+    from types import SimpleNamespace
+
+    from homeframe.features import detect, starter_set
+
+    def registry(*entities: tuple[str, str]) -> SimpleNamespace:
+        found = [
+            SimpleNamespace(entity_id=e, domain=e.split(".")[0], platform=p, disabled=False)
+            for e, p in entities
+        ]
+
+        def search(*, domains: list[str] | None = None, **_: object) -> list[SimpleNamespace]:
+            return [e for e in found if not domains or e.domain in domains]
+
+        return SimpleNamespace(is_synced=True, search=search)
+
+    def probe(reg: SimpleNamespace) -> detect.Probe:
+        return detect.Probe(ctx=SimpleNamespace(registry=reg, store=None), screens=[])
+
+    reolink = registry(("camera.front_door", "reolink"), ("light.porch", "hue"))
+    assert starter_set.detected(probe(reolink))["cameras"]
+    assert not starter_set.detected(probe(registry(("light.porch", "hue"))))["cameras"]

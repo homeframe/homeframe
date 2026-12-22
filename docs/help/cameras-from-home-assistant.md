@@ -17,7 +17,7 @@ Nothing to install. With no Frigate connection, Homeframe offers Home Assistant'
 | What you see | When |
 | --- | --- |
 | A still picture at once | Every camera Home Assistant shows a picture for. |
-| Live video a moment later | Cameras Home Assistant can stream (it says so with the camera's "stream" feature): most Reolink, UniFi Protect, ONVIF and RTSP cameras, and older Nest cameras. |
+| Live video a few seconds later (Home Assistant starts the stream when asked) | Cameras Home Assistant can stream (it says so with the camera's "stream" feature): most Reolink, UniFi Protect, ONVIF and RTSP cameras, and older Nest cameras. |
 | A new picture every second | Cameras Home Assistant cannot stream to Homeframe: Ring, newer Nest cameras that only offer WebRTC, and cameras that only have a picture. |
 | On a TV | The doorbell window shows the camera's picture a few times a second. Live video on TVs still needs Frigate. |
 
