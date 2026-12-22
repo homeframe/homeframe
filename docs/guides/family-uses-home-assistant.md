@@ -23,7 +23,7 @@ Put the house where people already look, and give each person only what they nee
 
 1. **Install Homeframe** as a Home Assistant add-on or with Docker: see [Install the server](../INSTALL.md).
 2. **Check your rooms.** Homeframe makes one for each area. If none appear, add areas in Home Assistant first: see [Rooms and areas](../help/rooms-and-areas.md).
-3. **Add the screen where the family already stands**, usually the kitchen. Open `http://<server>:8080/pair` on a tablet, type its code under Screens, then Add a screen, and pick the room. Homeframe offers the room's starter board: press **Use this board**.
+3. **Add the screen where the family already stands**, usually the kitchen. Open `http://<server>:8095/pair` on a tablet (`:8080` if you run Homeframe with Docker), type its code under Screens, then Add a screen, and pick the room. Homeframe offers the room's starter board: press **Use this board**.
 4. **Give each person an account** under Rooms & people, then Accounts, so their phone shows their own board.
 
 Then add one thing at a time: chores, a family note, the morning brief. You can see all of it first in the [live demo](https://homeframe.github.io/homeframe/demo/).

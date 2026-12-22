@@ -9,7 +9,7 @@ you want them, and it goes dark at night like every other screen.
 
 A Frame is added like any other screen; there is nothing to type on it.
 
-- **Any browser**: open `http://<your-server>:8080/pair` on the display. In the
+- **Any browser**: open `http://<your-server>:8080/pair` on the display (`:8095` when Homeframe runs as a Home Assistant app). In the
   admin, **Screens → Add a screen → Enter the code on the screen**, type the
   code, and under **What it shows** choose **A Frame**.
 - **A Raspberry Pi**: flash the Homeframe image with Raspberry Pi Imager (it
