@@ -531,7 +531,8 @@ light:
     restore_mode: ALWAYS_ON
     default_transition_length: 500ms
 """,
-    # A portrait chip turned to landscape in the chip itself, as the CYD's is.
+    # A portrait chip turned to landscape in the chip itself, as the CYD's is. Measured
+    # on a real board (USB-C on the left): without mirror_x the picture is mirrored.
     display="""display:
   - platform: mipi_spi
     id: panel
@@ -542,12 +543,13 @@ light:
       height: 240
     transform:
       swap_xy: true
-      mirror_x: false
+      mirror_x: true
       mirror_y: false
     update_interval: never
     auto_clear_enabled: false
 """,
-    # FT6336G at 0x38, ESPHome's ft63x6 default. Capacitive: no calibration.
+    # FT6336G at 0x38, ESPHome's ft63x6 default. Capacitive: no calibration. The
+    # transform was measured on a real board: a touch lands under the finger.
     touchscreen="""touchscreen:
   - platform: ft63x6
     id: touch
@@ -557,8 +559,8 @@ light:
     reset_pin: GPIO18
     transform:
       swap_xy: true
-      mirror_x: true
-      mirror_y: false
+      mirror_x: false
+      mirror_y: true
 """,
     sources=(
         Source(

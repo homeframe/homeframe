@@ -31,6 +31,11 @@ What has been done so far:
 - **The Guition 4" works on a real board**: an owner installed it on
   2026-12-20 (ESPHome 2026.12.1) and the picture, the clock, an alert and the
   buttons draw as they should ([#286](https://github.com/homeframe/homeframe/issues/286)).
+- **The LCDwiki ES3C28P's hardware definition was run on a real board** by its
+  owner on 2026-12-22 (ESPHome 2026.12.2): the picture, its colors, its
+  orientation (USB-C on the left) and touch, which lands under the finger.
+  That was a test page with the same display, touch and backlight blocks, not
+  yet a full Homeframe room.
 - **The others have not been reported yet**, and we do not own any of them.
   The pins are copied from the sources below, not measured.
 

@@ -199,7 +199,8 @@ def test_the_es3c28p_has_lcdwikis_pins_and_esphomes_model() -> None:
     panel = config["display"][0]
     assert (panel["platform"], panel["model"], panel["spi_id"]) == ("mipi_spi", "ES3C28P", "lcd_spi")
     assert panel["dimensions"] == {"width": 320, "height": 240}
-    assert panel["transform"]["swap_xy"] is True
+    # Measured on a real board, USB-C on the left.
+    assert panel["transform"] == {"swap_xy": True, "mirror_x": True, "mirror_y": False}
     (lcd,) = config["spi"]
     assert (lcd["clk_pin"], lcd["mosi_pin"], lcd["miso_pin"]) == ("GPIO12", "GPIO11", "GPIO13")
     assert (config["i2c"][0]["sda"], config["i2c"][0]["scl"]) == ("GPIO16", "GPIO15")
@@ -207,6 +208,7 @@ def test_the_es3c28p_has_lcdwikis_pins_and_esphomes_model() -> None:
     assert (touch["platform"], touch["i2c_id"]) == ("ft63x6", "touch_bus")
     assert (touch["interrupt_pin"], touch["reset_pin"]) == ("GPIO17", "GPIO18")
     assert "calibration" not in touch
+    assert touch["transform"] == {"swap_xy": True, "mirror_x": False, "mirror_y": True}
     assert config["output"][0]["pin"]["number"] == "GPIO45"
 
 
