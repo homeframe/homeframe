@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApi, inAndroidWebView, postJson, sendJson, SEND_TIMEOUT_MS } from './api.js';
-import { createFrigateApi } from './frigate.js';
+import { createFrigateApi, isHaCamera } from './frigate.js';
 
 let calls;
 
@@ -280,6 +280,40 @@ describe('createFrigateApi', () => {
 
     stubFetch(() => ok({ configured: true, cameras: [{ name: 'driveway' }] }));
     await expect(createFrigateApi().getCamera('frontdoor')).resolves.toBeNull();
+  });
+
+  // A house without Frigate (backend ha/cameras.py): a Home Assistant camera is
+  // named by its entity id, and everything about it comes from Home Assistant.
+  it('reads a Home Assistant camera from Home Assistant, never from Frigate', async () => {
+    stubFetch((url) => (url.includes('/api/ha-camera/cameras')
+      ? ok({ cameras: [{ entity_id: 'camera.front_door', name: 'Front Door', stream: true },
+        { entity_id: 'camera.garden', name: 'Garden', stream: false }] })
+      : ok({ configured: false, cameras: [] })));
+    const api = createFrigateApi();
+    const door = await api.getCamera('camera.front_door');
+    expect(door).toMatchObject({ name: 'camera.front_door', label: 'Front Door', source: 'ha',
+      default_stream: 'camera.front_door', substream: 'camera.front_door', can_stream: true });
+    expect((await api.getCamera('camera.garden')).can_stream).toBe(false);
+    expect(await api.getCamera('camera.garage')).toBeNull();
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual(['/api/ha-camera/cameras']);
+    // No Frigate events for it, and no question asked.
+    expect(await api.getEvents('camera.front_door')).toEqual([]);
+    expect(calls).toHaveLength(1);
+    expect(api.snapshotUrl('camera.front_door')).toBe('/api/ha-camera/snapshot/camera.front_door');
+    expect(api.mjpegUrl('camera.front_door')).toBe('/api/ha-camera/mjpeg/camera.front_door');
+    expect(api.mseUrl('camera.front_door')).toMatch(/\/api\/ha-camera\/mse\?stream=camera\.front_door$/);
+    // A Frigate camera keeps its own addresses.
+    expect(api.snapshotUrl('frontdoor')).toBe('/api/frigate/snapshot/frontdoor');
+    expect(api.playerApi('frontdoor')).toBe(api);
+    // Home Assistant's camera has no WebRTC here: the player moves straight on to MSE.
+    await expect(api.playerApi('camera.front_door').negotiateWebRTC('camera.front_door', {})).rejects.toThrow();
+  });
+
+  it('tells a Home Assistant camera from a Frigate one by its name alone', () => {
+    expect(isHaCamera('camera.front_door')).toBe(true);
+    for (const name of ['front_door', 'front-door', 'camera.', 'camera.Front', '', null]) {
+      expect(isHaCamera(name)).toBe(false);
+    }
   });
 });
 

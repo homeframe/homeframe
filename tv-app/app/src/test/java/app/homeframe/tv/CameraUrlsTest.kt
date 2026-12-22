@@ -35,6 +35,21 @@ class CameraUrlsTest {
         } finally { CameraUrls.hub = was }
     }
 
+    @Test fun aHomeAssistantCameraIsReadThroughTheHubWithoutFrigate() {
+        // No Frigate: its still through the hub (the TV's token), and no RTSP to guess at.
+        val was = CameraUrls.hub
+        CameraUrls.hub = { "http://hub.example:8520" }
+        try {
+            assertEquals("http://hub.example:8520/api/tv/frigate/camera.front_door/latest.webp?h=720",
+                CameraUrls.snapshot("", "camera.front_door", 720))
+            assertEquals("http://hub.example:8520/api/tv/frigate/camera.front_door/latest.webp?h=720",
+                CameraUrls.snapshot("http://nvr.example:5000/api", "camera.front_door", 720))
+            assertNull(CameraUrls.stream("rtsp://nvr.example:8554", "camera.front_door", "_tv"))
+            // Frigate's own cameras are as they were.
+            assertEquals("rtsp://nvr.example:8554/porch_tv", CameraUrls.stream("rtsp://nvr.example:8554", "porch", "_tv"))
+        } finally { CameraUrls.hub = was }
+    }
+
     @Test fun theStreamCarriesGo2rtcsLogin() {
         assertEquals("rtsp://tv:p%40ss@nvr.example:18554/porch_tv",
             CameraUrls.stream("rtsp://tv:p%40ss@nvr.example:18554", "porch", "_tv"))

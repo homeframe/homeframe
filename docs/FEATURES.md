@@ -39,6 +39,7 @@ Everything Homeframe can use, where it lives, and how Homeframe reaches it.
 | Home Assistant app (`mobile_app`) | Home Assistant `notify.*` actions | Phone alerts, home/away | — |
 | MQTT broker (Mosquitto) | Homeframe connects directly (paho) | Screens in Home Assistant (discovery), Frigate events, presence/sleep/alarm/chore sensors, TV screen state, intercom voice commands | MQTT 3.1.1 |
 | Frigate | HTTP API directly; events over MQTT | Cameras, popups, faces | Face recognition: Frigate 0.16 |
+| Home Assistant cameras | Home Assistant's `camera_proxy`, `camera_proxy_stream` and `camera/stream` (HLS), with the server's token | Cameras and the doorbell's camera without Frigate | — |
 | go2rtc (in Frigate) | Through Frigate's API (WebRTC, MSE); RTSP on port 8554 for TVs | Live video, tablet camera publish | — |
 | Frigate face recognition | Frigate config, faces API, MQTT `tracked_object_update` | Greeting by name, skip known faces, presence lane | Frigate 0.16 |
 | Frigate+ | Frigate's labels | Better detection, packages | — |
@@ -640,9 +641,9 @@ Live cameras on screens, tablets, phones and TVs.
 
 - **Tier:** Optional · **Shows on:** wall, tablet, phone, tv
 - **Without Home Assistant:** Works fully
-- **Turn it on:** Settings → Connections → Frigate
+- **Turn it on:** Settings → Connections → Frigate, or nothing: Home Assistant's cameras are used without Frigate
 - **Needs:**
-  - Frigate (`frigate`). Missing: The camera tile says "Camera not found" today; it should say Frigate is not connected (see gaps).
+  - Frigate (`frigate`) or Cameras in Home Assistant (`ha_cameras`). Missing: No camera is offered for a board or a doorbell. A tile naming a Frigate camera with no Frigate connection says "Cameras need Frigate".
 - **Better with:**
   - go2rtc (live camera streams) (`go2rtc`): Smooth live video instead of still pictures. Missing: Screens show snapshots or a slow picture.
 
@@ -1088,6 +1089,7 @@ Home Assistant, screens and TVs find Homeframe by itself, and keep finding it af
 | Rooms (Home Assistant areas) (`ha_areas`) | homeassistant · core | The areas you set up in Home Assistant. Each one becomes a room in Homeframe. | `boards`, `rooms` | [rooms-and-areas](help/rooms-and-areas.md) |
 | People (Home Assistant persons) (`ha_people`) | homeassistant · core | The people in Home Assistant, each tracked home or away, usually by the Home Assistant app on their phone. | `alarms`, `chores`, `phone_view`, `tablet_camera`, `wall_camera` | [people](help/people.md) |
 | A weather service in Home Assistant (`ha_weather`) | ha_integration · core | A weather entity in Home Assistant. New installs get one from Met.no, and others such as OpenWeatherMap work the same way. | `morning_brief`, `weather` | [weather](help/weather.md) |
+| Cameras in Home Assistant (`ha_cameras`) | ha_integration | Any camera Home Assistant has, such as Reolink, UniFi Protect, Ring, Nest, ONVIF or an RTSP camera. | `cameras` | [cameras-from-home-assistant](help/cameras-from-home-assistant.md) |
 | Calendars in Home Assistant (`ha_calendar`) | ha_integration · core | Any calendar Home Assistant can read, such as Google Calendar, CalDAV (iCloud, Nextcloud, Fastmail) or a local calendar. | `calendar`, `calendar_editing`, `calendar_feed`, `morning_brief`, `trips` | [calendars](help/calendars.md) |
 | To-do and shopping lists in Home Assistant (`ha_todo`) | ha_integration · core | A to-do list in Home Assistant, such as its built-in Shopping list, Local To-do, or a synced list from Google Tasks or Todoist. | `meal_plan`, `todo_lists` | [todo-lists](help/todo-lists.md) |
 | Home Assistant app on phones (`ha_companion_app`) | ha_integration | The official Home Assistant app for iPhone and Android. It tracks whether you are home and receives notifications. | `alerts`, `camera_popups` | [phone-notifications](help/phone-notifications.md) |

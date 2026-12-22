@@ -357,7 +357,9 @@ def plan_room(
                 "camera",
                 camera_label(cam, camera_names),
                 camera=cam,
-                default=cam in room_cams or cam == area_id,
+                # A Home Assistant camera (no Frigate) is named by its entity id.
+                default=cam in room_cams or cam == area_id
+                or cam.removeprefix("camera.") in room_cams,
             )
         )
 
@@ -635,7 +637,15 @@ def build_config(
     elif keep and keep.get("cameras"):
         house = {c["camera"]: c for c in config.get("cameras", [])}
         kept = [c["camera"] for c in keep["cameras"] if isinstance(c, dict) and c.get("camera")]
-        ordered = [house[c] for c in kept if c in house]
+        # A camera from a source the list did not come from (a Frigate camera
+        # while the list is Home Assistant's, ha/cameras.py) stays as it was.
+        sources = {c.startswith("camera.") for c in house}
+        old = {c["camera"]: c for c in keep["cameras"] if isinstance(c, dict) and c.get("camera")}
+        ordered = [
+            house[c] if c in house else old[c]
+            for c in kept
+            if c in house or c.startswith("camera.") not in sources
+        ]
         config["cameras"] = ordered + [c for k, c in house.items() if k not in kept]
     return config
 

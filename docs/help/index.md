@@ -24,7 +24,7 @@
 - [Room presence](room-presence.md) · [Bermuda](bermuda.md) · [Bluetooth proxies](bluetooth-proxies.md) · [Presence sensors](occupancy-sensors.md) · [Bed and sleep sensors](sleep-sensors.md) · [OK-to-wake clock](ok-to-wake.md)
 
 ## Cameras
-- [Frigate](frigate.md) · [go2rtc](go2rtc.md) · [Face recognition](face-recognition.md) · [Frigate+](frigate-plus.md) · [LLM Vision](llm-vision.md)
+- [Cameras from Home Assistant](cameras-from-home-assistant.md) · [Frigate](frigate.md) · [go2rtc](go2rtc.md) · [Face recognition](face-recognition.md) · [Frigate+](frigate-plus.md) · [LLM Vision](llm-vision.md)
 
 ## Music, films and photos
 - [Music Assistant](music-assistant.md) · [Guest music](guest-music.md) · [Music that follows you](music-follow.md) · [A screen's sound in other rooms](screen-sound-in-rooms.md) · [Sonos](sonos.md) · [Speakers](speakers.md) · [Universal remotes](universal-remotes.md)

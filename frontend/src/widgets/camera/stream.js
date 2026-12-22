@@ -102,8 +102,9 @@ export function installStream(t) {
       image: still,
       stream,
       camera: state.cameraName,
-      api: live().frigate,
-      transports: live().streams?.transports ?? null,
+      api: live().frigate.playerApi?.(state.cameraName) ?? live().frigate,
+      // A Home Assistant camera with no video of its own: refreshing stills.
+      transports: state.camera?.can_stream === false ? ['mjpeg'] : live().streams?.transports ?? null,
       openedAt: state.openedAt,
       onTransport: (transport, error) => {
         if (transport === null) {

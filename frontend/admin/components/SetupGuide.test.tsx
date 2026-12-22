@@ -312,7 +312,7 @@ describe('optional steps', () => {
   it('What do you have? ticks what was found, saves on Next and asks only for what was ticked', async () => {
     mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'have' }));
     render(<SetupGuide />);
-    const cameras = await screen.findByRole('checkbox', { name: /Cameras with Frigate/ }) as HTMLInputElement;
+    const cameras = await screen.findByRole('checkbox', { name: /^Cameras/ }) as HTMLInputElement;
     expect(cameras.checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: /Plex/ }) as HTMLInputElement).checked).toBe(false);
     expect(screen.getByText('12 lights')).toBeTruthy();

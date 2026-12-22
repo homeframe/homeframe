@@ -150,7 +150,8 @@ def test_a_screen_put_in_a_room_gets_its_starter_board(connected: AdminClient) -
 def test_the_house_board_for_a_screen_in_no_room(connected: AdminClient) -> None:
     preview = connected.get("/api/starter/house").json()
     assert preview["scope"] == "house" and preview["state"] == "none"
-    assert [t["kind"] for t in preview["tiles"]] == ["climate"]
+    # No Frigate here: the house's camera is Home Assistant's (ha/cameras.py).
+    assert [t["kind"] for t in preview["tiles"]] == ["climate", "camera"]
     connected.post("/api/panels", json={"id": "spare", "name": "Spare"})
     made = connected.post("/api/starter/house", json={"choice": "starter", "panel_id": "spare"})
     assert made.status_code == 200, made.text

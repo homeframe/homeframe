@@ -14,6 +14,31 @@ import { withBase, wsUrl } from '../core/base.js';
 const CAMERA_CACHE_TTL_MS = 60000;
 
 /**
+ * A Home Assistant camera is named by its entity id (`camera.front_door`); a
+ * Frigate camera's name never has a dot. So the name alone says where the
+ * picture comes from, everywhere a camera is named (backend ha/cameras.py).
+ */
+export const isHaCamera = (name) => typeof name === 'string' && /^camera\.[a-z0-9_]+$/.test(name);
+
+/**
+ * The player's API for a Home Assistant camera: its stills, its video as MSE
+ * and its refreshing stills, all through our server. No WebRTC: the ladder
+ * moves straight on to MSE (core/player.js).
+ */
+export function haPlayerApi() {
+  return {
+    negotiateWebRTC: () => Promise.reject(new Error('ha_camera_no_webrtc')),
+    // Home Assistant starts a camera's stream when it is asked for: its first
+    // part comes some seconds later (measured on Home Assistant 2026.12 with an
+    // RTSP camera: 4 to 9 s). The poster shows meanwhile.
+    mseStartMs: 15000,
+    mseUrl: (entityId) => wsUrl(`/api/ha-camera/mse?stream=${encodeURIComponent(entityId)}`),
+    mjpegUrl: (entityId) => withBase(`/api/ha-camera/mjpeg/${encodeURIComponent(entityId)}`),
+    snapshotUrl: (entityId) => withBase(`/api/ha-camera/snapshot/${encodeURIComponent(entityId)}`),
+  };
+}
+
+/**
  * Thrown by `getCamera` when the server has no Frigate connection at all: the
  * tile says "Cameras need Frigate" rather than blaming the camera's name.
  */
@@ -30,6 +55,10 @@ export function createFrigateApi() {
   let notConfigured = false;
   let fetchedAt = 0;
   let inflight = null;
+  // Home Assistant's cameras (`/api/ha-camera/cameras`), the same way.
+  let haCameras = null;
+  let haFetchedAt = 0;
+  let haInflight = null;
 
   async function getJson(path, params = {}) {
     const url = new URL(withBase(path), window.location.origin);
@@ -99,8 +128,47 @@ export function createFrigateApi() {
     return inflight;
   }
 
+  /** Home Assistant's cameras as a tile reads a camera: the same shape as
+   *  Frigate's, its entity id as the stream's name, no stream when HA has none
+   *  (the tile then shows refreshing stills). */
+  function getHaCameras() {
+    if (haCameras && Date.now() - haFetchedAt < CAMERA_CACHE_TTL_MS) return Promise.resolve(haCameras);
+    if (!haInflight) {
+      haInflight = getJson('/api/ha-camera/cameras')
+        .then((body) => {
+          if (body.error && haCameras) return haCameras;
+          if (body.error) throw new Error(String(body.error));
+          haCameras = (body.cameras ?? []).map((c) => ({
+            name: c.entity_id,
+            label: c.name,
+            source: 'ha',
+            // A camera HA cannot stream still plays: the ladder's MSE refuses
+            // at once and the refreshing stills take over.
+            default_stream: c.entity_id,
+            substream: c.entity_id,
+            can_stream: c.stream === true,
+            enabled: true,
+          }));
+          haFetchedAt = Date.now();
+          return haCameras;
+        })
+        .finally(() => {
+          haInflight = null;
+        });
+    }
+    return haInflight;
+  }
+
+  const ha = haPlayerApi();
+
   return {
     getCameras,
+    getHaCameras,
+    isHaCamera,
+    /** The player's API for this camera: Home Assistant's, or this (Frigate's). */
+    playerApi(name) {
+      return isHaCamera(name) ? ha : this;
+    },
 
     /**
      * Null means a healthy Frigate does not have this name; a server with no
@@ -110,17 +178,21 @@ export function createFrigateApi() {
      * blaming a camera that is merely behind an outage.
      */
     async getCamera(name) {
+      if (isHaCamera(name)) return (await getHaCameras()).find((camera) => camera.name === name) ?? null;
       const found = (await getCameras()).find((camera) => camera.name === name) ?? null;
       if (!found && notConfigured) throw new FrigateNotConfigured();
       return found;
     },
 
     async getEvents(camera, limit = 5) {
+      // Events are Frigate's: a Home Assistant camera has none to show.
+      if (isHaCamera(camera)) return [];
       const body = await getJson('/api/frigate/events', { camera, limit });
       return body.events ?? [];
     },
 
     snapshotUrl(camera) {
+      if (isHaCamera(camera)) return ha.snapshotUrl(camera);
       return withBase(`/api/frigate/snapshot/${encodeURIComponent(camera)}`);
     },
 
@@ -133,11 +205,13 @@ export function createFrigateApi() {
     },
 
     mseUrl(stream) {
+      if (isHaCamera(stream)) return ha.mseUrl(stream);
       return wsUrl(`/api/frigate/mse?stream=${encodeURIComponent(stream)}`);
     },
 
     /** Frigate's MJPEG endpoint addresses a camera, not a go2rtc stream. */
     mjpegUrl(camera) {
+      if (isHaCamera(camera)) return ha.mjpegUrl(camera);
       return withBase(`/api/frigate/mjpeg/${encodeURIComponent(camera)}`);
     },
   };

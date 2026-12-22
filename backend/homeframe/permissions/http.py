@@ -44,6 +44,8 @@ ROUTES: tuple[tuple[frozenset[str], re.Pattern[str], str], ...] = (
     (frozenset({"DELETE"}), re.compile(r"^/api/(?!alarms/sleep/)"), "destructive"),
     (_WRITE, re.compile(r"^/api/panels/[^/]+/android/volume$"), "settings"),
     (_ANY, re.compile(r"^/api/frigate/"), "cameras"),
+    # Cameras straight from Home Assistant (api/ha_camera.py) are cameras too.
+    (_ANY, re.compile(r"^/api/ha-camera/"), "cameras"),
 )
 
 

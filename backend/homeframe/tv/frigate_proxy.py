@@ -7,7 +7,9 @@ household's NVR password on every television. Then the TV is sent the
 relative base `/api/tv/frigate`, and these two routes answer it with the
 server's own signed-in Frigate client, for a TV that presents its token.
 The paths are the ones the TV builds on any base: `<camera>/latest.webp?h=`
-and `events?limit=`.
+and `events?limit=`. A Home Assistant camera (`camera.x`, a house without
+Frigate: ha/cameras.py) has its still here too, read with the server's Home
+Assistant token: the TV app asks here for one whatever its base.
 
 Live video for a TV whose player takes only HLS (an Apple TV: no RTSP, which
 is what the Android TV app plays straight from go2rtc) is here too, whatever
@@ -27,6 +29,7 @@ from fastapi.responses import Response
 
 from homeframe.frigate.client import FrigateError
 from homeframe.frigate.hls import INIT, PLAYLIST_TYPE, SEGMENT, HlsBusy, HlsUnavailable
+from homeframe.ha.cameras import HACameraError, is_ha_camera
 from homeframe.tv import config, defaults, tv_api
 from homeframe.tv.tv_api import tv_for_token
 
@@ -81,6 +84,16 @@ async def latest(
     if not camera or len(camera) > 128 or "/" in camera or ".." in camera:
         raise HTTPException(404)
     _refuse_without_cameras(tv, f"{defaults.TV_FRIGATE_PATH}/{camera}/latest.webp")
+    if is_ha_camera(camera):
+        # A camera straight from Home Assistant (no Frigate: ha/cameras.py), by its
+        # entity id, which a Frigate camera's name never is.
+        if defaults._ha_cameras is None:  # noqa: SLF001
+            raise HTTPException(404, "No such camera")
+        try:
+            body, content_type = await defaults._ha_cameras.still(camera, height=h)  # noqa: SLF001
+        except HACameraError as exc:
+            raise HTTPException(exc.status, str(exc)) from exc
+        return Response(body, media_type=content_type, headers={"Cache-Control": "no-store"})
     client = _frigate()
     # A camera Frigate has, not only the ones this TV lists: a doorbell's pop-up and
     # "show the … camera" (voice, automations) open cameras outside its grid, and

@@ -676,7 +676,7 @@ def firstrun_gates(page: Page) -> list[str]:
         if want not in found:
             failures.append(f"firstrun: 'What do you have?' did not find {want} in Home Assistant")
     open_route(page, "/settings/guide@have")
-    box = page.get_by_role("checkbox", name=re.compile("Cameras with Frigate"))
+    box = page.get_by_role("checkbox", name=re.compile("^Cameras"))
     if box.count() == 0 or not box.first.is_checked():
         failures.append("firstrun: the cameras Home Assistant has are not ticked on 'What do you have?'")
     # Next saves the answers and goes to the first connection asked (Frigate).

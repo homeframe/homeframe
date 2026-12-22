@@ -467,5 +467,6 @@
   "tiles.alarm.erase": "Erase a digit",
   "tiles.alarm.clear": "Clear",
   "tiles.alarm.codeFirst": "Enter the code first.",
-  "tiles.pages.label": "Page {page} of {count}"
+  "tiles.pages.label": "Page {page} of {count}",
+  "camera.haUnreachable": "Home Assistant unreachable"
 }

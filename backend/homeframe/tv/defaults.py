@@ -181,15 +181,19 @@ def room_settings(registry: Any, room: str) -> dict[str, Any]:
 _registry: Any = None
 _frigate_config: Any = None
 _frigate: Any = None
+# Home Assistant's cameras (ha/cameras.py): a TV's doorbell still in a house without Frigate.
+_ha_cameras: Any = None
 # How long a config waits for Frigate's camera list when the server has none yet.
 CAMERAS_SECONDS = 5.0
 
 
-def bind(registry: Any, frigate_config: Any = None, frigate: Any = None) -> None:
-    global _registry, _frigate_config, _frigate
+def bind(registry: Any, frigate_config: Any = None, frigate: Any = None,
+         ha_cameras: Any = None) -> None:
+    global _registry, _frigate_config, _frigate, _ha_cameras
     _registry = registry
     _frigate_config = frigate_config
     _frigate = frigate
+    _ha_cameras = ha_cameras
 
 
 def synced() -> bool:

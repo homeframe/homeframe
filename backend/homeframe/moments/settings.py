@@ -107,8 +107,13 @@ class MomentSettings(BaseModel):
         out: dict[str, str] = {}
         for entity_id, camera in values.items():
             validate_entity_ids([entity_id])
-            camera = str(camera).strip().removeprefix("camera.")
-            if camera and not _CAMERA.match(camera):
+            camera = str(camera).strip()
+            # A Home Assistant camera keeps its entity id (`camera.x`): the
+            # screens read it from Home Assistant (ha/cameras.py). Anything
+            # else is a Frigate camera's name.
+            if camera.startswith("camera."):
+                validate_entity_ids([camera])
+            elif camera and not _CAMERA.match(camera):
                 raise ValueError(f"{camera!r} is not a camera name")
             out[entity_id] = camera
         return out

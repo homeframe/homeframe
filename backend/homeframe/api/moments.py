@@ -86,18 +86,29 @@ class SpeakerTestBody(BaseModel):
         return " ".join(value.split())
 
 
-def _cameras(ctx: AppContext) -> list[str]:
-    names: set[str] = set()
+def _cameras(ctx: AppContext) -> dict[str, str]:
+    """What a doorbell's camera can be, by the name the screens use, with the
+    household's words for each: Frigate's cameras by their names, and Home
+    Assistant's by their entity ids (`camera.x`, read from Home Assistant:
+    ha/cameras.py), but for one that is a Frigate camera's own."""
+    from homeframe.frigate.config import camera_label
+
+    out: dict[str, str] = {}
     frigate = getattr(ctx, "frigate", None)
+    words = ctx.frigate_config.camera_names() if getattr(ctx, "frigate_config", None) else {}
     try:
-        names |= {c.name for c in (frigate.cached_cameras() or []) if c.enabled}
+        for camera in frigate.cached_cameras() or []:
+            if camera.enabled:
+                out[camera.name] = camera_label(camera.name, words)
     except Exception as exc:  # noqa: BLE001 - no Frigate: Home Assistant's cameras alone
         log.debug("moments_frigate_cameras_unknown", error=str(exc)[:200])
     snapshot = getattr(getattr(ctx, "registry", None), "snapshot", None)
     for entity in (getattr(snapshot, "entities", None) or {}).values():
         if entity.domain == "camera" and not entity.disabled:
-            names.add(entity.entity_id.split(".", 1)[1])
-    return sorted(names)
+            if entity.entity_id.split(".", 1)[1] in out:
+                continue
+            out[entity.entity_id] = entity.name or camera_label(entity.entity_id.split(".", 1)[1])
+    return dict(sorted(out.items(), key=lambda item: (item[1].lower(), item[0])))
 
 
 def _speakers(ctx: AppContext) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
@@ -121,6 +132,7 @@ def _overview(ctx: AppContext) -> dict[str, Any]:
     wifi = moment_settings.wifi(ctx)
     speakers, voices = _speakers(ctx)
     left = moment_settings.lights_left_to_house(ctx)
+    cameras = _cameras(ctx)
     return {
         "settings": settings.model_dump(mode="json"),
         "doorbells": doorbell_of(ctx).status(),
@@ -137,7 +149,9 @@ def _overview(ctx: AppContext) -> dict[str, Any]:
                     sorted(ctx.panels.list(), key=lambda p: (p.name or "").lower())],
         "rooms": [{"id": i, "name": n} for i, n in sorted(rooms.items(), key=lambda p: p[1])],
         "kitchen": house.kitchen(ctx, settings.kitchen_room),
-        "cameras": _cameras(ctx),
+        # The values the screens use, and each one's name for people.
+        "cameras": list(cameras),
+        "camera_names": cameras,
         # For "Speaker at the door" (#211): what could speak there, and whether
         # a media player among them could be spoken to (`tts.speak`).
         "speakers": speakers,

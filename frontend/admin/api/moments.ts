@@ -62,6 +62,8 @@ export interface MomentsOverview {
   /** The kitchen in use: the room chosen, else the one called Kitchen. */
   kitchen: string | null;
   cameras: string[];
+  /** Each camera's name for people, by its value (a server from before has none). */
+  camera_names?: Record<string, string>;
   /** What could speak at a door: media players and voice satellites. */
   speakers?: { entity_id: string; name: string }[];
   /** Whether Home Assistant has a text-to-speech (a media player needs one). */

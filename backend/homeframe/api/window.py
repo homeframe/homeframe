@@ -29,6 +29,7 @@ from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, kinds_of
 from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
+from homeframe.ha.cameras import house_cameras
 from homeframe.models.dashboard import (
     ENTITY_ID_RE,
     MAX_BOARD_TILES,
@@ -70,16 +71,13 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
             status.HTTP_503_SERVICE_UNAVAILABLE, "Home Assistant is not reachable"
         ) from exc
     states = {s["entity_id"]: s for s in raw if isinstance(s, dict) and "entity_id" in s}
-    try:
-        cameras = [c.name for c in await ctx.frigate.cameras() if c.enabled]
-    except Exception:  # noqa: BLE001 - no Frigate is no cameras, not an error
-        cameras = []
+    # Frigate's cameras; without Frigate, Home Assistant's (ha/cameras.py).
+    cameras, names = await house_cameras(ctx, raw)
     try:
         tv_rooms = {row["room"] for row in tv_db.q("select room from tvs")}
     except Exception:  # noqa: BLE001
         tv_rooms = set()
     registry = dict(ctx.registry.snapshot.entities)
-    names = ctx.frigate_config.camera_names()
     panel_rooms = {p.room_id for p in ctx.panels.list() if p.room_id}
     plan = plan_room(
         area_id=room_id,

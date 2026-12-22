@@ -29,6 +29,7 @@ import { createRemote } from './window-media.js';
 import { HVAC_WORDS, chip, chips, hasNumber, label, optimistic, roomReadingOf, row, rowLevel, rowName, rows, section, sheetNote, stateWords, switchButton } from './window-parts.js';
 import { refusalWords } from '../core/access.js';
 import { formatLocale } from '../core/i18n.js';
+import { isHaCamera } from '../runtime/frigate.js';
 import { getIntercom } from '../core/intercom.js';
 import { alarmSheet, vacuumSheet } from './window-device-sheets.js';
 
@@ -690,7 +691,7 @@ export function cameraSheet(live, camera, cameras = [], renderCamera, posterFor 
     talker ??= import('../runtime/camera-talk.js').then((m) => m.addTalk(holder, live));
     talker.then((m) => m.show(name)).catch(() => {});
   };
-  const titleOf = (name) => cameras.find((c) => c.camera === name)?.label ?? name.replace(/_/g, ' ');
+  const titleOf = (name) => cameras.find((c) => c.camera === name)?.label ?? name.replace(/^camera\./, '').replace(/_/g, ' ');
   let current = null;
   let waiting = 0;
   const built = { title: titleOf(camera), icon: 'camera', kind: 'camera', wide: true, setTitle: null };
@@ -754,7 +755,8 @@ export function cameraSheet(live, camera, cameras = [], renderCamera, posterFor 
       showChosen();
       holder.insertBefore(next, holder.firstChild);
       current = next;
-      if (talk && getIntercom().canCall) talkTo(name);
+      // Talking back is Frigate's go2rtc's (docs/help/cameras-from-home-assistant.md).
+      if (talk && getIntercom().canCall && !isHaCamera(name)) talkTo(name);
       const started = performance.now();
       let seen = 0;
       const check = () => {
