@@ -69,37 +69,35 @@ tree; the release workflow runs it and refuses to publish while one is.
 
 ## After the first push
 
-Either develop in the public repository from then on, or keep working in the
-private clone and bring changes across as patches, never as history:
+Until December 2026 the maintainer worked in the private clone and published
+each change as one new commit made from its tree (the old way below). Since
+then development happens in this repository: branches, pull requests and the
+maintainer's own commits all land on `main` as they are.
 
-```bash
-# in the private clone: the changes since the last published commit
-git diff <last-published> <branch> --binary > ../changes.patch
-# in the public repository
-git apply ../changes.patch && scripts/check-private.sh && git add -A && git commit -m "…"
-```
+The private clone still exists, read-only, for its history. Never fetch, merge
+or push between the two repositories: one shared commit would bring the
+private history with it. The maintainer's clone of this repository has a
+pre-push hook that refuses a commit whose history does not start at this
+repository's first commit, a force-push to `main`, and a tree or commit message
+with a private word or a secret in it. CI's private-words and secret-scan jobs
+check every pull request as well.
 
-Never fetch, merge or push between the two repositories: one shared commit
-would bring the private history with it.
+The house-only pieces (the homelab deploy script, the CI runner's settings, the
+deny-list) were never in the tree, and stay out of it.
 
 ## Dependency updates
 
-Dependabot runs on the public repository (`.github/dependabot.yml`): security
-updates as soon as an advisory lands, version updates once a week, grouped per
-ecosystem. Never merge its pull requests on GitHub: the next publish from the
-private source would undo them. Instead:
+Dependabot runs on this repository (`.github/dependabot.yml`): security updates
+as soon as an advisory lands, version updates once a week, grouped per
+ecosystem. For each pull request:
 
-1. Read each pull request's diff: the package, the versions and the advisory.
-2. Make the same bump in the private source, on a branch (for npm,
-   `npm install --package-lock-only` in a `node:22` container, so the lockfile
-   changes only what the pull request changes), and run `scripts/ci.sh`.
-   Regenerate `THIRD_PARTY_NOTICES` if the license check asks for it.
-3. Deploy and publish as usual.
-4. Close each pull request with a comment: "Applied in <public commit>; this
-   repository is published from a private source, so we apply updates there."
+1. Read the diff: the package, the versions and the advisory.
+2. Check it out and run `scripts/ci.sh`; regenerate `THIRD_PARTY_NOTICES` if the
+   license check asks for it (push that to the pull request's branch).
+3. Merge it when green, then deploy as usual.
 
 A major version bump in a pull request is a hint, not an instruction: take the
-smallest version that fixes the advisory, and say so when closing.
+smallest version that fixes the advisory, and say so on the pull request.
 
 ## Releases after the first push
 
