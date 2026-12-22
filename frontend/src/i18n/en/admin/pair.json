@@ -5,5 +5,10 @@
   "admin.pair.shows.frameHint": "Photos full screen, with the time or the weather in a corner if you like. Nobody touches it.",
   "admin.pair.paired.frame": "{name} is paired as a Frame. Choose its photos on its page under Screens.",
   "admin.pair.handedCheck": "Check that it shows {code}: that is the device you are setting up.",
-  "admin.pair.isPaired": "{name} is paired."
+  "admin.pair.isPaired": "{name} is paired.",
+  "admin.pair.name.screen": "Screen name",
+  "admin.pair.name.tv": "TV name",
+  "admin.pair.room": "Room",
+  "admin.pair.board": "Board",
+  "admin.pair.byHand.name": "Name for the new screen"
 }

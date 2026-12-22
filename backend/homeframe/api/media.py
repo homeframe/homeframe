@@ -195,9 +195,14 @@ async def recently_added(
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_viewer),
 ) -> dict:
+    """What is new on the media server. With none set up, an empty rail: the
+    widget asks on every board, and a fresh install should not log a 503
+    (#296); search and requests still say it is not set up."""
     try:
         return {"items": await ctx.overseerr.recently_added(limit=limit)}
     except OverseerrError as exc:
+        if exc.code == "not_configured":
+            return {"items": []}
         raise _fail(exc) from exc
 
 

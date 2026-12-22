@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApi, postJson, sendJson, SEND_TIMEOUT_MS } from './api.js';
+import { createApi, inAndroidWebView, postJson, sendJson, SEND_TIMEOUT_MS } from './api.js';
 import { createFrigateApi } from './frigate.js';
 
 let calls;
@@ -96,6 +96,22 @@ describe('createApi', () => {
     await expect(createApi().getCalendarEvents([], 's', 'e')).resolves.toEqual([]);
     stubFetch(() => ok({}));
     await expect(createApi().getTodoItems('todo.a')).resolves.toEqual([]);
+  });
+
+  it('asks nothing for no calendars, no weather entity, or a screen with no volume (#296)', async () => {
+    stubFetch(() => ok({}));
+    await expect(createApi().getCalendarEvents([], 's', 'e')).resolves.toEqual([]);
+    await expect(createApi().getCalendarEditable([], 's', 'e')).resolves.toEqual({ events: [], editable: {} });
+    await expect(createApi().getForecast('')).resolves.toEqual([]);
+    // jsdom is no Android WebView: a browser screen does not ask for a tablet's volume.
+    await expect(createApi().volume('hall')).resolves.toEqual({ percent: null, levels: null });
+    expect(calls).toHaveLength(0);
+  });
+
+  it('knows the Homeframe app by its WebView', () => {
+    expect(inAndroidWebView('Mozilla/5.0 (Linux; Android 13; SM-T220 Build/TP1A; wv) AppleWebKit/537.36')).toBe(true);
+    expect(inAndroidWebView('Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile')).toBe(false);
+    expect(inAndroidWebView('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120')).toBe(false);
   });
 
   it('propagates a server error rather than resolving with nothing', async () => {

@@ -380,7 +380,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed }: {
             ) : null}
             {mode === 'new' ? (
               <div className="hda-fields hda-fields--pair">
-                <Field label="Name" hint={name.trim() ? `Its id will be ${id}.` : undefined}>
+                <Field label={t(tv ? 'admin.pair.name.tv' : 'admin.pair.name.screen')} hint={name.trim() ? `Its id will be ${id}.` : undefined}>
                   <Input
                     value={name}
                     placeholder={tv ? 'Den TV' : personal
@@ -389,15 +389,18 @@ export function PairByCode({ focus = false, onPaired, adopting, handed }: {
                     onChange={(event) => setName(event.target.value)}
                   />
                 </Field>
-                {!personal && <Field label="Room">
-                  <Select value={room} onChange={(event) => setRoom(event.target.value)}>
+                {/* Each select named by its own word alone (#296): the Board
+                    hint mentions the room, so no <label> holds it, and a
+                    search for "Room" finds one select. */}
+                {!personal && <Field as="div" label={t('admin.pair.room')}>
+                  <Select aria-label={t('admin.pair.room')} value={room} onChange={(event) => setRoom(event.target.value)}>
                     <option value="">{tv ? 'Choose a room' : '—'}</option>
                     {rooms.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                   </Select>
                 </Field>}
                 {!tv && !frame && !personal && (
-                  <Field label="Board" hint="Empty: the room's board.">
-                    <Select value={board} onChange={(event) => setBoard(event.target.value)}>
+                  <Field as="div" label={t('admin.pair.board')} hint="Empty: the room's board.">
+                    <Select aria-label={t('admin.pair.board')} value={board} onChange={(event) => setBoard(event.target.value)}>
                       <option value="">The room’s board</option>
                       {boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                     </Select>

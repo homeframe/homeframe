@@ -684,7 +684,8 @@ button.hda-chip[aria-pressed='true'] { background: var(--color-accent); color: v
 .hda-chip__remove:hover { background: var(--color-paper-3); color: var(--color-ink); }
 
 /* --- Advanced ▸: folded, closed, one style everywhere -------------------------- */
-.hda-advanced > summary {
+.hda-advanced > summary,
+.hda-disclosure > summary {
   display: inline-flex;
   align-items: center;
   min-height: var(--control-h-sm);
@@ -694,10 +695,10 @@ button.hda-chip[aria-pressed='true'] { background: var(--color-accent); color: v
   cursor: pointer;
   border-radius: 6px;
 }
-.hda-advanced > summary:hover { color: var(--color-ink); }
-.hda-advanced > summary:focus-visible { outline: none; box-shadow: var(--ring); }
+.hda-advanced > summary:hover, .hda-disclosure > summary:hover { color: var(--color-ink); }
+.hda-advanced > summary:focus-visible, .hda-disclosure > summary:focus-visible { outline: none; box-shadow: var(--ring); }
 .hda-advanced__body { display: grid; gap: var(--space-xs); padding-top: var(--space-xs); font-size: var(--text-sm); color: var(--color-ink-2); }
-@media (pointer: coarse), (max-width: 767px) { .hda-advanced > summary { min-height: 44px; } }
+@media (pointer: coarse), (max-width: 767px) { .hda-advanced > summary, .hda-disclosure > summary { min-height: 44px; } }
 
 /* The save model's quiet success: a tick beside a field that saved itself. */
 .hda-saved { display: inline-flex; align-items: center; gap: 4px; min-width: 4.5em; font-size: var(--text-sm); font-weight: 600; color: color-mix(in srgb, var(--color-ok) 70%, var(--color-ink)); }

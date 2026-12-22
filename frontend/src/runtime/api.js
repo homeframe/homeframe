@@ -11,6 +11,13 @@ import { withBase } from '../core/base.js';
 import { refusalWords } from '../core/access.js';
 import { FOLLOWS, screenForecast } from '../core/weather-units.js';
 
+/** The Homeframe Android app's page (a WebView says `; wv)`): the only screen
+ *  with sound levels of its own. A false yes only asks a question the server
+ *  answers empty. */
+export function inAndroidWebView(agent = globalThis.navigator?.userAgent ?? '') {
+  return /Android/.test(agent) && /;\s*wv\)/.test(agent);
+}
+
 const DEFAULT_TIMEOUT_MS = 8000;
 
 /**
@@ -528,11 +535,15 @@ export function createApi() {
     },
     voiceCancel: (room) => postJson('/api/voice/cancel', { room: room || null }),
     /*
-     * A tablet's sound levels (backend api/android.py): `{percent, levels}`, 409 on a
-     * screen with none. `setVolume` takes some of {replies, announcements, calls,
+     * A tablet's sound levels (backend api/android.py): `{percent, levels}`,
+     * both null on a screen with none. Only the Homeframe app (an Android
+     * WebView) has them, so a browser or a Pi does not ask (#296).
+     * `setVolume` takes some of {replies, announcements, calls,
      * alarms}, or a number: replies and announcements together.
      */
-    volume: (panelId) => getJson(`/api/panels/${encodeURIComponent(panelId)}/android/volume`, {}, 10_000),
+    volume: (panelId) => (inAndroidWebView()
+      ? getJson(`/api/panels/${encodeURIComponent(panelId)}/android/volume`, {}, 10_000)
+      : Promise.resolve({ percent: null, levels: null })),
     setVolume: (panelId, levels) => sendJson('PUT', `/api/panels/${encodeURIComponent(panelId)}/android/volume`,
       typeof levels === 'number' ? { percent: levels } : levels),
     /*
@@ -773,6 +784,8 @@ export function createApi() {
      * count, or its current conditions.
      */
     async getCalendarEvents(entityIds, start, end) {
+      // No calendars chosen: nothing to ask for (#296).
+      if (!entityIds?.length) return [];
       // Dates normalize to ISO 8601 here, at the wire. Callers pass raw Date
       // objects (the ambient poll does), and letting URLSearchParams stringify
       // one produces 'Sun Aug 02 2026 …' — which the backend's
@@ -794,6 +807,7 @@ export function createApi() {
      * so the sheet offers exactly what would be accepted.
      */
     async getCalendarEditable(entityIds, start, end) {
+      if (!entityIds?.length) return { events: [], editable: {} };
       const iso = (value) => (value instanceof Date ? value.toISOString() : value);
       const data = await getJson('/api/ha/calendar', {
         entity_ids: entityIds.join(','),
@@ -830,6 +844,8 @@ export function createApi() {
       postJson('/api/ha/todo/update', { entity_id: entityId, item, ...patch }),
 
     async getForecast(entityId, type = 'daily') {
+      // No weather entity yet (a fresh install): no forecast to ask for (#296).
+      if (!entityId) return [];
       const data = await getJson('/api/ha/weather/forecast', {
         entity_id: entityId,
         forecast_type: type,

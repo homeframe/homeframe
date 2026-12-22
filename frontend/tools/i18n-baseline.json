@@ -1,5 +1,5 @@
 {
- "total": 3505,
+ "total": 3503,
  "files": {
   "admin/api/http.ts": 3,
   "admin/App.tsx": 10,
@@ -42,7 +42,7 @@
   "admin/components/features/FeatureGate.tsx": 3,
   "admin/components/features/Features.tsx": 17,
   "admin/components/features/TurnOn.tsx": 4,
-  "admin/components/FoundOnNetwork.tsx": 18,
+  "admin/components/FoundOnNetwork.tsx": 16,
   "admin/components/FullyDevice.tsx": 10,
   "admin/components/Groups.tsx": 19,
   "admin/components/help/HelpSheet.tsx": 7,

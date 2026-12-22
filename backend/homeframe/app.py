@@ -169,12 +169,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await ctx.start_mqtt()
     await ctx.start_rules()
     # As a Home Assistant add-on: offer the integration, token included, so
-    # Home Assistant sets it up with one press (homeframe/addon.py).
+    # Home Assistant sets it up with one press — once the integration is
+    # installed there (homeframe/addon.py).
     from homeframe import addon
 
+    integration_offer: addon.IntegrationOffer | None = None
     if os.environ.get("SUPERVISOR_TOKEN"):
-        asyncio.create_task(asyncio.to_thread(  # noqa: RUF006 - fire and forget, logged
-            addon.offer_integration, ctx.secrets, ctx.api_tokens, ctx.settings.port))
+        integration_offer = addon.IntegrationOffer(ctx)
+        await integration_offer.start()
     # Every configured service is asked again every few minutes, so "connected"
     # stays true to the answer (core/reprobe.py).
     from homeframe.core.reprobe import Reprober
@@ -334,6 +336,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         if tv_runtime is not None:
             await tv_runtime.stop()
         await reprober.stop()
+        if integration_offer is not None:
+            await integration_offer.stop()
         await updates_of(ctx).stop()
         local_time_daily.cancel()
         with contextlib.suppress(asyncio.CancelledError):

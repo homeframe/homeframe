@@ -22,6 +22,8 @@ Outside the add-on (no SUPERVISOR_TOKEN) nothing here runs.
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import os
 import urllib.request
@@ -30,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.ha.errors import HACommandError, HAError
 
 log = get_logger(__name__)
 
@@ -185,3 +188,86 @@ def offer_integration(secrets: Any, tokens: Any, port: int, *,
         return False
     log.info("addon_discovery_offered", host=host, port=port)
     return True
+
+
+# Only once the integration is installed: offered before, Home Assistant tries
+# to set up an integration it cannot find and logs "Cannot find integration
+# homeframe" with tracebacks on every add-on start. Home Assistant is asked
+# (`manifest/get`, read-only, quiet when the answer is no) on each (re)connect
+# — installing a custom integration means restarting Home Assistant, which
+# reconnects — and on a slow timer besides. Offered once per start.
+
+INTEGRATION = "homeframe"
+RECHECK_SECONDS = 15 * 60
+
+
+async def integration_installed(ha: Any) -> bool | None:
+    """Whether Home Assistant has the Homeframe integration to load: True,
+    False, or None when it could not be asked (not connected, an error)."""
+    try:
+        await ha.send_command("manifest/get", integration=INTEGRATION)
+    except HACommandError as exc:
+        return False if exc.code == "not_found" else None
+    except HAError:
+        return None
+    return True
+
+
+class IntegrationOffer:
+    """Offers the integration (offer_integration) once Home Assistant has it."""
+
+    def __init__(self, ctx: Any, *, offer: Callable[..., bool] = offer_integration,
+                 recheck: float = RECHECK_SECONDS) -> None:
+        self._ctx = ctx
+        self._offer = offer
+        self._recheck = recheck
+        self._lock = asyncio.Lock()
+        self._task: asyncio.Task[None] | None = None
+        self._checks: set[asyncio.Task[bool]] = set()
+        self._said_missing = False
+        self.offered = False
+
+    async def start(self) -> None:
+        self._ctx.ha.on_connect(self.on_connect)
+        self._task = asyncio.create_task(self._loop())
+
+    def on_connect(self) -> asyncio.Task[bool] | None:
+        """Asked again after each (re)connect, in its own task: the offer
+        talks to the Supervisor, and must not hold up the other hooks."""
+        if self.offered:
+            return None
+        task = asyncio.create_task(self.check())
+        self._checks.add(task)
+        task.add_done_callback(self._checks.discard)
+        return task
+
+    async def stop(self) -> None:
+        for check in list(self._checks):
+            check.cancel()
+        if self._task is not None:
+            self._task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self._task
+            self._task = None
+
+    async def check(self) -> bool:
+        async with self._lock:
+            if self.offered:
+                return True
+            installed = await integration_installed(self._ctx.ha)
+            if not installed:
+                if installed is False and not self._said_missing:
+                    self._said_missing = True
+                    log.info("addon_discovery_waits_for_integration")
+                return False
+            self.offered = await asyncio.to_thread(
+                self._offer, self._ctx.secrets, self._ctx.api_tokens, self._ctx.settings.port)
+            return self.offered
+
+    async def _loop(self) -> None:
+        while not self.offered:
+            try:
+                await self.check()
+            except Exception as exc:  # noqa: BLE001 - discovery is a convenience
+                log.warning("addon_discovery_check_failed", error=str(exc))
+            await asyncio.sleep(self._recheck)

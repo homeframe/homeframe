@@ -67,3 +67,30 @@ def test_the_day_starts_at_local_midnight_on_a_daylight_saving_change_day(monkey
     zoned = datetime(2026, 11, 1, 7, 45, tzinfo=ZoneInfo("America/Los_Angeles"))
     assert timezone.start_of_day(zoned).timestamp() == midnight
     assert timezone.start_of_day(datetime(2026, 11, 1, 7, 45)) == datetime(2026, 11, 1)
+
+
+def _config(config: dict):
+    class HA:
+        async def send_command(self, kind):
+            return config
+    return HA()
+
+
+def test_home_assistant_left_at_onboardings_defaults_is_reported(monkeypatch) -> None:
+    """The admin's "looks unset" row (#296) reads what Home Assistant said."""
+    monkeypatch.setattr(timezone, "_started_in", "America/Chicago")
+    asyncio.run(timezone.follower(_config(
+        {"time_zone": "UTC", "latitude": 52.3731339, "longitude": 4.8903147}))())
+    assert timezone.ha_place() == {
+        "ha_time_zone": "UTC", "default_zone": True, "default_location": True,
+        "server_time_zone": "America/Chicago",
+    }
+
+
+def test_a_house_that_chose_its_place_is_not_reported(monkeypatch) -> None:
+    monkeypatch.setattr(timezone, "_started_in", "")
+    asyncio.run(timezone.follower(_config(
+        {"time_zone": "America/Denver", "latitude": 39.74, "longitude": -104.99}))())
+    place = timezone.ha_place()
+    assert place["default_zone"] is False and place["default_location"] is False
+    assert place["server_time_zone"] is None

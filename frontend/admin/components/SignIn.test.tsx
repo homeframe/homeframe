@@ -101,6 +101,24 @@ describe('App before sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in to continue' })).toBeTruthy();
   });
 
+  it('inside Home Assistant, offers a reload instead of the sign-in page (#296)', async () => {
+    const meta = document.createElement('meta');
+    meta.name = 'hf-base';
+    meta.content = '/api/hassio_ingress/abc';
+    document.head.appendChild(meta);
+    try {
+      mocked.me.mockRejectedValue(new ApiError('Not signed in', 401));
+      mocked.setupStatus.mockResolvedValue({ setup_complete: true, ha_configured: true });
+      render(<App />);
+      expect(await screen.findByRole('heading', { name: 'Reload this page' })).toBeTruthy();
+      expect(screen.queryByRole('link', { name: 'Sign in' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Reload this page' }));
+      expect(reload).toHaveBeenCalled();
+    } finally {
+      meta.remove();
+    }
+  });
+
   it('shows the sign-in when a session ends while the admin is open', async () => {
     mocked.me.mockResolvedValue({ user: { id: 'alex', name: 'Alex', role: 'admin', must_change_password: false } });
     render(<App />);

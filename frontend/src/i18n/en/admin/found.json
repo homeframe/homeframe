@@ -13,5 +13,11 @@
   "admin.found.waiting.setUpLabel": "Set up {title}",
   "admin.found.waiting.list": "Showing a pairing code",
   "admin.found.setUp": "Set up: {name}",
-  "admin.found.thisAddress": "If a new screen asks for Homeframe's address, type this on it: {address}"
+  "admin.found.thisAddress": "If a new screen asks for Homeframe's address, type this on it: {address}",
+  "admin.found.title": "Showing a code now",
+  "admin.found.hint": "A screen with the pairing page open, the Homeframe app or the TV app shows up here with its code. Set it up fills the code in.",
+  "admin.found.waiting.none": "Nothing is showing a code yet. It shows up here a few seconds after the screen does.",
+  "admin.found.list.summary": "Found on your network ({count})",
+  "admin.found.list.looking": "Found on your network (looking…)",
+  "admin.found.list.hint": "TVs, tablets and computers that announce themselves or answer on a screen's ports. Each opens the guide that sets it up."
 }

@@ -154,6 +154,17 @@ export interface HouseReport {
 }
 
 /** A port this server could not have and the one it used instead (backend listen.py). */
+/** Home Assistant's time zone and place, as left or set (backend core/timezone.py ha_place). */
+export interface HaPlace {
+  ha_time_zone: string | null;
+  /** UTC or Amsterdam's: what Home Assistant's onboarding leaves. */
+  default_zone: boolean;
+  /** The house pinned where onboarding puts it (central Amsterdam). */
+  default_location: boolean;
+  /** The zone this server started in, when one was chosen. */
+  server_time_zone: string | null;
+}
+
 export interface MovedPort {
   listener: 'web' | 'tv' | 'ingress';
   wanted: number;
@@ -180,6 +191,7 @@ export const systemApi = {
   clearYouTubeRecent: () => request<{ ok: boolean }>('DELETE', '/api/media/youtube/recent'),
   /** Ports another app held at start, worded for Home (`GET /api/server/ports`). */
   serverPorts: () => request<{ moved: MovedPort[] }>('GET', '/api/server/ports'),
+  haPlace: () => request<HaPlace>('GET', '/api/server/ha-place'),
   updateCentre: () => request<UpdateCentre>('GET', '/api/updates'),
   setUpdatePolicy: (policy: UpdatePolicy) => request<UpdateCentre>('PUT', '/api/updates/settings', { policy }),
   checkForUpdates: () => request<UpdateCentre>('POST', '/api/updates/check'),

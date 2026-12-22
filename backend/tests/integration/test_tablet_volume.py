@@ -108,7 +108,10 @@ def test_a_screen_sets_only_its_own_and_a_pi_has_none(admin_client: AdminClient)
             ).status_code
             == 403
         )
-    assert admin_client.get("/api/panels/kitchen/android/volume").status_code == 409
+    # Asking is harmless: a screen with no volume gets an empty answer (#296).
+    empty = admin_client.get("/api/panels/kitchen/android/volume")
+    assert empty.status_code == 200
+    assert empty.json() == {"percent": None, "levels": None}
     assert admin_client.put(
         "/api/panels/kitchen/android/volume", json={"alarms": 20}
     ).status_code == 409

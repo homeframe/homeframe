@@ -52,6 +52,18 @@ describe('one Add a screen flow', () => {
     expect(screen.queryByText('the Pi guide')).toBeNull();
   });
 
+  it('puts the code first, then what shows one now (#296)', () => {
+    const { container } = render(<AddScreen />);
+    const text = container.textContent ?? '';
+    expect(text.indexOf('type the code')).toBeLessThan(text.indexOf('found on the network'));
+    expect(text.indexOf('found on the network')).toBeLessThan(text.indexOf('the QR code'));
+  });
+
+  it('names the by-hand screen apart from the pairing form', () => {
+    render(<AddScreen arg="browser" />);
+    expect(screen.getByRole('textbox', { name: 'Name for the new screen' })).toBeTruthy();
+  });
+
   it('opens only the kind chosen, with the way back', () => {
     render(<AddScreen arg="tablet" />);
     expect(screen.getByText('the tablet guide')).toBeTruthy();

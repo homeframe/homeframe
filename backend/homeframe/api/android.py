@@ -21,7 +21,8 @@ are the setup guide's steps and the console's buttons, over ADB:
     PUT  /api/panels/{id}/android/speaker            the tablet as a speaker (#85)
     PUT  /api/panels/{id}/android/bluetooth-proxy    the tablet as a Bluetooth proxy (#241)
     POST /api/panels/{id}/android/switch-back        back to Fully Kiosk
-    GET/PUT /api/panels/{id}/android/volume          sound levels (the screen itself too)
+    GET/PUT /api/panels/{id}/android/volume          sound levels (the screen itself too;
+                                                     GET answers empty for a screen with none)
 
 The routes translate HTTP; what each one does is panels/android.py.
 """
@@ -355,14 +356,18 @@ class VolumeBody(BaseModel):
     alarms: int | None = Field(default=None, ge=0, le=100)
 
 
-def _own_tablet(ctx: AppContext, who, panel_id: str):
-    """A screen sets its own volume; a signed-in person any tablet's."""
+def _own_tablet(ctx: AppContext, who, panel_id: str, *, reading: bool = False):
+    """A screen sets its own volume; a signed-in person any tablet's. A read
+    from a screen with no volume (a browser, a Pi) is answered `None` rather
+    than refused: asking is how a screen finds out (#296)."""
     if not isinstance(who, User) and getattr(who, "id", None) != panel_id:
         raise HTTPException(status_code=403, detail="A screen sets only its own volume")
     panel = ctx.panels.get(panel_id)
     if panel is None:
         raise HTTPException(status_code=404, detail="Panel not found")
     if panel.platform != "android":
+        if reading:
+            return None
         raise HTTPException(
             status_code=409, detail="Only a tablet running the Homeframe app has a volume"
         )
@@ -374,8 +379,11 @@ def read_volume(
     panel_id: str, ctx: AppContext = Depends(get_context), who=Depends(require_viewer)
 ) -> dict:
     """`percent`: the media stream as the tablet last reported it; `levels`:
-    each kind of sound as the Volume sheet shows it (panels/android.py)."""
-    panel = _own_tablet(ctx, who, panel_id)
+    each kind of sound as the Volume sheet shows it (panels/android.py).
+    A screen with no volume gets both empty."""
+    panel = _own_tablet(ctx, who, panel_id, reading=True)
+    if panel is None:
+        return {"percent": None, "levels": None}
     return {
         "percent": panel.android.media_volume if panel.android else None,
         "levels": android.volume_levels(ctx, panel),

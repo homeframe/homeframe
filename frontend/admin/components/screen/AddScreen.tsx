@@ -1,15 +1,15 @@
 /**
  * One "Add a screen" flow (ADMIN-UX-PLAN §7.2, the approved comp 04a).
  *
- * #/screens/add is the chooser: Raspberry Pis waiting to be set up (showing a
- * pairing code; Adopt goes to #/screens/add/adopt, which asks for that code),
- * what is waiting on the network (the Homeframe app, the TV app or a browser
+ * #/screens/add is the chooser: "Enter the code on the screen" first (#296),
+ * then what is waiting on the network (the Homeframe app, the TV app or a browser
  * showing a code, with it: "Set it up" goes to #/screens/add/code with the code
- * filled in, #108), the QR code the Homeframe app scans, "Download the app"
+ * filled in, #108; the network's own list folded under it), Raspberry Pis
+ * waiting to be set up (showing a pairing code; Adopt goes to
+ * #/screens/add/adopt, which asks for that code), the QR code the Homeframe app scans, "Download the app"
  * (its first install, #111), then "Or
  * choose the device" (Raspberry Pi, mini PC, tablet, TV, then phone, e-ink,
- * any browser), then "Or
- * type the code shown on the screen". #/screens/add/<kind> is that kind's own
+ * any browser). #/screens/add/<kind> is that kind's own
  * steps, from the guides that already exist (the Pi, the mini PC, the tablet app, Fully,
  * the TV, a kiosk app already running, a device somebody already owns (#148), pairing by code); a device picked from the network list arrives
  * with its address filled in. There is no Id field anywhere: an id is made
@@ -88,6 +88,10 @@ export function AddScreen({ arg }: { arg?: string }) {
   if (chooser) {
     return (
       <>
+        {/* The code first: the quickest way for any screen (#296). Then what
+            shows one now, the network's list folded under it. */}
+        <PairByCode />
+        <FoundOnNetwork waiting={waiting} onSetUp={setUp} />
         <WaitingToBeSetUp
           waiting={waiting}
           onAdopt={(entry) => {
@@ -95,7 +99,6 @@ export function AddScreen({ arg }: { arg?: string }) {
             window.location.hash = '#/screens/add/adopt';
           }}
         />
-        <FoundOnNetwork waiting={waiting} onSetUp={setUp} />
         <PairQr waiting={waiting} onSetUp={setUp} />
         <GetTheApp />
         <Section id="add-kinds" title="Or choose the device" hint={<ServerAddress />}>
@@ -113,7 +116,6 @@ export function AddScreen({ arg }: { arg?: string }) {
             ))}
           </ul>
         </Section>
-        <PairByCode />
       </>
     );
   }
@@ -173,7 +175,7 @@ function BrowserByHand() {
     >
       {issued ? <TokenReveal issued={issued} onDone={() => setIssued(null)} /> : null}
       <div className="hda-row flex-wrap items-end gap-sm">
-        <Field label="Name" className="max-w-[24rem] flex-[1_1_16rem]">
+        <Field label={t('admin.pair.byHand.name')} className="max-w-[24rem] flex-[1_1_16rem]">
           <Input value={name} placeholder="Hall screen" onChange={(event) => setName(event.target.value)} />
         </Field>
         <Button

@@ -142,12 +142,28 @@ def test_calendar_defaults_to_a_week(connected: AdminClient) -> None:
     [
         {"entity_ids": "light.not_a_calendar"},
         {"entity_ids": "not-an-entity"},
-        {"entity_ids": ""},
         {"entity_ids": ",".join(f"calendar.c{i}" for i in range(40))},
     ],
 )
 def test_calendar_rejects_bad_entity_lists(connected: AdminClient, params: dict) -> None:
     assert connected.get("/api/ha/calendar", params=params).status_code == 422
+
+
+def test_no_calendars_is_an_empty_answer_not_an_error(connected: AdminClient) -> None:
+    """A fresh install's board has no calendars yet (#296)."""
+    for params in ({"entity_ids": ""}, {}, {"entity_ids": "", "editable": "true"}):
+        response = connected.get("/api/ha/calendar", params=params)
+        assert response.status_code == 200
+        assert response.json()["events"] == []
+    assert response.json()["editable"] == {}
+
+
+def test_no_weather_entity_is_an_empty_forecast(connected: AdminClient) -> None:
+    """A fresh install has no weather entity yet (#296)."""
+    for params in ({"entity_id": ""}, {}):
+        response = connected.get("/api/ha/weather/forecast", params=params)
+        assert response.status_code == 200
+        assert response.json()["forecast"] == []
 
 
 @pytest.mark.adversarial

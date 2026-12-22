@@ -34,7 +34,7 @@ Section: **Enter the code on the screen**, at the top of **Add a screen**.
    before stops). Press **Pair**.
 
 Nothing to type, usually: a browser, the Homeframe app or the TV app showing a
-code is listed at the top of **Found on your network** within a couple of
+code is listed under **Showing a code now**, right below this section, within a couple of
 seconds, as a card with its code ("Homeframe app on moto g play - 2024 · code
 XKN-KF6 · **Set it up**"). Set it up opens this section with the code filled
 in; check the device shows the same code. A Raspberry Pi is listed under
@@ -115,7 +115,9 @@ admin's Frame page uses `/api/panels/{id}/frame/...`.
 
 ## Found on your network
 
-Section: **Found on your network**. The server lists Android TVs and Google
+Section: **Showing a code now**, under "Enter the code on the screen": first
+any device showing a code, then the network's own list folded under **Found
+on your network (N)**; open it to see the rows. The server lists Android TVs and Google
 TVs, Cast devices with a screen (not speakers), Android devices with Wireless
 debugging (or ADB on port 5555) on, tablets running Fully Kiosk, computers that
 take SSH and are named like a screen (a freshly flashed Pi), and ESPHome
@@ -125,7 +127,7 @@ tablet** (with the debugging address filled in), **Set up as a wall screen**
 (the Pi guide, from finding it). Screens and TVs this server already has are
 marked as set up. E-ink displays are listed with no guide yet.
 
-Above them, at once (the server's own list, not the look across the network):
+Above that fold, at once (the server's own list, not the look across the network):
 the Homeframe app, the TV app or a browser showing a pairing code, each with
 its code and **Set it up** (see "By its code" above). A phone on another
 network never answers a knock or an announcement, so this is how it is listed.
