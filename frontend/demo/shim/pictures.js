@@ -101,7 +101,7 @@ export function pictureFor(url, root) {
   const path = url.pathname;
   const sample = path.match(/\/(?:wallpapers|tv-hub)\/img\/b\/([^/?]+)$/);
   if (sample && SAMPLES.includes(sample[1])) return `${root}/pictures/${sample[1]}`;
-  if (/\/api\/frigate\/(snapshot|mjpeg)\//.test(path)) return DOOR_PICTURE;
+  if (/\/api\/(?:frigate|ha-camera)\/(snapshot|mjpeg)\//.test(path)) return DOOR_PICTURE;
   const dish = path.match(/\/api\/mealie\/image\/([^/?]+)$/);
   if (dish) return dishArt(decodeURIComponent(dish[1]));
   if (/\/api\/media\/cover$/.test(path)) {
