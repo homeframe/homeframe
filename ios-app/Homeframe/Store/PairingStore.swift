@@ -24,6 +24,7 @@ final class PairingStore {
         static let panel = "hf.panel"
         static let lastServer = "hf.lastServer"
         static let use = "hf.use"
+        static let demo = "hf.demo"
         static let publicURL = "hf.publicURL"
         static let lastGood = "hf.lastGood"
         static let token = "panel-token"
@@ -42,6 +43,13 @@ final class PairingStore {
     var use: Use? {
         get { Use.parse(defaults.string(forKey: Key.use)) }
         set { defaults.set(newValue?.rawValue, forKey: Key.use) }
+    }
+
+    /// "Try a demo house" was chosen on the pairing screen (Demo/DemoHouse.swift);
+    /// nothing else is set by it.
+    var demo: Bool {
+        get { defaults.bool(forKey: Key.demo) }
+        set { defaults.set(newValue, forKey: Key.demo) }
     }
 
     /// The addresses a personal app learned (the house's public one, the last that answered).
@@ -85,6 +93,7 @@ final class PairingStore {
         defaults.removeObject(forKey: Key.server)
         defaults.removeObject(forKey: Key.panel)
         defaults.removeObject(forKey: Key.use)
+        defaults.removeObject(forKey: Key.demo)
         defaults.removeObject(forKey: Key.publicURL)
         defaults.removeObject(forKey: Key.lastGood)
     }

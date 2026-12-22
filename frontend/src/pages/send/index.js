@@ -10,7 +10,7 @@
  *   albums and playlists where Music Assistant has it.
  * - **Where**: the screens that play YouTube (`/api/media/youtube`), and the
  *   speakers: into the music that is playing (play now, next, or at the end of
- *   the queue), or starting it in one room.
+ *   the queue), or starting it in one room or the whole house.
  *
  * Everything goes through the routes the screens use, so the server holds a
  * Kid's hours, a guest's "queue only" and a profile with no watching exactly
@@ -141,8 +141,10 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
         buttons.push(button(t('send.playNext'), () => toSpeakers('next')));
         buttons.push(button(t('send.addToQueue'), () => toSpeakers('add')));
       } else {
-        for (const room of (session?.rooms ?? []).filter((each) => each.available !== false)) {
-          buttons.push(button(t('send.inRoom', { name: room.name }), () => toSpeakers('start', room)));
+        const rooms = (session?.rooms ?? []).filter((each) => each.available !== false);
+        if (rooms.length > 1) buttons.push(button(t('send.wholeHouse'), () => toSpeakers('start', rooms)));
+        for (const room of rooms) {
+          buttons.push(button(t('send.inRoom', { name: room.name }), () => toSpeakers('start', [room])));
         }
       }
     }
@@ -191,14 +193,14 @@ export async function createSendPage({ api = createApi(), search = '', prepare =
     return picked.uri;
   }
 
-  function toSpeakers(how, room = null) {
+  function toSpeakers(how, rooms = []) {
     return guarded(async () => {
       const uri = await musicUri();
-      if (how === 'start') await api.musicModeStart([room.id], { uri });
+      if (how === 'start') await api.musicModeStart(rooms.map((each) => each.id), { uri });
       else await api.musicModePlay(uri, how);
       session = await api.musicMode().catch(() => session);
       paintWhere();
-    }, room ? t('send.sentRoom', { name: room.name }) : t(how === 'add' ? 'send.added' : how === 'next' ? 'send.next' : 'send.playing'));
+    }, rooms.length > 1 ? t('send.sentHouse') : rooms.length ? t('send.sentRoom', { name: rooms[0].name }) : t(how === 'add' ? 'send.added' : how === 'next' ? 'send.next' : 'send.playing'));
   }
 
   async function find(query, title = '') {

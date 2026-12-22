@@ -66,6 +66,20 @@ describe('a shared link', () => {
     expect(api.musicModeStart).toHaveBeenCalledWith(['den'], { uri: `ytmusic://track/${VIDEO}` });
   });
 
+  it('offers Whole house first with two rooms, and starts every available room', async () => {
+    api.musicYoutube.mockResolvedValue({ available: true });
+    api.musicMode.mockResolvedValue({ active: false, rooms: [
+      { id: 'den', name: 'Den', available: true }, { id: 'loft', name: 'Loft', available: true }, { id: 'shed', name: 'Shed', available: false },
+    ] });
+    const root = await page(`?url=${encodeURIComponent(`https://music.youtube.com/watch?v=${VIDEO}`)}`);
+    const speakers = buttons(root).map((button) => button.textContent).filter((text) => text !== 'Play on Kitchen');
+    expect(speakers).toEqual(['Whole house', 'Play in Den', 'Play in Loft']);
+    buttons(root).find((button) => button.textContent === 'Whole house').click();
+    await flush();
+    expect(api.musicModeStart).toHaveBeenCalledWith(['den', 'loft'], { uri: `ytmusic://track/${VIDEO}` });
+    expect(root._refs.said.textContent).toBe('Playing in the whole house.');
+  });
+
   it('adds to the music that is playing, and says a refusal in the server’s words', async () => {
     api.musicYoutube.mockResolvedValue({ available: true });
     api.musicMode.mockResolvedValue({ active: true, rooms: [] });

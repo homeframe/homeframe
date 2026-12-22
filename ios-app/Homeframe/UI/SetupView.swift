@@ -6,6 +6,8 @@ struct SetupView: View {
     @ObservedObject var model: PairingModel
     /// Back to "How will you use this device?".
     var changeUse: () -> Void = {}
+    /// "Try a demo house"; nil when this build has no demo house in it.
+    var tryDemo: (() -> Void)?
     @FocusState private var addressFocused: Bool
 
     var body: some View {
@@ -23,6 +25,16 @@ struct SetupView: View {
                             .font(.body)
                             .foregroundStyle(Theme.alert)
                             .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if let tryDemo {
+                        // The other way in, without a server: the demo house, on every step.
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(L10n.demoNoneYet).font(.title3).foregroundStyle(Theme.ink)
+                            Button(L10n.demoTry, action: tryDemo)
+                                .buttonStyle(QuietButtonStyle())
+                                .accessibilityIdentifier("demo.try")
+                        }
+                        .padding(.top, 12)
                     }
                 }
                 .frame(maxWidth: 620, alignment: .leading)

@@ -12,7 +12,7 @@ Send a YouTube video or playlist from your phone to a wall screen, or a song, al
 
 1. On your phone, open your Homeframe address followed by `/send` (for example `https://homeframe.example/send`). Sign in if it asks.
 2. Paste a link, or type what you're looking for and press **Go**.
-3. Pick where: **Play on** a screen, or **Play in** a room. If music is already playing, you can choose **Play now on the speakers**, **Play next** or **Add to the queue**.
+3. Pick where: **Play on** a screen, or **Play in** a room. With two or more rooms, **Whole house** comes first and starts it on every room at once. If music is already playing, you can choose **Play now on the speakers**, **Play next** or **Add to the queue**.
 
 Any YouTube link works: a video, a Short, a live stream, a playlist, a `youtu.be` link, a YouTube Music link, or a share that has a link somewhere in its text.
 
