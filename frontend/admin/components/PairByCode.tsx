@@ -396,7 +396,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed }: {
                   </Select>
                 </Field>}
                 {!tv && !frame && !personal && (
-                  <Field label="Board" hint="Empty: the room's board.">
+                  <Field label="Board" hint={t('admin.starter.pair.boardHint')}>
                     <Select value={board} onChange={(event) => setBoard(event.target.value)}>
                       <option value="">The room’s board</option>
                       {boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}

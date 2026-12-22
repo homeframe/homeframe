@@ -61,6 +61,10 @@ See [addon/DOCS.md](../addon/DOCS.md).
 
 ### Install it
 
+The integration needs a running Homeframe server: install the app (add-on)
+above first, or run Homeframe with Docker. Added with no server, the
+integration's dialog asks which it is and shows how to install the app.
+
 1. Settings → **Marketplace**, search for **Homeframe** and download it. With
    a Home Assistant older than the Marketplace, install
    [HACS](https://hacs.xyz/docs/use/) and search for Homeframe there. To try

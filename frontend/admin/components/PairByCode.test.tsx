@@ -78,6 +78,9 @@ describe('pairing a screen by its code', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Find the screen' }));
     await waitFor(() => expect(mocks.pairLookup).toHaveBeenCalledWith('ACD-3FG'));
     expect(await screen.findByText(/Chromium on Linux/)).toBeTruthy();
+    // The board choice, said in plain words (#296: it read "Empty: the room's board.").
+    expect(screen.getByText(/Leave this as it is and the screen shows the board for its room/)).toBeTruthy();
+    expect(screen.queryByText(/Empty:/)).toBeNull();
 
     fireEvent.change(screen.getByPlaceholderText('Hall screen'), { target: { value: 'Hall screen' } });
     fireEvent.change(screen.getByRole('combobox', { name: /Room/ }), { target: { value: 'hall' } });

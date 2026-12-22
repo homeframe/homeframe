@@ -457,6 +457,8 @@ export function SetupGuide() {
         setProgress(saved);
         setStep(saved.current_step);
         setMarks(saved.steps);
+        // Opened as asked on arrival (#296): once is enough, any save clears it.
+        if (saved.open_on_arrival) api.saveSetupProgress({ current_step: saved.current_step }).catch(() => undefined);
       })
       .catch((cause) => {
         // Still usable: the guide starts at Welcome and says why it did not resume.

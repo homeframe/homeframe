@@ -67,6 +67,8 @@ class MockHAState:
     services: dict[str, dict[str, Any]] = field(default_factory=dict)
     # What `auth/current_user` says of the token's user.
     user_is_admin: bool = True
+    # Added to what `get_config` answers (a home location, a country).
+    config_extra: dict[str, Any] = field(default_factory=dict)
     # `script/config` and `automation/config` (the editors' reads): entity id ->
     # the definition as Home Assistant keeps it. Absent: `not_found`.
     script_configs: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -427,6 +429,7 @@ class MockHA:
                 "unit_system": {"temperature": "°F", "length": "mi"},
                 "time_zone": "America/New_York",
                 "currency": "USD",
+                **self.state.config_extra,
             },
         )
 

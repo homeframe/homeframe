@@ -392,3 +392,127 @@ def test_no_starter_scene_reaches_a_lock_a_door_or_the_alarm(
     assert {"scene.kitchen_bright", "scene.kitchen_relax"} <= scenes
     for scene in scenes:
         assert scene.startswith("scene."), "never a script"
+
+
+# --- a room with little in it (#296) ----------------------------------------------
+
+
+def _attic(house: MockHA, connected: AdminClient) -> None:
+    house.state.area_registry.append(
+        {"area_id": "attic", "name": "Attic", "floor_id": None, "aliases": []}
+    )
+    connected.post("/api/setup/ha", json={"base_url": house.http_url, "token": VALID_TOKEN})
+    connected.put(
+        "/api/rooms/attic", json={"id": "attic", "name": "Attic", "occupancy_sources": []}
+    )
+
+
+def test_a_room_with_little_in_it_is_more_than_a_clock(
+    house: MockHA, connected: AdminClient
+) -> None:
+    _attic(house, connected)
+    preview = connected.get("/api/starter/rooms/attic").json()
+    assert "photos_rest" in preview["notes"] and "room_empty" in preview["notes"]
+    made = connected.post("/api/starter/rooms/attic", json={"choice": "starter"})
+    assert made.status_code == 200, made.text
+    config = _config(connected, made.json()["board_id"])
+    assert config["glance"] == "full", "more of the day at a glance"
+    assert config["rest"] == "photo", "the photos (the samples at first) under the clock"
+    assert config.get("weather"), "the house's weather"
+    assert "weather_own" not in preview["notes"], "Home Assistant has weather here"
+    assert connected.raw.app.state.ctx.local.config().weather is None
+
+
+def test_a_room_with_its_own_devices_keeps_its_face(connected: AdminClient) -> None:
+    made = connected.post("/api/starter/rooms/kitchen", json={"choice": "starter"}).json()
+    config = _config(connected, made["board_id"])
+    assert "photos_rest" not in made["notes"]
+    assert config.get("rest") != "photo"
+
+
+def test_a_bedroom_with_little_in_it_stays_the_bedside_clock(
+    house: MockHA, connected: AdminClient
+) -> None:
+    house.state.area_registry.append(
+        {"area_id": "guest_bedroom", "name": "Guest bedroom", "floor_id": None, "aliases": []}
+    )
+    connected.post("/api/setup/ha", json={"base_url": house.http_url, "token": VALID_TOKEN})
+    connected.put(
+        "/api/rooms/guest_bedroom",
+        json={"id": "guest_bedroom", "name": "Guest bedroom", "occupancy_sources": []},
+    )
+    made = connected.post("/api/starter/rooms/guest_bedroom", json={"choice": "starter"}).json()
+    config = _config(connected, made["board_id"])
+    assert config["face"] == "bedside" and config["rest"] == "dark"
+
+
+def test_no_weather_in_home_assistant_gets_homeframes_own_for_its_location(
+    house: MockHA, connected: AdminClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from homeframe.standalone import weather
+
+    asked: list[tuple[float, float]] = []
+
+    async def fetch_forecast(lat: float, lon: float, **_: object) -> dict:
+        asked.append((lat, lon))
+        raise weather.WeatherError("offline in tests")
+
+    monkeypatch.setattr(weather, "fetch_forecast", fetch_forecast)
+    for eid in [k for k in house.state.states if k.startswith("weather.")]:
+        del house.state.states[eid]
+    house.state.config_extra = {"latitude": 40.7, "longitude": -74.0, "country": "us"}
+    _attic(house, connected)
+    ctx = connected.raw.app.state.ctx
+
+    preview = connected.get("/api/starter/rooms/attic").json()
+    assert "weather_own" in preview["notes"] and preview["house"]["weather"] is True
+    assert ctx.local.config().weather is None, "a preview changes nothing"
+
+    made = connected.post("/api/starter/rooms/attic", json={"choice": "starter"})
+    assert made.status_code == 200, made.text
+    assert "weather_own" in made.json()["notes"]
+    place = ctx.local.config().weather
+    assert (place.latitude, place.longitude, place.country_code) == (40.7, -74.0, "US")
+    assert place.name == "Mock Home" and place.timezone == "America/New_York"
+    assert _config(connected, made.json()["board_id"])["weather"]["entity"] == "weather.homeframe"
+
+    # A second room: the town is already there, nothing more is made.
+    again = connected.get("/api/starter/rooms/kitchen").json()
+    assert "weather_own" not in again["notes"] and again["house"]["weather"] is True
+
+
+def test_no_location_in_home_assistant_means_no_weather_of_our_own(
+    house: MockHA, connected: AdminClient
+) -> None:
+    for eid in [k for k in house.state.states if k.startswith("weather.")]:
+        del house.state.states[eid]
+    _attic(house, connected)
+    made = connected.post("/api/starter/rooms/attic", json={"choice": "starter"}).json()
+    assert "weather_own" not in made["notes"]
+    assert connected.raw.app.state.ctx.local.config().weather is None
+
+
+# --- the first account made through Home Assistant opens the guide (#296) ---------
+
+
+def test_the_first_account_made_through_home_assistant_opens_the_guide(app) -> None:
+    from homeframe.auth.ingress import linked_account
+
+    ctx = app.state.ctx
+    assert linked_account(ctx, "ha-user-1", "owner", "Owner") is not None
+    progress = ctx.setup_progress.get()
+    assert progress.open_on_arrival is True and progress.started_at
+    assert progress.current_step == "welcome" and progress.finished_at is None
+    # A second Home Assistant admin later: the guide is not asked for again.
+    ctx.setup_progress.update(current_step="rooms")
+    assert linked_account(ctx, "ha-user-2", "partner", "Partner") is not None
+    assert ctx.setup_progress.get().open_on_arrival is False
+
+
+def test_any_save_of_the_guide_clears_open_on_arrival(admin_client: AdminClient) -> None:
+    ctx = admin_client.raw.app.state.ctx
+    ctx.setup_progress.update(current_step="welcome", open_on_arrival=True)
+    assert admin_client.get("/api/setup/progress").json()["open_on_arrival"] is True
+    saved = admin_client.put("/api/setup/progress", json={"current_step": "welcome"})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["open_on_arrival"] is False

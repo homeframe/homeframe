@@ -64,6 +64,10 @@ class SetupProgress(BaseModel):
     started_at: str | None = None
     updated_at: str | None = None
     finished_at: str | None = None
+    #: Open the guide the next time the admin's Home is shown: the first account
+    #: made by signing in through Home Assistant (auth/ingress.py), which never
+    #: saw the first-run form that leads into the guide (#296). Any save clears it.
+    open_on_arrival: bool = False
 
 
 def _now() -> str:
@@ -99,9 +103,12 @@ class SetupProgressStore:
         current_step: str | None = None,
         marks: dict[str, StepState | None] | None = None,
         finished: bool | None = None,
+        open_on_arrival: bool = False,
     ) -> SetupProgress:
         """Merge a change in. The server stamps every time, so two browsers
-        agree on when a step was done. `None` for a mark clears it."""
+        agree on when a step was done. `None` for a mark clears it. Every save
+        but the one that asks for it clears `open_on_arrival`: the guide was
+        opened."""
         progress = self.get()
         now = _now()
         if current_step is not None:
@@ -119,6 +126,7 @@ class SetupProgressStore:
             progress.finished_at = now
         elif finished is False:
             progress.finished_at = None
+        progress.open_on_arrival = open_on_arrival
         progress.started_at = progress.started_at or now
         progress.updated_at = now
         self._col.put(PROGRESS_RECORD_ID, progress.model_dump(mode="json"))

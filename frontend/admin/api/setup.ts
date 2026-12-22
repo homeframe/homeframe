@@ -67,6 +67,8 @@ export interface SetupProgress {
   started_at: string | null;
   updated_at: string | null;
   finished_at: string | null;
+  /** Open the guide on arrival, once: the first account made through Home Assistant (#296). */
+  open_on_arrival?: boolean;
   step_ids?: SetupStepId[];
 }
 

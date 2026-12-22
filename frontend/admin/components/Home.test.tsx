@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Integration, StatusScreen } from '../api';
-import { concerns, type HouseState } from './Home';
+import { concerns, opensGuide, type HouseState } from './Home';
 
 const NOW = Date.UTC(2026, 9, 29, 15, 0, 0);
 const BASE: HouseState = { haConnected: true, screens: [], alerts: [], checkin: null };
@@ -111,6 +111,15 @@ describe('what needs attention', () => {
     const kitchen = screen({ id: 'k', source: 'panel', kind: 'wall', name: 'Kitchen screen', href: '#/screens/k', state: 'attention' });
     const [row] = concerns({ ...BASE, screens: [kitchen] }, NOW);
     expect([row!.title, row!.href, row!.tone]).toEqual(['Kitchen screen needs attention', '#/screens/k', 'alert']);
+  });
+
+  it('opens the guided setup once when the server asks, never over a finished one (#296)', () => {
+    const fresh = { current_step: 'welcome', steps: {}, started_at: 'x', updated_at: 'x', finished_at: null } as const;
+    expect(opensGuide({ ...fresh, open_on_arrival: true })).toBe(true);
+    expect(opensGuide({ ...fresh, open_on_arrival: false })).toBe(false);
+    expect(opensGuide(fresh)).toBe(false);
+    expect(opensGuide({ ...fresh, open_on_arrival: true, finished_at: 'y' })).toBe(false);
+    expect(opensGuide(null)).toBe(false);
   });
 
   it('mentions the guided setup lightly: one to-do row, never a problem', () => {

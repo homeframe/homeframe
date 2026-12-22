@@ -2,9 +2,17 @@
   "config": {
     "flow_title": "Homeframe ({url})",
     "step": {
+      "start": {
+        "title": "Connect to Homeframe",
+        "description": "This integration connects Home Assistant to a Homeframe server. Is the server installed yet?",
+        "menu_options": {
+          "install_app": "Not yet: show me how to install the Homeframe app",
+          "connect": "Yes: connect to it"
+        }
+      },
       "user": {
         "title": "Connect to Homeframe",
-        "description": "Make an API token in Homeframe's admin: Settings → Connections → Home Assistant integration → New token. It is shown once; paste it here.",
+        "description": "This connects Home Assistant to a Homeframe server, so the server must be running first. No server yet? Install the Homeframe app ([add its repository]({addon_url}), then Install and Start), or run it with [Docker]({docker_url}). Then make an API token in Homeframe's admin: Settings → Connections → Home Assistant integration → New token. It is shown once; paste it here.",
         "data": {
           "url": "Homeframe address",
           "token": "API token"
@@ -34,7 +42,7 @@
       }
     },
     "error": {
-      "cannot_connect": "Homeframe did not answer at that address.",
+      "cannot_connect": "Homeframe did not answer at that address. Check that the Homeframe app (or its Docker container) is running and the address is right.",
       "invalid_auth": "Homeframe refused that token.",
       "unknown": "Homeframe answered something unexpected."
     },
@@ -45,7 +53,8 @@
       "wrong_server": "That token belongs to a different Homeframe server.",
       "invalid_auth": "Homeframe refused the add-on's token. Restart the Homeframe add-on, and it offers a new one.",
       "cannot_connect": "Home Assistant could not reach Homeframe.",
-      "unknown": "Homeframe gave an answer Home Assistant did not expect."
+      "unknown": "Homeframe gave an answer Home Assistant did not expect.",
+      "install_app": "Install the Homeframe app first: [add its repository]({addon_url}), then open Homeframe in the app store, Install and Start. Home Assistant then offers to connect it under Settings → Devices & services; press Add there."
     }
   },
   "entity": {

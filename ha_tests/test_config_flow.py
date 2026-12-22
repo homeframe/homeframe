@@ -229,3 +229,48 @@ async def test_the_token_is_typed_into_a_password_field(hass: HomeAssistant) -> 
     assert field.config["type"] == TextSelectorType.PASSWORD
     result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert result["data_schema"].schema[CONF_TOKEN] is field
+
+
+async def test_with_no_server_on_home_assistant_os_it_says_to_install_the_app(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installed from HACS before the app (#296): no dead end asking for an
+    address and a token nobody has yet."""
+    from custom_components.homeframe import config_flow
+
+    monkeypatch.setattr(config_flow, "_on_supervisor", lambda hass: True)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    assert result["menu_options"] == ["install_app", "connect"]
+
+    shown = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "install_app"})
+    assert shown["type"] is FlowResultType.ABORT and shown["reason"] == "install_app"
+    assert "supervisor_add_addon_repository" in shown["description_placeholders"]["addon_url"]
+
+
+async def test_on_home_assistant_os_a_running_server_is_still_connected_by_hand(
+    hass: HomeAssistant, mock_api: AiohttpClientMocker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from custom_components.homeframe import config_flow
+
+    monkeypatch.setattr(config_flow, "_on_supervisor", lambda hass: True)
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    form = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "connect"})
+    assert form["type"] is FlowResultType.FORM and form["step_id"] == "user"
+    assert "addon_url" in form["description_placeholders"]
+    done = await hass.config_entries.flow.async_configure(form["flow_id"], {CONF_URL: URL, CONF_TOKEN: TOKEN})
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+
+
+def test_every_string_the_dialog_names_exists() -> None:
+    import json
+    from pathlib import Path
+
+    from custom_components.homeframe import config_flow
+
+    root = Path(config_flow.__file__).parent
+    for name in ("strings.json", "translations/en.json"):
+        config = json.loads((root / name).read_text())["config"]
+        assert set(config["step"]["start"]["menu_options"]) == {"install_app", "connect"}, name
+        assert "{addon_url}" in config["abort"]["install_app"], name
+        assert "{addon_url}" in config["step"]["user"]["description"], name
