@@ -133,6 +133,66 @@
         }
       }
     },
+    "demo.label": {
+      "comment": "The demo house: the label over its board.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demo house · made-up data"
+          }
+        }
+      }
+    },
+    "demo.leave": {
+      "comment": "The demo house: the button back to pairing.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave demo"
+          }
+        }
+      }
+    },
+    "demo.noneYet": {
+      "comment": "First run, under pairing: the way in without a server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Homeframe server yet?"
+          }
+        }
+      }
+    },
+    "demo.opening": {
+      "comment": "The demo house: while its board loads.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening the demo house…"
+          }
+        }
+      }
+    },
+    "demo.try": {
+      "comment": "First run: opens the demo house, a board with made-up data and no server.",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try a demo house"
+          }
+        }
+      }
+    },
     "exit.disabled": {
       "comment": "Five taps in the corner of a room's screen with no exit PIN set.",
       "extractionState": "manual",

@@ -38,7 +38,8 @@ struct HomeframeApp: App {
             pairTransport: SessionTransport(waitSeconds: 40),
             device: DeviceIdentity(label: DeviceGlass.label(), form: PairLogic.form(isPhone: isPhone),
                                    appVersion: AppInfo.version),
-            options: .fromLaunchArguments())
+            options: .fromLaunchArguments(),
+            demoFolder: DemoHouse.folder())
         PersonalRuntime.shared.attach(model)
         return model
     }

@@ -48,6 +48,12 @@ always shows the mode a device is in.
    device under **Found on your network** or enter the code. For a personal
    app, also choose whose it is.
 
+**No server yet?** Every pairing step has **Try a demo house**: a made-up
+house's board, with no Homeframe server, no Home Assistant and no network
+(the same house as the in-browser demo and the Android apps,
+[DEMO.md](DEMO.md#in-the-apps)). Nothing is set up by it, and **Leave demo**
+goes back to pairing. It is also how App Store review sees the app.
+
 ## Locking it to the board: Guided Access
 
 **The app cannot lock an iPhone or iPad by itself.** iOS allows no app to do

@@ -36,13 +36,16 @@ struct RootView: View {
         case .chooseUse(let suggested):
             UseChoiceView(suggested: suggested, choose: { app.choose($0) })
         case .setup(let model):
-            SetupView(model: model, changeUse: { app.chooseAgain() })
+            SetupView(model: model, changeUse: { app.chooseAgain() },
+                      tryDemo: app.demoFolder == nil ? nil : { app.startDemo() })
         case .screen(let screen):
             RoomScreen(room: screen, openSettings: { app.askSettings() })
                 // A switch of use is a new screen, not the old one's web view repurposed.
                 .id(ObjectIdentifier(screen))
         case .removed:
             RemovedScreen(pairAgain: { app.unpair() }, tryAgain: { app.tryAgain() })
+        case .demo(let folder):
+            DemoScreen(folder: folder, isPhone: app.device.isPhone, leave: { app.leaveDemo() })
         }
     }
 }
