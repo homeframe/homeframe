@@ -68,8 +68,9 @@ export function kindsFor({ domain, device_class: deviceClass = null, unit = null
 
 /** A power sensor's state in watts, or null when it says no number. */
 export function watts(state) {
-  const n = Number(state?.state);
-  if (state?.state === '' || state?.state === null || !Number.isFinite(n)) return null;
+  const raw = state?.state;
+  const n = Number(raw);
+  if (raw === '' || raw === null || raw === undefined || !Number.isFinite(n)) return null;
   const unit = state?.attributes?.unit_of_measurement;
   if (unit === 'kW') return n * 1000;
   if (unit === 'MW') return n * 1_000_000;

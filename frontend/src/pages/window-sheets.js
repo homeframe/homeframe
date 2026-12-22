@@ -36,7 +36,7 @@ const call = (live, domain, service, entityId, serviceData = {}) =>
   live.callService?.(domain, service, { target: { entity_id: entityId }, serviceData });
 
 /** A big value and a caption: a set temperature, a countdown, a lock's state. */
-function bigValue() {
+export function bigValue() {
   const value = el('div', { class: 'hd-win__big-value' });
   const caption = el('div', { class: 'hd-win__big-caption' });
   return { root: el('div', { class: 'hd-win__big', children: [value, caption] }), value, caption };

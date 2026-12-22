@@ -56,9 +56,9 @@ function moneyText(value, currency) {
 }
 
 /** A sensor's reading: a number with its unit (one decimal at most), else its state in words. */
-function sensorValue(s) {
+function sensorValue(s, entityId = '') {
   if (!s || s.state === 'unavailable' || s.state === 'unknown') return { value: '—' };
-  const id = String(s.entity_id ?? '');
+  const id = String(entityId || s.entity_id || '');
   if (id.startsWith('binary_sensor.')) {
     const words = BINARY_WORDS[s.attributes?.device_class] ?? 'on';
     const on = s.state === 'on';
@@ -209,7 +209,7 @@ export function tileValue(tile, states, ctx = {}) {
       return withFaces({ value: tr('pets.tile.notFed') });
     }
     case 'sensor':
-      return sensorValue(list[0]);
+      return sensorValue(list[0], ids[0]);
     case 'switch': {
       const s = list[0];
       if (!s) return { value: '—' };

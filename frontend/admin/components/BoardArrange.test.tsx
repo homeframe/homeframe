@@ -387,16 +387,16 @@ describe('An arrangement for one shape of screen (#149)', () => {
 });
 
 describe('Arrange mode helpers', () => {
-  it('warns when copies push the last tile off a wall\'s row of six', () => {
+  it('says when copies push the last tile onto a second page', () => {
     const copies = { 'light#2': 'light', 'light#3': 'light', 'light#4': 'light' };
     const { unmount } = render(<Harness start={{ order: [], tiles: {}, copies }} spy={vi.fn()} />);
-    expect(screen.queryByText(/row holds six tiles/)).toBeNull();
+    expect(screen.queryByText(/These tiles take/)).toBeNull();
     unmount();
     render(<Harness start={{ order: [], tiles: {}, copies: { ...copies, 'light#5': 'light' } }} spy={vi.fn()} />);
-    expect(screen.getByText(/this one is not shown there/)).toBeTruthy();
-    // Hiding a tile makes room again; phones have their own row.
+    expect(screen.getByText(/These tiles take 2 pages/)).toBeTruthy();
+    // Hiding a tile makes room on the first page again.
     fireEvent.click(screen.getByRole('button', { name: 'Hide Timer' }));
-    expect(screen.queryByText(/row holds six tiles/)).toBeNull();
+    expect(screen.queryByText(/These tiles take/)).toBeNull();
   });
 
   it('reads the window tiles and orders them as the screens do', () => {

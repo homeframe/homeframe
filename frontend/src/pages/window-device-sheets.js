@@ -13,15 +13,11 @@ import { el, setText } from '../core/dom.js';
 import { friendlyName } from '../core/format.js';
 import { t as tr } from '../core/i18n.js';
 import { chip, chips, label, row, rowLevel, rowName, rows, sheetNote, stateWords } from './window-parts.js';
+import { bigValue } from './window-sheets.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
   live.callService?.(domain, service, { target: { entity_id: entityId }, serviceData });
 
-function bigValue() {
-  const value = el('div', { class: 'hd-win__big-value' });
-  const caption = el('div', { class: 'hd-win__big-caption' });
-  return { root: el('div', { class: 'hd-win__big', children: [value, caption] }), value, caption };
-}
 
 /* --- a robot vacuum: where it is, start, pause, send it home ---------------- */
 

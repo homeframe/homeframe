@@ -84,7 +84,7 @@ def test_energy_is_offered_once_home_assistant_has_a_grid_source(
 ) -> None:
     keys = [c["key"] for c in connected.get("/api/window/rooms/kitchen").json()["candidates"]]
     assert "energy" not in keys, "no energy dashboard, no energy tile"
-    ha.state.energy_prefs = {
+    ha.energy_prefs = {
         "energy_sources": [{"type": "grid", "flow_from": [{"stat_energy_from": "sensor.grid"}]}]
     }
     body = connected.get("/api/window/rooms/kitchen").json()

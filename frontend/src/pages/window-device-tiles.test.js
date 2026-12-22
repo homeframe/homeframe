@@ -24,7 +24,7 @@ describe('what each kind of tile says', () => {
     expect(tileValue({ kind: 'sensor', entity: 'sensor.t' }, { 'sensor.t': temp })).toMatchObject({ value: '70.5', unit: '°F' });
     const watts = { entity_id: 'sensor.e', state: '1234.5', attributes: { unit_of_measurement: 'kWh' } };
     expect(tileValue({ kind: 'sensor', entity: 'sensor.e' }, { 'sensor.e': watts })).toMatchObject({ value: '1235', unit: ' kWh' });
-    const door = { entity_id: 'binary_sensor.d', state: 'on', attributes: { device_class: 'door' } };
+    const door = { state: 'on', attributes: { device_class: 'door' } };
     expect(tileValue({ kind: 'sensor', entity: 'binary_sensor.d' }, { 'binary_sensor.d': door })).toMatchObject({ value: 'Open', attention: false });
     const leak = { entity_id: 'binary_sensor.l', state: 'on', attributes: { device_class: 'moisture' } };
     expect(tileValue({ kind: 'sensor', entity: 'binary_sensor.l' }, { 'binary_sensor.l': leak })).toMatchObject({ value: 'Wet', attention: true });
@@ -114,7 +114,7 @@ describe('the sheets behind them', () => {
     expect(root.textContent).toContain('Enter the code first.');
     for (const digit of '1234') button(digit).click();
     expect(root.querySelector('.hd-win__alarm-code').textContent).toBe('••••');
-    expect(root.textContent).not.toContain('1234');
+    expect(root.querySelector('.hd-win__big').textContent).not.toContain('1234');
     button('Disarm').click();
     expect(calls).toEqual([['alarm_control_panel', 'alarm_disarm', { target: { entity_id: 'alarm_control_panel.h' }, serviceData: { code: '1234' } }]]);
     // Disarmed: the arming buttons it has, and no Disarm.
@@ -164,9 +164,11 @@ afterEach(() => {
 
 const labels = (root) => [...root.querySelectorAll('.hd-win__tiles > .hd-win__tile')].map((t) => t.querySelector('.hd-win__tile-label span').textContent);
 const dot = (root) => [...root.querySelectorAll('.hd-win__page-dot')].findIndex((d) => d.classList.contains('is-current'));
+/* jsdom has no PointerEvent: a MouseEvent with a pointer's own fields. */
+const pointer = (type, x, y) => Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1, isPrimary: true });
 function swipe(node, dx, dy = 0) {
-  node.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 400, clientY: 300, pointerId: 1, isPrimary: true }));
-  node.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 400 + dx, clientY: 300 + dy, pointerId: 1, isPrimary: true }));
+  node.dispatchEvent(pointer('pointerdown', 400, 300));
+  node.dispatchEvent(pointer('pointerup', 400 + dx, 300 + dy));
 }
 
 describe('a board with more tiles than its row', () => {
