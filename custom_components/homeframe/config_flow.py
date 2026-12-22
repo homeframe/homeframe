@@ -36,6 +36,25 @@ from .api import (
 from .const import CONF_TOKEN, DOMAIN
 from .relay import relayed_url
 
+#: Home Assistant's "add an app repository" link for Homeframe's: the app (add-on)
+#: is the server; this integration only connects to one (#296).
+ADDON_REPOSITORY_URL = (
+    "https://my.home-assistant.io/redirect/supervisor_add_addon_repository/"
+    "?repository_url=https%3A%2F%2Fgithub.com%2Fhomeframe%2Fhomeframe"
+)
+DOCKER_DOCS_URL = "https://github.com/homeframe/homeframe#with-docker-on-any-always-on-machine"
+
+
+def _on_supervisor(hass: Any) -> bool:
+    """Home Assistant OS or Supervised: apps (add-ons) can be installed here."""
+    from homeassistant.helpers.hassio import is_hassio
+
+    try:
+        return bool(is_hassio(hass))
+    except Exception:  # noqa: BLE001 - unknown: offer the address form
+        return False
+
+
 # The token is a credential: typed into a password field, never shown in clear text.
 TOKEN_FIELD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
@@ -67,6 +86,29 @@ class HomeframeConfigFlow(ConfigFlow, domain=DOMAIN):
             return None, {"base": "unknown"}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        # Added by hand with no server found (#296): installed from HACS first, the
+        # usual mistake. Where apps can be installed, ask which it is rather than
+        # asking for an address and a token nobody has yet.
+        if user_input is None and self._url is None and _on_supervisor(self.hass):
+            return await self.async_step_start()
+        return await self._user_form(user_input)
+
+    async def async_step_start(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return self.async_show_menu(step_id="start", menu_options=["install_app", "connect"])
+
+    async def async_step_install_app(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """No server yet: how to install the Homeframe app, which then offers to
+        connect itself here (async_step_hassio)."""
+        return self.async_abort(
+            reason="install_app", description_placeholders={"addon_url": ADDON_REPOSITORY_URL}
+        )
+
+    async def async_step_connect(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        return await self._user_form(user_input)
+
+    async def _user_form(self, user_input: dict[str, Any] | None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             url = normalize_url(user_input[CONF_URL])
@@ -87,7 +129,11 @@ class HomeframeConfigFlow(ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
             # hassfest: a URL in the strings must come in as a placeholder.
-            description_placeholders={"example_url": "http://homeframe.local:8080"},
+            description_placeholders={
+                "example_url": "http://homeframe.local:8080",
+                "addon_url": ADDON_REPOSITORY_URL,
+                "docker_url": DOCKER_DOCS_URL,
+            },
         )
 
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:

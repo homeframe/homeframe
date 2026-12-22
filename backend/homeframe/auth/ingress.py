@@ -109,6 +109,7 @@ def linked_account(ctx: Any, ha_user_id: str, username: str, display_name: str) 
         # (features/gates.py `start_fresh`), though the add-on is connected to
         # Home Assistant from its first second.
         _start_fresh(ctx)
+        _start_guide(ctx)
     links.put(ha_user_id, {"user_id": user.id, "linked_at": time.time()})
     log.info("ingress_account_made", user_id=user.id, ha_user_id=ha_user_id)
     return user
@@ -125,6 +126,18 @@ def _start_fresh(ctx: Any) -> None:
         gates.start_fresh(registry.load())
     except Exception as exc:  # noqa: BLE001 - the sign-in matters more than the switches
         log.warning("features_start_fresh_failed", error=str(exc)[:200])
+
+
+def _start_guide(ctx: Any) -> None:
+    """The guided setup, as the first-run form starts it (#296): the admin opens
+    on it once (`open_on_arrival`), and Home says "Finish setting up" until it
+    is done."""
+    try:
+        progress = ctx.setup_progress.get()
+        if progress.started_at is None:
+            ctx.setup_progress.update(current_step="welcome", open_on_arrival=True)
+    except Exception as exc:  # noqa: BLE001 - the sign-in matters more than the guide
+        log.warning("setup_guide_start_failed", error=str(exc)[:200])
 
 
 class IngressMiddleware:

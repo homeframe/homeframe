@@ -6,5 +6,6 @@ run by this Home Assistant. No subscription, no YAML.
 
 Install it, start it, and press **Open Web UI**: the admin opens inside Home
 Assistant, already signed in. Homeframe is already connected
-to this Home Assistant, and the guided setup does the rest. The
+to this Home Assistant, and the guided setup opens on your first visit
+for the rest (rooms, people, photos, your first screen). The
 **Documentation** tab has the details.

@@ -21,6 +21,17 @@ meals), photos when nobody is using it, and a really dark screen at night. One
 small server drives them all, and you set everything up from a web page. No
 subscription, no account, no YAML.
 
+> **Found this in HACS or Home Assistant's Marketplace?** That is the
+> integration: it connects Home Assistant to a Homeframe server, and does
+> nothing without one. **Install the Homeframe app (add-on) first**, which is
+> the server:
+>
+> [![Add the Homeframe app repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fhomeframe%2Fhomeframe)
+>
+> Then **Install** and **Start** it, and press **Open Web UI**. Home Assistant
+> offers to connect the integration by itself. No Home Assistant OS? Run the
+> server with [Docker](#with-docker-on-any-always-on-machine).
+
 <a href="https://homeframe.github.io/homeframe/media/homeframe-promo.mp4"><img src="docs/media/homeframe-promo-play.png" alt="Play the 70-second video with narration: a day in the house, from the morning to the doorbell to bedtime" width="100%"></a>
 
 <p align="center"><sub>A day in the house, in 70 seconds, with sound.</sub></p>
@@ -176,7 +187,7 @@ product ([or none at all](docs/STANDALONE.md)). Pick one way to run the server.
    2026 calls apps *add-ons*: **Settings → Add-ons → Add-on store**.)
 2. Search the store for **Homeframe**, open it, **Install**, then **Start**.
 3. **Open Web UI**. The admin opens inside Home Assistant, already signed in and
-   connected to it, and the guided setup does the rest. (**Show in sidebar**
+   connected to it, and the guided setup opens on your first visit. (**Show in sidebar**
    puts Homeframe in Home Assistant's sidebar.)
 
 ### With Docker, on any always-on machine

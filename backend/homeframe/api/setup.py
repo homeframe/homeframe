@@ -489,7 +489,11 @@ def _progress_out(ctx: AppContext) -> dict:
     if ctx.ha_config.via == "addon" and "ha" not in progress.steps:
         stamp = progress.started_at or datetime.now(UTC).isoformat(timespec="seconds")
         progress.steps["ha"] = StepMark(state="done", at=stamp)
-    return {**progress.model_dump(mode="json"), "step_ids": list(STEP_IDS)}
+    out = progress.model_dump(mode="json")
+    # Said only when asked for (#296): every other install's answer is as before.
+    if not out.get("open_on_arrival"):
+        out.pop("open_on_arrival", None)
+    return {**out, "step_ids": list(STEP_IDS)}
 
 
 def _known_step(step: str) -> None:

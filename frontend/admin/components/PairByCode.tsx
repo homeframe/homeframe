@@ -399,7 +399,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed }: {
                   </Select>
                 </Field>}
                 {!tv && !frame && !personal && (
-                  <Field as="div" label={t('admin.pair.board')} hint="Empty: the room's board.">
+                  <Field as="div" label={t('admin.pair.board')} hint={t('admin.starter.pair.boardHint')}>
                     <Select aria-label={t('admin.pair.board')} value={board} onChange={(event) => setBoard(event.target.value)}>
                       <option value="">The room’s board</option>
                       {boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}

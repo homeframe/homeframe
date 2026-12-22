@@ -86,6 +86,15 @@ export function placeLooksUnset(place: HaPlace | null | undefined, browserZone?:
 const RANK: Record<Tone, number> = { alert: 0, warn: 1, idle: 2 };
 
 /** Everything worth somebody's attention, worst first. Pure, so it is tested on its own. */
+/**
+ * Whether Home opens the guided setup instead (#296): the server asks once, for
+ * the first account made by signing in through Home Assistant, which never saw
+ * the first-run form that leads into the guide. Never over a finished guide.
+ */
+export function opensGuide(setup: SetupProgress | null | undefined): boolean {
+  return Boolean(setup?.open_on_arrival && !setup.finished_at);
+}
+
 export function concerns(state: HouseState, now = Date.now()): Concern[] {
   const list: Concern[] = [];
   if (state.haConfigured === false) {
@@ -252,6 +261,12 @@ export function Home() {
         Promise.resolve().then(() => api.haPlace()),
       ]);
       if (!live) return;
+      // The first account made by signing in through Home Assistant never saw the
+      // first-run form that leads into the guide: the server asks for it once (#296).
+      if (setup.status === 'fulfilled' && opensGuide(setup.value)) {
+        window.location.hash = '#/settings/guide';
+        return;
+      }
       setServices(integrations.status === 'fulfilled' ? integrations.value ?? null : null);
       setState({
         alerts: alerts.status === 'fulfilled' ? alerts.value.alerts : [],

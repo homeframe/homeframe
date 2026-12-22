@@ -8,8 +8,9 @@ Home Assistant's sidebar). The admin opens inside Home Assistant, already
 signed in: each Home Assistant administrator gets a Homeframe admin account of
 their own the first time. Homeframe is already connected to this Home
 Assistant — the guide skips that step — and its time zone is Home
-Assistant's. Everything else (rooms, people, cameras, photos, screens, TVs) is
-set up in the guide.
+Assistant's. The first visit opens the guided setup, where everything else
+(rooms, people, cameras, photos, screens, TVs) is set up. Left before the end,
+it waits on the admin's Home as **Finish setting up**.
 
 Data lives in the add-on's own storage and is included in Home Assistant
 backups. The admin's **Settings → Backups** makes a copy you can keep elsewhere.

@@ -27,6 +27,13 @@ asking twice is harmless (idempotent) and an existing install's boards are
 never touched (tests/integration/test_starter_boards.py proves both).
 
 The house board (`house-window`) is the same for a screen in no room.
+
+**A room with little in it** (a new or test Home Assistant, #296) is not left
+a clock: its board shows more of the day (`glance: "full"`), rests on the
+photos (the sample pictures until the household adds its own), and, when Home
+Assistant has no weather, gets Homeframe's own for Home Assistant's home
+location (standalone/weather.py, no key). Where its buttons come from is said
+in the admin's preview only (`room_empty`), never on the wall.
 """
 
 from __future__ import annotations
@@ -56,6 +63,10 @@ HOUSE_BOARD = "house-window"
 
 Choice = Literal["starter", "blank"]
 State = Literal["none", "starter", "edited", "own"]
+
+#: Fewer of the room's own tiles than this and the room is sparse (#296): its
+#: board fills with what needs no device.
+SPARSE_TILES = 3
 
 #: Words that make a room an office (board_templates.suggest leaves offices to
 #: the household; a starter needs a kind for every room it can name).
@@ -389,6 +400,17 @@ async def _build(
     if scope == HOUSE and choice == "starter":
         config = {**config, "rest": "photo", "glance": "full"}
     config = _extras(ctx, kind if choice == "starter" else None, config)
+    sparse = (
+        choice == "starter"
+        and scope != HOUSE
+        and len(config["tiles"]) < SPARSE_TILES
+        and config.get("face") != "bedside"
+    )
+    if sparse:
+        # Little of the room's own (#296): more of the day at a glance, and the
+        # photos under the clock at rest (the samples until there are others).
+        config = {**config, "glance": config.get("glance") or "full"}
+        config.setdefault("rest", "photo")
     dashboard.pages[0].widgets[0].config = config
     facts = {
         "scope": "house" if scope == HOUSE else "room",
@@ -401,11 +423,81 @@ async def _build(
         "notes": _notes(kind if choice == "starter" else None, config, plan, doors),
         "house": _house_facts(config),
     }
+    if sparse and config.get("rest") == "photo":
+        facts["notes"].append("photos_rest")
     if choice == "starter" and scope != HOUSE and not config["tiles"]:
         # Nothing of the room's own to put on it: Home Assistant has nothing in
         # this area yet. Say where its buttons come from.
         facts["notes"].insert(0, "room_empty")
     return dashboard, config, facts
+
+
+async def _own_weather_place(ctx: AppContext) -> Any:
+    """Where Homeframe's own weather would be for, for a house whose Home
+    Assistant has no weather (a new or test install, #296): Home Assistant's home
+    location. None when Home Assistant has a weather entity, Homeframe already
+    has a town, Home Assistant is not connected, or it has no location."""
+    from homeframe.ha.local import is_local
+    from homeframe.standalone.model import WeatherSource
+
+    local = getattr(ctx, "local", None)
+    if local is None or not ctx.ha.is_connected:
+        return None
+    try:
+        if local.config().weather is not None:
+            return None
+        raw = await ctx.ha.send_command("get_states")
+        config = await ctx.ha.send_command("get_config")
+    except Exception:  # noqa: BLE001 - nothing to go by: no weather of our own
+        return None
+    if any(
+        isinstance(s, dict)
+        and str(s.get("entity_id", "")).startswith("weather.")
+        and not is_local(s.get("entity_id"))
+        for s in raw or []
+    ):
+        return None
+    lat = (config or {}).get("latitude")
+    lon = (config or {}).get("longitude")
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (lat, lon)):
+        return None
+    if lat == 0 and lon == 0:
+        return None
+    try:
+        return WeatherSource(
+            name=str(config.get("location_name") or "Home")[:120],
+            latitude=float(lat),
+            longitude=float(lon),
+            timezone=str(config.get("time_zone") or "")[:64],
+            country_code=str(config.get("country") or "")[:4].upper(),
+        )
+    except ValueError:
+        return None
+
+
+async def _ensure_own_weather(ctx: AppContext, *, admin: Any, request: Any) -> bool:
+    """Homeframe's own weather for Home Assistant's home, when Home Assistant has
+    none (`_own_weather_place`): what the admin would get by picking the town
+    under Settings → Calendars & weather, changed there like any town."""
+    place = await _own_weather_place(ctx)
+    if place is None:
+        return False
+
+    def apply(config: Any) -> None:
+        if config.weather is None:
+            config.weather = place
+
+    ctx.local.store.update(apply)
+    ctx.local.forget_weather()
+    ctx.audit.record(
+        actor=getattr(admin, "id", "system"),
+        action="standalone.weather",
+        request=request,
+        detail={"name": place.name, "from": "home_assistant"},
+    )
+    await ctx.local.sources_changed()
+    log.info("starter_own_weather", name=place.name)
+    return True
 
 
 async def _doors(ctx: AppContext, plan: dict[str, Any]) -> set[str]:
@@ -516,6 +608,10 @@ async def preview(ctx: AppContext, scope: str, choice: Choice = "starter") -> di
     current = _scope_board(ctx, scope)
     state = state_of(ctx, current)
     _dashboard, _config, facts = await _build(ctx, scope, choice)
+    if choice == "starter" and not facts["house"]["weather"] and await _own_weather_place(ctx):
+        # Made with the board (`make`): said here so the preview is the board.
+        facts["house"]["weather"] = True
+        facts["notes"].append("weather_own")
     made = entry(ctx, current) if current else None
     return {
         **facts,
@@ -548,7 +644,12 @@ async def make(
             "This room's board was made or changed by someone here, so it is kept as it is. "
             "Change it under Rooms → Tiles & scenes."
         )
+    own_weather = choice == "starter" and await _ensure_own_weather(
+        ctx, admin=admin, request=request
+    )
     dashboard, config, facts = await _build(ctx, scope, choice)
+    if own_weather:
+        facts["notes"].append("weather_own")
     board_id = dashboard.id
     made_before = entry(ctx, board_id) if state == "starter" else None
     published_now = ctx.dashboards.get_published(board_id) if made_before else None
