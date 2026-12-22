@@ -192,6 +192,8 @@ plex_feeds: Any = None
 plex_rows: Any = None
 # The household's camera names (Connections → Camera names), bound at startup.
 camera_names: Any = None
+# The names given under People, by entity id (`named_people`), bound at startup.
+people_names: Any = None
 # The theme library (themes/store.py), bound at startup: the world this TV
 # wears (its own "tv:<id>", else its room's, else the house's), in its bundle.
 themes: Any = None
@@ -339,6 +341,12 @@ def _room_photos(tv: dict[str, Any]) -> Any:
         return None
 
 
+def named_people() -> dict[str, str]:
+    """What the house calls its people (People → the name), for those it renamed;
+    the rest go by Home Assistant's name."""
+    return people_names() if people_names is not None else {}
+
+
 async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
     """Everything a TV needs to draw itself: config + resolved image lists + notes."""
     cfg = json.loads(tv["config"])
@@ -364,6 +372,13 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
     if plex_rows is not None:
         found = plex_rows.tv_entities(found)
     cfg["entities"] = config.effective_entities(cfg.get("entities"), found)
+    # Its people by the names under People, as every other screen says them; a name this
+    # TV has of its own still wins. Sent, not stored, so a rename is never left behind.
+    named = named_people()
+    cfg["entities"]["names"] = {
+        **{p: named[p] for p in cfg["entities"]["people"] if p in named},
+        **cfg["entities"]["names"],
+    }
     cfg = config.effective_settings(cfg, defaults.found_settings(tv["room"]))
     # A Kid or Guest TV (#66): without the quick controls and buttons it may never use.
     from homeframe.tv import access as tv_access

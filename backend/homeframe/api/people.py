@@ -21,6 +21,7 @@ from typing import Literal
 
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -422,6 +423,7 @@ def update_pet(
 def update_person(
     person_id: str,
     payload: PersonUpdate,
+    background: BackgroundTasks,
     edit: Edit = Depends(admin_edit),
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_admin),
@@ -449,7 +451,9 @@ def update_person(
         person.calendar = None
     if payload.brief is not None:
         person.brief = payload.brief
+    renamed = False
     if payload.display_name is not None:
+        renamed = payload.display_name.strip() != person.display_name
         person.display_name = payload.display_name.strip()
     if payload.crop is not None:
         person.crop = PhotoCrop(**payload.crop.model_dump())
@@ -491,12 +495,21 @@ def update_person(
     if payload.text_size is not None:
         person.text_size = payload.text_size or None
     person = ctx.people.save(person, edit=edit)
+    if renamed:
+        background.add_task(_tvs_follow)
     if text_size_moved:
         _reload_their_screens(ctx, person.entity_id, person.text_size)
     if payload.where is not None and ctx.where is not None:
         ctx.where.reload()
     return _person_out(person, name=person.display_name or person.entity_id,
                        entity_id=person.entity_id)
+
+
+async def _tvs_follow() -> None:
+    """The TVs say a person by the name here (tv/tv_api.py `named_people`): sent at once."""
+    from homeframe.tv import tvs
+
+    await tvs.push_all()
 
 
 def _reload_their_screens(ctx: AppContext, entity_id: str, text_size: str | None) -> None:
@@ -514,6 +527,7 @@ def _reload_their_screens(ctx: AppContext, entity_id: str, text_size: str | None
 @router.delete("/{person_id}")
 def forget_person(
     person_id: str,
+    background: BackgroundTasks,
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_admin),
 ) -> dict:
@@ -529,6 +543,8 @@ def forget_person(
     from homeframe.messages.push import ntfy_token_key
 
     ctx.secrets.delete(ntfy_token_key(person_id))
+    if record is not None and record.pet is None and record.display_name:
+        background.add_task(_tvs_follow)
     return {"deleted": person_id}
 
 
