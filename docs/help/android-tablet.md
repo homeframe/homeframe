@@ -18,7 +18,7 @@ Screens → Add a screen → **Android tablet**, and follow the steps: turn on W
 The same app comes two ways, and both pair with your server and show the same boards.
 
 - **Let your server install it** (Screens → Add a screen) for a room's tablet or a TV box that Homeframe looks after. It installs over Wireless debugging, keeps debugging on, sets the app as the home screen and installs updates when nobody is using the screen. A TV's remote volume and sleep keys also work over other apps.
-- **Install it from Google Play** (in closed testing for now: ask to join on GitHub), for someone's own phone or tablet, an Android 9 or 10 tablet, or when you'd rather not turn on Developer options. Play installs and updates it; the app finds your server and shows a code to pair. Homeframe never installs over it, and **Update all** says it is updated by Google Play. Debugging isn't kept on, and on a TV the remote's volume and sleep keys work only while Homeframe is in front.
+- **Install it from Google Play** (in closed testing for now: see [Join the Google Play test](#join-the-google-play-test)), for someone's own phone or tablet, an Android 9 or 10 tablet, or when you'd rather not turn on Developer options. Play installs and updates it; the app finds your server and shows a code to pair. Homeframe never installs over it, and **Update all** says it is updated by Google Play. Debugging isn't kept on, and on a TV the remote's volume and sleep keys work only while Homeframe is in front.
 
 To move a screen to Play, install the app from Play over the one your server installed: nothing to reset. To move it back, uninstall the Play app and add the screen again.
 
@@ -51,3 +51,15 @@ By default the tablet dims by its own light sensor. To use a better-placed one, 
 
 - **The installer cannot reach the tablet**: Wireless debugging turns itself off after a restart on some tablets. Turn it on again.
 - **The tablet still shows its own lock screen**: full lockdown needs a tablet with no Google account signed in. Otherwise Homeframe runs as the home app.
+
+## Join the Google Play test
+
+The apps are in a closed test on Google Play until enough people have tried them.
+
+1. With the Google account your device uses, join the group [testers-community](https://groups.google.com/g/testers-community).
+2. Open the test link and press **Become a tester**:
+   - Tablets and phones: <https://play.google.com/apps/testing/app.homeframe.tablet>
+   - TVs: <https://play.google.com/apps/testing/app.homeframe.tv>
+3. Install **Homeframe** from Google Play on the device. It can take a few minutes after step 2 before Play shows it.
+
+Stay in the test for at least two weeks if you can: Google counts the testers before the apps can be listed for everyone.
