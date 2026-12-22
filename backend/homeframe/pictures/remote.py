@@ -53,8 +53,6 @@ MAX_DOWNLOAD = 30 * 1024 * 1024
 MAX_SIDE = 2560
 MAX_LINKS = 500
 TIMEOUT = 30.0
-#: What Apple may answer for a download link that has expired.
-EXPIRED = (401, 403, 404, 410)
 #: At most one extra read of an album in this many seconds, however many of
 #: its pictures fail.
 RENEW_EVERY = 60.0
@@ -286,7 +284,7 @@ async def image_path(key: str, *, transport: httpx.AsyncBaseTransport | None = N
             return None
         return await _keep(data, out)
     status, data = await _download(url, transport)
-    if status in EXPIRED:
+    if 400 <= status < 500:  # Apple does not say which of these means expired
         renewed = await _renewed_link(key, url)
         if renewed:
             status, data = await _download(renewed, transport)

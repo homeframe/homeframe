@@ -86,7 +86,8 @@ def _apple(pages: list[list[dict[str, Any]]], asked: list[httpx.Request] | None 
 
 def test_both_kinds_of_link_are_taken_and_told_apart() -> None:
     for link in (LINK, f" {LINK}/ ", f"{LINK}?x=1", f"{LINK}#Family", ALBUM,
-                 LINK.removeprefix("https://")):
+                 LINK.removeprefix("https://"),
+                 f"https://www.icloud.com/photos/#/sc,{ALBUM}/"):
         assert icloud_album.token_from_link(link) == ALBUM
     older = "https://www.icloud.com/sharedalbum/#B0aG6XBubG3Rt2Z"
     assert icloud_collection.album_id(older) is None
@@ -189,7 +190,7 @@ async def test_a_picture_whose_link_expired_gets_a_new_one(
 
     def answer(request: httpx.Request) -> httpx.Response:
         if request.url.params["e"] == "1" or request.url.path == "/gone":
-            return httpx.Response(410)
+            return httpx.Response(400)
         return httpx.Response(200, content=picture.getvalue())
 
     transport = httpx.MockTransport(answer)

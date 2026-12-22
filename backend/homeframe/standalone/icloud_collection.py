@@ -46,8 +46,12 @@ MAX_PAGES = 4 * MAX_PHOTOS // PAGE
 
 _ID = r"[A-Za-z0-9_-]{25}"
 _ID_RE = re.compile(rf"^{_ID}$")
+#: The link Photos copies, or the address a browser shows with the album open
+#: (`https://www.icloud.com/photos/#/sc,<id>/`).
 _LINK_RE = re.compile(
-    rf"^(?:https?://)?(?:photos|www)\.icloud\.com/shared/album/({_ID})/?(?:[?#].*)?$", re.IGNORECASE
+    rf"^(?:https?://)?(?:photos|www)\.icloud\.com/(?:shared/album/|photos/?#/sc,)({_ID})"
+    r"/?(?:[?#].*)?$",
+    re.IGNORECASE,
 )
 _SERVER_RE = re.compile(r"^(?:[A-Za-z0-9-]+\.)*icloud\.com$")
 _DOWNLOAD_RE = re.compile(r"^(?:[A-Za-z0-9-]+\.)+icloud-content\.com$")
