@@ -9,7 +9,7 @@ This page is how a board is made, how it is laid out on each kind of screen, how
 A board is generated, never drawn by hand from nothing:
 
 - **Starter boards** (`backend/homeframe/core/starter.py`). A room with no board gets the board its kind of room wants, from what Home Assistant has in its area: a kitchen leads with timers, a bedroom is a bedside clock, a living room turns into what is playing. Every board carries the house: the weather, the next events, who is home, the doors (shown, never commanded).
-- **Tiles & scenes** (Rooms → a room, `backend/homeframe/api/window.py`). Up to six tiles picked from the room's candidates (lights, blinds, speaker or TV, climate, fans, timers, cameras), named and ordered, plus the room's scenes.
+- **Tiles & scenes** (Rooms → a room, `backend/homeframe/api/window.py`). Up to 24 tiles, six to a page, picked from the room's candidates (lights, blinds, speaker or TV, climate, fans, timers, cameras, robot vacuums, the house's energy) or any device from the list (`device:<entity>`, below), named and ordered, plus the room's scenes.
 
 Both build the same thing, through `compose_board`: one page, one `window` widget, whose `config.tiles` are the room's tiles. A republish keeps what the generator cannot know (the board's theme, its idle screen, its night, a tile's hand-chosen lights), and a starter board is made again only while nobody has changed it.
 
@@ -27,6 +27,33 @@ The runtime (`frontend/src/pages/window.js`, `window-tiles.js`, styles in `front
 | A theme with its own layout (hero, grid, dense, roomy) | The theme's grid |
 
 So one board works on a phone and on a wall.
+
+## Tiles for any device
+
+**Add a device** (Tiles & scenes) picks any entity from a list that opens on the room's own area. The tile kind comes from what the entity is: `kindsFor` (`frontend/src/core/device-tiles.js`) and `kinds_for` (`backend/homeframe/core/device_tiles.py`), both tested against `backend/tests/fixtures/device_tile_cases.json`. The sensible kind comes first, and the admin offers the others:
+
+| Kind | From | On the glass | A tap |
+| --- | --- | --- | --- |
+| `sensor` | `sensor` (a number and unit, or words), `binary_sensor`, the state helpers | the reading; a binary sensor in words by its class | its sheet |
+| `switch` | `switch`, `input_boolean` | On / Off, lit when on | toggles |
+| `lock` | `lock` | Locked / Unlocked | the Doors sheet's line (unlock on a second tap) |
+| `power` | a `sensor` in W or kW | the watts now | its sheet |
+| `appliance` | a running `binary_sensor`, a `sensor` of words, a power `sensor` | Running, then **Done** | Done: seen (quiet again); else its sheet |
+| `vacuum` | `vacuum` | its state | Start, Pause, Dock (`window-device-sheets.js`) |
+| `alarm` | `alarm_control_panel` | its state | the keypad (`window-device-sheets.js`) |
+| `energy` | the house (HA's energy dashboard) | today's kWh and cost | today and this week |
+
+A pick is `{"key": "device:<entity>", "kind": ...}`. The server refuses an entity Home Assistant does not have, one that makes no tile, and a kind that does not suit it. A board's device tile comes back on the next read under the same key, with its kinds.
+
+**Quiet until it matters**: a tile's value can carry `attention` (`is-attention` on the tile). Only an appliance done, a lock unlocked, open or jammed, an alarm triggered or pending, a leak, smoke or fault sensor on, or a vacuum's error set it. **Done** comes from `appliancePhase`: a binary sensor's `last_changed`, a sensor's words, or for a plug's power the screen's own memory (above 5 W is running, and three minutes low after that is done). It lasts three hours, or until the tile is tapped.
+
+**Permissions**: nothing new. The entities are on the board, so they are in its control scope. A Kid or Guest screen's board leaves off a tile for a lock or the alarm (`permissions/service.py board_for`), and the socket refuses the call anyway (`api/panel_ws/services.py`). The alarm's code goes to Home Assistant in the call's `code` and is not kept.
+
+## Pages
+
+A board's tiles are pages of a row (`paginate`, `frontend/src/core/arrange.js` and `backend/homeframe/core/arrange.py`, tested against the `pages` cases in `arrange_cases.json`). Each page holds `WALL_ROW` (6) tiles, and a board has at most `MAX_PAGES` (4). A tile the arrangement puts on a page (`arrange.tiles[key].page`, from 1) goes there, or to the next page with room. The others fill the pages in order. Empty pages are left out, so a board of six or fewer is one page, drawn as before (no dots, no gestures). A tile a rule hides keeps its place on its page: nothing moves between pages while a sensor blinks.
+
+On a screen (`frontend/src/pages/window-pages.js`), the row shows one page. A sideways swipe across it, Page Down / Page Up, or an arrow key past the end of the row turns the page. A swipe's closing tap presses nothing. Dots under the row and a polite live region say which page is showing. The board goes back to the first page when the panel rests, or `PAGE_RETURN_MS` (a minute) after the last touch or key. Only the page on the glass is painted, so a camera on page two takes no pictures while it is out of sight. Sizes and `is-sized`, the odd-one-out mark and the rules are per page. Off the dock, the house remote's own tiles are one page. The e-ink pictures, the phone face and Homeframe for TV still draw the board's tiles their own way.
 
 ## Arranged by the household (#121)
 
@@ -125,5 +152,6 @@ A board has a draft and a published copy (`backend/homeframe/storage/dashboards.
 | Arrange mode's helpers | `backend/homeframe/api/arrange.py` |
 | Generating a room's board | `backend/homeframe/api/window.py`, `backend/homeframe/core/window_plan.py`, `backend/homeframe/core/starter.py` |
 | The arrangement on the screens | `frontend/src/core/arrange.js`, `frontend/src/pages/window-tiles.js`, `frontend/src/pages/window-phone.js` |
+| Tiles for any device, pages | `frontend/src/core/device-tiles.js`, `backend/homeframe/core/device_tiles.py`, `frontend/src/pages/window-pages.js`, `frontend/src/pages/window-device-sheets.js` |
 | Arrange mode | `frontend/admin/components/BoardArrange.tsx`, `BoardEditor.tsx` |
 | The crawl's arranged board | `tools/uiqa/crawl/gate.py` (`arranged`, `arranged-rtl`), `frontend/src/harness/crawl-harness.js` (`?arrange=1`) |

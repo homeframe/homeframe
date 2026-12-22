@@ -1,3 +1,8 @@
 {
-  "admin.roomWindow.tiles": "Tiles ({count}/{max})"
+  "admin.roomWindow.tiles": "Tiles ({count}/{max})",
+  "admin.roomWindow.page": "Page {n}",
+  "admin.roomWindow.pagesHint": "{perPage} tiles fit on a page. The rest go to the next page, a swipe away; Arrange tiles moves a tile to another page.",
+  "admin.roomWindow.kindFor": "Tile for {label}",
+  "admin.roomWindow.addDevice": "Add a device",
+  "admin.roomWindow.addDeviceHint": "Any sensor, switch, lock, appliance, plug, robot vacuum or alarm. This room’s devices first; pick another area for the rest of the house."
 }

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { MAX_COPIES, PHONE_GLASS, SHAPES, applyArrange, arrangeConfig, copyKey, decide, expandTiles, glassOf, hasLayer, outsideTime, resolveArrange, ruleEntities, shapeOf, tileKeys } from './arrange.js';
+import { MAX_COPIES, PHONE_GLASS, SHAPES, applyArrange, paginate, arrangeConfig, copyKey, decide, expandTiles, glassOf, hasLayer, outsideTime, resolveArrange, ruleEntities, shapeOf, tileKeys } from './arrange.js';
 
 /* The server's cases (backend/tests/unit/test_arrange.py reads the same file):
  * a wall and the e-ink picture the server draws decide alike. */
@@ -32,6 +32,10 @@ describe('arrange: the shared cases', () => {
     const layer = resolveArrange(c.arrange, c.shape);
     expect(layer).toEqual(c.layer);
     if (c.tiles) expect(applyArrange(c.tiles, layer).map((t) => t.label)).toEqual(c.labels);
+  });
+  it.each(CASES.pages)('pages: $name', (c) => {
+    const tiles = c.arrange ? applyArrange(c.tiles, c.arrange) : c.tiles;
+    expect(paginate(tiles, c.per_page ?? 6).map((page) => page.map((t) => t.label))).toEqual(c.pages);
   });
   it.each(CASES.shape_of)('a screen of form $form, class $device_class and glass $glass is shape $shape', (c) => {
     expect(shapeOf({ form: c.form, deviceClass: c.device_class, glass: c.glass })).toBe(c.shape);

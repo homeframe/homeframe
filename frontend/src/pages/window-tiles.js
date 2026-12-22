@@ -5,7 +5,7 @@
  */
 
 import { tileAllowed } from '../core/features.js';
-import { WALL_ROW, decide, hasTime, outsideTime } from '../core/arrange.js';
+import { BOARD_TILES, decide, hasTime, outsideTime, paginate } from '../core/arrange.js';
 import { levelViz } from './window-viz.js';
 import { el, NAME } from '../core/dom.js';
 import { decodeWithin } from '../core/picture-bg.js';
@@ -25,11 +25,57 @@ import { clockText, remainingSeconds, setPointText } from './window-sheets.js';
 import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';
+import { installPages } from './window-pages.js';
+import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
 
 const TILE_ICON = {
   light: 'light', cover: 'cover', media: 'music', climate: 'climate', fan: 'fan', scene: 'tune',
   camera: 'camera', page: 'list', timer: 'timer', entity: 'sensor', pets: 'food',
+  sensor: 'sensor', switch: 'switch', lock: 'lock', appliance: 'autorenew', power: 'power', vacuum: 'vacuum',
+  alarm: 'shieldHome', energy: 'flash',
 };
+
+/** A binary sensor's two states in words, by its class (tiles for any device). */
+const BINARY_WORDS = {
+  door: 'open', window: 'open', opening: 'open', garage_door: 'open',
+  motion: 'motion', occupancy: 'occupied', presence: 'occupied',
+  moisture: 'wet', smoke: 'detected', gas: 'detected', carbon_monoxide: 'detected',
+  problem: 'problem', safety: 'problem', battery: 'battery', connectivity: 'connected',
+};
+
+/** Money in the house's currency, as the energy card says it (widgets/energy.js formatMoney). */
+function moneyText(value, currency) {
+  if (currency) {
+    try {
+      return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(value);
+    } catch {
+      /* an unknown currency code: the bare number */
+    }
+  }
+  return value.toFixed(2);
+}
+
+/** A sensor's reading: a number with its unit (one decimal at most), else its state in words. */
+function sensorValue(s, entityId = '') {
+  if (!s || s.state === 'unavailable' || s.state === 'unknown') return { value: '—' };
+  const id = String(entityId || s.entity_id || '');
+  if (id.startsWith('binary_sensor.')) {
+    const words = BINARY_WORDS[s.attributes?.device_class] ?? 'on';
+    const on = s.state === 'on';
+    return {
+      value: tr(`tiles.binary.${words}.${on ? 'on' : 'off'}`),
+      // Quiet until it matters: water on the floor, smoke, a fault.
+      attention: on && ALARMING_CLASSES.has(s.attributes?.device_class),
+    };
+  }
+  const n = Number(s.state);
+  if (s.state !== '' && Number.isFinite(n)) {
+    const unit = s.attributes?.unit_of_measurement;
+    const shown = Math.abs(n) >= 100 ? Math.round(n) : Math.round(n * 10) / 10;
+    return { value: String(shown), unit: unit ? (unit.startsWith('°') || unit === '%' ? unit : ` ${unit}`) : undefined };
+  }
+  return { value: isolate(stateWords(s)) };
+}
 
 /** How long a speaker tile that was playing waits before it says the music stopped. */
 const MEDIA_GAP_MS = 12_000;
@@ -45,6 +91,9 @@ const SIZED = new Set(['s', 'l']);
 export const PET_UNDO_MS = 10_000;
 /** The pets' photos a Pets fed tile shows in place of its icon. */
 const PET_FACES = 3;
+
+/** How often a board with the energy tile reads today's use again (statistics gain a row an hour). */
+const ENERGY_REFRESH_MS = 5 * 60_000;
 
 /** How often a board with the Pets fed tile reads the feedings again. */
 const PETS_REFRESH_MS = 3 * 60_000;
@@ -159,6 +208,55 @@ export function tileValue(tile, states, ctx = {}) {
       }
       return withFaces({ value: tr('pets.tile.notFed') });
     }
+    case 'sensor':
+      return sensorValue(list[0], ids[0]);
+    case 'switch': {
+      const s = list[0];
+      if (!s) return { value: '—' };
+      return { value: stateWords(s), on: s.state === 'on' };
+    }
+    case 'lock': {
+      const s = list[0];
+      if (!s) return { value: '—' };
+      // Quiet while locked; a door left unlocked, open or stuck is worth a look.
+      return { value: stateWords(s), attention: lockNeedsLook(s.state) };
+    }
+    case 'power': {
+      const said = powerText(watts(list[0]));
+      return said ? { ...said, on: watts(list[0]) > 0 } : { value: '—' };
+    }
+    case 'appliance': {
+      const { phase, since } = appliancePhase(tile, list[0], ctx.memory ?? {}, ctx.now ?? Date.now());
+      if (phase === 'unknown') return { value: '—' };
+      if (phase === 'running') return { value: tr('tiles.appliance.running'), on: true };
+      if (phase === 'done') {
+        // The one moment this tile asks for a look: it finished.
+        return { value: tr('tiles.appliance.done'), unit: since ? ` · ${formatTime(new Date(since))}` : undefined, attention: true, done: true };
+      }
+      return { value: tr('tiles.appliance.idle') };
+    }
+    case 'vacuum': {
+      const s = list[0];
+      if (!s) return { value: '—' };
+      return { value: stateWords(s), on: s.state === 'cleaning' || s.state === 'returning', attention: s.state === 'error' };
+    }
+    case 'alarm': {
+      const s = list[0];
+      if (!s) return { value: '—' };
+      return { value: stateWords(s), on: String(s.state).startsWith('armed'), attention: ALARM_LOUD.has(s.state) };
+    }
+    case 'energy': {
+      // Today's use (Home Assistant's energy dashboard), as the face last read it.
+      const summary = ctx.energy;
+      if (summary === undefined || summary === null) return { value: '—' };
+      if (!summary.configured) return { value: tr('tiles.energy.none') };
+      const used = Number(summary.consumption?.today);
+      if (summary.consumption?.today === null || !Number.isFinite(used)) return { value: '—' };
+      // The same figure as the energy card (widgets/energy.js): kWh, and the cost only where it is known.
+      const cost = Number(summary.cost?.today);
+      const money = summary.cost && Number.isFinite(cost) ? moneyText(cost, summary.cost.currency) : null;
+      return { value: String(used >= 100 ? Math.round(used) : Math.round(used * 10) / 10), unit: ` ${summary.consumption.unit ?? 'kWh'}${money ? ` · ${money}` : ''}` };
+    }
     case 'scene':
       return { value: tile.value ?? 'Set' };
     case 'page':
@@ -238,16 +336,27 @@ export function installTiles(w) {
       if (tile.when) Object.assign(made, { rule: tile.when, shown: null, noSince: null });
       return made;
     }
-    const built = tileButton(tile, () => w.activate(tile), SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
+    // The tap a swipe to another page ends on is not a press (window-pages.js),
+    // even on a tile the page turn has already taken off the glass.
+    const built = tileButton(tile, () => { if (!w.justSwiped?.()) w.activate(tile); }, SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
       (text) => w.showNote?.(text, 'info'));
     if (tile.when) Object.assign(built, { rule: tile.when, shown: null, noSince: null });
     return built;
   };
   // A tile whose feature the house switched off is not drawn (core/features.js).
-  w.roomTiles = (config.tiles ?? []).filter(tileAllowed).slice(0, WALL_ROW).map((tile) => buildTile(tile));
+  const built = (config.tiles ?? []).filter(tileAllowed).slice(0, BOARD_TILES).map((tile) => buildTile(tile));
+  /* A row a page (core/arrange.js paginate): the tiles past the first row go to
+   * a second page, reached by a swipe or the arrow keys (window-pages.js). A
+   * board of six tiles or fewer is one page, drawn as it always was. */
+  w.pages = paginate(built.map((t) => ({ page: t.tile.page, t }))).map((page) => page.map((item) => item.t));
+  w.roomTiles = w.pages.flat();
   w.handTiles = (config.handheld?.tiles ?? []).filter((tile) => tileAllowed(tile) && tile.kind !== 'custom').slice(0, 8).map((tile) => buildTile(tile));
   w.tiles = w.roomTiles;
-  tilesNode.classList.toggle('is-sized', w.roomTiles.some((t) => SIZED.has(t.tile.size)));
+  w.page = 0;
+  /** The tiles on the glass now: the dock's off it, else the page shown. */
+  w.pageTiles = () => (w.tiles === w.handTiles ? w.handTiles : (w.pages[w.page] ?? []));
+  const sized = () => w.pageTiles().some((t) => SIZED.has(t.tile.size));
+  tilesNode.classList.toggle('is-sized', sized());
   // A rule with a time window is decided again on the minute (pages/window.js).
   w.timedTiles = [...w.roomTiles, ...w.handTiles].some((t) => hasTime(t.rule));
   /* "Only show when..." (#121): decided before the first paint, from the
@@ -297,7 +406,7 @@ export function installTiles(w) {
     for (const t of list) t.node.classList.toggle('is-odd-out', t === alone);
   }
   applyRules([...w.roomTiles, ...w.handTiles], w.live?.states ?? {});
-  markOdd(w.roomTiles);
+  for (const page of w.pages) markOdd(page);
   markOdd(w.handTiles);
 
 
@@ -314,9 +423,11 @@ export function installTiles(w) {
   }
 
   function paintTiles(states) {
-    applyRules(w.tiles, states);
-    markOdd(w.tiles);
-    for (const t of w.tiles) {
+    // Only the page on the glass: a camera on page two takes no pictures while nobody can see it.
+    const shown = w.pageTiles();
+    applyRules(shown, states);
+    markOdd(shown);
+    for (const t of shown) {
       // A custom tile hears of its own entities through its bridge, and draws itself.
       if (t.custom) {
         t.custom.paint(states);
@@ -324,7 +435,11 @@ export function installTiles(w) {
       }
       // Home Assistant away: grayed, with why (window-away.js); back by itself.
       t.gate.paint();
-      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets }));
+      t.memory ??= {};
+      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, memory: t.memory }));
+      // Quiet until it matters: a washer that finished, a door left unlocked, the alarm going off.
+      t.node.classList.toggle('is-attention', Boolean(v.attention));
+      t.done = Boolean(v.done);
       t.ticking = Boolean(v.ticking);
       if (t.last !== `${v.value}|${v.unit ?? ''}`) {
         t.last = `${v.value}|${v.unit ?? ''}`;
@@ -412,11 +527,14 @@ export function installTiles(w) {
     }
     // A running timer counts down on the tile: one repaint a second while any runs.
     clearTimeout(w.tileTick);
-    if (w.tiles.some((t) => t.tile.kind === 'timer' && t.ticking)) {
+    if (shown.some((t) => t.tile.kind === 'timer' && t.ticking)) {
       w.tileTick = setTimeout(() => paintTiles(w.live.states), 1000 - (Date.now() % 1000) + 20);
     }
-    // The set only changes on and off the dock; never re-insert the same nodes.
-    if (w.changed('tiles', w.tiles === w.handTiles ? 'hand' : 'room')) tilesNode.replaceChildren(...w.tiles.map((t) => t.node));
+    // The set only changes on and off the dock and with the page; never re-insert the same nodes.
+    if (w.changed('tiles', w.tiles === w.handTiles ? 'hand' : `room:${w.page}`)) {
+      tilesNode.replaceChildren(...shown.map((t) => t.node));
+      tilesNode.classList.toggle('is-sized', sized());
+    }
   }
 
   /* Music going quiet for a moment is not music stopping. The living room's
@@ -524,7 +642,36 @@ export function installTiles(w) {
     void refreshPets();
   }
 
-  Object.assign(w, { paintHandheld, paintTiles, feedPets, refreshPets });
+  /* Today's energy (the energy tile): read from Home Assistant's energy
+   * dashboard on mount and every few minutes, as the energy card reads it. A
+   * board without the tile asks nothing. */
+  const hasEnergyTile = w.roomTiles.some((t) => t.tile.kind === 'energy');
+  const energyIo = w.energyIo ?? { summary: () => getJson('/api/ha/energy/summary') };
+  async function refreshEnergy() {
+    try {
+      w.energy = await energyIo.summary();
+    } catch {
+      // The last figure stays; with none yet, the tile says nothing ("—").
+      w.energy ??= null;
+    }
+    paintTiles(w.live.states);
+  }
+  if (hasEnergyTile) {
+    w.energyTimer = setInterval(refreshEnergy, ENERGY_REFRESH_MS);
+    void refreshEnergy();
+  }
+
+  /** A press on an appliance tile that says "Done": seen, so it is quiet again. */
+  function seeAppliance(tile) {
+    const t = w.roomTiles.find((x) => x.tile === tile);
+    if (!t?.done) return false;
+    t.memory = { ...(t.memory ?? {}), seen: Date.now() };
+    paintTiles(w.live.states);
+    return true;
+  }
+
+  Object.assign(w, { paintHandheld, paintTiles, feedPets, refreshPets, refreshEnergy, seeAppliance });
+  installPages(w);
 
   // A dock change repaints now, not on the next state batch.
   const onPower = () => {
@@ -540,6 +687,8 @@ export function installTiles(w) {
     clearTimeout(w.tileTick);
     clearTimeout(w.ruleTimer);
     clearInterval(w.petsTimer);
+    clearInterval(w.energyTimer);
+    w.stopPages?.();
     clearTimeout(armedTimer);
     globalThis.removeEventListener?.(POWER_EVENT, onPower);
   };

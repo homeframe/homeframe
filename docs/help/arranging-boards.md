@@ -16,6 +16,8 @@ Boards → open a board → **Arrange tiles**. Which tiles a room has comes from
 
 - **Duplicate.** Shows the tile a second time, right after the first. The copy starts with the same size, pin and rule, and from then on its size, pin, place and rule are its own: keep the front door camera small all day, and give its copy size L and "only show when" 21:00 to 06:00. A copy always shows what its tile shows, live, because it is the same tile drawn again. **Remove** (on a copy only) takes the copy away and leaves the tile as it was. A board can have up to 8 copies.
 
+- **Page.** A board can hold more tiles than one row: six fit on a page, and the rest go on the next one, up to four pages. **Next free page** lets a tile fill the pages in order. **Page 2** (or 1, 3, 4) puts it on that page, or on the next page with room. A screen starts on the first page and goes back to it after a minute alone, so keep the tiles that matter most there. On the screens, swipe across the row, or use the arrow keys or Page Down, for the next page.
+
 - **Arrange for.** One arrangement serves every screen unless you give phones, tablets or TVs their own. Choose **Phones**, **Tablets** or **TVs**, then **Arrange phones separately** (or tablets, or TVs): that shape starts from the arrangement all screens have now, and from then on its order, sizes, pins, hidden tiles, rules and copies are its own. See "One arrangement per shape" below.
 
 The preview beside the list is the real board at the shape you choose: this screen, an upright tablet, a TV, a phone showing the wall board, or a person's phone face, at home or away. **Phone, person's away face** shows the sections a phone has while its person is out (the doors, the cameras first, the lights left on), so you can check them without leaving the house; it changes nothing about which face a real phone shows. The preview changes as you do, and a rule you just added decides on the house's live states right away, before you save. Save and publish as with any other change to the board; Undo and Redo (Ctrl+Z, Ctrl+Shift+Z) and the board's History work the same way.
@@ -45,7 +47,7 @@ Which screens count: a **phone** is the Homeframe app on a phone, a board whose 
 - A copy and its tile are independent in everything Arrange mode sets. Hiding the tile does not hide its copy, so you can hide the original and keep only a copy with a rule.
 - A board's own tiles come from its room and cannot be removed here, only hidden. If the room stops having a tile (Rooms → the room → **Tiles & scenes**), its copies go with it. Their settings are kept, and they come back if the tile does; Arrange mode lists them and can forget them.
 - Copies belong to the arrangement they were made in: a copy made for phones shows on phones only.
-- A copy counts as a tile: a wall's row holds six, so a copy can push the last tile off the row. On a phone, a copied camera is still listed once among the cameras.
+- A copy counts as a tile: a page holds six, so a copy can push the last tile of a page onto the next one. On a phone, a copied camera is still listed once among the cameras.
 - **Duplicate board** takes copies along, like the rest of the arrangement. A board shared as a file does not carry its arrangement, so it does not carry copies.
 
 ## Why it is not a free-form grid

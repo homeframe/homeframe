@@ -1,0 +1,25 @@
+{
+  "about": "Which tile kinds an entity can be, the sensible one first: frontend/src/core/device-tiles.js kindsFor and backend/homeframe/core/device_tiles.py kinds_for both read these.",
+  "kinds": [
+    {"domain": "sensor", "device_class": "temperature", "unit": "°F", "kinds": ["sensor"]},
+    {"domain": "sensor", "device_class": "humidity", "unit": "%", "kinds": ["sensor"]},
+    {"domain": "sensor", "device_class": "power", "unit": "W", "kinds": ["power", "appliance", "sensor"]},
+    {"domain": "sensor", "device_class": null, "unit": "kW", "kinds": ["power", "appliance", "sensor"]},
+    {"domain": "sensor", "device_class": "energy", "unit": "kWh", "kinds": ["sensor"]},
+    {"domain": "sensor", "device_class": "enum", "unit": null, "kinds": ["sensor", "appliance"]},
+    {"domain": "sensor", "device_class": null, "unit": null, "kinds": ["sensor", "appliance"]},
+    {"domain": "binary_sensor", "device_class": "running", "unit": null, "kinds": ["appliance", "sensor"]},
+    {"domain": "binary_sensor", "device_class": "door", "unit": null, "kinds": ["sensor"]},
+    {"domain": "binary_sensor", "device_class": "moisture", "unit": null, "kinds": ["sensor"]},
+    {"domain": "switch", "device_class": "outlet", "unit": null, "kinds": ["switch"]},
+    {"domain": "input_boolean", "device_class": null, "unit": null, "kinds": ["switch"]},
+    {"domain": "lock", "device_class": null, "unit": null, "kinds": ["lock"]},
+    {"domain": "vacuum", "device_class": null, "unit": null, "kinds": ["vacuum"]},
+    {"domain": "alarm_control_panel", "device_class": null, "unit": null, "kinds": ["alarm"]},
+    {"domain": "light", "device_class": null, "unit": null, "kinds": ["light"]},
+    {"domain": "media_player", "device_class": "tv", "unit": null, "kinds": ["media"]},
+    {"domain": "input_select", "device_class": null, "unit": null, "kinds": ["sensor"]},
+    {"domain": "button", "device_class": null, "unit": null, "kinds": []},
+    {"domain": "event", "device_class": null, "unit": null, "kinds": []}
+  ]
+}

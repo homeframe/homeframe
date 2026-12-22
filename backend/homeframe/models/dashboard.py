@@ -476,6 +476,12 @@ TILE_KEY_PATTERN = r"^[^\x00-\x1f\x7f]{1,160}$"
 #: screens and the admin read frontend/src/core/arrange.js `WALL_ROW`
 #: (tests/unit/test_arrange.py keeps the two the same).
 MAX_TILES = 6
+#: How many pages of tiles a board may have (a second page, and more than six
+#: tiles): the tiles past a page's row go to the next one, reached by a swipe
+#: (core/arrange.py `paginate`, frontend/src/core/arrange.js `MAX_PAGES`).
+MAX_PAGES = 4
+#: How many tiles a room's board may hold in all: its pages' rows.
+MAX_BOARD_TILES = MAX_TILES * MAX_PAGES
 #: How many tiles one board may show a second time (#149). The room's row
 #: holds six tiles, so this is already more than a wall can show at once.
 MAX_TILE_COPIES = 8
@@ -536,6 +542,9 @@ class TileArrange(BaseModel):
     pinned: bool = False
     hidden: bool = False
     when: TileWhen | None = None
+    # The page it is on (1 is the first); none: it follows the others, filling
+    # the pages in order (core/arrange.py `paginate`).
+    page: int | None = Field(default=None, ge=1, le=MAX_PAGES)
 
 
 class ArrangeLayer(BaseModel):
@@ -846,6 +855,10 @@ class Dashboard(BaseModel):
             for one in (layer, *(layer.get("shapes") or {}).values()):
                 if not one.get("copies"):
                     one.pop("copies", None)
+                # No page set: stored as it was before boards had pages.
+                for own in (one.get("tiles") or {}).values():
+                    if isinstance(own, dict) and own.get("page") is None:
+                        own.pop("page", None)
             if not layer.get("shapes"):
                 layer.pop("shapes", None)
         if not record.get("custom_tiles"):

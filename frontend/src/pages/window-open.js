@@ -25,6 +25,7 @@ import { createKeep, currentTier, keepCap, parking, prebuilds } from './window-k
 import { createParking, detachOverlay } from './window-park.js';
 import { section as partSection, sheetFrame } from './window-parts.js';
 import { cameraSheet, locksSheet, sheetFor } from './window-sheets.js';
+import { energySheet } from './window-device-sheets.js';
 import { createWindowNav } from './window-nav.js';
 import { needsHouse } from '../core/health.js';
 import { sheetGate, sheetNotice } from './window-away.js';
@@ -120,6 +121,22 @@ export function installOpen(w) {
     }
     if (tile.kind === 'pets') {
       void w.feedPets?.();
+      return;
+    }
+    if (tile.kind === 'switch' && tile.entity) {
+      // A switch is its own button: one tap, as Home Assistant's toggle.
+      const domain = tile.entity.split('.')[0];
+      w.live.callService?.(domain, 'toggle', { target: { entity_id: tile.entity } });
+      return;
+    }
+    if (tile.kind === 'lock' && tile.entity) {
+      // The Doors sheet's own line: unlocking takes a second tap.
+      openBuilt(locksSheet(w.live, [tile.entity], [], { ask: config.locks?.ask }), { route: `entity:${tile.entity}`, house: true });
+      return;
+    }
+    if (tile.kind === 'appliance' && w.seeAppliance?.(tile)) return;
+    if (tile.kind === 'energy') {
+      openBuilt(energySheet(() => w.energy), { route: 'energy' });
       return;
     }
     if (tile.kind === 'scene' && tile.entity) {

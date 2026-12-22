@@ -236,6 +236,7 @@ nav:
           - Heating and cooling: help/thermostat.md
           - Robot vacuum: help/vacuum.md
           - Energy: help/energy.md
+          - Tiles for any device: help/tiles-for-any-device.md
           - MQTT broker: help/mqtt.md
       - People and presence:
           - Where is everyone: WHERE-IS-EVERYONE.md

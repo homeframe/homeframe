@@ -12,6 +12,7 @@ core/rooms.py) yields its candidate tiles from what HA already knows:
   climate  the area's thermostat, else any in the house (off by default)
   fan      the area's fans
   timer    the area's timers
+  vacuum   the area's robot vacuums (off by default)
   camera   the house's cameras (on by default only when the camera is this room's)
 
 plus the room's scenes and the house-wide context every window carries:
@@ -28,7 +29,7 @@ from typing import Any
 
 from homeframe.frigate.config import camera_label
 from homeframe.ha.local import LOCAL_SHOPPING, LOCAL_WEATHER, is_local
-from homeframe.models.dashboard import MAX_TILES
+from homeframe.models.dashboard import MAX_BOARD_TILES
 
 SKIP_CATEGORIES = ("config", "diagnostic")
 GARAGE_CLASSES = ("garage", "gate")
@@ -45,6 +46,9 @@ class Candidate:
     camera: str | None = None
     tv_room: str | None = None
     default: bool = True
+    # A device picked from the list (api/window.py `device_candidate`): the
+    # kinds of tile it could be, for the admin to change it.
+    kinds: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v not in (None, [])}
@@ -331,6 +335,14 @@ def plan_room(
                 f"fan:{e.entity_id}", "fan", _display_name(e, states, "Fan"), entity=e.entity_id
             )
         )
+    # A robot vacuum in the room (docs/help/vacuum.md): offered, never picked for anybody.
+    for e in by_domain.get("vacuum", []):
+        candidates.append(
+            Candidate(
+                f"vacuum:{e.entity_id}", "vacuum", _display_name(e, states, "Vacuum"),
+                entity=e.entity_id, default=False,
+            )
+        )
     timers = {e.entity_id for e in by_domain.get("timer", [])}
     if f"timer.{area_id}_timer" in states:
         timers.add(f"timer.{area_id}_timer")
@@ -593,7 +605,7 @@ def build_config(
     default (a bedroom's board template: from drowsy on)."""
     by_key = {c.key: c for c in candidates}
     tiles = [by_key[p["key"]].tile(p.get("label")) for p in picks if p.get("key") in by_key]
-    tiles = tiles[:MAX_TILES]
+    tiles = tiles[:MAX_BOARD_TILES]
     config: dict[str, Any] = {**context, "tiles": tiles, "scenes": scenes}
     if night_states and "night" in config:
         config["night"] = {**config["night"], "states": list(night_states)}

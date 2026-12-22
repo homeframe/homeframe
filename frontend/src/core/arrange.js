@@ -32,8 +32,12 @@
  */
 
 export const SIZES = ['s', 'm', 'l'];
-/** How many tiles a room's row draws on a wall or a TV; the tiles past it are not shown (pages/window-tiles.js). */
+/** How many tiles a room's row draws on a wall or a TV: one page of tiles (pages/window-tiles.js). */
 export const WALL_ROW = 6;
+/** How many pages of tiles a board can have: the tiles past a page's row go to the next, reached by a swipe. */
+export const MAX_PAGES = 4;
+/** How many tiles a board can hold in all (the server's MAX_BOARD_TILES). */
+export const BOARD_TILES = WALL_ROW * MAX_PAGES;
 const UNSURE = new Set(['unavailable', 'unknown', '']);
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
@@ -195,6 +199,7 @@ export function applyArrange(tiles = [], arrange = null) {
     if (SIZES.includes(own.size)) out.size = own.size;
     if (own.pinned) out.pinned = true;
     if (own.when) out.when = { ...own.when };
+    if (Number.isInteger(own.page) && own.page >= 1) out.page = own.page;
     placed.push({ group: out.pinned ? 0 : 1, rank: rank.get(key) ?? rank.size + index, out });
   });
   placed.sort((a, b) => a.group - b.group || a.rank - b.rank);
@@ -205,6 +210,43 @@ export function applyArrange(tiles = [], arrange = null) {
 export function arrangeConfig(config = {}, arrange = null) {
   if (!hasLayer(arrange)) return config;
   return { ...config, tiles: applyArrange(config.tiles ?? [], arrange) };
+}
+
+/* --- pages -------------------------------------------------------------- */
+
+const askedPage = (tile) => (Number.isInteger(tile?.page) && tile.page >= 1 ? tile.page : null);
+
+/**
+ * The arranged tiles as pages of a row each (a second page, and more than six
+ * tiles): a tile the arrangement put on a page (`page`, from 1) goes there, or
+ * to the next page with room; the others fill the pages in order, from the
+ * first. Each page keeps the tiles' order. Pages with nothing on them are left
+ * out, so a board of six tiles is one page, as it always was. A tile a rule
+ * hides keeps its place on its page: nothing moves from one page to another
+ * while a sensor blinks. Tiles past the last page are not drawn.
+ *
+ * @param {object[]} tiles
+ * @returns {object[][]}
+ */
+export function paginate(tiles = [], perPage = WALL_ROW, maxPages = MAX_PAGES) {
+  const list = Array.isArray(tiles) ? tiles : [];
+  const pages = Array.from({ length: maxPages }, () => []);
+  const roomFrom = (start) => {
+    for (let p = start; p < maxPages; p += 1) if (pages[p].length < perPage) return p;
+    return -1;
+  };
+  list.forEach((tile, index) => {
+    const asked = askedPage(tile);
+    if (asked === null) return;
+    const p = roomFrom(Math.min(asked, maxPages) - 1);
+    if (p >= 0) pages[p].push(index);
+  });
+  list.forEach((tile, index) => {
+    if (askedPage(tile) !== null) return;
+    const p = roomFrom(0);
+    if (p >= 0) pages[p].push(index);
+  });
+  return pages.filter((page) => page.length).map((page) => page.sort((a, b) => a - b).map((index) => list[index]));
 }
 
 /** Every entity a rule of the arrangement reads, each shape's own layer included. */

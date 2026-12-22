@@ -45,6 +45,10 @@ interface EntityPickerProps {
   domains?: string[];
   label?: string;
   allowClear?: boolean;
+  /** The area the list opens on (a room's own devices first); "All areas" is a choice away. */
+  area?: string;
+  /** The entity chosen, as Home Assistant describes it (its class and unit), beside `onChange`. */
+  onChoose?: (entity: EntityInfo | undefined) => void;
 }
 
 let entityCache: EntityInfo[] | null = null;
@@ -118,6 +122,8 @@ export function EntityPicker({
   domains,
   label = 'Entity',
   allowClear = true,
+  area,
+  onChoose,
 }: EntityPickerProps) {
   const [entities, setEntities] = useState<EntityInfo[]>(entityCache ?? []);
   const [areas, setAreas] = useState<AreaInfo[]>(areaCache ?? []);
@@ -125,7 +131,7 @@ export function EntityPicker({
   /** The groups opened to show their members, by path, so the same group opened in two places is two rows. */
   const [opened, setOpened] = useState<Set<string>>(() => new Set());
   const [query, setQuery] = useState('');
-  const [areaFilter, setAreaFilter] = useState('');
+  const [areaFilter, setAreaFilter] = useState(area ?? '');
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(!entityCache);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -177,6 +183,8 @@ export function EntityPicker({
     [domains],
   );
 
+  /** The area asked for only when Home Assistant has it (a room that is no area lists every area's). */
+  const shownArea = areas.some((one) => one.area_id === areaFilter) ? areaFilter : '';
   const matches = useMemo(() => {
     const started = performance.now();
     const needle = query.trim().toLowerCase();
@@ -184,7 +192,7 @@ export function EntityPicker({
     const results: EntityInfo[] = [];
     for (const entity of entities) {
       if (domainSet && !domainSet.has(entity.domain)) continue;
-      if (areaFilter && entity.area_id !== areaFilter) continue;
+      if (shownArea && entity.area_id !== shownArea) continue;
       if (needle) {
         const haystack = `${entity.entity_id} ${entity.name} ${entity.area_name ?? ''}`;
         if (!haystack.toLowerCase().includes(needle)) continue;
@@ -196,13 +204,14 @@ export function EntityPicker({
     // assumed — the e2e test reads this attribute.
     setLastSearchMsSafely(setLastSearchMs, performance.now() - started);
     return results;
-  }, [entities, domainSet, areaFilter, query]);
+  }, [entities, domainSet, shownArea, query]);
 
   const byId = useMemo(() => new Map(entities.map((entity) => [entity.entity_id, entity])), [entities]);
   const selected = value ? byId.get(value) : undefined;
 
   const choose = (entityId: string) => {
     onChange(entityId);
+    onChoose?.(byId.get(entityId));
     setOpen(false);
   };
   const toggle = (path: string) =>
@@ -317,7 +326,7 @@ export function EntityPicker({
             <Select
               className="hda-picker__area"
               aria-label="Area"
-              value={areaFilter}
+              value={shownArea}
               onChange={(event) => setAreaFilter(event.target.value)}
             >
               <option value="">All areas</option>
