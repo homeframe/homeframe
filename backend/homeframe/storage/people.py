@@ -51,6 +51,11 @@ class PeopleStore:
         household meets one."""
         return [person for person in self.everyone() if person.pet is None]
 
+    def names(self) -> dict[str, str]:
+        """The names given here, by Home Assistant entity id; someone never renamed is
+        not in it (Home Assistant's name is theirs)."""
+        return {p.entity_id: p.display_name for p in self.list() if p.entity_id and p.display_name}
+
     def pets(self) -> list[Person]:
         return sorted((person for person in self.everyone() if person.pet is not None),
                       key=lambda pet: (pet.display_name or pet.id).lower())

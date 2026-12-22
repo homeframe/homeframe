@@ -135,6 +135,7 @@ def bind(ctx: Any) -> None:
     # Frigate) by Home Assistant's name for it.
     tv_api.camera_names = lambda: {
         **{c.entity_id: c.name for c in ha_cameras.cached()}, **ctx.frigate_config.camera_names()}
+    tv_api.people_names = ctx.people.names
     tv_api.themes = getattr(ctx, "themes", None)
     tv_api.connection = ctx.tv_connection
     tv_api.secret_store = ctx.secrets

@@ -342,8 +342,11 @@ async def immich_status() -> dict[str, Any]:
 @router.get("/ha/entities")
 async def ha_entities(
     domains: str = "light,switch,cover,scene,script,fan,lock,climate,media_player,"
-    "calendar,weather,sensor,binary_sensor,input_boolean",
+    "calendar,weather,sensor,binary_sensor,input_boolean,person,timer,input_datetime",
 ) -> list[dict[str, Any]]:
+    # The TV editor asks without `domains`, so every domain its lists offer
+    # (TvEditor.tsx) has to be here: one left out is a search box that never
+    # finds anything, and a person removed from a TV could not be put back (#300).
     return await tvs.ha_entities(set(domains.split(",")))
 
 
