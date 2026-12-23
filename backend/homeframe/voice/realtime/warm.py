@@ -3,8 +3,9 @@
 Opening a provider's connection takes about two seconds (the TLS and
 WebSocket handshake, then its session set up), and a screen's first answer
 used to wait for it. So while realtime voice is on, the server keeps one
-connection ready for each listed wall screen that could hear a wake word
-now, and the screen's session (api/voice_realtime.py) takes it:
+connection ready for each listed screen (a wall, or a Homeframe app that
+reports it hands over) that could hear a wake word now, and the screen's
+session (api/voice_realtime.py) takes it:
 
 - **Only when it can be used.** Realtime on, a key stored, the provider not
   failing (screens.py), the screen listed, its satellite handing the wake

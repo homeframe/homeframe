@@ -444,3 +444,36 @@ def test_a_wall_gets_a_connection_opened_ahead_and_the_session_uses_it(
         assert pool.wanted() == {}
     finally:
         ctx.directives.has_browser = real
+
+
+def test_an_app_reports_its_hand_over_and_gets_a_connection_opened_ahead(
+        admin_client: AdminClient, screen, app) -> None:
+    """The app's `voice.realtime` reaches the admin's list (not reported by
+    an older app) and the pool, as a wall's does."""
+    from homeframe.voice.realtime.warm import pool_of
+
+    token = _tablet(admin_client)
+    save(admin_client, screens=["tab"], keys={"openai": FAKE_KEY})
+
+    def report(voice: dict | None) -> dict:
+        with without_session(admin_client) as anon:
+            anon.post("/api/agent/report", headers={"X-Panel-Token": token},
+                      json={**ANDROID, **({"voice": voice} if voice is not None else {})})
+        found = admin_client.get("/api/voice/realtime").json()["screen_choices"]
+        return next(c for c in found if c["id"] == "tab")
+
+    satellite = {"state": "idle", "connected": True, "muted": False}
+    assert report(satellite)["hands_over"] is None          # an older app
+    assert report({**satellite, "realtime": False})["hands_over"] is False
+    ctx = app.state.ctx
+    real = ctx.directives.has_browser
+    ctx.directives.has_browser = lambda panel_id: panel_id == "tab"
+    pool = pool_of(ctx)
+    try:
+        assert pool.wanted() == {}                          # in the background
+        assert report({**satellite, "realtime": True})["hands_over"] is True
+        assert list(pool.wanted()) == ["tab"]
+        report(None)                                        # the satellite went off
+        assert pool.wanted() == {}
+    finally:
+        ctx.directives.has_browser = real

@@ -90,7 +90,7 @@ describe('VoiceRealtime', () => {
     expect((kitchen as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: /Use realtime voice/ }));
     fireEvent.click(kitchen);
-    expect(screen.getByText(/Its voice assistant is off/)).toBeTruthy();
+    expect(screen.getByText(/Its voice assistant is off, so it won't use realtime voice until/)).toBeTruthy();
     expect(screen.getByText(/Tablets in Fully Kiosk or another kiosk app/)).toBeTruthy();
     // A tablet or phone with the Homeframe app can be picked too, and says what it needs.
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bedside (Android app)' }));
@@ -99,6 +99,20 @@ describe('VoiceRealtime', () => {
     await waitFor(() => expect(mocked.save).toHaveBeenCalled());
     expect(sent(0).enabled).toBe(true);
     expect(sent(0).screens).toEqual(['p-1', 'p-3']);
+  });
+
+  it('says what an app reports: handing over, in the background, or an older app', async () => {
+    mocked.get.mockResolvedValue({
+      ...SETTINGS, enabled: true, screens: ['a-1', 'a-2', 'a-3'], screen_choices: [
+        { id: 'a-1', name: 'Den', kind: 'android', voice_on: true, hands_over: true },
+        { id: 'a-2', name: 'Study', kind: 'ios', voice_on: true, hands_over: false },
+        { id: 'a-3', name: 'Attic', kind: 'android', voice_on: true, hands_over: null },
+      ],
+    });
+    render(<VoiceRealtime />);
+    expect(await screen.findByText(/while the app is in the background/)).toBeTruthy();
+    expect(screen.getAllByText(/while the app is in the background/)).toHaveLength(1);
+    expect(screen.getAllByText(/Needs the latest Homeframe app/)).toHaveLength(1);
   });
 
   it('says when the screens fall back to Home Assistant, and why', async () => {

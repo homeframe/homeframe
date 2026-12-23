@@ -387,7 +387,17 @@ def heard_voice(ctx: Any, panel: Panel, said: Any) -> None:
     connected = said.get("connected") if isinstance(said, dict) else None
     if not isinstance(connected, bool):
         kept.pop("tablet_voice", None)
+        kept.pop("voice", None)
         return
+    # Whether a wake word here goes to realtime voice now (#241), in the
+    # wall's shape (`voice.realtime`, av.py `VoiceReport`): the admin's
+    # screen list and the connections opened ahead (warm.py) read it there.
+    # An older app does not say: nothing is kept, the admin says "not reported".
+    realtime = said.get("realtime")
+    if isinstance(realtime, bool):
+        kept["voice"] = {"realtime": realtime}
+    else:
+        kept.pop("voice", None)
     before = (kept.get("tablet_voice") or {}).get("connected")
     kept["tablet_voice"] = {"connected": connected, "at": utcnow_iso()}
     if before != connected:

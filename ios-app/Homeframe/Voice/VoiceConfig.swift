@@ -198,15 +198,20 @@ struct VoiceTimer: Equatable {
 /// What the report says of the satellite (`voice`), in the Android app's
 /// shape, while it is on. No `media_volume`: an app cannot read or set the
 /// device's volume for Home Assistant.
+/// `realtime`: a wake word or a tap here goes to realtime voice now (#241;
+/// the wall's `voice.realtime`), which the admin shows and the server's
+/// connections opened ahead wait for.
 struct VoiceReport: Equatable {
     var state: String
     var connected: Bool
     var muted = false
     var error: String?
+    var realtime: Bool?
 
     var json: [String: Any] {
         var out: [String: Any] = ["state": state, "connected": connected, "muted": muted]
         if let error { out["error"] = String(error.prefix(120)) }
+        if let realtime { out["realtime"] = realtime }
         return out
     }
 }
