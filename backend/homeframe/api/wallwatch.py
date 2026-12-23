@@ -554,6 +554,7 @@ async def _tell_plex(ctx: AppContext, ticket: Ticket, body: StateBody) -> None:
                     "/video/:/transcode/universal/stop",
                     params={"session": ticket.session}, headers=ticket.as_player(),
                 )
+                ctx.wall_watch.stopped(ticket)
         if stopped and body.ended:
             await plex.scrobble(ticket.rating_key, watched=True)
     except (PlexError, httpx.HTTPError) as exc:

@@ -61,6 +61,12 @@
   padding-bottom: calc(4px * var(--hd-scale));
 }
 .hd-mc__rail::-webkit-scrollbar { display: none; }
+/* A rail and its section are as tall as a card. With search results, New on
+   Plex and YouTube in one column, the column shrank them and the rail (which
+   scrolls, so it clips) cut off the titles and the Play and Request buttons
+   (#262, kitchen wall at 1920x1080). The column scrolls instead. */
+.hd-mc__rail,
+.hd-mc__section:has(> .hd-mc__rail) { flex: none; }
 .hd-mc__card {
   display: flex;
   flex-direction: column;

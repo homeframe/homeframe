@@ -279,6 +279,23 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
   // The film's subtitle tracks, as the server lists them. A text track is a
   // <track>; a picture track has no file (Plex draws it into its converted
   // picture), so it is offered only where this browser plays that stream.
+  /** A <track>'s load and failure, heard for `track` while it is that track's node. */
+  function hear(track, node) {
+    // Read out of the film by the server: it arrives when it arrives.
+    node.addEventListener('load', () => {
+      if (track.node !== node) return; // a node put aside for a new part (showPart)
+      track.loading = false;
+      if (chosen === track) setPreparing(false);
+    });
+    node.addEventListener('error', () => {
+      if (track.node !== node) return;
+      track.loading = false;
+      if (chosen !== track) return;
+      show(null);
+      onNotice?.('wallWatch.subtitlesFailed');
+    });
+    return node;
+  }
   const tracks = (Array.isArray(item.subtitles) ? item.subtitles : [])
     .filter((entry) => entry && entry.id != null && (entry.kind === 'picture'
       ? playsHls()
@@ -302,15 +319,7 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
       if (!track.picture) {
         const attrs = { kind: 'subtitles', src: entry.src, label: track.label };
         if (entry.lang) attrs.srclang = String(entry.lang);
-        track.node = el('track', { attrs });
-        // Read out of the film by the server: it arrives when it arrives.
-        track.node.addEventListener('load', () => { track.loading = false; if (chosen === track) setPreparing(false); });
-        track.node.addEventListener('error', () => {
-          track.loading = false;
-          if (chosen !== track) return;
-          show(null);
-          onNotice?.('wallWatch.subtitlesFailed');
-        });
+        track.node = hear(track, el('track', { attrs }));
         video.append(track.node);
       }
       return track;
@@ -467,7 +476,20 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
     const at = place();
     track.span = [at - SUBTITLE_LEAD_S, at - SUBTITLE_LEAD_S + SUBTITLE_PART_S];
     track.loading = true;
-    track.node.setAttribute('src', `${track.src}?at=${at}`);
+    const src = `${track.src}?at=${at}`;
+    const node = track.node;
+    if (node.readyState >= 2 && node.track?.mode !== 'showing') {
+      // A track read once, chosen again elsewhere in the film (#262, seen on
+      // a mini PC wall): Chrome reads a <track>'s new address only while it
+      // shows, or when it never loaded, so it kept the old part's cues and
+      // "Preparing subtitles" stayed up. A fresh <track> in its place loads.
+      const fresh = hear(track, node.cloneNode(false));
+      fresh.setAttribute('src', src);
+      node.replaceWith(fresh);
+      track.node = fresh;
+    } else {
+      node.setAttribute('src', src);
+    }
     setPreparing(true);
   }
   function stopAsking() {

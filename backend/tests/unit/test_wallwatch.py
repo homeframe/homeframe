@@ -1132,6 +1132,20 @@ async def test_a_conversion_still_listed_after_a_stop_is_ended_alone(monkeypatch
     assert plex.deleted == [(f"/transcode/sessions/{session}", player_id("kitchen"))]
 
 
+async def test_a_conversion_still_listed_after_the_pages_stop_is_ended(monkeypatch) -> None:
+    """#262: the page's own stop (api/wallwatch.py `_tell_plex`) is looked at
+    again too, not only a playback replaced by the next one."""
+    plex = FakePlex(_with_audio())
+    monkeypatch.setattr(wallwatch, "REAP_GRACE_S", 0.0)
+    made, _ = service(panel(), plex=plex)
+    token = (await made.play_plex("kitchen", media_type="movie", title="A", year=None))["ticket"]
+    ticket = made.ticket(token, "kitchen")
+    plex.listed = [f"/transcode/sessions/{ticket.session}", "someone-elses-session"]
+    made.stopped(ticket)
+    await asyncio.gather(*made._reaping)
+    assert plex.deleted == [(f"/transcode/sessions/{ticket.session}", player_id("kitchen"))]
+
+
 async def test_nothing_listed_means_nothing_is_deleted(monkeypatch) -> None:
     plex = FakePlex(_with_audio())
     monkeypatch.setattr(wallwatch, "REAP_GRACE_S", 0.0)

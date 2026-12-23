@@ -702,6 +702,36 @@ describe('subtitles still being read out of a large film (#242)', () => {
     expect(slowTrack(player).dataset.mode).toBe('disabled');
   });
 
+  it('chosen again elsewhere in the film, a track read once gets a fresh <track> for the new part (#262)', () => {
+    const player = openPlayer({ ...PLEX, subtitles: SLOW }, { api });
+    playing(player);
+    const video = videoOf(player);
+    media(video, { currentTime: 3400, duration: 5400, seeking: false });
+    pick(player, 2);
+    const first = slowTrack(player);
+    first.dispatchEvent(new Event('load'));
+    // Loaded, then put away for another track: a browser does not read a new
+    // address on it until it shows, and then not at all (it loaded once).
+    Object.defineProperty(first, 'readyState', { value: 2 });
+    pick(player, 1);
+    expect(first.dataset.mode).toBe('disabled');
+    media(video, { currentTime: 1350 });
+    pick(player, 2);
+    const fresh = slowTrack(player);
+    expect(fresh).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+    expect(fresh.getAttribute('src')).toBe(`${BASE}?at=1350`);
+    expect(fresh.dataset.mode).toBe('showing');
+    expect(fresh.getAttribute('label')).toBe('French');
+    expect(player.node.querySelectorAll('track')).toHaveLength(2);
+    // The old node's late word changes nothing; the fresh one's ends the wait.
+    vi.advanceTimersByTime(PREPARING_AFTER_MS + 50);
+    first.dispatchEvent(new Event('load'));
+    expect(message(player)).toBe('Preparing subtitles…');
+    fresh.dispatchEvent(new Event('load'));
+    expect(message(player)).toBe('');
+  });
+
   it('a slow track Plex has selected starts from where the film resumes', () => {
     const subtitles = [SLOW[0], { ...SLOW[1], on: true }];
     const player = openPlayer({ ...PLEX, resume_ms: 754_000, subtitles }, { api });
