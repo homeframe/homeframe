@@ -207,9 +207,35 @@ The boards added on 2026-12-13 (ESPHome 2026.11.3, compiled that day):
 The CYD's 4 MB of flash gives each of its two app partitions 1.75 MB, so the
 Arabic config uses about 66% of one; the Tab5 has 7.75 MB, about 17% used.
 The CYD has no PSRAM: LVGL's draw buffer (a quarter of the screen, 38 KB) and
-everything else live in its 320 KB of internal RAM. It compiles, but whether
-it runs smoothly with Wi-Fi, the Home Assistant API and HTTP at once is
-something only a real board can say.
+everything else live in its internal RAM.
+
+The CYD again on 2026-12-23, with ESPHome 2026.12.2 (ESP-IDF 6.1.1), compiled
+for the real ESP32 (the three versions differ by a few bytes):
+
+| Sample room (CYD ILI9341) | App (of 1,835,008 bytes) | Static RAM (of 180,736 bytes) |
+|---|---|---|
+| A full room in English | 1,203,481 bytes (65.6%) | 51,774 bytes (28.6%: 16,702 data, 34,912 zeroed) |
+| The same room in an Arabic house | 1,224,189 bytes (66.7%) | 51,702 bytes (28.6%) |
+
+That leaves about 129 KB of internal RAM for the heap when the board starts,
+which Wi-Fi, LVGL's 38 KB draw buffer, the Home Assistant API and the HTTP
+request share at run time. It compiles and the numbers fit; whether it runs
+smoothly with all of them at once is something only a real board can say.
+
+**What was checked without a board** (2026-12-23): every CYD layout (a full
+room, one light, no lights, nothing, long names, no Home Assistant, Arabic,
+Chinese, Japanese, mixed scripts) was drawn by ESPHome itself on a computer
+(its `host` platform with an SDL window at 320×240, the same LVGL page,
+fonts and scripts), as it comes and upside down. That found and fixed three
+things: the clock and the thermostat's number were drawn in LVGL's dark
+default text color, Arabic-Indic digits on the clock and the setpoint had
+their feet cut off (ESPHome draws Noto Sans Arabic glyphs lower than Inter
+ones on the same line), and a one-word name a little too wide for its button
+was broken mid-word. A test runs ESPHome's own touch arithmetic on the
+config: with the calibration from ESPHome's xpt2046 page, the calibration's
+corners land on the screen's corners, the other way round when the screen
+is mounted upside down. What it cannot say is whether your board's touch
+matches those numbers (resistive panels differ; see above).
 
 ### Known limits of the screen's text
 
