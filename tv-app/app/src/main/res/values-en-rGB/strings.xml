@@ -467,4 +467,18 @@
     <string name="ml_no_playlists">No playlists in Music Assistant yet</string>
     <string name="ml_search">Search music</string>
     <string name="ml_type_or_mic">Type or use the mic…</string>
+    <string name="ml_stopped_listening">Stopped listening</string>
+    <string name="ml_listening">"Listening… say a song, artist or album  ·  OK to stop"</string>
+    <string name="ml_play_in">Play in %1$s</string>
+    <string name="ml_nothing_found">Nothing found for “%1$s”</string>
+    <string name="room_leave_demo">Leave demo</string>
+    <string name="room_bedtime_in">"Bedtime in %1$s  ·  Cancel"</string>
+    <string name="room_lights_off_in">"Lights off in %1$s  ·  Cancel"</string>
+    <string name="room_timer">Timer %1$s</string>
+    <string name="room_press_again">Press again: %1$s</string>
+    <string name="room_feed">Feed %1$s</string>
+    <string name="room_feed_pets">Feed the pets</string>
+    <string name="room_lights_on">Lights on</string>
+    <string name="room_lights_off">Lights off</string>
+    <string name="room_goodnight_toast">Goodnight in 2 minutes. Press again to cancel.</string>
 </resources>

@@ -492,4 +492,18 @@
     <string name="ml_no_playlists">لا توجد قوائم تشغيل في Music Assistant بعد</string>
     <string name="ml_search">البحث في الموسيقى</string>
     <string name="ml_type_or_mic">اكتب أو استخدم الميكروفون…</string>
+    <string name="ml_stopped_listening">توقف الاستماع</string>
+    <string name="ml_listening">"جارٍ الاستماع… قل أغنية أو فنانًا أو ألبومًا  ·  موافق للإيقاف"</string>
+    <string name="ml_play_in">تشغيل في %1$s</string>
+    <string name="ml_nothing_found">لم يُعثر على شيء لـ«%1$s»</string>
+    <string name="room_leave_demo">الخروج من العرض التجريبي</string>
+    <string name="room_bedtime_in">"وقت النوم بعد %1$s  ·  إلغاء"</string>
+    <string name="room_lights_off_in">"إطفاء الأضواء بعد %1$s  ·  إلغاء"</string>
+    <string name="room_timer">المؤقت %1$s</string>
+    <string name="room_press_again">اضغط مرة أخرى: %1$s</string>
+    <string name="room_feed">إطعام %1$s</string>
+    <string name="room_feed_pets">إطعام الحيوانات الأليفة</string>
+    <string name="room_lights_on">الأضواء مضاءة</string>
+    <string name="room_lights_off">الأضواء مطفأة</string>
+    <string name="room_goodnight_toast">تصبح على خير بعد دقيقتين. اضغط مرة أخرى للإلغاء.</string>
 </resources>

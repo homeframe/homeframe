@@ -136,7 +136,7 @@ fun QuickActions(cfg: TvConfig, look: Look, states: Map<String, EntityState>, mo
         down = { HomeFocus.tabTarget() }, enter = { mem.enter() }), state = rowState,
         horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp)) {
         // the demo house's way out, on Home where a reviewer looks first (Demo.kt)
-        val actions = if (Demo.labelled) cfg.quick_actions + QuickAction("Leave demo", Demo.LEAVE_ACTION, "") else cfg.quick_actions
+        val actions = if (Demo.labelled) cfg.quick_actions + QuickAction(ctx.getString(R.string.room_leave_demo), Demo.LEAVE_ACTION, "") else cfg.quick_actions
         val shown = actions.filter { buttonVisible(it.action, states, now, cfg.entities, Repo.bundle.value.access) || done == it.action }
         // keyed by action and place: a remembered key never names a different button
         items(shown.size, key = { "${shown[it].action}#$it" }) { i ->
@@ -145,12 +145,12 @@ fun QuickActions(cfg: TvConfig, look: Look, states: Map<String, EntityState>, mo
             val lightsLeft = timerLeft(states[cfg.entities.bedtime.lights_off_timer], now)
             val tLeft = timerLeft(states[roomTimer], now)
             val (label, action, active) = when {
-                qa.action == "bedtime" && bedLeft != null -> Triple("Bedtime in ${mmss(bedLeft)}  ·  Cancel", "bedtime_cancel", true)
-                qa.action == "bedroom_lights_off_30" && lightsLeft != null -> Triple("Lights off in ${mmss(lightsLeft)}  ·  Cancel", "lights_off_cancel", true)
-                qa.action == "timer_10" && tLeft != null -> Triple("Timer ${mmss(tLeft)}", "timer_10", true)
-                confirm == qa.action -> Triple("Press again: ${qa.label.lowercase()}", qa.action, true)
+                qa.action == "bedtime" && bedLeft != null -> Triple(stringResource(R.string.room_bedtime_in, mmss(bedLeft)), "bedtime_cancel", true)
+                qa.action == "bedroom_lights_off_30" && lightsLeft != null -> Triple(stringResource(R.string.room_lights_off_in, mmss(lightsLeft)), "lights_off_cancel", true)
+                qa.action == "timer_10" && tLeft != null -> Triple(stringResource(R.string.room_timer, mmss(tLeft)), "timer_10", true)
+                confirm == qa.action -> Triple(stringResource(R.string.room_press_again, qa.label.lowercase()), qa.action, true)
                 done == qa.action -> Triple("✓  ${doneText ?: qa.label}", qa.action, false)
-                qa.action == "dogs_fed" -> Triple("Feed ${cfg.entities.pet_names.ifBlank { "the pets" }}", qa.action, true)
+                qa.action == "dogs_fed" -> Triple(cfg.entities.pet_names.takeIf { it.isNotBlank() }?.let { stringResource(R.string.room_feed, it) } ?: stringResource(R.string.room_feed_pets), qa.action, true)
                 else -> Triple(qa.label, qa.action, false)
             }
             // the Lights button glows warm while any of the room's lights are on
@@ -167,7 +167,7 @@ fun QuickActions(cfg: TvConfig, look: Look, states: Map<String, EntityState>, mo
                 // Lights: a menu of this room's lights, not a blind toggle (2026-10-27: the room
                 // group only switched one strip, so a press looked like it did nothing)
                 if (action == "lights_toggle" && roomLights().isNotEmpty()) {
-                    doneText = if (lightsShortPress(states)) "Lights on" else "Lights off"; done = qa.action; return@Surface
+                    doneText = ctx.getString(if (lightsShortPress(states)) R.string.room_lights_on else R.string.room_lights_off); done = qa.action; return@Surface
                 }
                 // Music: resume this room's speaker if it has something queued, else open the music screen
                 if (action == "music_resume" && states[cfg.music_player]?.attrs?.get("media_title") == null) { openMusic(); return@Surface }
@@ -175,7 +175,7 @@ fun QuickActions(cfg: TvConfig, look: Look, states: Map<String, EntityState>, mo
                 TvActions.run("button", mapOf("action" to action))
                 done = qa.action
                 if (action == "bedtime" && !cfg.goodnight_now)
-                    Toast.makeText(ctx, "Goodnight in 2 minutes. Press again to cancel.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, ctx.getString(R.string.room_goodnight_toast), Toast.LENGTH_LONG).show()
             },
                 modifier = Modifier.homeFocus("qa:${qa.action}").onFocusChanged { if (it.isFocused) mem.saw("${qa.action}#$i", "qa:${qa.action}") },
                 onLongClick = {

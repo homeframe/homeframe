@@ -10,6 +10,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -156,7 +157,7 @@ fun MusicItemMenu(item: MusicItem, look: Look, sessionOnly: Boolean = false, onD
             add(MenuItem(stringResource(R.string.ml_add_the_queue)) { MusicApi.play(item, here, "add") })
         }
         for (p in cfg.music_players) if (p != here) states[p]?.let { sp ->
-            add(MenuItem("Play in ${sp.name.removeSuffix(" Speaker")}") { MusicApi.play(item, p) })
+            add(MenuItem(stringResource(R.string.ml_play_in, sp.name.removeSuffix(" Speaker"))) { MusicApi.play(item, p) })
         }
     }
     TileMenu(item.name, look, items, onDismiss = onDismiss)
@@ -228,16 +229,18 @@ fun SearchPane(look: Look, musicMode: Boolean = false, start: FocusRequester? = 
     val voiceOn = cfg.voice_search
     var listening by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var voiceNote by remember { mutableStateOf("") }
+    val stoppedWords = stringResource(R.string.ml_stopped_listening)
+    val listeningWords = stringResource(R.string.ml_listening)
     fun listen() {
-        listening?.let { it.cancel(); VoiceSearch.cancel(); listening = null; voiceNote = "Stopped listening"; return }
-        voiceNote = "Listening… say a song, artist or album  ·  OK to stop"
+        listening?.let { it.cancel(); VoiceSearch.cancel(); listening = null; voiceNote = stoppedWords; return }
+        voiceNote = listeningWords
         listening = scope.launch {
             val heard = VoiceSearch.listen()
             listening = null
             when (heard) {
                 is VoiceSearch.Heard.Words -> { voiceNote = ""; query = heard.text; go() }
                 is VoiceSearch.Heard.Failed -> voiceNote = heard.message
-                VoiceSearch.Heard.Stopped -> voiceNote = "Stopped listening"
+                VoiceSearch.Heard.Stopped -> voiceNote = stoppedWords
             }
         }
     }
@@ -301,7 +304,7 @@ fun SearchPane(look: Look, musicMode: Boolean = false, start: FocusRequester? = 
                                voiceOn -> "OK on the box to type, or the 🎤 to ask the speaker in this room."
                                else -> "OK on the box to type, or use the mic on the keyboard."
                            }, 18, look.sub, maxLines = 2)
-            r.isEmpty() -> T("Nothing found for “$query”", 20, look.sub)
+            r.isEmpty() -> T(stringResource(R.string.ml_nothing_found, query), 20, look.sub)
             // a row scrolled half under the box is hidden rather than shown cut (hiddenWhenCut, as Search does)
             else -> LazyColumn(state = resultsState, verticalArrangement = Arrangement.spacedBy(22.dp)) {
                 items(r, key = { it.first }) { (label, list) ->
