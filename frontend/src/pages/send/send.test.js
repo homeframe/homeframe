@@ -143,3 +143,18 @@ describe('words', () => {
     expect(api.musicModeStart).toHaveBeenCalledWith(['den'], { uri: 'ytmusic://track/a' });
   });
 });
+
+describe('in Arabic (#241)', () => {
+  it('says its words in Arabic, right to left, on a phone set to Arabic', async () => {
+    const { setLocale } = await import('../../core/i18n.js');
+    await setLocale('ar');
+    try {
+      const root = await page(`?url=${encodeURIComponent(`https://youtu.be/${VIDEO}`)}`);
+      expect(root.querySelector('h1').textContent).toBe('إرسال إلى شاشة');
+      expect(document.documentElement.getAttribute('dir')).toBe('rtl');
+      expect(buttons(root)[0].textContent).toContain('تشغيل على');
+    } finally {
+      await setLocale('en');
+    }
+  });
+});
