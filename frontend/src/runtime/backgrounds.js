@@ -400,10 +400,16 @@ export class BackgroundHost {
     const albums = String(active.value).split(',').map((a) => a.trim()).filter(Boolean);
     if (!albums.length) return;
     const holder = el('div', { class: 'hd-background hd-background--album' });
+    // A drawing is shown whole over its own blurred copy, with its line, as a
+    // Frame shows it (#240, #262): ./wall-drawing.js, fetched with the first one
+    // (the start-up bundle's budget, NFR-2).
+    let art = null;
     this._layer = holder;
     this._mount(active);
 
     let photos = [];
+    // Which of them are a child's drawings, and whose (#240, api/wallpapers.py).
+    let drawn = {};
     let index = -1;
     let stopped = false;
     let missed = false;
@@ -446,11 +452,16 @@ export class BackgroundHost {
       }
       missed = false;
       index = (index + 1) % photos.length;
-      const url = photoUrl(photos[index]);
+      const ref = photos[index];
+      const url = photoUrl(ref);
       const next = new Image();
       next.decoding = 'async';
       next.className = 'hd-album__photo';
       next.alt = '';
+      if (drawn[ref]) {
+        art = await import('./wall-drawing.js');
+        await art.dress(next, photoUrl(ref, 'blur'));
+      }
       next.src = url;
       try {
         await decodeWithin(next);
@@ -466,7 +477,8 @@ export class BackgroundHost {
         // Private storage off: the next boot fetches first, as before.
       }
       holder.appendChild(next);
-      const old = [...holder.children].filter((child) => child !== next);
+      art?.say(holder, drawn[ref]);
+      const old = [...holder.querySelectorAll('img')].filter((child) => child !== next);
       if (unseen) {
         next.classList.add('is-in', 'is-instant');
         old.forEach((child) => child.remove());
@@ -483,7 +495,9 @@ export class BackgroundHost {
           { credentials: 'same-origin', headers: { Accept: 'application/json' } },
         );
         if (!response.ok) return;
-        photos = shuffled((await response.json()).photos ?? []);
+        const body = await response.json();
+        photos = shuffled(body.photos ?? []);
+        drawn = body.drawings ?? {};
       } catch {
         return; // no pictures: the theme's own ground shows, which is fine
       }
@@ -491,6 +505,13 @@ export class BackgroundHost {
       const at = last ? photos.findIndex((ref) => last.url === photoUrl(ref)) : -1;
       if (at >= 0) {
         index = at;
+        // The boot photo may be a drawing: dressed now that the list says so.
+        const showing = holder.querySelector('.hd-album__photo');
+        if (showing && drawn[photos[at]]) {
+          art = await import('./wall-drawing.js');
+          await art.dress(showing, photoUrl(photos[at], 'blur'));
+          art.say(holder, drawn[photos[at]]);
+        }
         last = null;
         return;
       }

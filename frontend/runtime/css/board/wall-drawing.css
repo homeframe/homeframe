@@ -1,0 +1,13 @@
+/* A wall's resting photos, when one is a child's drawing (src/runtime/wall-drawing.js), fetched with the first. */
+/* A child's drawing on the wall's photos (#240, #262): shown whole, over its own
+   blurred copy (the img's ground, set by backgrounds.js), as a Frame shows it. */
+.hd-album__photo.is-whole { object-fit: contain; background-size: cover; background-position: center; }
+/* Its line, where a Frame's caption is: only a wall at rest shows it (awake, the
+   page's tiles are over it), on a soft shade so it reads over any drawing. */
+.hd-album__caption {
+  position: absolute; inset-inline: 0; bottom: 0; z-index: 1; display: none;
+  padding: 2.4em 1em .9em; text-align: center; color: #fff; font-size: clamp(14px, 2.2vmin, 22px);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, .85);
+  background: linear-gradient(to top, rgba(0, 0, 0, .65), transparent);
+}
+:root.hd-rest-window .hd-album__caption:not(:empty) { display: block; }

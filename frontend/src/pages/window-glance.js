@@ -105,7 +105,8 @@ export function installGlance(w) {
     }
     // An official weather alert (core/weather-alerts.js), under the weather.
     const alerts = alertsOf(states?.[weatherId]);
-    if (alerts.length) out.splice(out.findIndex(([icon]) => icon === 'weather') + 1, 0, ['alert', alertLine(alerts)]);
+    const alertEntry = alerts.length ? ['alert', alertLine(alerts)] : null;
+    if (alertEntry) out.splice(out.findIndex(([icon]) => icon === 'weather') + 1, 0, alertEntry);
     // The house's next trip, morning and evening: "Vietnam in 4 days".
     const trip = tripLine(w.trip, w.brief);
     if (trip) out.push(['airplane', trip]);
@@ -113,12 +114,18 @@ export function installGlance(w) {
     for (const text of countdownLines(w.countdowns, w.roomy() ? 2 : 1)) out.push(['calendar', text]);
     // Trash day (Household → Countdowns → Trash day): the evening before and on the day.
     const trash = trashLine(w.trash);
-    if (trash) out.push([w.trash.recycling ? 'autorenew' : 'calendar', trash]);
+    const trashEntry = trash ? [w.trash.recycling ? 'autorenew' : 'calendar', trash] : null;
+    if (trashEntry) out.push(trashEntry);
     // Tonight's dinner from the meal plan (window-meals.js), morning and evening.
     for (const text of w.mealLines?.(morning) ?? []) out.push(['food', text]);
     // What this room is playing leads the lines, at rest too.
     const np = w.nowPlaying(states);
     if (np) out.unshift(['music', [np.title, np.artist].filter(Boolean).map(isolate).join(' · ')]);
+    // A short glass (800 x 480) holds one line at rest, and the rest were not drawn
+    // (#262): a Severe or worse alert leads, else trash day, else the usual lead.
+    const urgent = (root.clientHeight || globalThis.innerHeight) < 560
+      && (['extreme', 'severe'].includes(alerts[0]?.severity) ? alertEntry : trashEntry);
+    if (urgent) out.unshift(...out.splice(out.indexOf(urgent), 1));
     // Family notes, the same ones the TVs show (backend tv/notes.py): quiet
     // lines, newest first, two on a big screen and one on the desk's.
     // A note the brief already gave its person ("Alex: call the plumber") is not said twice.

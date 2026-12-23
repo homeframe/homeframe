@@ -166,6 +166,7 @@
    from (the face, the dock, the window menu). */
 @import './css/pages/music-mode.css';
 /* on demand: @import './css/pages/music-mode-screen.css'; */
+/* on demand: @import './css/board/wall-drawing.css'; */
 /* Identify: the screen's own name, over everything (src/runtime/identify.js). */
 @import './css/pages/identify.css';
 

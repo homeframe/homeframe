@@ -241,3 +241,13 @@ def test_a_tvs_memories_lead_and_say_so():
     one = tv_show.arrange(refs, shapes, recent, today=TODAY, salt="a")
     assert one == tv_show.arrange(refs, shapes, recent, today=TODAY, salt="a")
     assert one[2]["ordered"] is True
+
+
+def test_the_walls_album_list_says_which_pictures_are_drawings(admin_client) -> None:
+    """The window's resting photos (api/wallpapers.py) know a drawing too (#262)."""
+    _album("jamie", {"d1": MARCH}, by="Jamie")
+    _album("trips", {"p1": MARCH})
+    body = admin_client.get("/api/wallpapers?albums=jamie,trips").json()
+    assert body["photos"] == ["u/d1", "u/p1"]
+    assert body["drawings"] == {"u/d1": {"by": "Jamie", "month": "2024-03"}}
+    assert admin_client.get("/api/wallpapers?albums=trips").json()["drawings"] == {}

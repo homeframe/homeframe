@@ -647,6 +647,41 @@ describe('the album under a dark resting face', () => {
   });
 });
 
+describe('a child\'s drawing among the wall\'s photos (#262)', () => {
+  it('is shown whole over its blurred copy, with its line; a photo is neither', async () => {
+    localStorage.clear();
+    const hadDecode = Object.prototype.hasOwnProperty.call(HTMLImageElement.prototype, 'decode');
+    const before = HTMLImageElement.prototype.decode;
+    HTMLImageElement.prototype.decode = () => Promise.resolve();
+    const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true, json: async () => ({ photos: ['u/d'], drawings: { 'u/d': { by: 'Jamie', month: '2026-12' } } }),
+    });
+    const target = document.createElement('div');
+    document.body.append(target);
+    const host = new BackgroundHost(target, { isNight: () => false });
+    host.apply({ kind: 'album', value: 'jamie', blur: 0, dim: 0, interval_seconds: 30 });
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.waitFor(() => expect(target.querySelector('.hd-album__photo')?.classList.contains('is-whole')).toBe(true));
+    expect(target.querySelector('.hd-album__photo').style.backgroundImage).toContain('/api/wallpapers/img/u/d?size=blur');
+    await vi.waitFor(() => expect(target.querySelector('.hd-album__caption').textContent).toBe('Jamie · December 2026'));
+    host.destroy();
+    fetched.mockRestore();
+
+    fetched.mockReset();
+    const plain = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => ({ photos: ['u/p'] }) });
+    const second = new BackgroundHost(target, { isNight: () => false });
+    second.apply({ kind: 'album', value: 'family', blur: 0, dim: 0, interval_seconds: 30 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(target.querySelector('.hd-album__photo').classList.contains('is-whole')).toBe(false);
+    expect(target.querySelector('.hd-album__caption')?.textContent ?? '').toBe('');
+    second.destroy();
+    plain.mockRestore();
+    if (hadDecode) HTMLImageElement.prototype.decode = before;
+    else delete HTMLImageElement.prototype.decode;
+    target.remove();
+  });
+});
+
 describe('the album pace', () => {
   it('turns at the screensaver profile\'s interval when the board carries one', async () => {
     localStorage.clear();
