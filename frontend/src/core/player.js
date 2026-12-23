@@ -169,6 +169,9 @@ export class CameraPlayer {
     this._mediaSourceUrl = null;
     // The scratch <video> a raced WebRTC attempt decodes into (see _race).
     this._probe = null;
+    // A Home Assistant camera's signaling session (api.openWebRTC), while it lasts.
+    this._session = null;
+    this._described = null;
   }
 
   /** Whether the <img> is the stream's: from the moment an MJPEG attempt writes
@@ -270,7 +273,10 @@ export class CameraPlayer {
         open += 1;
         this._startMSE({ race: true }).then(() => resolve('mse'), failed);
       };
-      timer = setTimeout(startMSE, RACE_HEAD_START_MS);
+      // A Home Assistant camera's WebRTC starts a stream at Home Assistant,
+      // and so does its MSE (HLS, seconds to its first part): the api says
+      // how long WebRTC goes alone there.
+      timer = setTimeout(startMSE, this.api.raceHeadStartMs ?? RACE_HEAD_START_MS);
       this._startWebRTC({ race: true }).then(() => resolve('webrtc'), (error) => {
         // Failing outright before the head start is up: MSE goes now.
         startMSE();
@@ -364,6 +370,13 @@ export class CameraPlayer {
 
   _teardownWebRTC() {
     this._releaseProbe();
+    if (this._session) {
+      // Closing the socket ends Home Assistant's session too.
+      this._session.onEnd = null;
+      this._session.close();
+      this._session = null;
+    }
+    this._described = null;
     if (this._peer) {
       // Explicitly stop receivers: closing the connection alone can leave the
       // decoder attached until GC, which on a Pi means the CPU never comes back.
@@ -423,10 +436,47 @@ export class CameraPlayer {
       throw new Error('WebRTC unavailable');
     }
 
-    const peer = new RTCPeerConnection({ iceServers: [] });
+    /* A Home Assistant camera's call is a session through our server
+     * (runtime/ha-webrtc.js): its ICE servers come first, then the offer, and
+     * candidates trickle both ways. Frigate's go2rtc answers one POST. */
+    let session = null;
+    if (this.api.openWebRTC) {
+      session = await this.api.openWebRTC(this.stream);
+      if (this._stopped) {
+        session.close();
+        throw new Error('Stopped during negotiation');
+      }
+      this._session = session;
+    }
+
+    const peer = new RTCPeerConnection({ iceServers: session?.iceServers ?? [] });
     this._peer = peer;
+    // Some cameras want a data channel before they will stream (Nest).
+    if (session?.dataChannel) peer.createDataChannel(session.dataChannel);
     peer.addTransceiver('video', { direction: 'recvonly' });
     peer.addTransceiver('audio', { direction: 'recvonly' });
+    if (session) {
+      const pending = [];
+      let described = false;
+      peer.onicecandidate = (event) => {
+        if (event.candidate?.candidate) session.candidate(event.candidate.toJSON?.() ?? event.candidate);
+      };
+      // Theirs, held until the answer is in (a candidate needs a remote description).
+      const add = (candidate) => {
+        const init = candidate.sdpMid != null || candidate.sdpMLineIndex != null ? candidate : { ...candidate, sdpMid: '0' };
+        peer.addIceCandidate(init).catch(() => {});
+      };
+      session.onCandidate = (candidate) => (described ? add(candidate) : pending.push(candidate));
+      this._described = () => {
+        described = true;
+        pending.splice(0).forEach(add);
+      };
+      // The call ending after it took hold is the transport dying; before,
+      // the attempt's own timeout moves the ladder on (a raced MSE may win).
+      session.onEnd = (error) => {
+        if (this.transport === Transport.WEBRTC) this._failLive(error ?? new Error('WebRTC call ended'));
+      };
+    }
 
     // Raced: decode into a private muted element, so the tile's own <video>
     // stays free for MSE until this attempt has actually won.
@@ -450,10 +500,10 @@ export class CameraPlayer {
 
     // The offer goes to go2rtc through our backend, which holds Frigate's
     // credentials. Media itself flows peer-to-peer on the LAN.
-    const answer = await (this.api.negotiateWebRTC ?? negotiateWebRTC)(this.stream, {
-      type: 'offer',
-      sdp: peer.localDescription?.sdp ?? offer.sdp,
-    });
+    const localSdp = peer.localDescription?.sdp ?? offer.sdp;
+    const answer = session
+      ? await session.offer(localSdp)
+      : await (this.api.negotiateWebRTC ?? negotiateWebRTC)(this.stream, { type: 'offer', sdp: localSdp });
     // Negotiation is a network round trip, and the tile may have scrolled
     // off-screen or the panel gone to sleep while it was in flight. Starting
     // the decoder now would be the exact waste NFR-3 exists to prevent.
@@ -461,6 +511,7 @@ export class CameraPlayer {
     if (this._stopped) throw new Error('Stopped during negotiation');
     if (!answer?.sdp) throw new Error('go2rtc returned no answer');
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    this._described?.();
 
     await withTimeout(streamReady, ATTEMPT_TIMEOUT_MS, 'WebRTC produced no track');
     this._mark('track');

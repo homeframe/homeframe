@@ -76,6 +76,26 @@ class MockHAState:
     # What `ai_task.generate_data` answers (`data`): a dict, as structured
     # output gives it, or text. None: an AI Task with nothing set up answers "".
     ai_task_data: Any = None
+    # `camera/capabilities` per camera, as Home Assistant answers it. Absent:
+    # HLS only (a camera with the stream feature and no WebRTC provider).
+    camera_capabilities: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # A WebRTC camera's side of a call (`camera/webrtc/offer`): the answer SDP
+    # and the ICE candidates sent after it; an "error" instead says why not.
+    camera_webrtc: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # `camera/webrtc/get_client_config`'s answer (Home Assistant's default).
+    webrtc_client_config: dict[str, Any] = field(default_factory=lambda: {
+        "configuration": {"iceServers": [{"urls": ["stun:stun.example.org:3478"]}]}})
+
+
+@dataclass
+class WebRTCCall:
+    """A `camera/webrtc/offer` the mock answered, for the tests to look at."""
+
+    session_id: str
+    entity_id: str
+    offer: str
+    candidates: list[dict[str, Any]] = field(default_factory=list)
+    closed: bool = False
 
 
 class MockHA:
@@ -140,6 +160,9 @@ class MockHA:
         self._subscriptions: dict[tuple[ServerConnection, int], str] = {}
         # (connection, subscription_id) → the template being rendered
         self._templates: dict[tuple[ServerConnection, int], str] = {}
+        # Every WebRTC call offered, in order; and which subscription holds which.
+        self.webrtc_calls: list[WebRTCCall] = []
+        self._webrtc_subs: dict[tuple[ServerConnection, int], WebRTCCall] = {}
         self._port = 0
 
     # --- lifecycle ---------------------------------------------------------
@@ -301,6 +324,8 @@ class MockHA:
             self._connections.discard(connection)
             for key in [k for k in self._subscriptions if k[0] is connection]:
                 self._subscriptions.pop(key, None)
+            for key in [k for k in self._webrtc_subs if k[0] is connection]:
+                self._webrtc_subs.pop(key).closed = True
 
     async def _authenticate(self, connection: ServerConnection) -> bool:
         try:
@@ -379,6 +404,10 @@ class MockHA:
             "todo/item/move": self._cmd_todo_move,
             "script/config": self._cmd_script_config,
             "automation/config": self._cmd_automation_config,
+            "camera/capabilities": self._cmd_camera_capabilities,
+            "camera/webrtc/get_client_config": self._cmd_webrtc_client_config,
+            "camera/webrtc/offer": self._cmd_webrtc_offer,
+            "camera/webrtc/candidate": self._cmd_webrtc_candidate,
         }
 
     # --- result helpers ----------------------------------------------------
@@ -545,7 +574,80 @@ class MockHA:
     async def _cmd_unsubscribe(self, connection: ServerConnection, message: dict) -> None:
         target = message.get("subscription")
         self._subscriptions.pop((connection, target), None)
+        call = self._webrtc_subs.pop((connection, target), None)
+        if call is not None:
+            # Home Assistant closes the camera's session (`close_webrtc_session`).
+            call.closed = True
         await self._result_ok(connection, message.get("id"), None)
+
+    # --- cameras over WebRTC (homeassistant/components/camera/webrtc.py) ---
+
+    def _capabilities(self, entity_id: str) -> dict[str, Any]:
+        return self.state.camera_capabilities.get(
+            entity_id, {"frontend_stream_types": ["hls"], "two_way_audio": False})
+
+    async def _cmd_camera_capabilities(self, connection: ServerConnection,
+                                       message: dict) -> None:
+        entity_id = str(message.get("entity_id"))
+        if not entity_id.startswith("camera.") or entity_id not in self.state.states:
+            await self._result_error(connection, message.get("id"), "home_assistant_error",
+                                     "Camera not found")
+            return
+        await self._result_ok(connection, message.get("id"), self._capabilities(entity_id))
+
+    def _webrtc_refused(self, entity_id: str) -> str | None:
+        if entity_id not in self.state.states:
+            return "Camera not found"
+        types = self._capabilities(entity_id).get("frontend_stream_types") or []
+        if "web_rtc" not in types:
+            return f"Camera does not support WebRTC, frontend_stream_types={set(types)}"
+        return None
+
+    async def _cmd_webrtc_client_config(self, connection: ServerConnection,
+                                        message: dict) -> None:
+        refused = self._webrtc_refused(str(message.get("entity_id")))
+        if refused:
+            await self._result_error(connection, message.get("id"),
+                                     "webrtc_get_client_config_failed", refused)
+            return
+        await self._result_ok(connection, message.get("id"), self.state.webrtc_client_config)
+
+    async def _cmd_webrtc_offer(self, connection: ServerConnection, message: dict) -> None:
+        """As Home Assistant does it: the result, then on the subscription the
+        session's id, the answer (or an error) and the camera's candidates."""
+        msg_id = message.get("id")
+        entity_id = str(message.get("entity_id"))
+        refused = self._webrtc_refused(entity_id)
+        if refused:
+            await self._result_error(connection, msg_id, "webrtc_offer_failed", refused)
+            return
+        call = WebRTCCall(f"01JWEBRTC{len(self.webrtc_calls):017d}", entity_id,
+                          str(message.get("offer")))
+        self.webrtc_calls.append(call)
+        self._webrtc_subs[(connection, msg_id)] = call
+        await self._result_ok(connection, msg_id, None)
+
+        async def event(body: dict) -> None:
+            await self._send(connection, {"id": msg_id, "type": "event", "event": body})
+
+        await event({"type": "session", "session_id": call.session_id})
+        camera = self.state.camera_webrtc.get(entity_id, {})
+        if camera.get("error"):
+            await event({"type": "error", "code": "webrtc_offer_failed",
+                         "message": camera["error"]})
+            return
+        await event({"type": "answer", "answer": camera.get("answer", "v=0\r\n")})
+        for candidate in camera.get("candidates", []):
+            await event({"type": "candidate", "candidate": candidate})
+
+    async def _cmd_webrtc_candidate(self, connection: ServerConnection, message: dict) -> None:
+        for call in self.webrtc_calls:
+            if call.session_id == message.get("session_id") and not call.closed:
+                call.candidates.append(message.get("candidate"))
+                await self._result_ok(connection, message.get("id"), None)
+                return
+        await self._result_error(connection, message.get("id"), "home_assistant_error",
+                                 "Unknown session")
 
     async def _cmd_history(self, connection: ServerConnection, message: dict) -> None:
         """Recorder history in HA's minimal_response shape (`s`/`lu` per point)."""

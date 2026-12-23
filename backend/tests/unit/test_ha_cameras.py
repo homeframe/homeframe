@@ -452,3 +452,160 @@ def test_a_republished_window_keeps_a_frigate_camera_while_the_list_is_home_assi
     merged = window_plan.build_config(candidates=[], picks=[], scenes=[], context=context,
                                       keep=keep)["cameras"]
     assert [c["camera"] for c in merged] == ["frontdoor", "camera.garden"]
+
+
+# --- WebRTC through Home Assistant -------------------------------------------------
+# `camera/capabilities` and `camera/webrtc/get_client_config` as Home Assistant
+# 2026.12 answers them (homeassistant/components/camera: CameraCapabilities,
+# WebRTCClientConfiguration.to_frontend_dict).
+
+
+def test_what_home_assistant_says_a_camera_can_do() -> None:
+    from homeframe.ha.cameras import abilities_from
+
+    assert abilities_from({"frontend_stream_types": ["hls"], "two_way_audio": False}) == (
+        ha_cameras.HACameraAbilities(False, False))
+    assert abilities_from({"frontend_stream_types": ["hls", "web_rtc"],
+                           "two_way_audio": True}) == ha_cameras.HACameraAbilities(True, True)
+    # An older Home Assistant names no two-way audio; talk needs WebRTC.
+    assert abilities_from({"frontend_stream_types": ["web_rtc"]}).two_way_audio is False
+    assert abilities_from({"frontend_stream_types": ["hls"], "two_way_audio": True}) == (
+        ha_cameras.HACameraAbilities(False, False))
+    for junk in (None, [], "web_rtc", {"frontend_stream_types": "web_rtc"}):
+        assert abilities_from(junk) == ha_cameras.HACameraAbilities()
+
+
+def test_a_screen_gets_only_stun_and_turn_servers_from_home_assistants_config() -> None:
+    from homeframe.ha.cameras import ice_servers_from
+
+    config = {"configuration": {"iceServers": [
+        {"urls": "stun:stun.home-assistant.io:3478"},
+        {"urls": ["turn:turn.example.org:3478", "http://ha.local:8123/x"],
+         "username": "u", "credential": "c"},
+        {"urls": ["javascript:alert(1)"]}, "nope"]}, "dataChannel": "dataSendChannel"}
+    assert ice_servers_from(config) == [
+        {"urls": ["stun:stun.home-assistant.io:3478"]},
+        {"urls": ["turn:turn.example.org:3478"], "username": "u", "credential": "c"}]
+    assert ice_servers_from({}) == [] and ice_servers_from(None) == []
+
+
+def test_a_candidate_is_passed_on_only_as_a_candidate() -> None:
+    from homeframe.ha.cameras import candidate_from
+
+    line = "candidate:1 1 udp 2130706431 192.0.2.1 50000 typ host"
+    assert candidate_from({"candidate": line, "sdpMid": "0"}) == {"candidate": line,
+                                                                   "sdpMid": "0"}
+    # go2rtc sends the line as it appears in an SDP; where it goes defaults to the first.
+    assert candidate_from({"candidate": "a=" + line}) == {"candidate": line,
+                                                          "sdpMLineIndex": 0}
+    for junk in (None, {}, {"candidate": ""}, {"candidate": "x" * 5000},
+                 {"candidate": "rm -rf"}, "candidate:1"):
+        assert candidate_from(junk) is None
+
+
+class FakeSubscribingHA(FakeHA):
+    """A Home Assistant that answers a WebRTC offer the way 2026.12 does."""
+
+    def __init__(self, events: list[dict], **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.events = events
+        self.callback = None
+        self.unsubscribed: list[int] = []
+        self.is_connected = True
+
+    async def subscribe(self, callback, command: str, **payload: Any) -> int:
+        self.commands.append((command, payload))
+        self.callback = callback
+        for event in self.events:
+            callback(event)
+        return 7
+
+    async def unsubscribe(self, key: int) -> None:
+        self.unsubscribed.append(key)
+
+    async def send_command(self, command: str, **payload: Any) -> Any:
+        if command == "camera/webrtc/candidate":
+            self.commands.append((command, payload))
+            return None
+        return await super().send_command(command, **payload)
+
+
+def test_a_webrtc_session_relays_the_answer_and_candidates_and_closes_home_assistants() -> None:
+    line = "candidate:1 1 udp 1 192.0.2.1 8555 typ host"
+    ha = FakeSubscribingHA([
+        {"type": "session", "session_id": "01JSESSION"},
+        {"type": "answer", "answer": "v=0\r\n"},
+        {"type": "candidate", "candidate": {"candidate": line, "sdpMid": "0"}},
+    ])
+
+    async def go():
+        session = ha_cameras.WebRTCSession(ha, "camera.test_stream")
+        await session.offer("v=0\r\noffer")
+        assert await session.next(1) == {"type": "answer", "sdp": "v=0\r\n"}
+        assert await session.next(1) == {"type": "candidate",
+                                         "candidate": {"candidate": line, "sdpMid": "0"}}
+        await session.candidate({"candidate": line, "sdpMLineIndex": 1})
+        await session.candidate({"candidate": "not one"})
+        await session.close()
+        await session.close()
+
+    _run(go())
+    assert ha.commands[0] == ("camera/webrtc/offer",
+                              {"entity_id": "camera.test_stream", "offer": "v=0\r\noffer"})
+    assert ha.commands[1] == ("camera/webrtc/candidate", {
+        "entity_id": "camera.test_stream", "session_id": "01JSESSION",
+        "candidate": {"candidate": line, "sdpMLineIndex": 1}})
+    assert len(ha.commands) == 2
+    assert ha.unsubscribed == [7]
+
+
+def test_a_second_session_after_home_assistant_came_back_ends_the_call() -> None:
+    ha = FakeSubscribingHA([{"type": "session", "session_id": "a"}])
+
+    async def go():
+        session = ha_cameras.WebRTCSession(ha, "camera.test_stream")
+        await session.offer("v=0")
+        # Home Assistant restarted and the client offered the same offer again.
+        ha.callback({"type": "session", "session_id": "b"})
+        return await session.next(1)
+
+    assert _run(go()) == {"type": "error", "code": "ended"}
+
+
+def test_a_refused_offer_is_said_as_no_webrtc() -> None:
+    from homeframe.ha.errors import HACommandError
+
+    class Refusing(FakeSubscribingHA):
+        async def subscribe(self, callback, command: str, **payload: Any) -> int:
+            raise HACommandError("webrtc_offer_failed", "Camera does not support WebRTC")
+
+    async def go():
+        await ha_cameras.WebRTCSession(Refusing([]), "camera.test_stream").offer("v=0")
+
+    with pytest.raises(HACameraError) as refused:
+        _run(go())
+    assert refused.value.code == "no_webrtc" and refused.value.status == 409
+
+
+def test_capabilities_are_asked_once_and_a_camera_without_a_stream_has_none() -> None:
+    class Capable(FakeHA):
+        async def send_command(self, command: str, **payload: Any) -> Any:
+            if command == "camera/capabilities":
+                self.commands.append((command, payload))
+                return {"frontend_stream_types": ["hls", "web_rtc"], "two_way_audio": True}
+            return await super().send_command(command, **payload)
+
+    ha = Capable()
+    service = _service(lambda request: httpx.Response(404), ha)
+
+    async def go():
+        listed = await service.listed()
+        await service.abilities("camera.test_stream")
+        return listed
+
+    listed = {row["entity_id"]: row for row in _run(go())}
+    assert listed["camera.test_stream"]["webrtc"] is True
+    assert listed["camera.test_stream"]["two_way_audio"] is True
+    assert listed["camera.demo_camera_without_stream"]["webrtc"] is False
+    asked = [p["entity_id"] for c, p in ha.commands if c == "camera/capabilities"]
+    assert sorted(asked) == ["camera.demo_camera", "camera.test_stream"]

@@ -305,8 +305,23 @@ describe('createFrigateApi', () => {
     // A Frigate camera keeps its own addresses.
     expect(api.snapshotUrl('frontdoor')).toBe('/api/frigate/snapshot/frontdoor');
     expect(api.playerApi('frontdoor')).toBe(api);
-    // Home Assistant's camera has no WebRTC here: the player moves straight on to MSE.
+    // Home Assistant offers no WebRTC for it: the player moves straight on to MSE.
     await expect(api.playerApi('camera.front_door').negotiateWebRTC('camera.front_door', {})).rejects.toThrow();
+    expect(api.playerApi('camera.front_door').openWebRTC).toBeUndefined();
+  });
+
+  it('a Home Assistant camera with WebRTC plays over it, and says whether it takes sound', async () => {
+    stubFetch(() => ok({ cameras: [
+      { entity_id: 'camera.doorbell', name: 'Doorbell', stream: true, webrtc: true, two_way_audio: true },
+      { entity_id: 'camera.yard', name: 'Yard', stream: true, webrtc: false, two_way_audio: true },
+    ] }));
+    const api = createFrigateApi();
+    expect(await api.getCamera('camera.doorbell')).toMatchObject({ webrtc: true, two_way_audio: true });
+    // Talking back is only ever over WebRTC.
+    expect(await api.getCamera('camera.yard')).toMatchObject({ webrtc: false, two_way_audio: false });
+    expect(typeof api.playerApi('camera.doorbell').openWebRTC).toBe('function');
+    expect(api.playerApi('camera.doorbell').raceHeadStartMs).toBeGreaterThan(1500);
+    expect(api.playerApi('camera.yard').openWebRTC).toBeUndefined();
   });
 
   it('tells a Home Assistant camera from a Frigate one by its name alone', () => {

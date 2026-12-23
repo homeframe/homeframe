@@ -25,8 +25,16 @@ The names a screen uses: a Frigate camera is its Frigate name (letters, digits,
 tile, a doorbell, a board's cameras), and nothing that worked with Frigate
 changes.
 
-WebRTC through Home Assistant (`camera/webrtc/offer`) and talking back are not
-here: see docs/help/cameras-from-home-assistant.md.
+- **WebRTC** (`camera/webrtc/offer`): for a camera Home Assistant offers over
+  WebRTC (`camera/capabilities` names `web_rtc`: its go2rtc, or a camera with
+  WebRTC of its own, as Nest and Ring are). Only the signaling passes through
+  here (`WebRTCSession`), on a socket the screen holds for as long as it plays:
+  closing it closes Home Assistant's session. The media goes from Home
+  Assistant's go2rtc (or the camera's cloud) to the screen, as Frigate's does.
+  Tried first; HLS, then stills, when it does not start.
+- **Talking back**: the same WebRTC with the screen's microphone in the call,
+  for a camera Home Assistant says takes sound (`two_way_audio`, which it says
+  only over WebRTC).
 """
 
 from __future__ import annotations
@@ -73,6 +81,17 @@ HLS_ROOT_SECONDS = 60.0
 MAX_PLAYLIST_BYTES = 512 * 1024
 #: How many stills are kept at once (each camera at one or two heights).
 MAX_STILLS = 64
+#: What Home Assistant says a camera can do is asked again after this long (a
+#: camera gains WebRTC when go2rtc is added, which is rare); a failed ask sooner.
+CAPABILITIES_SECONDS = 300.0
+CAPABILITIES_RETRY_SECONDS = 30.0
+#: How long Home Assistant has to answer a WebRTC offer.
+ANSWER_SECONDS = 15.0
+#: A WebRTC session's queue: answer, candidates, an error. More is a runaway.
+MAX_WEBRTC_EVENTS = 256
+#: An SDP or a candidate larger than this is refused (an offer is a few KB).
+MAX_SDP_BYTES = 64 * 1024
+MAX_CANDIDATE_BYTES = 2048
 
 _CAMERA_ID = re.compile(r"^camera\.[a-z0-9_]+$")
 _CODECS = re.compile(r'CODECS="([^"]+)"')
@@ -211,6 +230,177 @@ class HACamera:
         return {"entity_id": self.entity_id, "name": self.name, "stream": self.stream}
 
 
+@dataclass(frozen=True)
+class HACameraAbilities:
+    """What Home Assistant says it can do for a camera (`camera/capabilities`)."""
+
+    #: Home Assistant offers it over WebRTC (`frontend_stream_types` has `web_rtc`).
+    webrtc: bool = False
+    #: It takes sound back, over that WebRTC (`two_way_audio`, Home Assistant 2026.1+).
+    two_way_audio: bool = False
+
+
+def abilities_from(answer: Any) -> HACameraAbilities:
+    """`camera/capabilities`' answer read. Pure. An older Home Assistant that
+    does not say `two_way_audio` cannot talk back."""
+    if not isinstance(answer, dict):
+        return HACameraAbilities()
+    types = answer.get("frontend_stream_types") or []
+    webrtc = isinstance(types, list | tuple | set) and "web_rtc" in types
+    return HACameraAbilities(webrtc=webrtc,
+                             two_way_audio=webrtc and answer.get("two_way_audio") is True)
+
+
+_ICE_URL = re.compile(r"^(?:stun|stuns|turn|turns):[^\s]{1,255}$")
+
+
+def ice_servers_from(config: Any) -> list[dict[str, Any]]:
+    """The ICE servers in `camera/webrtc/get_client_config`'s answer, for a
+    screen's peer connection: only STUN and TURN addresses, and a TURN server's
+    own sign-in (Home Assistant hands these to its own frontend). Pure."""
+    configuration = (config or {}).get("configuration") if isinstance(config, dict) else None
+    servers = (configuration or {}).get("iceServers") if isinstance(configuration, dict) else None
+    out: list[dict[str, Any]] = []
+    for server in servers if isinstance(servers, list) else []:
+        if not isinstance(server, dict):
+            continue
+        urls = server.get("urls")
+        urls = [urls] if isinstance(urls, str) else urls if isinstance(urls, list) else []
+        kept = [u for u in urls if isinstance(u, str) and _ICE_URL.match(u)]
+        if not kept:
+            continue
+        entry: dict[str, Any] = {"urls": kept}
+        for key in ("username", "credential"):
+            if isinstance(server.get(key), str):
+                entry[key] = server[key][:512]
+        out.append(entry)
+    return out[:8]
+
+
+def candidate_from(value: Any) -> dict[str, Any] | None:
+    """A screen's ICE candidate as Home Assistant takes it
+    (`RTCIceCandidateInit`): the candidate line, and where it belongs. Pure;
+    None for anything else."""
+    if not isinstance(value, dict):
+        return None
+    line = value.get("candidate")
+    if not isinstance(line, str) or not line or len(line) > MAX_CANDIDATE_BYTES:
+        return None
+    if not line.startswith(("candidate:", "a=candidate:")):
+        return None
+    out: dict[str, Any] = {"candidate": line.removeprefix("a=")}
+    mid = value.get("sdpMid")
+    if isinstance(mid, str) and len(mid) <= 32:
+        out["sdpMid"] = mid
+    index = value.get("sdpMLineIndex")
+    if isinstance(index, int) and not isinstance(index, bool) and 0 <= index < 64:
+        out["sdpMLineIndex"] = index
+    if "sdpMid" not in out and "sdpMLineIndex" not in out:
+        out["sdpMLineIndex"] = 0
+    return out
+
+
+class WebRTCSession:
+    """One screen's WebRTC call to a camera through Home Assistant
+    (`camera/webrtc/offer`, a subscription): Home Assistant's answer and its
+    ICE candidates come out of `next()`, the screen's go in by `candidate()`,
+    and `close()` ends Home Assistant's session (unsubscribing is how Home
+    Assistant is told)."""
+
+    def __init__(self, ha: Any, entity_id: str) -> None:
+        self._ha = ha
+        self.entity_id = entity_id
+        self._queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(MAX_WEBRTC_EVENTS)
+        self._key: int | None = None
+        self.session_id: str | None = None
+        #: Candidates the screen sent before Home Assistant named the session.
+        self._early: list[dict[str, Any]] = []
+        self._tasks: set[asyncio.Task[None]] = set()
+        self.closed = False
+
+    def _on_event(self, event: dict[str, Any]) -> None:
+        kind = event.get("type") if isinstance(event, dict) else None
+        if kind == "session":
+            if self.session_id is not None:
+                # Home Assistant came back and the client offered again: an
+                # answer to that nobody holds the peer for. This call is over.
+                self._put({"type": "error", "code": "ended"})
+                return
+            self.session_id = str(event.get("session_id") or "")[:64] or None
+            if self._early and self.session_id:
+                early, self._early = self._early, []
+                for candidate in early:
+                    task = asyncio.get_running_loop().create_task(self._send_candidate(candidate))
+                    self._tasks.add(task)
+                    task.add_done_callback(self._tasks.discard)
+        elif kind == "answer" and isinstance(event.get("answer"), str):
+            self._put({"type": "answer", "sdp": event["answer"][:MAX_SDP_BYTES]})
+        elif kind == "candidate":
+            candidate = candidate_from(event.get("candidate"))
+            if candidate is not None:
+                self._put({"type": "candidate", "candidate": candidate})
+        elif kind == "error":
+            # Home Assistant's code (a fixed word); its message goes to the log.
+            code = str(event.get("code") or "webrtc_failed")[:64]
+            log.info("ha_camera_webrtc_error", entity_id=self.entity_id, code=code,
+                     error=str(event.get("message") or "")[:200])
+            self._put({"type": "error", "code": code})
+
+    def _put(self, message: dict[str, Any]) -> None:
+        with contextlib.suppress(asyncio.QueueFull):
+            self._queue.put_nowait(message)
+
+    async def offer(self, sdp: str) -> None:
+        """Hand Home Assistant the screen's offer. HACameraError when it refuses."""
+        from homeframe.ha.errors import HACommandError
+
+        if not getattr(self._ha, "is_connected", True):
+            raise HACameraError("Home Assistant is not connected", 503, "unreachable")
+        try:
+            self._key = await self._ha.subscribe(
+                self._on_event, "camera/webrtc/offer", entity_id=self.entity_id, offer=sdp)
+        except HACommandError as exc:
+            log.info("ha_camera_webrtc_refused", entity_id=self.entity_id, error=str(exc)[:200])
+            raise HACameraError("Home Assistant would not start WebRTC for this camera", 409,
+                                "no_webrtc") from exc
+        except Exception as exc:  # noqa: BLE001 - Home Assistant down is no call
+            raise HACameraError("Home Assistant did not answer", 503, "unreachable") from exc
+
+    async def next(self, timeout: float | None = None) -> dict[str, Any]:
+        """The next thing Home Assistant said: answer, candidate or error."""
+        if timeout is None:
+            return await self._queue.get()
+        return await asyncio.wait_for(self._queue.get(), timeout)
+
+    async def candidate(self, value: Any) -> None:
+        """One of the screen's ICE candidates, passed on (a bad one is dropped)."""
+        candidate = candidate_from(value)
+        if candidate is None or self.closed:
+            return
+        if self.session_id is None:
+            if len(self._early) < 32:
+                self._early.append(candidate)
+            return
+        await self._send_candidate(candidate)
+
+    async def _send_candidate(self, candidate: dict[str, Any]) -> None:
+        try:
+            await self._ha.send_command("camera/webrtc/candidate", entity_id=self.entity_id,
+                                        session_id=self.session_id, candidate=candidate)
+        except Exception as exc:  # noqa: BLE001 - a lost candidate is not a lost call
+            log.info("ha_camera_webrtc_candidate_failed", entity_id=self.entity_id,
+                     error=type(exc).__name__)
+
+    async def close(self) -> None:
+        if self.closed:
+            return
+        self.closed = True
+        key, self._key = self._key, None
+        if key is not None:
+            with contextlib.suppress(Exception):
+                await self._ha.unsubscribe(key)
+
+
 def cameras_from_states(states: Any) -> list[HACamera]:
     """The cameras in a `get_states` answer, by name. Pure."""
     out = []
@@ -245,6 +435,8 @@ class HACameras:
         #: Each streaming camera's HLS address at Home Assistant, and when it was asked.
         self._hls_roots: dict[str, tuple[float, str]] = {}
         self._still_locks: dict[tuple[str, int | None], asyncio.Lock] = {}
+        #: What Home Assistant says each camera can do, and until when.
+        self._abilities: dict[str, tuple[float, HACameraAbilities]] = {}
         #: Home Assistant fetches made, for tests and the log.
         self.fetches = 0
 
@@ -292,6 +484,68 @@ class HACameras:
                 if camera.entity_id == entity_id:
                     return camera
         raise HACameraError(f"Unknown camera: {entity_id!r}", 404, "unknown")
+
+    # -- what Home Assistant can do for a camera (WebRTC, talking back) --
+
+    async def abilities(self, entity_id: str) -> HACameraAbilities:
+        """`camera/capabilities` for a camera, kept a few minutes. A camera
+        Home Assistant cannot stream has neither (WebRTC needs the stream
+        feature); a failed ask is neither, asked again sooner."""
+        camera = await self.camera(entity_id)
+        if not camera.stream:
+            return HACameraAbilities()
+        held = self._abilities.get(entity_id)
+        now = time.monotonic()
+        if held and now < held[0]:
+            return held[1]
+        try:
+            answer = await self._ctx.ha.send_command("camera/capabilities", entity_id=entity_id)
+            found, keep = abilities_from(answer), CAPABILITIES_SECONDS
+        except Exception as exc:  # noqa: BLE001 - an older Home Assistant: HLS as before
+            log.info("ha_camera_capabilities_failed", entity_id=entity_id,
+                     error=type(exc).__name__)
+            found, keep = (held[1] if held else HACameraAbilities()), CAPABILITIES_RETRY_SECONDS
+        self._abilities[entity_id] = (time.monotonic() + keep, found)
+        return found
+
+    async def listed(self) -> list[dict[str, Any]]:
+        """The cameras for a screen: each with whether it plays over WebRTC
+        and takes sound back, asked of Home Assistant together."""
+        cameras = await self.cameras()
+        found = await asyncio.gather(*(self.abilities(c.entity_id) for c in cameras),
+                                     return_exceptions=True)
+        out = []
+        for camera, abilities in zip(cameras, found, strict=True):
+            row = camera.to_dict()
+            ok = isinstance(abilities, HACameraAbilities)
+            row["webrtc"] = ok and abilities.webrtc  # type: ignore[union-attr]
+            row["two_way_audio"] = ok and abilities.two_way_audio  # type: ignore[union-attr]
+            out.append(row)
+        return out
+
+    async def webrtc_config(self, entity_id: str) -> dict[str, Any]:
+        """What a screen's peer connection needs for this camera: Home
+        Assistant's ICE servers and the data channel some cameras want (Nest).
+        HACameraError 409 when Home Assistant has no WebRTC for it."""
+        abilities = await self.abilities(entity_id)
+        if not abilities.webrtc:
+            raise HACameraError("Home Assistant has no WebRTC for this camera", 409, "no_webrtc")
+        try:
+            config = await self._ctx.ha.send_command("camera/webrtc/get_client_config",
+                                                     entity_id=entity_id)
+        except Exception as exc:  # noqa: BLE001 - no config is the default one
+            log.info("ha_camera_webrtc_config_failed", entity_id=entity_id,
+                     error=type(exc).__name__)
+            config = {}
+        out: dict[str, Any] = {"iceServers": ice_servers_from(config),
+                               "two_way_audio": abilities.two_way_audio}
+        channel = config.get("dataChannel") if isinstance(config, dict) else None
+        if isinstance(channel, str) and 0 < len(channel) <= 64:
+            out["dataChannel"] = channel
+        return out
+
+    def webrtc_session(self, entity_id: str) -> WebRTCSession:
+        return WebRTCSession(self._ctx.ha, entity_id)
 
     def _client(self, timeout: float | None = TIMEOUT_SECONDS) -> httpx.AsyncClient:
         return httpx.AsyncClient(timeout=timeout, transport=self.transport)

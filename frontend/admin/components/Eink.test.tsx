@@ -106,6 +106,12 @@ describe('Screens → E-ink', () => {
     expect(Array.from(language.options).map((option) => option.value)).toEqual(expect.arrayContaining(['', 'en-GB', 'ar', 'ar-u-nu-arab']));
     fireEvent.change(language, { target: { value: 'en-GB' } });
     fireEvent.click(screen.getByLabelText('Large text'));
+    // A long list's page turns on its own every half hour unless told otherwise.
+    const pages = screen.getByLabelText('Turn the page') as HTMLSelectElement;
+    expect(pages.value).toBe('30');
+    expect(Array.from(pages.options).map((option) => option.text)).toEqual([
+      'Never on its own', 'Every 15 minutes', 'Every 30 minutes', 'Every hour', 'Every 2 hours', 'Every 4 hours']);
+    fireEvent.change(pages, { target: { value: '60' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(mocks.patchEink).toHaveBeenCalled());
     expect(mocks.patchEink).toHaveBeenCalledWith('hall', {
@@ -113,6 +119,7 @@ describe('Screens → E-ink', () => {
       note_override: 'Just today',
       locale: 'en-GB',
       large_text: true,
+      page_minutes: 60,
       refresh: { ...REFRESH, urgent_severity: 'warning', urgent_per_day: 48 },
     });
     expect(await screen.findByText(/Saved/)).toBeTruthy();
