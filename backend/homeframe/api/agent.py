@@ -1059,6 +1059,7 @@ async def agent_report(
         from homeframe.panels import android as tablet
 
         tablet.heard_speaker(ctx, updated, body.speaker)
+        tablet.heard_voice(ctx, updated, body.voice)
     if body.platform == "android":
         from homeframe.panels import android as tablet
 

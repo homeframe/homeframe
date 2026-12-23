@@ -377,3 +377,31 @@ def test_try_the_speaker_says_one_line_through_a_fake_and_is_the_admins_alone(
     with without_session(admin_client) as anonymous:
         assert anonymous.post("/api/moments/doorbell/speaker-test",
                               json={"speaker": "media_player.porch"}).status_code in (401, 403)
+
+
+def test_a_doorbell_test_with_the_tvs_reaches_a_paired_tv(admin_client, app, monkeypatch) -> None:
+    """#299: the route ran in a worker thread with no loop, so the TVs were never told."""
+    ctx = app.state.ctx
+    ctx.panels.save_room(Room(id="kitchen", name="Kitchen"))
+    _wall(admin_client, app, "kitchen-wall", "kitchen")
+    monkeypatch.setattr(world, "tv_rows",
+                        lambda: [{"id": "den-tv", "room": None, "name": "Den TV"}])
+    monkeypatch.setattr(pubsub.hub, "online", lambda tv_id: tv_id == "den-tv")
+    told: list[tuple[dict, list[str] | None]] = []
+
+    async def send(message, rooms):
+        told.append((message, rooms))
+
+    monkeypatch.setattr(ctx.house, "tv_send", send)
+    done = admin_client.post("/api/moments/doorbell/test", json={"silent": True, "tvs": True})
+    assert done.status_code == 200, done.text
+    assert done.json()["tvs"] == ["Den TV"]
+    message, rooms = _until(lambda: told and told[0])
+    assert message["action"] == "show_alert" and rooms == ["den-tv"]
+    assert message["data"]["door"]["test"] is True
+    # Not asked for: no TV.
+    told.clear()
+    again = admin_client.post("/api/moments/doorbell/test", json={"silent": True})
+    assert again.json()["tvs"] == []
+    time.sleep(0.3)
+    assert told == []

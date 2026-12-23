@@ -19,7 +19,7 @@ import {
   isMissing,
   isUnavailable,
   isUnknown,
-  percentToBrightness, formatTime, formatRelative, setClockFormat, _resetClockFormat, applyHousePalette, isolate, isolateIn, hasRtl, FSI, PDI } from './format.js';
+  percentToBrightness, formatTime, shortTime, formatRelative, setClockFormat, _resetClockFormat, applyHousePalette, isolate, isolateIn, hasRtl, FSI, PDI } from './format.js';
 
 const entity = (entity_id, state, attributes = {}) => ({ entity_id, state, attributes });
 
@@ -226,6 +226,19 @@ describe('how this house writes the time', () => {
     expect(formatTime(null)).toBe('');
     expect(formatTime('not a time')).toBe('');
     expect(formatTime(undefined)).toBe('');
+  });
+
+  it("writes an event's time on the house's clock, not the device's (#299)", () => {
+    // 19:00 in Chicago (UTC-5 in July) is midnight UTC: whatever this device's zone.
+    const dinner = new Date(Date.UTC(2026, 6, 30, 0, 0));
+    setClockFormat({ hour12: true, zone: 'America/Chicago' });
+    expect(formatTime(dinner, { house: true })).toMatch(/^7:00\s?PM$/);
+    expect(shortTime(dinner, { house: true })).toMatch(/^7\s?PM$/);
+    // A zone this engine does not know, or none: the device's own.
+    setClockFormat({ hour12: true, zone: 'Nowhere/Atlantis' });
+    expect(formatTime(dinner, { house: true })).toBe(formatTime(dinner));
+    setClockFormat({ hour12: true });
+    expect(formatTime(dinner, { house: true })).toBe(formatTime(dinner));
   });
 
   it('can add seconds without changing the format', () => {

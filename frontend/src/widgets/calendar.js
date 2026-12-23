@@ -646,7 +646,7 @@ function buildEventRow(event, state = {}) {
   const who = (state.lanes?.length ?? 0) > 1 && lanes.length ? lanes.map((lane) => isolate(lane.name)).join(', ') : null;
   const when = event.allDay
     ? 'All day'
-    : [formatTime(event.start), event.end && event.end > event.start ? formatTime(event.end) : null]
+    : [formatTime(event.start, { house: true }), event.end && event.end > event.start ? formatTime(event.end, { house: true }) : null]
       .filter(Boolean).join(' – ');
   const open = (native) => {
     native.stopPropagation();
@@ -697,7 +697,7 @@ function showEventDetail(event) {
       class: 'hd-cal__detail-when',
       text: event.allDay
         ? `All day · ${formatDayHeading(event.start)}`
-        : `${formatDayHeading(event.start)} · ${formatTime(event.start)} – ${formatTime(event.end)}`,
+        : `${formatDayHeading(event.start)} · ${formatTime(event.start, { house: true })} – ${formatTime(event.end, { house: true })}`,
     }),
     event.location
       ? el('p', { class: 'hd-cal__detail-location', text: event.location, attrs: { ...NAME } })

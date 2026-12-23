@@ -48,6 +48,12 @@ BOUNCE_WINDOW_SECONDS = 30.0
 # otherwise flicker the monitor's power with it.
 SCREEN_RESTART_MIN_SECONDS = 120.0
 
+# The shortest rest timer kept: a tablet tells of a touch with its 30 s
+# heartbeat, so a shorter one rested a screen in use under the hand that just
+# touched it. A shorter `idle_seconds` counts as this, and the admin says so
+# (#299).
+MIN_IDLE_SECONDS = 30
+
 # ...and only after a rest at least this long. The desk's hang follows a real
 # rest (night's black to the morning clock, the idle clock to a touch); a rest
 # of a few seconds is a presence sensor or a person the idle timer caught
@@ -100,6 +106,9 @@ class ScreenScheduler:
         self._panels = panels
         self._states = states
         self._directives = directives
+        #: The shortest rest timer kept (`MIN_IDLE_SECONDS`); a test of the
+        #: loop itself may shorten it.
+        self.min_idle_seconds: float = MIN_IDLE_SECONDS
         self._services = service_caller
         self._clock = clock
         # Last time each panel saw a human. Seeded at construction so a panel
@@ -752,7 +761,7 @@ class ScreenScheduler:
                 self._last_activity[panel.id] = now
                 self._guessed.add(panel.id)
                 return self._decide(panel, AWAKE, "first_tick")
-            if (now - last).total_seconds() >= policy.idle_seconds:
+            if (now - last).total_seconds() >= max(policy.idle_seconds, self.min_idle_seconds):
                 return self._decide(panel, policy.idle_mode, "idle")
 
         return self._decide(panel, AWAKE, "activity")

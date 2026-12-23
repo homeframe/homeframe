@@ -68,7 +68,7 @@ export function eventLine(event, now = new Date()) {
   if (event?.all_day) return t('phone.today.allDay');
   const at = new Date(event?.start_ms ?? event?.start ?? NaN);
   if (Number.isNaN(at.getTime())) return '';
-  const when = at <= now ? t('phone.today.now') : formatTime(at);
+  const when = at <= now ? t('phone.today.now') : formatTime(at, { house: true });
   return [when, event.location ? isolate(event.location) : ''].filter(Boolean).join(' · ');
 }
 

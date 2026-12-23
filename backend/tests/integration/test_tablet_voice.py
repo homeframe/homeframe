@@ -157,3 +157,38 @@ def test_the_route_is_admin_only(admin_client: AdminClient) -> None:
     _tablet(admin_client)
     with without_session(admin_client) as anon:
         assert anon.put(URL, json={"enabled": True}).status_code in (401, 403)
+
+
+# --- whether Home Assistant has it (#299) -----------------------------------------
+
+
+def _voice_status(admin: AdminClient) -> dict | None:
+    one = admin.get("/api/panels/hall").json()
+    listed = next(p for p in admin.get("/api/panels").json()["panels"] if p["id"] == "hall")
+    assert listed["voice_status"] == one["voice_status"]
+    return one["voice_status"]
+
+
+def test_the_admin_sees_whether_home_assistant_has_the_satellite(
+    admin_client: AdminClient,
+) -> None:
+    """The tablet listens for the wake word only while Home Assistant holds its
+    ESPHome connection; the admin says so when it does not."""
+    token = _tablet(admin_client)
+    _report(admin_client, token, **ANDROID, voice={"state": "idle", "connected": False})
+    assert _voice_status(admin_client) is None, "the voice is off"
+    assert admin_client.put(URL, json={"enabled": True}).status_code == 200
+    _report(admin_client, token, **ANDROID, voice={"state": "idle", "connected": False,
+                                                   "muted": False})
+    status = _voice_status(admin_client)
+    assert status["connected"] is False and status["at"]
+    _report(admin_client, token, **ANDROID, voice={"state": "idle", "connected": True})
+    assert _voice_status(admin_client)["connected"] is True
+    # Nothing said (the app stopped it, or an older app): not shown.
+    _report(admin_client, token, **ANDROID)
+    assert _voice_status(admin_client) is None
+
+
+def test_a_pi_has_no_voice_status(admin_client: AdminClient) -> None:
+    _tablet(admin_client, android=False)
+    assert "voice_status" not in admin_client.get("/api/panels/hall").json()

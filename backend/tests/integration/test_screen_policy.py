@@ -235,6 +235,23 @@ def test_kitchen_shows_a_clock_after_its_idle_window(panels) -> None:
     assert directive["mode"] == "clock"
 
 
+def test_an_idle_time_under_thirty_seconds_counts_as_thirty(panels) -> None:
+    """#299: a tablet tells of a touch every 30 s; the admin says so."""
+    from homeframe.rules.screen import MIN_IDLE_SECONDS
+
+    short = KITCHEN.model_copy(update={"idle_seconds": 20})
+    panels.save(Panel(id="kitchen", name="Kitchen", screen=short))
+    sched, bus, _services, clock = scheduler(panels)
+    sched.tick()
+    clock.advance(21)
+    sched.tick()
+    sent = bus.for_panel("kitchen")
+    assert not [d for d in sent if d["type"] == "screensaver" and d["state"] == "on"]
+    clock.advance(MIN_IDLE_SECONDS - 21 + 1)
+    sched.tick()
+    assert saver(bus, "kitchen")["mode"] == "clock"
+
+
 def test_kitchen_stays_lit_while_the_screen_is_on_for_the_clock(panels) -> None:
     """A clock screensaver still needs the backlight — and the backlight is
     already lit, because the wake a person made asserted it.
@@ -477,6 +494,7 @@ async def test_an_idle_panel_reaches_its_idle_mode(settings) -> None:
 
     # A fast tick so the test is a second rather than a minute; the interval is
     # the only thing being shortened, not the logic.
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     try:
         await asyncio.sleep(1.4)
@@ -493,6 +511,7 @@ async def test_stopping_the_scheduler_ends_its_loop(settings) -> None:
     ctx = app.state.ctx
     ctx.panels.save(Panel(id="hall", name="Hall", screen=ScreenPolicy(idle_seconds=1)))
 
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     await ctx.screens.stop()
 
@@ -527,6 +546,7 @@ async def test_a_wake_entity_moving_wakes_the_panel_through_the_state_stream(
     received: list[dict] = []
     ctx.directives.subscribe("hall", received.append)
 
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     try:
         await asyncio.sleep(1.4)

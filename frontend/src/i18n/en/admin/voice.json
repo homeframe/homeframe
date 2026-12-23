@@ -11,5 +11,6 @@
   "admin.voice.main.hint": "When someone asks in this room to show something and names no screen, it goes here.",
   "admin.voice.main.none": "Every screen in the room",
   "admin.voice.main.saved": "Voice in {room} now shows things on {screen}.",
-  "admin.voice.main.cleared": "Voice in {room} now shows things on every screen in the room."
+  "admin.voice.main.cleared": "Voice in {room} now shows things on every screen in the room.",
+  "admin.voice.noHomeAssistant": "Not listening for the wake word: Home Assistant is not connected to {name}, and it listens only while Home Assistant is. Add {name} under the ESPHome integration, or check that Home Assistant can reach this screen."
 }

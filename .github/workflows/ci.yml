@@ -214,6 +214,9 @@ jobs:
       - name: Android lint (:app and :tablet)
         # Errors fail the build (the plugin's abortOnError); warnings are in the report.
         # `amazon`: the Amazon Appstore's fallback build, held to the manifest it promises.
+        # No demo house made here: a play build may go without it for lint (docs/DEMO.md).
+        env:
+          HF_DEMO_OPTIONAL: "YES"
         run: >-
           gradle --no-daemon :app:lintDirectDebug :tablet:lintDirectDebug :app:lintPlayDebug :tablet:lintPlayDebug
           :app:lintAmazonDebug :tablet:lintAmazonDebug

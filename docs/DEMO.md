@@ -405,8 +405,9 @@ apps, and how Google Play's and the App Store's reviewers do
   into the TV's `house.json` (the states, calendars, forecast and note, and the
   config a new living-room TV would get, by the rules of `backend/homeframe/tv/defaults.py`),
   and `vite.demo.config.js` with `DEMO_ONLY=app` builds the tablet's board. A
-  release build refuses to go without them; CI, `build.sh`, `build-tablet.sh`
-  and the release workflow make them first.
+  release build, and every play build (what a store reviewer sees), refuses to go
+  without them (`HF_DEMO_OPTIONAL=YES` overrides, as on iOS); CI, `build.sh`,
+  `build-tablet.sh` and the release workflow make them first.
 - **The viewer's day:** the calendar's events are moved to the viewer's own days
   at the same hours, the forecast starts today, and the sun is up from 07:00 to
   18:30, as in the web demo.

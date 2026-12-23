@@ -150,7 +150,7 @@ val demoAssets = rootProject.file("demo-assets/tv/demo/house.json")
 val checkDemoAssets = tasks.register("checkDemoAssets") {
     doLast {
         if (!demoAssets.exists()) throw GradleException(
-            "No demo house in demo-assets/tv: run tv-app/scripts/demo-assets.sh first (docs/DEMO.md, \"In the apps\")")
+            "No demo house in demo-assets/tv: run tv-app/scripts/demo-assets.sh first (docs/DEMO.md, \"In the apps\"), or set HF_DEMO_OPTIONAL=YES")
         // and every picture the house names (the in-app hub's album)
         val house = groovy.json.JsonSlurper().parse(demoAssets) as Map<*, *>
         val missing = (house["pictures"] as? List<*>).orEmpty().map { it.toString() }
@@ -159,7 +159,13 @@ val checkDemoAssets = tasks.register("checkDemoAssets") {
             "demo-assets/tv lacks the pictures ${missing.joinToString()}: run tv-app/scripts/demo-assets.sh again")
     }
 }
-tasks.matching { Regex("merge(Direct|Play|Amazon)(Release|Qa)Assets").matches(it.name) }.configureEach { dependsOn(checkDemoAssets) }
+// Every release and qa build, and every play build whatever its type: a play build is what a
+// store reviewer and the review videos see, and DECLARATIONS.md relies on its demo (#299).
+// HF_DEMO_OPTIONAL=YES lets a build go without it, as the iOS app's build does.
+val demoRequired = Regex("merge(Play[A-Za-z]+|(Direct|Amazon)(Release|Qa))Assets")
+if (System.getenv("HF_DEMO_OPTIONAL") != "YES") {
+    tasks.matching { demoRequired.matches(it.name) }.configureEach { dependsOn(checkDemoAssets) }
+}
 
 // The amazon build's promise (docs/store/AMAZON.md, "If a reviewer objects"), held on its
 // merged manifest: no "Display over other apps", and no activity offers itself as a home

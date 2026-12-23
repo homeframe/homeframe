@@ -268,7 +268,7 @@ export function laneDayName(day, now = new Date()) {
 /** When, in words: "All day", "9:00 AM – 10:00 AM". */
 export function laneWhen(span) {
   if (span.allDay) return t('calendar.allDay');
-  return [formatTime(span.start), span.end > span.start ? formatTime(span.end) : null].filter(Boolean).join(' – ');
+  return [formatTime(span.start, { house: true }), span.end > span.start ? formatTime(span.end, { house: true }) : null].filter(Boolean).join(' – ');
 }
 
 /**
@@ -669,7 +669,7 @@ function monthBar(item) {
         class: 'hd-calmonth__edge',
         children: item.lanes.map((lane) => el('span', { style: { '--lane-colour': lane.colour } })),
       }),
-      long ? null : el('span', { class: 'hd-calmonth__time', text: formatTime(item.span.start) }),
+      long ? null : el('span', { class: 'hd-calmonth__time', text: formatTime(item.span.start, { house: true }) }),
       el('span', { class: 'hd-calmonth__title', text: summary, attrs: { ...NAME } }),
       shared
         ? el('span', {

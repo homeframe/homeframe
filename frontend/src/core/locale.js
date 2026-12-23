@@ -68,7 +68,7 @@ export function applyHouseLanguage(appearance) {
     const own = person ?? (personal && house !== 'auto' && isBritish(device[0]) ? device[0] : null);
     words = setLocale(resolveLocale({ person: own, house, device }));
   }
-  setClockFormat({ hour12: appearance?.hour12 });
+  setClockFormat({ hour12: appearance?.hour12, zone: appearance?.zone });
   units = {
     temperature: appearance?.temperature_unit ?? 'auto',
     distance: appearance?.distance_unit ?? 'auto',

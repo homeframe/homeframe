@@ -426,7 +426,7 @@ def test_a_test_ring_is_marked_and_tells_no_phone_and_no_tv_unless_asked(monkeyp
     result = moment.test_ring(silent=True, screen="kitchen-wall")
     # No doorbell and no camera found: the words alone.
     assert result == {"rang": 1, "screens": ["kitchen-wall"], "camera": None,
-                      "place": "the door", "skipped": []}
+                      "place": "the door", "skipped": [], "tvs": []}
     [door] = ctx.calls.doors
     assert (door["test"], door["silent"], door["only"]) == (True, True, "kitchen-wall")
     assert door["anyway"] is False
@@ -434,7 +434,7 @@ def test_a_test_ring_is_marked_and_tells_no_phone_and_no_tv_unless_asked(monkeyp
     assert ctx.calls.doors[-1]["anyway"] is True
     ctx.calls.doors.clear()
     assert ctx.house.tv == [] and told == [(), ()]
-    moment.test_ring(tvs=True)
+    assert moment.test_ring(tvs=True)["tvs"] == ["living"]
     [(chip, tvs)] = ctx.house.tv
     assert tvs == ["living"] and chip["data"]["title"].startswith("Test: ")
 

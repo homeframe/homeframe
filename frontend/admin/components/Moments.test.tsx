@@ -64,6 +64,15 @@ describe('What Homeframe does on its own', () => {
     expect(mocked.testDoorbell).toHaveBeenLastCalledWith({ silent: true, tvs: false });
   });
 
+  it('counts the TVs a test reached (#299)', async () => {
+    mocked.moments!.mockResolvedValue(overview());
+    mocked.testDoorbell!.mockResolvedValue({ rang: 0, screens: [], camera: null, place: 'the door', skipped: [], tvs: ['Den TV'] });
+    render(<Moments />);
+    await screen.findByText(/Front Door Doorbell/);
+    fireEvent.click(screen.getByRole('button', { name: 'Try it' }));
+    expect(await screen.findByText('Ringing 1 screen.')).toBeTruthy();
+  });
+
   it('says why nothing rang and offers to ring it anyway in quiet hours', async () => {
     mocked.moments!.mockResolvedValue(overview());
     mocked.testDoorbell!.mockResolvedValue({

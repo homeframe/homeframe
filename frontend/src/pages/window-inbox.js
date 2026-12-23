@@ -98,7 +98,7 @@ export function proposalWords(proposal) {
     if (proposal.all_day) parts.push(dayWords(plainDay(proposal.start)));
     else {
       const start = new Date(proposal.start);
-      if (!Number.isNaN(start.getTime())) parts.push(`${dayWords(start)} ${formatTime(start)}`);
+      if (!Number.isNaN(start.getTime())) parts.push(`${dayWords(start)} ${formatTime(start, { house: true })}`);
     }
     if (proposal.repeat) parts.push(proposal.repeat);
     if (proposal.location) parts.push(isolate(proposal.location));
