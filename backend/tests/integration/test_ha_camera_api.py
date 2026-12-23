@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 import httpx
+import pytest
 
 from homeframe.ha.cameras import cameras_of
 from tests.doubles.mock_ha import VALID_TOKEN, threaded_mock_ha
@@ -182,25 +183,25 @@ def test_home_assistants_refusal_reaches_the_screen_as_its_code(admin_client, ap
         _wait(lambda: runner.mock.webrtc_calls[0].closed)
 
 
-def test_talking_back_needs_a_camera_that_takes_sound(admin_client, app) -> None:
+@pytest.mark.parametrize(("talk", "expected"), [
+    (False, {"type": "error", "code": "no_talk"}),
+    (True, {"type": "answer", "sdp": ANSWER}),
+])
+def test_talking_back_needs_a_camera_that_takes_sound(admin_client, app, talk, expected) -> None:
     import json
 
-    for talk, expected in ((False, {"type": "error", "code": "no_talk"}),
-                           (True, {"type": "answer", "sdp": ANSWER})):
-        with threaded_mock_ha(state=_webrtc_house(talk=talk)) as runner:
-            _connect(admin_client, runner)
-            with admin_client.raw.websocket_connect(
-                    "/api/ha-camera/webrtc?stream=camera.front_door") as socket:
-                assert json.loads(socket.receive_text())["two_way_audio"] is talk
-                socket.send_text(json.dumps({"type": "offer", "sdp": TALK_OFFER}))
-                assert json.loads(socket.receive_text()) == expected
-            # A refused talk never reached Home Assistant.
-            assert len(runner.mock.webrtc_calls) == (1 if talk else 0)
+    with threaded_mock_ha(state=_webrtc_house(talk=talk)) as runner:
+        _connect(admin_client, runner)
+        with admin_client.raw.websocket_connect(
+                "/api/ha-camera/webrtc?stream=camera.front_door") as socket:
+            assert json.loads(socket.receive_text())["two_way_audio"] is talk
+            socket.send_text(json.dumps({"type": "offer", "sdp": TALK_OFFER}))
+            assert json.loads(socket.receive_text()) == expected
+        # A refused talk never reached Home Assistant.
+        assert len(runner.mock.webrtc_calls) == (1 if talk else 0)
 
 
 def test_the_webrtc_socket_refuses_strangers_and_unknown_cameras(admin_client, app) -> None:
-    import pytest
-
     from tests.conftest import without_session
 
     with threaded_mock_ha(state=_webrtc_house()) as runner:

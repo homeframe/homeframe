@@ -107,7 +107,7 @@ describe('Screens → E-ink', () => {
     fireEvent.change(language, { target: { value: 'en-GB' } });
     fireEvent.click(screen.getByLabelText('Large text'));
     // A long list's page turns on its own every half hour unless told otherwise.
-    const pages = screen.getByLabelText('Turn the page') as HTMLSelectElement;
+    const pages = screen.getByLabelText(/Turn the page/) as HTMLSelectElement;
     expect(pages.value).toBe('30');
     expect(Array.from(pages.options).map((option) => option.text)).toEqual([
       'Never on its own', 'Every 15 minutes', 'Every 30 minutes', 'Every hour', 'Every 2 hours', 'Every 4 hours']);

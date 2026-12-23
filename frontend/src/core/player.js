@@ -444,7 +444,7 @@ export class CameraPlayer {
       session = await this.api.openWebRTC(this.stream);
       if (this._stopped) {
         session.close();
-        throw new Error('Stopped during negotiation');
+        throw new Error('stopped_negotiating');
       }
       this._session = session;
     }
@@ -474,7 +474,7 @@ export class CameraPlayer {
       // The call ending after it took hold is the transport dying; before,
       // the attempt's own timeout moves the ladder on (a raced MSE may win).
       session.onEnd = (error) => {
-        if (this.transport === Transport.WEBRTC) this._failLive(error ?? new Error('WebRTC call ended'));
+        if (this.transport === Transport.WEBRTC) this._failLive(error ?? new Error('webrtc_ended'));
       };
     }
 

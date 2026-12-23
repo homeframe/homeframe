@@ -10,7 +10,6 @@
  */
 
 import { withBase, wsUrl } from '../core/base.js';
-import { openHaWebRTC } from './ha-webrtc.js';
 
 const CAMERA_CACHE_TTL_MS = 60000;
 
@@ -30,7 +29,8 @@ export const isHaCamera = (name) => typeof name === 'string' && /^camera\.[a-z0-
 export function haPlayerApi({ webrtc = false } = {}) {
   return {
     negotiateWebRTC: () => Promise.reject(new Error('ha_camera_no_webrtc')),
-    ...(webrtc ? { openWebRTC: (entityId) => openHaWebRTC(entityId) } : {}),
+    // Its own code, fetched with the first call: most screens never make one.
+    ...(webrtc ? { openWebRTC: (entityId) => import('./ha-webrtc.js').then((m) => m.openHaWebRTC(entityId)) } : {}),
     // Home Assistant starts the camera's stream for either: WebRTC goes alone
     // this long before MSE (HLS, a few seconds more) starts beside it.
     raceHeadStartMs: 4000,
