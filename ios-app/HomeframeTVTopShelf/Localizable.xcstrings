@@ -5,6 +5,12 @@
       "comment" : "The Top Shelf: the row of the cameras' last pictures.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الكاميرات، كما شوهدت آخر مرة"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17,6 +23,12 @@
       "comment" : "The Top Shelf: the row with what is playing and the next events.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "التالي في المنزل"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
