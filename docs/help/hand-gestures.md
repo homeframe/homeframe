@@ -10,7 +10,7 @@ No. It is off until you turn it on, one screen at a time. Useful in a kitchen, w
 
 The tablet looks at its camera's pictures itself and never sends them anywhere: not to the Homeframe server, not to Home Assistant, not to the internet. The model that recognizes hands is part of the app. Only the gesture's name (for example "open palm") leaves the tablet.
 
-On a wall screen, the screen's own browser does the looking, the same way: small pictures, a few times a second, looked at and dropped in the browser. The recognizer (Google's MediaPipe, open source) and its model come from your Homeframe server, never from the internet, and are only fetched once you turn gestures on for that screen.
+On a wall screen, the screen's own browser does the looking, the same way: small pictures, a few times a second, looked at and dropped in the browser. The recognizer (Google's MediaPipe, open source) and its model come from your Homeframe server, never from the internet, and are only fetched once you turn gestures on for that screen. The screen keeps them (about 22 MB) and fetches them again only when an update brings a new recognizer.
 
 ## Turning it on
 

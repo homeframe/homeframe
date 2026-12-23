@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles
 
 from homeframe.api.pages import icon_links, page_html
 from homeframe.api.panels import PANEL_TOKEN_COOKIE, _authenticate_panel
-from homeframe.api.service_worker import service_worker_source
+from homeframe.api.service_worker import mediapipe_key, service_worker_source
 from homeframe.auth.csrf import CSRF_COOKIE_NAME, generate_token
 from homeframe.auth.deps import current_user, get_context
 from homeframe.auth.ingress import ingress_path
@@ -125,7 +125,8 @@ def service_worker(ctx: AppContext = Depends(get_context)) -> Response:
     holds nothing, and a browser fetches it without credentials. Stamped with
     the build id and never cached, so a deploy is a new worker."""
     return Response(
-        service_worker_source(build_id(ctx.settings)),
+        service_worker_source(build_id(ctx.settings),
+                              mediapipe_key(ctx.settings.resolved_runtime_dir)),
         media_type="application/javascript",
         headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
     )

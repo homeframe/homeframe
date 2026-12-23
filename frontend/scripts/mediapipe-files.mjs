@@ -12,11 +12,16 @@
  *   - the model, `gesture_recognizer.task` (Apache-2.0, Google's), the
  *     same file the tablet app ships (tv-app/tablet/src/main/assets).
  *
+ * And `version.json`, `{key}`: the package's version and the model's hash,
+ * the name of the service worker's cache for these files (backend
+ * api/service_worker.py), so a deploy that changes neither downloads nothing.
+ *
  * A file missing is an error: a build without it would serve a screen that
  * turns gestures on and then sees nothing.
  */
 
-import { copyFileSync, existsSync, mkdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const HERE = resolve(import.meta.dirname, '..');
@@ -36,6 +41,13 @@ export function mediapipeSources(pkg = PACKAGE, model = MODEL) {
   ];
 }
 
+/** The cache key: `<package version>-<first 12 of the model's sha256>`. */
+export function mediapipeKey(pkg = PACKAGE, model = MODEL) {
+  const version = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).version;
+  const hash = createHash('sha256').update(readFileSync(model)).digest('hex').slice(0, 12);
+  return `${version}-${hash}`;
+}
+
 export function mediapipeFiles() {
   let outDir = null;
   return {
@@ -51,6 +63,7 @@ export function mediapipeFiles() {
         mkdirSync(join(to, name, '..'), { recursive: true });
         copyFileSync(from, join(to, name));
       }
+      writeFileSync(join(to, 'version.json'), JSON.stringify({ key: mediapipeKey() }) + '\n');
     },
   };
 }
