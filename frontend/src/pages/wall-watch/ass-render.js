@@ -114,7 +114,7 @@ function within(ms, promise) {
   let timer = null;
   return Promise.race([
     promise,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('not ready')), ms); }),
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('ready-timeout')), ms); }),
   ]).finally(() => clearTimeout(timer));
 }
 
@@ -139,7 +139,7 @@ export async function startAssRenderer({
     const absolute = (url) => (base ? new URL(url, base).href : url);
     const [script, listed, Jassub] = await Promise.all([
       fetchFn(absolute(scriptUrl), { credentials: 'same-origin', signal }).then((answer) => {
-        if (!answer.ok) throw new Error('no script');
+        if (!answer.ok) throw new Error('no-script');
         return answer.text();
       }),
       fontsUrl
@@ -159,7 +159,7 @@ export async function startAssRenderer({
     ];
     instance = new Jassub({ video, subContent: script, fonts, queryFonts: false });
     await within(readyMs, instance.ready);
-    if (signal?.aborted) throw new Error('not wanted');
+    if (signal?.aborted) throw new Error('unwanted');
     const made = instance;
     return {
       destroy() {
