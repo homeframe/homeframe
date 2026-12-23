@@ -64,10 +64,11 @@ ARABIC = Controls(
     lights=(
         Light("light.majlis_ceiling", "الثريا"),
         Light("light.majlis_lamp", "مصباح القراءة"),
-        Light("light.majlis_shelf", "إضاءة الرف"),
+        Light("light.majlis_shelf", "إضاءة الرف 2"),
     ),
     scenes=(
         Scene("scene.majlis_guests", "استقبال الضيوف"),
+        Scene("scene.majlis_abdullah", "غرفة عبدالله"),
         Scene("scene.majlis_night", "ليلة هادئة"),
     ),
     climate=Climate("climate.majlis", "المكيّف", step=0.5, low=16, high=30),
