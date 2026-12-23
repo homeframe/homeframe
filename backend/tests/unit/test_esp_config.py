@@ -20,8 +20,10 @@ from homeframe.esp.config import (
     Media,
     Scene,
     Spec,
+    _text_width,
     config_yaml,
     device_name,
+    fitted,
     label,
     layout_for,
     needs,
@@ -31,7 +33,7 @@ from homeframe.esp.config import (
     tiles_of,
     valid_server,
 )
-from homeframe.esp.samples import CASES, FULL, LONG, samples
+from homeframe.esp.samples import ARABIC_WORDS, CASES, FULL, LONG, samples
 
 
 class _Tagged(str):
@@ -395,7 +397,8 @@ def test_a_name_that_wraps_is_cut_after_two_lines(board: str) -> None:
     config = load(spec(long, model=board))
     size = BOARDS[board]
     lay = layout_for(size.width, size.height, controls=True)
-    wrapped = _tile_label(config, "BBL X2D Chamber light")
+    inner = lay.tile_w - 2 * lay.gap
+    wrapped = _tile_label(config, fitted("BBL X2D Chamber light", inner, lay.body_font, 2))
     assert wrapped["long_mode"] == "DOT"
     assert wrapped["height"] == 2 * lay.line_h <= lay.row_h
     # A short one keeps its own height, so it stays in the middle of the button.
@@ -570,3 +573,58 @@ def test_the_cyds_touch_calibration_is_applied_at_both_mounts(board_id: str) -> 
         # Halfway is the middle, at either mount.
         middle = _esphome_touch(touch, 2100, 2070, 320, 240)
         assert abs(middle[0] - 160) <= 1 and abs(middle[1] - 120) <= 1
+
+
+# A CYD's tile (#270): 58 px wide, 50 inside, a 16 px font, two lines.
+TILE, FONT = 50, 16
+
+
+@pytest.mark.parametrize("name", [
+    "Übergroße Deckenleuchte", "Крепкий кофе и работа", "استقبال الضيوف الكرام",
+    "Bedside reading lamp", "Wunderschönes Wohnzimmer", "Desk lamp 2",
+])
+def test_a_name_with_spaces_wraps_only_at_spaces_and_says_when_it_is_cut(name: str) -> None:
+    text = fitted(name, TILE, FONT, 2)
+    # No word is wider than the line, so LVGL has no word to break.
+    assert all(_text_width(w, FONT) <= TILE for w in text.split()), text
+    if text != name:
+        assert text.endswith("…")
+        assert name.startswith(text[:-1])
+
+
+def test_names_that_fit_are_left_alone() -> None:
+    assert fitted("Movie night", TILE, FONT, 2) == "Movie night"
+    assert fitted("Lamp", TILE, FONT, 2) == "Lamp"
+    # A wide tile keeps a name its words all fit (the Guition's "Chamber light").
+    assert fitted("BBL X2D Chamber light", 128, 20, 2) == "BBL X2D Chamber light"
+    assert fitted("إضاءة الرف ٢", TILE, FONT, 2) == "إضاءة الرف ٢"
+    assert fitted("客厅 吊灯 很长很长很长很长", TILE, FONT, 2) == "客厅 吊灯 很长很长很长很长"
+
+
+def test_the_tile_shows_the_cut_name_and_its_font_holds_the_cut_letters() -> None:
+    names = Controls(lights=(Light("light.a", "Übergroße Deckenleuchte"), Light("light.b", "Lamp")),
+                     scenes=(Scene("scene.a", "استقبال الضيوف الكرام"),))
+    config = load(spec(names, model="cyd_2432s028r"))
+    texts = {w["text"] for w in widgets(page(config), "label")}
+    assert "Über…" in texts and "است…" in texts
+    body = next(f for f in config["font"] if f["id"] == "font_body")
+    arabic = "".join(next(e for e in body["extras"])["glyphs"])
+    # ت followed by "…" is its final form, not the medial one in the whole name.
+    assert "\uFE96" in arabic
+
+
+def test_a_latin_name_in_an_arabic_house_takes_its_digits_from_inter() -> None:
+    # Digits in the house's body font come from Noto Sans Arabic, which sits
+    # about 0.4 em low in a Latin label (#270): those names use Inter alone.
+    names = Controls(lights=(Light("light.a", "Desk 2"), Light("light.b", "مصباح 2")))
+    config = load(spec(names, model="cyd_2432s028r", words=ARABIC_WORDS))
+    latin = next(f for f in config["font"] if f["id"] == "font_body_latin")
+    assert "extras" not in latin
+    assert _tile_label(config, "Desk 2")["text_font"] == "font_body_latin"
+    arabic = next(w for w in widgets(page(config), "label") if "مص" in w["text"])
+    assert arabic["text_font"] == "font_body"
+    # No Latin names, no second font; and an English house never has one.
+    plain = load(spec(Controls(lights=(Light("light.a", "مصباح"),)), words=ARABIC_WORDS))
+    assert all(f["id"] != "font_body_latin" for f in plain["font"])
+    english = load(spec(names, model="cyd_2432s028r"))
+    assert all(f["id"] != "font_body_latin" for f in english["font"])

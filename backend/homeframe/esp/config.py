@@ -456,15 +456,60 @@ def _own_dir(text: str) -> dict:
     return {"base_dir": Raw("AUTO")} if has(text, RTL) else {}
 
 
-#: Inter's narrow and wide letters; the rest are about 0.57 of the font size.
+#: Inter's narrow and wide letters; the rest are about 0.57 of the font size
+#: (Noto Sans Arabic's letters vary more: alef, lam, dal, reh and waw are
+#: about 0.28, the joined ones 0.78, as the SDL render showed).
+_ARABIC_NARROW = frozenset("ادذرزوءلأإآ")
 _NARROW, _WIDE = frozenset("ijlrtfI.,:;'|!()[] "), frozenset("mwMW@%&")
 
 
 def _text_width(text: str, font: int) -> float:
     """About how wide `text` is drawn, in pixels."""
     ems = sum(0.3 if ch in _NARROW else 0.88 if ch in _WIDE
-              else 0.68 if ch.isupper() else 1.0 if ord(ch) > 0x2E7F else 0.57 for ch in text)
+              else 0.68 if ch.isupper() else 1.0 if ord(ch) > 0x2E7F
+              else (0.28 if ch in _ARABIC_NARROW else 0.78) if 0x600 <= ord(ch) <= 0x6FF
+              else 0.57 for ch in text)
     return ems * font
+
+
+def _cut(word: str, width: int, font: int) -> str:
+    """`word` cut so that, with "…", it is no wider than `width`."""
+    while len(word) > 1 and _text_width(word + "…", font) > width:
+        word = word[:-1]
+    return word + "…"
+
+
+def fitted(text: str, width: int, font: int, lines: int) -> str:
+    """`text` as a tile of `width` shows it: LVGL wraps at spaces, but breaks
+    inside a word that is wider than the line (a CYD's 50 px tile: "Übergr"
+    over "oße"), and says nothing when it cuts a name. The first word that
+    does not fit a line by itself is cut with "…" and the name ends there; a
+    name whose words all fit is left to LVGL, which wraps it and cuts a third
+    line with "…". Chinese and Japanese break between any two characters, as
+    they should, and are left alone."""
+    if " " not in text or has(text, CJK):
+        return text
+    kept: list[str] = []
+    for word in text.split():
+        if _text_width(word, font) > width:
+            kept.append(_cut(word, width, font))
+            break
+        kept.append(word)
+    else:
+        return text
+    # Words that wrapped past the last line would not be shown anyway.
+    rows, row = 1, ""
+    for index, word in enumerate(kept):
+        joined = f"{row} {word}" if row else word
+        if _text_width(joined, font) > width:
+            rows, row = rows + 1, word
+            if rows > lines:
+                kept = kept[:index]
+                kept[-1] = _cut(kept[-1].rstrip("…"), width, font)
+                break
+        else:
+            row = joined
+    return " ".join(kept)
 
 
 def _wraps(text: str, width: int, font: int) -> bool:
@@ -473,21 +518,44 @@ def _wraps(text: str, width: int, font: int) -> bool:
     return _text_width(text, font) > (width if " " in text else 1.5 * width)
 
 
+def _tile_lines(lay: Layout) -> int:
+    """How many lines a name may take on a tile."""
+    return max(1, min(2, lay.row_h // lay.line_h))
+
+
+def latin_label(text: str) -> bool:
+    """A name in Latin, Greek or Cyrillic letters only: no Arabic, Hebrew or
+    Chinese, Japanese or Korean in it."""
+    return any(ch.isalpha() for ch in text) and not has(text, RTL + CJK)
+
+
+def _body_font(text: str, spec: Spec) -> str:
+    """The font a name is drawn in. In an Arabic house the body font takes its
+    digits from Noto Sans Arabic (`ARABIC_NEUTRALS`), which sit about 0.4 em
+    low in a label of Latin letters ("Desk 2"): those names get the same
+    Inter without Noto Sans Arabic."""
+    return "font_body_latin" if spec.words.arabic and latin_label(text) else "font_body"
+
+
 def _button(widget_id: str, text: str, lay: Layout, *, width: int, on_click: list,
             font: str = "font_body") -> dict:
     # A name that may wrap gets the height of two lines: LVGL's DOT mode only
     # cuts a label whose height is set, and a third line ran off the button (#286).
     inner = width - 2 * lay.gap
-    wraps = font == "font_body" and _wraps(text, inner, lay.body_font)
+    body = font.startswith("font_body")
+    if body:
+        # Only at spaces, and a name that does not fit ends with "…".
+        text = fitted(text, inner, lay.body_font, _tile_lines(lay))
+    wraps = body and _wraps(text, inner, lay.body_font)
     two = {"height": min(2, lay.row_h // lay.line_h) * lay.line_h} if wraps else {}
     near = _text_width(text, lay.body_font) > inner
-    if font == "font_body" and near and not wraps and " " not in text and not has(text, CJK):
+    if body and near and not wraps and " " not in text and not has(text, CJK):
         # One word on one line: a near miss is cut with "…" rather than
         # broken inside the word ("Ceilin" over "g" on a CYD's tile, #270).
         # Chinese and Japanese break between any two characters, as they should.
         two = {"height": lay.line_h}
     lift = {}
-    if font == "font_body" and arabic_label(text):
+    if body and arabic_label(text):
         lift = {"height": lay.line_h, **two, **_lift(lay.body_font)}
     return {
         "button": {
@@ -575,6 +643,7 @@ def _pane(spec: Spec, lay: Layout) -> dict:
             width=lay.pane_w, height=lay.row_h, layout=_flex("ROW", lay),
             widgets=[
                 _button("lights_button", spec.words.lights, lay, width=button_w,
+                        font=_body_font(spec.words.lights, spec),
                         on_click=[_action("light.toggle", entity_id=everything)]),
                 # The slider sits in a box of its own, so its knob has room at both ends.
                 {"obj": _box(
@@ -600,9 +669,11 @@ def _pane(spec: Spec, lay: Layout) -> dict:
     tiles: list[dict] = []
     for i, light in enumerate(lights):
         tiles.append(_button(f"light_tile_{i}", light.label, lay, width=lay.tile_w,
+                             font=_body_font(light.label, spec),
                              on_click=[_action("light.toggle", entity_id=light.entity)]))
     for i, scene in enumerate(scenes):
         tiles.append(_button(f"scene_tile_{i}", scene.label, lay, width=lay.tile_w,
+                             font=_body_font(scene.label, spec),
                              on_click=[_action("scene.turn_on", entity_id=scene.entity)]))
     if media:
         # LVGL's own icon font: "" is play, "" pause.
@@ -645,7 +716,8 @@ def _pane(spec: Spec, lay: Layout) -> dict:
             width=lay.pane_w, height=lay.row_h, layout=_flex("ROW", lay),
             widgets=[
                 *([{"label": {
-                    "text": climate.label, "long_mode": Raw("DOT"), "text_color": Raw("${dim}"),
+                    "text": climate.label, "text_font": Raw(_body_font(climate.label, spec)),
+                    "long_mode": Raw("DOT"), "text_color": Raw("${dim}"),
                     **({"height": lay.line_h, **_lift(lay.body_font)}
                        if arabic_label(climate.label) else {}),
                     "width": name_w, **_own_dir(climate.label),
@@ -715,6 +787,10 @@ def _gfont(family: str, weight: int) -> dict:
 def _fonts(spec: Spec, lay: Layout) -> dict:
     controls = spec.controls
     static = _static_texts(spec)
+    # A name cut for its tile (`fitted`) is joined anew, so its letters take
+    # other forms than in the whole name: the font holds those too.
+    static += [fitted(x, lay.tile_w - 2 * lay.gap, lay.body_font, _tile_lines(lay))
+               for x in static[1:] if x]
     clock: dict = {"id": Raw("font_clock"), "file": _gfont("Inter", 600),
                    "size": lay.clock_font, "bpp": 4, "glyphs": "0123456789:-APM "}
     shaped = lv_shape(spec.words.am) + lv_shape(spec.words.pm)
@@ -747,6 +823,10 @@ def _fonts(spec: Spec, lay: Layout) -> dict:
         body["extras"] = [{"file": _gfont(family, 500), "glyphs": glyphs}
                           for family, glyphs in extras.items()]
     fonts = [clock, body]
+    if spec.words.arabic and any(latin_label(t) for t in static[1:]):
+        fonts.append({"id": Raw("font_body_latin"), "file": _gfont("Inter", 500),
+                      "size": lay.body_font, "bpp": 4, "glyphsets": body["glyphsets"],
+                      "ignore_missing_glyphs": True})
     if controls.climate:
         big: dict = {"id": Raw("font_big"), "file": _gfont("Inter", 600),
                      "size": lay.big_font, "bpp": 4, "glyphs": "0123456789.-+° "}
