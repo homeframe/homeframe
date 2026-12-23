@@ -659,7 +659,8 @@ class VoiceActions:
             from homeframe.core.locale import house_locale
 
             heard = self._heard_by(body)
-            panel = next((p for p in self._ctx.panels.list() if p.id == heard), None) if heard else None
+            panels = self._ctx.panels.list() if heard else []
+            panel = next((p for p in panels if p.id == heard), None)
             return language_of(house_locale(self._ctx.appearance.get(),
                                             screen=getattr(panel, "locale", None)))
         except Exception:  # noqa: BLE001 - an answer is never lost for want of a language

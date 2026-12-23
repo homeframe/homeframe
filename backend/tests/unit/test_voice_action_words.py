@@ -8,7 +8,8 @@ from homeframe.voice.action_words import in_language, language_of
 
 
 @pytest.mark.parametrize(("english", "arabic"), [
-    ("Okay, the front door camera is on the kitchen screen.", "حسنًا، كاميرا front door على شاشة kitchen."),
+    ("Okay, the front door camera is on the kitchen screen.",
+     "حسنًا، كاميرا front door على شاشة kitchen."),
     ("Okay, the garage camera is on المطبخ.", "حسنًا، كاميرا garage على المطبخ."),
     ("Okay, the TV is clear.", "حسنًا، أُزيل ما كان على التلفاز."),
     ("Okay, every screen is clear.", "حسنًا، أُزيل ما كان على كل الشاشات."),

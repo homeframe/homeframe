@@ -52,7 +52,10 @@ def _view_ar(view: str) -> str:
     return _VIEWS_AR.get(view.strip().casefold(), view)
 
 
-def _rule(pattern: str, say: Callable[[re.Match[str]], str]) -> tuple[re.Pattern[str], Callable[[re.Match[str]], str]]:
+Say = Callable[[re.Match[str]], str]
+
+
+def _rule(pattern: str, say: Say) -> tuple[re.Pattern[str], Say]:
     return re.compile(pattern, re.IGNORECASE | re.DOTALL), say
 
 
@@ -77,12 +80,15 @@ _ARABIC = (
     _rule(r"The TV is off\.", lambda m: "التلفاز مطفأ."),
     _rule(r"The TVs are off\.", lambda m: "أجهزة التلفاز مطفأة."),
     _rule(r"(?P<target>.+) is off\.", lambda m: f"{_target_ar(m['target'])} مطفأ."),
-    _rule(r"(?P<target>.+) isn't a TV\.", lambda m: f"{_target_ar(m['target'])} ليس تلفازًا."),
+    _rule(r"(?P<target>.+) isn't a TV\.",
+          lambda m: f"{_target_ar(m['target'])} ليس تلفازًا."),
     _rule(r"Which camera\?", lambda m: "أي كاميرا؟"),
     _rule(r"Which screen\?", lambda m: "أي شاشة؟"),
     _rule(r"Which TV\?", lambda m: "أي تلفاز؟"),
-    _rule(r"I couldn't find a camera called (?P<x>.+)\.", lambda m: f"لم أجد كاميرا باسم {m['x']}."),
-    _rule(r"I couldn't find a screen called (?P<x>.+)\.", lambda m: f"لم أجد شاشة باسم {m['x']}."),
+    _rule(r"I couldn't find a camera called (?P<x>.+)\.",
+          lambda m: f"لم أجد كاميرا باسم {m['x']}."),
+    _rule(r"I couldn't find a screen called (?P<x>.+)\.",
+          lambda m: f"لم أجد شاشة باسم {m['x']}."),
     _rule(r"There are no screens yet\.", lambda m: "لا توجد شاشات بعد."),
     _rule(r"There's no TV in the (?P<x>.+)\.", lambda m: f"لا يوجد تلفاز في {m['x']}."),
     _rule(r"There's no screen in the (?P<x>.+)\.", lambda m: f"لا توجد شاشة في {m['x']}."),
@@ -90,7 +96,8 @@ _ARABIC = (
     _rule(r"The shopping list is empty\.", lambda m: "قائمة التسوق فارغة."),
     _rule(r"I can show the calendar, the weather, the shopping list, the cameras, "
           r"the photos or the morning brief\.",
-          lambda m: "يمكنني عرض التقويم أو الطقس أو قائمة التسوق أو الكاميرات أو الصور أو موجز الصباح."),
+          lambda m: "يمكنني عرض التقويم أو الطقس أو قائمة التسوق أو الكاميرات أو الصور "
+                    "أو موجز الصباح."),
     _rule(r"What should I add\?", lambda m: "ماذا أضيف؟"),
     _rule(r"Added (?P<item>.+) to the (?P<name>.+) list\.",
           lambda m: f"أضفت {m['item']} إلى قائمة {m['name']}."),
