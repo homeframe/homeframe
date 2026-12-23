@@ -57,7 +57,8 @@ async def list_cameras(
     try:
         cameras = await cameras_of(ctx).cameras()
     except HACameraError as exc:
-        return {"cameras": [], "error": str(exc)}
+        # Only the error's code (a fixed word, "unreachable"), never its text (#106 code scanning).
+        return {"cameras": [], "error": exc.code}
     return {"cameras": [camera.to_dict() for camera in cameras]}
 
 
