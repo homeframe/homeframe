@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { DONE_FOR_MS, SETTLE_MS, appliancePhase, kindsFor, lockNeedsLook, powerText, watts } from './device-tiles.js';
+import { DONE_FOR_MS, MEMORY_KEY, SETTLE_MS, appliancePhase, keepMemory, keptMemory, kindsFor, lockNeedsLook, powerText, watts } from './device-tiles.js';
 
 /* The server's cases (backend/tests/unit/test_device_tiles.py reads the same file). */
 const CASES = JSON.parse(readFileSync(resolve(import.meta.dirname, '../../../backend/tests/fixtures/device_tile_cases.json'), 'utf8'));
@@ -60,6 +60,43 @@ describe('an appliance finishing', () => {
     expect(appliancePhase(tile, plug(1), memory, now + 3000 + SETTLE_MS).phase).toBe('idle');
     // A custom threshold: a dishwasher that idles at 8 W.
     expect(appliancePhase({ ...tile, threshold: 10 }, plug(8), {}, now).phase).toBe('idle');
+  });
+});
+
+describe("an appliance's memory survives a reload", () => {
+  const store = () => {
+    const map = new Map();
+    return { getItem: (k) => map.get(k) ?? null, setItem: (k, v) => map.set(k, String(v)), map };
+  };
+  const tile = { kind: 'appliance', entity: 'sensor.washer_power' };
+  const plug = (value) => ({ state: String(value), attributes: { device_class: 'power', unit_of_measurement: 'W' } });
+  const now = Date.parse('2026-12-20T10:00:00Z');
+
+  it('a plug that finished still says Done after a reload, and a tap stays tapped', () => {
+    const storage = store();
+    const memory = keptMemory(tile.entity, storage, now);
+    appliancePhase(tile, plug(450), memory, now);
+    appliancePhase(tile, plug(1), memory, now + 1000);
+    expect(appliancePhase(tile, plug(1), memory, now + 1000 + SETTLE_MS).phase).toBe('done');
+    expect(keepMemory(tile.entity, memory, storage)).toBe(true);
+    expect(keepMemory(tile.entity, memory, storage)).toBe(false);
+    // The page reloads: a fresh screen reads what it kept.
+    const after = keptMemory(tile.entity, storage, now + 2000 + SETTLE_MS);
+    expect(appliancePhase(tile, plug(1), after, now + 2000 + SETTLE_MS).phase).toBe('done');
+    // Somebody taps it, the page reloads again: still quiet.
+    keepMemory(tile.entity, { ...after, seen: now + 3000 + SETTLE_MS }, storage);
+    const tapped = keptMemory(tile.entity, storage, now + 4000 + SETTLE_MS);
+    expect(appliancePhase({ kind: 'appliance', entity: 'binary_sensor.washer' }, { state: 'off', last_changed: new Date(now + 2500 + SETTLE_MS).toISOString() }, tapped, now + 4000 + SETTLE_MS).phase).toBe('idle');
+  });
+
+  it('drops what has run out, and anything that is not a time', () => {
+    const storage = store();
+    storage.setItem(MEMORY_KEY + tile.entity, JSON.stringify({ doneAt: now - DONE_FOR_MS - 1, seen: 'x', ran: now - 10, extra: 1 }));
+    expect(keptMemory(tile.entity, storage, now)).toEqual({ ran: now - 10, low: null, doneAt: null, seen: null });
+    storage.setItem(MEMORY_KEY + tile.entity, '{not json');
+    expect(keptMemory(tile.entity, storage, now)).toEqual({});
+    expect(keptMemory(tile.entity, null, now)).toEqual({});
+    expect(keepMemory(tile.entity, {}, null)).toBe(false);
   });
 });
 
