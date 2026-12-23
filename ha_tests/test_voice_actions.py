@@ -114,7 +114,8 @@ def _actions(aioclient_mock: AiohttpClientMocker) -> list[dict[str, Any]]:
 def _what(body: dict[str, Any]) -> dict[str, Any]:
     """What was asked, without where it was said."""
     return {k: v for k, v in body.items()
-            if k not in ("satellite", "device", "area", "text", "person", "panel", "esphome")}
+            if k not in ("satellite", "device", "area", "text", "person", "panel", "esphome",
+                         "language")}
 
 
 # --- Assist's recognizer, with the shipped sentences ----------------------------

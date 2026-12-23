@@ -12,7 +12,7 @@
 # The camera is found by its name or its area in Home Assistant, and a room by
 # its name in Homeframe, as you wrote them (an Arabic name is said in Arabic).
 # Words with and without hamza are both heard (أظهر / اظهر), as speech-to-text
-# writes them either way. Homeframe answers in English for now.
+# writes them either way. Homeframe answers in Arabic.
 #
 # Only the camera sentences are in Arabic so far; the rest of the household
 # actions (the calendar on a screen, lists, grants) are English only.

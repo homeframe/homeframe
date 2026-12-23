@@ -429,6 +429,10 @@ class VoiceAction(BaseModel):
     #: It came through the scoped agent: a satellite Homeframe can't place is
     #: held to the strictest defaults, as `voice/check` holds it.
     scoped: bool = False
+    #: The voice pipeline's language ("ar", "en-US"): the answer is said in it
+    #: where Homeframe has its words (#241, voice/action_words.py); unset: the
+    #: language of the screen that heard it, else the house's.
+    language: str = Field(default="", max_length=35)
 
 
 @v1.post("/voice/action")
