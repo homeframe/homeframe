@@ -1,0 +1,8 @@
+/* The Sports tile (#306, src/pages/window-sports.js): loaded with its part. A game on
+   is lit like a light that is on, with one small steady dot after the team:
+   seen from across the room, never blinking. */
+.hd-win__tile--sports .hd-win__tile-value small { white-space: nowrap; }
+.hd-win__tile--sports.is-live .hd-win__tile-label::after {
+  content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%;
+  background: var(--hd-win-attention, currentColor);
+}

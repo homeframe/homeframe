@@ -443,11 +443,12 @@ export function installPhone(w, doc = globalThis.document) {
           const said = decide(tile.when, states);
           if (said !== null) node.hidden = !said;
         }
-        const v = tileValue(tile, states, { frigate: w.live.frigate, speakers: w.speakers(), pets: w.pets });
+        const v = tileValue(tile, states, { frigate: w.live.frigate, speakers: w.speakers(), pets: w.pets, sports: w.sportsValue });
         const text = `${v.value}${v.unit ?? ''}`;
         if (value.textContent !== text) value.replaceChildren(el('span', { text: v.value }), ...(v.unit ? [el('small', { text: v.unit })] : []));
         node.classList.toggle('is-on', Boolean(v.on));
         if (tile.kind === 'pets') paintTileFaces(label, v.faces);
+        if (tile.kind === 'sports') w.paintSports?.({ node, label }, v);
       });
       return node;
     });

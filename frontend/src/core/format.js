@@ -293,6 +293,11 @@ export function setClockFormat({ hour12 = null, zone = null } = {}) {
   houseZone = knownZone(zone);
 }
 
+/** The house's time zone, or null for this device's own (`setClockFormat`). */
+export function houseTimeZone() {
+  return houseZone;
+}
+
 /** Whether times are on a 12-hour clock here: the setting, else the language's own. */
 export function clockIsTwelveHour() {
   if (clockPreference.hour12 !== null) return clockPreference.hour12;

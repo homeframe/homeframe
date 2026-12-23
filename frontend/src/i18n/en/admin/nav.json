@@ -56,6 +56,7 @@
   "admin.nav.settings.tab.integrations.label": "API and assistants",
   "admin.nav.household.tab.countdowns.label": "Countdowns",
   "admin.nav.household.tab.records.label": "Records",
+  "admin.nav.household.tab.sports.label": "Sports",
   "admin.nav.people.tab.permissions.label": "Permissions",
   "admin.nav.household.tab.inbox.label": "Inbox",
   "admin.nav.screensAttention": "{attention} of {total, plural, one {# screen} other {# screens}} {attention, plural, one {needs} other {need}} attention",

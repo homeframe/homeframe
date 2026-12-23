@@ -167,6 +167,8 @@
 @import './css/pages/music-mode.css';
 /* on demand: @import './css/pages/music-mode-screen.css'; */
 /* on demand: @import './css/board/wall-drawing.css'; */
+/* The Sports tile (#306): a window tile's own rules, after the window. */
+/* on demand: @import './css/pages/sports.css'; */
 /* Identify: the screen's own name, over everything (src/runtime/identify.js). */
 @import './css/pages/identify.css';
 

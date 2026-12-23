@@ -1,0 +1,120 @@
+{
+ "_note": "Shaped by hand from a recorded scheduled game (2026-12-23): status and scores as ESPN's scoreboard gives them during a game. Re-record during a real game. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "events": [
+  {
+   "id": "401893028",
+   "date": "2026-12-30T02:40Z",
+   "name": "Philadelphia Flyers at Cascadia Kraken",
+   "shortName": "PHI @ SEA",
+   "competitions": [
+    {
+     "id": "401893028",
+     "date": "2026-12-30T02:40Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Climate Pledge Arena"
+     },
+     "competitors": [
+      {
+       "id": "124292",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       },
+       "score": "2"
+      },
+      {
+       "id": "15",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "15",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Flyers",
+        "shortDisplayName": "Flyers",
+        "location": "Philadelphia",
+        "nickname": "Flyers"
+       },
+       "score": "1"
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "NBC Sports Phil"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "12:34",
+      "period": 2,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "12:34 - 2nd",
+       "shortDetail": "12:34 - 2nd"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

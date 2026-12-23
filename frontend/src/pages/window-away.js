@@ -26,7 +26,8 @@ export const awayWordsShort = () => t('house.away.short');
 /** Whether a board tile's action goes through Home Assistant. */
 export function tileNeedsHouse(tile) {
   // Pets fed (#157) is the chores' own record: Homeframe's, not Home Assistant's.
-  if (!tile || tile.kind === 'page' || tile.kind === 'pets') return false;
+  // Sports (#306) is the server's: ESPN answers when Home Assistant does not.
+  if (!tile || tile.kind === 'page' || tile.kind === 'pets' || tile.kind === 'sports') return false;
   // A camera by its Frigate name is read by Homeframe itself, not through Home Assistant.
   if (tile.kind === 'camera' && tile.camera) return false;
   return needsHouse([...(Array.isArray(tile.entities) ? tile.entities : []), tile.entity]);

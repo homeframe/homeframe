@@ -221,6 +221,17 @@ dependencies:
       found: {method: ha_entity_domain, domain: calendar}
       working: {method: ha_service, domain: calendar, service: get_events}
 
+  - id: ha_teamtracker
+    name: TeamTracker in Home Assistant
+    kind: ha_integration
+    core: false
+    what_it_is: TeamTracker, a community integration for Home Assistant (installed through HACS) that follows a team's games.
+    why_you_might_want_it: The Sports tile reads your teams' games from it first, so Homeframe asks nothing of ESPN for a team TeamTracker follows.
+    setup_link: https://github.com/vasqued2/ha-teamtracker
+    help_article: sports
+    detect:
+      found: {method: ha_integration, domain: teamtracker}
+
   - id: ha_todo
     name: To-do and shopping lists in Home Assistant
     kind: ha_integration
@@ -2450,6 +2461,26 @@ features:
       admin: "People → Pets"
     help_article: pets
     depends_on: []
+
+  - id: sports
+    name: Sports scores
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: following a team does it.
+    opt_in: true
+    maturity: beta
+    maturity_note: "Built and tested against recorded games from ESPN; not yet run on a real wall screen during a live game. Your teams' next game, the live score and the final on a Sports tile. Report anything odd on GitHub."
+    standalone: full
+    summary: A Sports tile for the teams you follow, with the next game and where it's on, the score while it's played, and the final after. Games come from TeamTracker in Home Assistant, or else from ESPN's public scores (unofficial). Off until you add a team.
+    devices: [wall, tablet, phone]
+    enable:
+      admin: "Household → Sports"
+    help_article: sports
+    depends_on:
+      - id: ha_teamtracker
+        required: false
+        adds: Your teams' games from Home Assistant, with no requests to ESPN from Homeframe.
+        user_explanation: Reads TeamTracker first when Home Assistant has it.
+        when_missing: Games come from ESPN's public scores, which are unofficial and could change.
 
   - id: kids
     name: Kids' profiles
