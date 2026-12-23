@@ -890,6 +890,13 @@ class WallWatchService:
             log.info("wall_watch_stop_failed", error=type(exc).__name__)
         self._reap_later(ticket, session)
 
+    def stopped(self, ticket: Ticket) -> None:
+        """The page said its playback is over and its conversion was ended at
+        Plex (api/wallwatch.py): looked at again a few seconds later, as after
+        any other stop. On a real server a film's conversion stayed listed for
+        half a minute after the page's stop (#262)."""
+        self._reap_later(ticket, ticket.session)
+
     def _reap_later(self, ticket: Ticket, session: str) -> None:
         """Some films keep the ended conversion running at Plex for minutes
         after a correct stop: look again in the background, and end it there
