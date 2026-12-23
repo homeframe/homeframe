@@ -35,7 +35,9 @@ Android TV, and no later version can change these.
 
 ## What the first version does
 
-- **Home.** The time and date, the weather, the next events on the calendar,
+- **Home.** The time and date, the weather (in the house's units: °F or °C
+  as the house chose, else as the TV's language has it, like the other
+  screens), the next events on the calendar,
   who is home and which doors are open, what the room's speaker is playing,
   and tiles for the room's lights, its scenes and the other screens.
 - **Lights and scenes.** The room's lights switch on and off, with buttons to
@@ -49,7 +51,10 @@ Android TV, and no later version can change these.
   needs `ffmpeg` for that (the Homeframe image has it). Until the first frame,
   and whenever live video does not start or stops, the screen shows the still
   picture refreshed every second and says so, then tries live video again
-  half a minute later. A TV gets live video only for the cameras it shows.
+  half a minute later. A house without Frigate gets Home Assistant's cameras:
+  their pictures and their live video (Home Assistant's own HLS, with sound)
+  come through the server, and a camera Home Assistant cannot stream stays on
+  still pictures. A TV gets live video only for the cameras it shows.
   A TV whose profile has no cameras (a Guest TV) is sent none, and the server
   refuses it every camera picture, event and stream.
 - The app reaches the server and Frigate over plain HTTP by IP address or by

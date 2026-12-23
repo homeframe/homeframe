@@ -313,6 +313,11 @@ class TvRuntime:
             registry.on_change(tvs.push_found_changes)
         # A camera added to Frigate (or removed, or turned off) reaches the TVs it changes.
         ctx.frigate.on_change(tvs.push_camera_changes)
+        # Without Frigate, Home Assistant's cameras are the TVs': one added there (an
+        # entity, so a registry change) or found on a reconnect reaches them too.
+        ctx.ha.on_connect(tvs.push_ha_camera_changes)
+        if registry is not None:
+            registry.on_change(tvs.push_ha_camera_changes)
         # HA may have connected before this was listening.
         try:
             await tvs.push_found_changes()

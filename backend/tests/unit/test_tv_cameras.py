@@ -153,3 +153,48 @@ def test_a_change_in_frigate_is_pushed_to_the_tvs_it_changes(monkeypatch) -> Non
 
     assert asyncio.run(tvs.push_camera_changes()) == ["office"]
     assert pushed == ["office"], "the TV showing only the driveway is not disturbed"
+
+
+def test_a_change_in_home_assistants_cameras_is_pushed_without_frigate(monkeypatch) -> None:
+    """No Frigate: Home Assistant's list is read again on a registry change, and a camera
+    added there reaches the TVs that show all of them."""
+    rows = {"office": {"cameras_mode": "all"}}
+    monkeypatch.setattr(tvs.db, "q", lambda sql, *a: [
+        {"id": k, "config": json.dumps(v)} for k, v in rows.items()
+    ])
+    monkeypatch.setattr(tvs.hub, "online", lambda tv_id: True)
+    pushed = []
+
+    async def push(tv_id):
+        pushed.append(tv_id)
+        return True
+
+    monkeypatch.setattr(tvs, "push_config", push)
+    reads = []
+
+    class Cameras:
+        async def cameras(self, *, fresh=False):
+            reads.append(fresh)
+            return [SimpleNamespace(entity_id="camera.porch"),
+                    SimpleNamespace(entity_id="camera.yard")]
+
+        def cached(self):
+            return []
+
+    monkeypatch.setattr(defaults, "_frigate_config", None)
+    monkeypatch.setattr(defaults, "_ha_cameras", Cameras())
+    monkeypatch.setattr(tv_api, "cameras_sent", {"office": ["camera.porch"]})
+
+    assert asyncio.run(tvs.push_ha_camera_changes()) == ["office"]
+    assert reads[0] is True, "the list is read fresh, not from the half-minute cache"
+    assert pushed == ["office"]
+
+    tv_api.cameras_sent["office"] = ["camera.porch", "camera.yard"]
+    pushed.clear()
+    assert asyncio.run(tvs.push_ha_camera_changes()) == [], "nothing changed: nothing sent"
+
+    monkeypatch.setattr(defaults, "_frigate_config", SimpleNamespace(get=lambda: object()))
+    monkeypatch.setattr(defaults, "_frigate", object())
+    reads.clear()
+    assert asyncio.run(tvs.push_ha_camera_changes()) == []
+    assert reads == [], "with Frigate, Frigate's own change hook does it"

@@ -16,6 +16,8 @@ struct TVBundle: Equatable {
     var brief: Brief?
     var trip = ""
     var access = TVAccess()
+    /// Its language and units (#95): the server's, the units applied here (UnitsLogic).
+    var language = ScreenLanguage()
 
     init() {}
 
@@ -33,6 +35,7 @@ struct TVBundle: Equatable {
         brief = top["brief"].exists ? Brief(top["brief"]) : nil
         trip = top["trip"]["text"].str.trimmingCharacters(in: .whitespaces)
         access = TVAccess(top["access"])
+        language = ScreenLanguage(top["language"])
     }
 }
 

@@ -9,5 +9,7 @@
   "admin.tv.weather.wake": "Wake this TV for a Severe or Extreme alert",
   "admin.tv.weather.night": "Also in its quiet hours, for Extreme alerts only",
   "admin.tv.entitiesFailed": "Home Assistant's entity list is not available ({error}); the pickers are empty until it is.",
-  "admin.tv.info.trash": "Trash day (the evening before and the day)"
+  "admin.tv.info.trash": "Trash day (the evening before and the day)",
+  "admin.tv.cameras.notInFrigate": "{camera} (not in Frigate)",
+  "admin.tv.cameras.notInHa": "{camera} (not in Home Assistant)"
 }
