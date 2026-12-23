@@ -41,6 +41,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.rtsp.RtspMediaSource
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
@@ -78,10 +80,21 @@ object CameraUrls {
     fun snapshot(base: String, camera: String, height: Int): String? =
         base(if (fromHa(camera)) HUB_CAMERAS else base)?.let { "$it/$camera/latest.webp?h=$height" }
 
-    /** go2rtc's RTSP restream of [camera] ([suffix]: "_sub", "_tv", "_main"). None for a Home
-     *  Assistant camera: the TV shows its refreshing still ([Snapshot]). */
+    /** go2rtc's RTSP restream of [camera] ([suffix]: "_sub", "_tv", "_main"). A Home Assistant
+     *  camera's live video is Home Assistant's own HLS, relayed by the hub whatever the Frigate
+     *  connection (tv/frigate_proxy.py); one Home Assistant cannot stream fails to start, and the
+     *  TV shows its refreshing still ([Snapshot]) instead. */
     fun stream(base: String, camera: String, suffix: String = ""): String? =
-        if (fromHa(camera)) null else base(base)?.let { "$it/$camera$suffix" }
+        if (fromHa(camera)) base(HUB_CAMERAS)?.let { "$it/$camera/live.m3u8" } else base(base)?.let { "$it/$camera$suffix" }
+
+    /** Whether [url] is HLS (a playlist), not RTSP: ExoPlayer's HLS source, with the TV's token. */
+    fun isHls(url: String) = url.substringBefore('?').endsWith(".m3u8")
+
+    /** What a request to [url] carries: this TV's token, when it goes to the hub. */
+    fun hubHeaders(url: String, token: String = Prefs.tvToken): Map<String, String> {
+        val h = hub().trimEnd('/')
+        return if (h.isNotEmpty() && url.startsWith(h) && token.isNotEmpty()) mapOf("x-device-token" to token) else emptyMap()
+    }
 
     /** Frigate's recent events. */
     fun events(base: String, limit: Int): String? = base(base)?.let { "$it/events?limit=$limit" }
@@ -187,7 +200,8 @@ private fun LiveDot() {
 @Composable
 private fun CameraGrid(cams: List<String>, favorites: List<String>, base: String, snaps: String, look: Look,
                        focusKey: String?, onFocusKey: (String) -> Unit, open: (String) -> Unit) {
-    val pages = remember(cams) { camPages(cams) }
+    // The recent-activity tile reads Frigate's events: none without Frigate (Home Assistant's cameras)
+    val pages = remember(cams, snaps) { camPages(cams, activity = snaps.isNotBlank()) }
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     fun req(key: String) = requesters.getOrPut(key) { FocusRequester() }
     // The page stays while the screen is open: it is the page of the tile last highlighted,
@@ -283,9 +297,9 @@ private fun CameraGrid(cams: List<String>, favorites: List<String>, base: String
     }
 }
 
-/** Which page of how many: a dot each, the current one long. */
+/** Which page of how many: a dot each, the current one long (the camera grid, the room's controls). */
 @Composable
-private fun PageDots(page: Int, pages: Int, look: Look) {
+fun PageDots(page: Int, pages: Int, look: Look) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (p in 0 until pages) Box(Modifier.size(if (p == page) 22.dp else 8.dp, 8.dp).clip(RoundedCornerShape(50))
             .background(look.text.copy(alpha = if (p == page) .9f else .35f)))
@@ -327,9 +341,12 @@ private fun CameraTile(cam: String, favorite: Boolean, base: String, snaps: Stri
         // The highlighted tile upgrades to real live video after a moment.
         Snapshot(CameraUrls.snapshot(snaps, cam, 480), Modifier.fillMaxSize())
         var live by remember { mutableStateOf(false) }
+        // a Home Assistant camera that cannot stream: its stills stay, without asking again
+        var stillsOnly by remember { mutableStateOf(false) }
         LaunchedEffect(focused) { live = false; if (focused) { delay(700); live = true } }
         val stream = CameraUrls.stream(base, cam, "_sub")
-        if (live && stream != null) CameraStream(stream, Modifier.fillMaxSize(), audio = false, showStatus = false)
+        if (live && stream != null && !stillsOnly) CameraStream(stream, Modifier.fillMaxSize(), audio = false, showStatus = false,
+            onFail = { if (CameraUrls.fromHa(cam)) stillsOnly = true })
         Box(Modifier.fillMaxWidth().height(70.dp).align(Alignment.BottomStart)
             .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = .7f)))))
         Row(Modifier.align(Alignment.BottomStart).padding(16.dp, 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -362,14 +379,16 @@ private fun FullCamera(cam: String, cams: List<String>, base: String, snaps: Str
         // <cam>_tv is a TV-friendly copy of the main stream (AAC audio, see Frigate's go2rtc
         // config); cameras without one fall back to the main stream.
         var suffix by remember(cam) { mutableStateOf("_tv") }
-        val stream = CameraUrls.stream(base, cam, suffix)
+        // a Home Assistant camera whose video would not start (it cannot stream): its still
+        var stillsOnly by remember(cam) { mutableStateOf(false) }
+        val stream = if (stillsOnly) null else CameraUrls.stream(base, cam, suffix)
         val still = CameraUrls.snapshot(snaps, cam, 1080)
         // a Home Assistant camera: its still, a few times a second
         if (stream == null && still != null && CameraUrls.fromHa(cam))
             Snapshot(still, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Fit)
         else if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
         else CameraStream(stream, Modifier.fillMaxSize(), audio = !muted, fit = true,
-            still = still, onFail = { if (suffix == "_tv") suffix = "_main" })
+            still = still, onFail = { if (CameraUrls.fromHa(cam)) stillsOnly = true else if (suffix == "_tv") suffix = "_main" })
         AnimatedVisibility(chrome, enter = fadeIn(tween(200)), exit = fadeOut(tween(600))) {
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxWidth().height(180.dp).background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .75f), Color.Transparent))))
@@ -410,14 +429,19 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
     var ready by remember(url) { mutableStateOf(false) }
     var failed by remember(url) { mutableStateOf(false) }
     var errors by remember(url) { mutableIntStateOf(0) }
+    // A Home Assistant camera's HLS (through the hub, with this TV's token): one player for both
+    // tracks, as Home Assistant packs them together; its sound is its volume.
+    val hls = CameraUrls.isHls(url)
     // Tapo/go2rtc audio and video timestamps don't share a clock, so one player holding both
     // freezes the picture waiting for audio. Video and sound each get their own session.
-    fun build(kind: Int, onFirst: () -> Unit = {}) = ExoPlayer.Builder(ctx)
+    fun build(kind: Int?, onFirst: () -> Unit = {}) = ExoPlayer.Builder(ctx)
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 2000, 300, 300).build())
         .build().apply {
-            trackSelectionParameters = trackSelectionParameters.buildUpon()
+            if (kind != null) trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(if (kind == C.TRACK_TYPE_VIDEO) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_VIDEO, true).build()
-            setMediaSource(RtspMediaSource.Factory().setForceUseRtpTcp(true).createMediaSource(MediaItem.fromUri(url)))
+            setMediaSource(if (hls) HlsMediaSource.Factory(DefaultHttpDataSource.Factory()
+                    .setDefaultRequestProperties(CameraUrls.hubHeaders(url))).createMediaSource(MediaItem.fromUri(url))
+                else RtspMediaSource.Factory().setForceUseRtpTcp(true).createMediaSource(MediaItem.fromUri(url)))
             addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() { onFirst() }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) { failed = true; errors++; if (!ready) onFail() }
@@ -425,8 +449,18 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
             playWhenReady = true
             prepare()
         }
-    val player = remember(url) { build(C.TRACK_TYPE_VIDEO) { ready = true } }
-    val sound = remember(url, audio) { if (audio) build(C.TRACK_TYPE_AUDIO) else null }
+    val player = remember(url) { build(if (hls) null else C.TRACK_TYPE_VIDEO) { ready = true } }
+    val sound = remember(url, audio) { if (audio && !hls) build(C.TRACK_TYPE_AUDIO) else null }
+    DisposableEffect(player, audio) {
+        if (hls) {
+            player.volume = if (audio) 1f else 0f
+            if (audio) {
+                player.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
+                OwnSession.cameraSounds.value++
+            }
+        }
+        onDispose { if (hls && audio) OwnSession.cameraSounds.value-- }
+    }
     DisposableEffect(sound) {
         sound?.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
         // a camera with its sound on is media somebody chose: the session says playing (#107)

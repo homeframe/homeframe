@@ -148,7 +148,7 @@ def test_a_change_in_frigate_is_pushed_to_the_tvs_it_changes(monkeypatch) -> Non
     async def frigate():
         return [*FRIGATE, "garage"]
 
-    monkeypatch.setattr(defaults, "frigate_cameras", frigate)
+    monkeypatch.setattr(defaults, "house_cameras", frigate)
     monkeypatch.setattr(tv_api, "cameras_sent", {"office": FRIGATE, "den": ["driveway"]})
 
     assert asyncio.run(tvs.push_camera_changes()) == ["office"]

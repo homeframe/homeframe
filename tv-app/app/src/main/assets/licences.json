@@ -595,6 +595,13 @@
      "url": ""
     },
     {
+     "name": "androidx.media3:media3-exoplayer-hls",
+     "version": "1.4.1",
+     "licence": "Apache-2.0",
+     "copyright": "",
+     "url": ""
+    },
+    {
      "name": "androidx.media3:media3-exoplayer-rtsp",
      "version": "1.4.1",
      "licence": "Apache-2.0",

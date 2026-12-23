@@ -44,7 +44,7 @@ Any one of these tells Homeframe that the machine is running:
 
 - A binary sensor that is on while it runs, such as a vibration or "running" sensor. **Done** shows once it turns off.
 - A sensor that says words, such as Home Connect's or SmartThings' "Running" and "Finished".
-- A smart plug that measures power. Pick the plug's power sensor and choose **Appliance finished**. The machine counts as running above 5 W, and as done once the power has stayed low for three minutes, so a pause to soak is not the end. A screen that restarts in the middle of a cycle forgets that the machine was running and does not say Done for that cycle.
+- A smart plug that measures power. Pick the plug's power sensor and choose **Appliance finished**. The machine counts as running above 5 W, and as done once the power has stayed low for three minutes, so a pause to soak is not the end. Each screen remembers the cycle in its own storage, so a reload or a restart in the middle of a cycle still says Done when it ends, and a Done somebody tapped stays quiet after a reload. A screen that was off for the whole end of the cycle cannot know it finished.
 
 ## The alarm keypad
 

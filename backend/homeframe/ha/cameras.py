@@ -67,6 +67,10 @@ STALL_SECONDS = 20.0
 #: A fragment larger than this ends the stream (a part is about a second).
 MAX_PART_BYTES = 16 * 1024 * 1024
 TIMEOUT_SECONDS = 10.0
+#: A camera's HLS address at Home Assistant is asked again after this long.
+HLS_ROOT_SECONDS = 60.0
+#: A media playlist larger than this is refused (one is a few kilobytes).
+MAX_PLAYLIST_BYTES = 512 * 1024
 #: How many stills are kept at once (each camera at one or two heights).
 MAX_STILLS = 64
 
@@ -138,6 +142,51 @@ def start_part(playlist: Playlist) -> tuple[int, int] | None:
     return max(starts) if starts else None
 
 
+#: The pieces of a Home Assistant stream a player may ask for, by the name it
+#: is relayed under (`relay_playlist`): the init segment, a segment, a part.
+RELAY_INIT = "init.mp4"
+RELAY_PIECE = re.compile(r"^(?:init\.mp4|\d{1,9}\.m4s|\d{1,9}\.\d{1,4}\.m4s)$")
+_HA_PIECE = re.compile(r"^(?:\./)?(?:segment/)?(init\.mp4|\d{1,9}\.m4s|\d{1,9}\.\d{1,4}\.m4s)$")
+_URI_ATTR = re.compile(r'URI="([^"]*)"')
+#: The query a low-latency player sends with a playlist reload (blocking
+#: reload, delta updates); passed on to Home Assistant, nothing else is.
+RELAY_QUERY = ("_HLS_msn", "_HLS_part", "_HLS_skip")
+
+
+def relay_playlist(text: str, prefix: str) -> str:
+    """Home Assistant's media playlist for a player that reaches it through
+    this server: every address becomes `prefix` + the piece's name (`init.mp4`,
+    `12.m4s`, `12.3.m4s`), which `relay_piece` serves. Pure.
+
+    The low-latency tags stay (parts, preload hints, blocking reload), so a
+    player that knows LL-HLS is as live as Home Assistant. A line naming
+    anything else (another rendition's playlist) is left out: the relay serves
+    only this camera's pieces."""
+    out = []
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.startswith("#"):
+            uris = _URI_ATTR.findall(line)
+            if not uris:
+                out.append(line)
+                continue
+            names = [_HA_PIECE.match(uri) for uri in uris]
+            if not all(names):
+                continue
+            for uri, name in zip(uris, names, strict=True):
+                line = line.replace(f'URI="{uri}"', f'URI="{prefix}{name.group(1)}"')  # type: ignore[union-attr]
+            out.append(line)
+            continue
+        name = _HA_PIECE.match(line)
+        if name:
+            out.append(f"{prefix}{name.group(1)}")
+        elif out and out[-1].startswith("#EXTINF"):
+            out.pop()  # a segment this relay cannot serve: its duration goes with it
+    return "\n".join(out) + "\n"
+
+
 def next_part(at: tuple[int, int], playlist: Playlist) -> tuple[int, int]:
     """The part after `at`: the next of the same segment, or the first of the
     next one once the playlist says `at`'s segment is complete and has no
@@ -193,6 +242,8 @@ class HACameras:
         self._listed_at = 0.0
         self._list_lock = asyncio.Lock()
         self._stills: dict[tuple[str, int | None], tuple[float, bytes, str]] = {}
+        #: Each streaming camera's HLS address at Home Assistant, and when it was asked.
+        self._hls_roots: dict[str, tuple[float, str]] = {}
         self._still_locks: dict[tuple[str, int | None], asyncio.Lock] = {}
         #: Home Assistant fetches made, for tests and the log.
         self.fetches = 0
@@ -354,6 +405,67 @@ class HACameras:
         if not url.startswith("/api/hls/") or not url.endswith("/master_playlist.m3u8"):
             raise HACameraError("Home Assistant answered with no video address")
         return url
+
+    # -- live video relayed as HLS (a TV's player plays HLS itself) --
+
+    async def _hls_root(self, entity_id: str, *, fresh: bool = False) -> str:
+        """Home Assistant's address of the camera's stream, without the file:
+        asked once and kept `HLS_ROOT_SECONDS` (a player reloads its playlist
+        every second or so; `camera/stream` is a Home Assistant command)."""
+        held = self._hls_roots.get(entity_id)
+        if held and not fresh and time.monotonic() - held[0] < HLS_ROOT_SECONDS:
+            return held[1]
+        path = await self.hls_url(entity_id)
+        base, _token = self._connection()
+        root = rest_url(base, path.rsplit("/", 1)[0])
+        self._hls_roots[entity_id] = (time.monotonic(), root)
+        return root
+
+    async def _relay_get(self, entity_id: str, file: str, params: dict[str, str] | None,
+                         max_bytes: int) -> tuple[bytes, str]:
+        """One file of the camera's stream at Home Assistant. A stream Home
+        Assistant has ended answers 404: asked for again once, from the start."""
+        for fresh in (False, True):
+            root = await self._hls_root(entity_id, fresh=fresh)
+            try:
+                async with self._client(timeout=httpx.Timeout(TIMEOUT_SECONDS, read=30.0)) as client, \
+                        client.stream("GET", f"{root}/{file}", params=params) as response:
+                    if response.status_code == 404 and not fresh:
+                        self._hls_roots.pop(entity_id, None)
+                        continue
+                    if response.status_code != 200:
+                        raise HACameraError("Home Assistant's video did not answer", 502)
+                    kind = response.headers.get("content-type", "").split(";")[0]
+                    chunks: list[bytes] = []
+                    size = 0
+                    async for chunk in response.aiter_bytes():
+                        size += len(chunk)
+                        if size > max_bytes:
+                            raise HACameraError("A piece of the video was too large")
+                        chunks.append(chunk)
+                    return b"".join(chunks), kind
+            except httpx.HTTPError as exc:
+                raise HACameraError("Home Assistant's video did not answer") from exc
+        raise HACameraError("Home Assistant's video did not answer", 404)
+
+    async def relay_playlist(self, entity_id: str, prefix: str,
+                             query: dict[str, str] | None = None) -> str:
+        """The camera's live media playlist for a player that comes through
+        this server (`relay_playlist`, the pure one). HACameraError 409 for a
+        camera Home Assistant cannot stream."""
+        params = {k: v for k, v in (query or {}).items()
+                  if (k in RELAY_QUERY and v.isdigit()) or (k == "_HLS_skip" and v in ("YES", "v2"))}
+        body, _kind = await self._relay_get(entity_id, "playlist.m3u8", params or None,
+                                            MAX_PLAYLIST_BYTES)
+        return relay_playlist(body.decode("utf-8", "replace"), prefix)
+
+    async def relay_piece(self, entity_id: str, name: str) -> tuple[bytes, str]:
+        """A piece the relayed playlist names (`RELAY_PIECE`): its bytes and type."""
+        if not RELAY_PIECE.match(name):
+            raise HACameraError("No such piece", 404, "unknown")
+        file = name if name == RELAY_INIT else f"segment/{name}"
+        body, _kind = await self._relay_get(entity_id, file, None, MAX_PART_BYTES)
+        return body, "video/mp4"
 
     async def relay_mse(self, entity_id: str, send_text: Any, send_bytes: Any) -> None:
         """Play the camera's HLS into `send_text`/`send_bytes` (the screen's

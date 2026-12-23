@@ -1,6 +1,8 @@
 package app.homeframe.tv
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -44,9 +46,21 @@ class CameraUrlsTest {
                 CameraUrls.snapshot("", "camera.front_door", 720))
             assertEquals("http://hub.example:8520/api/tv/frigate/camera.front_door/latest.webp?h=720",
                 CameraUrls.snapshot("http://nvr.example:5000/api", "camera.front_door", 720))
-            assertNull(CameraUrls.stream("rtsp://nvr.example:8554", "camera.front_door", "_tv"))
+            // Its live video: Home Assistant's HLS relayed by the hub, with or without Frigate.
+            assertEquals("http://hub.example:8520/api/tv/frigate/camera.front_door/live.m3u8",
+                CameraUrls.stream("rtsp://nvr.example:8554", "camera.front_door", "_tv"))
+            assertEquals("http://hub.example:8520/api/tv/frigate/camera.front_door/live.m3u8",
+                CameraUrls.stream("", "camera.front_door", "_sub"))
+            assertTrue(CameraUrls.isHls(CameraUrls.stream("", "camera.front_door")!!))
             // Frigate's own cameras are as they were.
             assertEquals("rtsp://nvr.example:8554/porch_tv", CameraUrls.stream("rtsp://nvr.example:8554", "porch", "_tv"))
+            assertFalse(CameraUrls.isHls("rtsp://nvr.example:8554/porch_tv"))
+            // The hub's token goes to the hub only.
+            assertEquals(mapOf("x-device-token" to "t0k"),
+                CameraUrls.hubHeaders("http://hub.example:8520/api/tv/frigate/camera.front_door/live.m3u8", "t0k"))
+            assertEquals(emptyMap<String, String>(), CameraUrls.hubHeaders("http://elsewhere.example/live.m3u8", "t0k"))
+            CameraUrls.hub = { "" }
+            assertNull(CameraUrls.stream("", "camera.front_door"))
         } finally { CameraUrls.hub = was }
     }
 
