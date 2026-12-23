@@ -1,1 +1,0 @@
-- **Morning brief in Arabic (#74):** the Android TV morning board's sleep line ("Slept 7h 20m") now follows the TV's language.

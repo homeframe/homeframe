@@ -1,1 +1,0 @@
-- **Wall screens tell an updated server their voice state again.** After each server update the admin showed a wall's voice satellite, and whether it hands its wake word to realtime voice, as unknown until something on the wall changed. The wall now says it again along with its microphones and speakers.

@@ -1,1 +1,0 @@
-- **Whole house from the Send page:** when music isn't already playing, a "Whole house" choice (first, with two or more rooms) starts the song or video on every available room's speakers at once.

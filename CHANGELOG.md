@@ -10,6 +10,158 @@ follow semantic versioning (docs/VERSIONING.md).
 Changes on the main branch since the last release. Each pull request a user
 would notice adds a line here; the release moves them under a new version.
 
+## [0.3.8]
+
+Realtime voice on walls, tablets and phones, hand gestures, the whole admin
+in Arabic, Home Assistant cameras on the TVs without Frigate (WebRTC and talk
+back too), styled subtitles, pages on e-ink and the TV, Chinese and Japanese
+on the screens, a smoother first setup, and fixes from checks on real wall
+screens.
+
+- **Styled subtitles drawn in full (#240):** ASS and SSA subtitles on wall screens are now drawn by libass in the browser: turned and slanted signs, drawn shapes, blur, and the fonts carried inside the film or the subtitle file all show, as they do in a desktop video player. The renderer loads only when a styled track is chosen. Screens whose browser can't run it keep the simpler styled subtitles they had.
+- **Voice ID per microphone (#240):** a voice ID helper can now say which microphone heard the voice (a screen, or a Home Assistant voice satellite) instead of only the room, so two screens in one room are told apart. A new **Lowest match score that counts** setting under Permissions → Scoped voice makes a weak match count as nobody.
+- **Voice answers in Arabic (#241):** "show the front door camera", "take it off the TV" and Homeframe's other household actions now answer in Arabic when asked in Arabic (the Home Assistant integration sends the voice pipeline's language; with an older integration, the language of the screen that heard it, else the house's). The Send to a screen page is in Arabic too.
+- **Play on, in the apps (#241):** sharing a YouTube link to the Homeframe app on Android and iPhone now opens the app's own sheet: pick a screen, or Play next / Add to its queue where one is already playing. "More ways to play" opens the Send page for the speakers and search.
+- **Bluetooth proxy connections on a tablet (#241):** a tablet that is a Bluetooth proxy can now also let Home Assistant connect to devices through it, as an ESP32 proxy does: locks, thermometers and sensors that need a connection, up to three at once. Its own switch under **Bluetooth proxy** on the tablet's page, off by default. New, and not yet seen on a real tablet.
+- **Hand gestures on a tablet (#241):** turn on **Hand gestures** on an Android tablet's page under Screens and an open palm in front of its camera pauses or plays the media player you pick; thumbs up and down, swipes and the other gestures can each skip, change the volume or do nothing, and every one reaches Home Assistant as a `homeframe_gesture` event for your own automations. The camera's pictures are looked at on the tablet only and never leave it. Off by default; only while the screen is awake, and less often on battery. New, and not yet seen on a real tablet.
+- **Realtime voice in the apps (#241):** a picked tablet or phone now keeps a connection to OpenAI ready while the app is open, as wall screens do, so the first answer comes quicker. On iPhone and iPad, the microphone button talks to the AI too. The Screens list says whether each app is using realtime voice right now, and a picked screen whose voice assistant is off says it won't use realtime voice until it's on.
+- **Realtime voice on tablets and phones (#241):** the Homeframe app on Android tablets and phones, iPhone and iPad can now be picked for realtime voice, as wall screens can. Say the wake word, talk to the AI and talk over its answer. It's off until you pick the device under Settings → API and assistants → Voice assistant → Screens.
+- **Hand gestures on wall screens (#241):** a Raspberry Pi or mini PC screen with a camera now does the same hand gestures as a tablet, with the same mapping in **Hand gestures** on its page under Screens and the same `homeframe_gesture` event in Home Assistant. The screen's browser looks at the camera itself, four times a second while the screen is lit, and the pictures never leave it; the recognizer comes from your Homeframe server and is fetched only when gestures are on. The camera is shared: a call, the camera test and the house camera come first, and Who's looking on the screen's own camera waits while gestures look. A screen too slow for it slows down, then turns gestures off and says so. Off by default; new, and not yet seen on a real Pi.
+- **YouTube on wall screens:** queue videos on a screen that is already playing one. On the Watch page, the Send page and search results, pick **Play next** or **Add to queue**; when a video ends the next one plays. The player bar shows how many are up next and a skip button. Closing the player clears the queue. Playlists play as before.
+- **Chores no longer close the day early after an evening restart (#262):** until Home Assistant says which time zone the house is in, the server's date is UTC's, which in the Americas is already tomorrow after about 7 PM. A server restarted in the evening rolled the chore day on that date: tonight's open chores counted as missed, the streak and allowance were settled hours early, and the real midnight found nothing to close. The day is now held until the zone is known (or five minutes have passed).
+- **Keypad on a small wall (#262):** the word on the last key of the chore chart's and the inbox's keypads (Approve, Decline) stays inside its round key.
+- **Kids' drawings on a resting wall (#262):** a wall resting on its photos (the window face) now shows a child's drawing the way a Frame does: whole, over a soft blurred copy of itself instead of cropped, with its line ("Jamie · December 2026") along the bottom, and the same fade.
+- **Alerts and trash day on a small resting wall (#262):** an 800 x 480 wall has room for one line of the day at rest, and the weather alert and the trash-day line were never drawn. A Severe (or worse) weather alert now takes that line first, then trash day, then the usual first line.
+- **Keypad on a small wall (#262):** at 800 x 480 the inbox's and the chore chart's PIN keypads no longer run past the sheet and scroll their heading out of view. The keys sit beside the question and Cancel, and the whole pad fits under Back, the title and Close.
+- Wall screens draw emoji in titles instead of boxes: the kiosk installer now adds a color emoji font.
+- A subtitle track whose title ends in "Forced" now counts as forced, shows without that word in its name, and is not numbered apart from the full track.
+- The TV's home screen shows each temporary-access chip once, keeping the latest end time when two read the same.
+- **Wall screens: three video fixes from a check on a real mini PC wall (#262):**
+  - A subtitle track chosen again after the film moved (another track in between) shows the lines where the film is now. It used to keep the lines from where it was first chosen, with "Preparing subtitles…" up until the whole track was read.
+  - After a film is stopped on the screen, Homeframe looks a few seconds later whether Plex still lists its conversion and ends it, as it already did after a switch. One film's conversion ran on for half a minute.
+  - The Watch page with search results, New on Plex and YouTube shows whole cards: the titles and the **Play** and **Request** buttons were cut off, and the page scrolls instead.
+- **Small touchscreens:** in an Arabic house that writes Arabic-Indic digits, the buttons use them too: the numbers in Arabic names, "ضوء ١" for a light whose name can't be drawn, and the thermostat's setpoint (٢١٫٥°). Names with the word Allah get its ligature (عبدﷲ).
+- **Small touchscreens:** the clock and the thermostat's number were drawn in dark gray on the dark background; they're in the theme's text color now, and Arabic-Indic digits there no longer have their feet cut off. Arabic text sits on its line instead of about 6 px low, and the first letter of a wrapped date or weather line in Arabic isn't cut off at the edge anymore. A one-word name that's a bit too wide for its button is cut with "…" instead of broken mid-word.
+- **Docs:** ESP32-SCREENS.md lists the screen's known text limits (Thai and the Indian scripts can't be drawn by LVGL, and why), and what the cheap yellow display was checked for without a board.
+- **Small touchscreens:** on a small button, a name with spaces wraps only at the spaces, and one that still doesn't fit ends with "…" instead of breaking inside a word (German, Russian, Arabic too). A Latin-letter name in an Arabic house (like "Desk 2") no longer has its digits sitting a few pixels low.
+- **Home Assistant add-on (#296):** no longer marked Experimental in the add-on
+  store.
+- **A first board that is more than a clock (#296):** a room with little in
+  Home Assistant yet gets a starter board that shows more of the day and rests
+  on the photos (the sample pictures until you add your own). When Home
+  Assistant has no weather, Homeframe adds its own for Home Assistant's home
+  location. The pairing form's board choice is said in plain words.
+- **The guided setup opens on the first visit through Home Assistant (#296):**
+  the add-on's first account, made by opening the web UI, now starts the
+  guided setup, as the docs promised; left early, it waits on Home as
+  "Finish setting up".
+- **Integration first? Install the app (#296):** the README that HACS and the
+  Marketplace show opens with "install the Homeframe app first", with the
+  add-repository button, and the integration's dialog on Home Assistant OS
+  asks whether the server is installed and shows how, instead of asking for
+  an address and a token nobody has yet.
+- **A cleaner first run (#296):** the add-on offers the Homeframe integration
+  to Home Assistant only once it is installed there (asked again on each
+  reconnect and every 15 minutes), so Home Assistant no longer logs "Cannot
+  find integration homeframe" on every add-on start. Inside Home Assistant,
+  a signed-out admin says "Reload this page" instead of linking to a sign-in
+  page Home Assistant refuses. Add a screen starts with "Enter the code on
+  the screen", then any screen showing a code; the network list is folded
+  under "Found on your network (N)", and cards no longer move while they
+  arrive. The pairing form names each control on its own. A fresh install's
+  screens no longer log errors for a missing volume, weather entity,
+  calendar list or media server: those are empty answers now. Home warns
+  when Home Assistant's location and time zone look left at onboarding's
+  defaults while the house is elsewhere.
+- **Fixes from the store videos (#299):** a doorbell test with the TVs turned on
+  reaches the TVs again, and counts them; event times on boards follow the
+  house's time zone, not the device's; on a TV, "Type an address" connects from
+  the remote's OK and from a touch, and right at the end of the address moves to
+  Connect; every Play build carries the demo house (or refuses to build without
+  it, `HF_DEMO_OPTIONAL=YES` overrides); a rest timer under 30 seconds counts as
+  30, and the admin says so; a tablet's voice satellite says in the admin when
+  Home Assistant has no ESPHome connection to it, so it is not listening.
+- **TV editor: people, alarms and timers can be added again (#300):** "Add a
+  person", "Add an alarm" and "Add a timer" under **What the info lines read**
+  never found anything, so a person removed from a TV could not be put back.
+  They now list what Home Assistant has.
+- **People's names on the TVs (#300):** a name you give someone under People is
+  the one the TV and its editor show too, instead of their Home Assistant name.
+  A rename reaches the TVs at once.
+- **Home Assistant cameras on the Apple TV:** without Frigate, the Apple TV
+  app's Cameras screen shows Home Assistant's cameras instead of saying they
+  need Frigate. A camera opened full screen plays live through the Homeframe
+  server, and the doorbell window shows its picture. A camera Home Assistant
+  can't stream keeps showing pictures.
+- In a TV's settings, **Only these** cameras now lists Home Assistant's
+  cameras in a house without Frigate, and a camera added to or removed from
+  Home Assistant reaches the TVs right away.
+- **WebRTC for Home Assistant cameras:** a camera Home Assistant streams over WebRTC (its go2rtc, or Nest and Ring) now starts that way on wall screens and tablets, quicker than HLS. Only the setup goes through the Homeframe server, so screens never get Home Assistant's address or sign-in. If WebRTC doesn't start, the camera plays HLS as before.
+- **Talk back on Home Assistant cameras:** the Talk button shows for cameras Home Assistant says take sound (two-way audio), on screens that are allowed to call.
+- **Pages on e-ink:** a house list longer than the display has room for is shown a page at a time, with **2/3** by the heading. On a TRMNL or reTerminal, press the button for the next page. It goes back to the first page at its next wake. Pages also turn on their own (every 30 minutes by default; set it under the display's **Settings** → **Turn the page**). reTerminal boards need their configuration flashed again.
+- **Live Home Assistant cameras on the TV:** without Frigate, the TV app's
+  Cameras screen lists Home Assistant's cameras and plays them live (full
+  screen, the highlighted tile and the doorbell window) for cameras Home
+  Assistant can stream. The others keep showing a fresh picture. The video
+  comes through the Homeframe server.
+- **Pages on the TV:** a room with more than six controls shows them six at a
+  time. Press ◀ or ▶ past the end of the row for the next page. The row goes
+  back to its first page after a minute, or when you leave Home.
+- **Appliance "Done" survives a reload:** a washer or dryer tile that says
+  **Done** still says it after the screen reloads, and one you tapped away
+  stays quiet.
+- The camera tile's setting now says **Camera**, not "Frigate camera".
+- **Apple TV weather in the house's units:** the Apple TV app's home screen
+  and morning brief show °F or °C like the other screens: the house's choice,
+  else the TV's language's.
+- **The whole admin in Arabic (#74):** health, permissions, the inbox, integrations, sign-in, chores and every other page now have Arabic words (written by the project, waiting for a native speaker's review). Eleven more admin sentences that were said in pieces around a name, a link or a value are one message now, so a translation can put them where its language wants them. On the TV, music mode, the music menus and the room buttons say their words in Arabic too.
+- **More Arabic (#74):** the admin's morning brief page now says every word through the catalog, Arabic included. On the Android TV app the home screen's "at home" lines (who is home, doors, pets, packages, timers, alarms, the sun, tomorrow's weather) and the morning and night boards' own notes come from its strings, with Arabic. The iPhone, iPad and Apple TV apps have an Arabic localization (written by the project, waiting for a native speaker's review) and turn right to left in it.
+- **Apple TV:** the weather card shows the wind, in the TV's units, and the clock follows the house's 12- or 24-hour setting.
+- **Morning brief in Arabic (#74):** the Android TV morning board's sleep line ("Slept 7h 20m") now follows the TV's language.
+- **Cameras without Frigate:** a house with no Frigate sees the cameras Home
+  Assistant has (Reolink, UniFi Protect, Ring, Nest, ONVIF, RTSP) on camera
+  tiles, a board's Cameras page and the doorbell, on wall screens, tablets and
+  TVs. A still picture comes at once and live video a moment later where Home
+  Assistant can stream the camera, else a new picture every second. The server
+  reads them with its own Home Assistant connection; screens never get its
+  address or sign-in. See docs/help/cameras-from-home-assistant.md.
+- **Code scanning #106:** the camera list answers a failed Home Assistant with a short code only.
+- **A new screen opens on its board:** in a house whose Home Assistant has no
+  weather, a screen paired by its code opened on "This screen doesn't have a
+  board yet" for up to half a minute, though its board was being made. The board
+  is now made first. A slow Home Assistant never holds the pairing for more than
+  a few seconds.
+- **The guided setup says what is true:** its summary no longer calls **First
+  screen** done in a house with no screen, and links to adding one. Without Home
+  Assistant it lists Calendars & weather instead of Rooms and People, and no
+  longer says what was or wasn't found in Home Assistant.
+- **iPhone and iPad app:** **Try a demo house** on the pairing screen, as on
+  Android: the in-browser demo's board from the app itself, no server and no
+  network, with **Leave demo** back to pairing. The App Store's reviewers can
+  now see the app.
+- **No empty recipe pages:** a screen's menu offers **Recipes** and **Meals** only
+  once Mealie is connected, in every room and not only the kitchen. They appear
+  by themselves when it is, also on a new kitchen's starter board, which used to
+  keep them out for good.
+- **Whole house from the Send page:** when music isn't already playing, a "Whole house" choice (first, with two or more rooms) starts the song or video on every available room's speakers at once.
+- **Tiles for any device:** Tiles & scenes has **Add a device**, a list that
+  opens on the room's own devices, and the device gets the tile it suits: a
+  sensor's reading, a switch, a lock (unlocking takes a second tap), a plug's
+  power now, a washer, dryer or dishwasher that says **Done** when it
+  finishes, a robot vacuum (Start, Pause, Dock) and an alarm keypad. A menu
+  changes the kind. Tiles stay quiet until something is worth a look: an
+  appliance done, a door unlocked, a leak, the alarm going off. Locks and the
+  alarm follow the screen's profile. A room now offers its robot vacuum, and
+  every room offers an **Energy** tile once Home Assistant has an energy
+  dashboard.
+- **A second page of tiles:** a board holds up to 24 tiles, six to a page.
+  Swipe across the row, or use the arrow keys or Page Down, for the next page.
+  Dots under the row show which page is on screen. A screen starts on the
+  first page and goes back to it at rest or after a minute alone. Arrange
+  tiles can put a tile on a page of your choice. Sizes, order and rules work
+  per page.
+- **Wall screens tell an updated server their voice state again.** After each server update the admin showed a wall's voice satellite, and whether it hands its wake word to realtime voice, as unknown until something on the wall changed. The wall now says it again along with its microphones and speakers.
+- **YouTube search:** a title with "&" or a quote mark shows it, not `&amp;`.
 - **E-ink wakes for the OK-to-wake clock (#136):** an ESPHome or TRMNL display
   in a child's room wakes just after each change of their clock (moon, sun
   coming up, sun, done) instead of sleeping through the night window, so the

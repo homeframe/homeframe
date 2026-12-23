@@ -1,3 +1,0 @@
-- Wall screens draw emoji in titles instead of boxes: the kiosk installer now adds a color emoji font.
-- A subtitle track whose title ends in "Forced" now counts as forced, shows without that word in its name, and is not numbered apart from the full track.
-- The TV's home screen shows each temporary-access chip once, keeping the latest end time when two read the same.

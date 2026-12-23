@@ -1,1 +1,0 @@
-- **Voice ID per microphone (#240):** a voice ID helper can now say which microphone heard the voice (a screen, or a Home Assistant voice satellite) instead of only the room, so two screens in one room are told apart. A new **Lowest match score that counts** setting under Permissions → Scoped voice makes a weak match count as nobody.

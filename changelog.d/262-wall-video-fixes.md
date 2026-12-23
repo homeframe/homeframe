@@ -1,4 +1,0 @@
-- **Wall screens: three video fixes from a check on a real mini PC wall (#262):**
-  - A subtitle track chosen again after the film moved (another track in between) shows the lines where the film is now. It used to keep the lines from where it was first chosen, with "Preparing subtitles…" up until the whole track was read.
-  - After a film is stopped on the screen, Homeframe looks a few seconds later whether Plex still lists its conversion and ends it, as it already did after a switch. One film's conversion ran on for half a minute.
-  - The Watch page with search results, New on Plex and YouTube shows whole cards: the titles and the **Play** and **Request** buttons were cut off, and the page scrolls instead.

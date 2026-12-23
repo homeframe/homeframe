@@ -1,1 +1,0 @@
-- **YouTube on wall screens:** queue videos on a screen that is already playing one. On the Watch page, the Send page and search results, pick **Play next** or **Add to queue**; when a video ends the next one plays. The player bar shows how many are up next and a skip button. Closing the player clears the queue. Playlists play as before.

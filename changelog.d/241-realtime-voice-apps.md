@@ -1,1 +1,0 @@
-- **Realtime voice on tablets and phones (#241):** the Homeframe app on Android tablets and phones, iPhone and iPad can now be picked for realtime voice, as wall screens can. Say the wake word, talk to the AI and talk over its answer. It's off until you pick the device under Settings → API and assistants → Voice assistant → Screens.
