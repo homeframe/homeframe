@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The cameras, all at once. Each is Frigate's latest frame, asked for again
+/// The cameras, all at once. Each is its latest frame (Frigate's, or Home
+/// Assistant's through the server), asked for again
 /// every few seconds; Select on one opens it full screen, live when the
 /// server offers that (docs/APPLE-TV.md).
 struct TVCamerasView: View {
@@ -11,7 +12,7 @@ struct TVCamerasView: View {
         let cameras = house.config.cameras
         ZStack {
             Color.black.ignoresSafeArea()
-            if cameras.isEmpty || house.config.cameraSnapshotBase.isEmpty {
+            if !CameraLogic.canShow(cameras, snapshotBase: house.config.cameraSnapshotBase) {
                 VStack(spacing: 18) {
                     Image(systemName: "video.slash").font(.system(size: 70)).foregroundStyle(TVStyle.sub)
                     Text(TVL10n.cameraReason(key: house.config.cameraMessageKey, message: house.config.cameraMessage))
@@ -25,7 +26,8 @@ struct TVCamerasView: View {
                     HStack(alignment: .firstTextBaseline) {
                         TVScreenTitle(title: TVL10n.cameras)
                         Spacer()
-                        TVHint(words: house.config.cameraLiveBase.isEmpty ? TVL10n.camerasStills : TVL10n.camerasStillsThenLive)
+                        TVHint(words: CameraLogic.offersLive(cameras, liveBase: house.config.cameraLiveBase)
+                               ? TVL10n.camerasStillsThenLive : TVL10n.camerasStills)
                     }
                     let columns = CameraLogic.columns(cameras.count)
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 30), count: columns),
@@ -145,7 +147,7 @@ struct TVCameraFullView: View {
         }
         .task(id: live.phase) {
             // It failed: the stills are up; try live video again later.
-            guard live.phase == .failed else { return }
+            guard live.phase == .failed, CameraLogic.retriesLive(camera) else { return }
             try? await Task.sleep(nanoseconds: UInt64(CameraLogic.liveRetrySeconds * 1_000_000_000))
             if !Task.isCancelled { live.start(house.liveVideo(camera)) }
         }
@@ -167,7 +169,8 @@ struct TVCameraFullView: View {
         switch live.phase {
         case .live: what = TVL10n.cameraLive
         case .starting: what = TVL10n.cameraLiveStarting
-        case .failed: what = TVL10n.cameraLiveFailed
+        // A Home Assistant camera that cannot stream: its stills, without asking again.
+        case .failed: what = CameraLogic.retriesLive(camera) ? TVL10n.cameraLiveFailed : TVL10n.cameraStillsEachSecond
         case .stills: what = TVL10n.cameraStillsEachSecond
         }
         return house.config.cameras.count > 1 ? "\(TVL10n.cameraSwitchHint)  ·  \(what)" : what

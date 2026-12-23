@@ -114,7 +114,9 @@ const ms = (iso) => {
  * "Finished"), or a plug's power (above `threshold` W while it runs; "done"
  * once it has been low for `SETTLE_MS` after running). A power reading has no
  * past in Home Assistant's state, so `memory` (one object per tile, kept by
- * the screen) remembers that it ran; a reload forgets it.
+ * the screen) remembers that it ran; the screen keeps it in its own storage
+ * (`keptMemory`, `keepMemory`), so a reload neither forgets "Done" nor brings
+ * back one somebody tapped away.
  *
  * @param {{ entity?: string, threshold?: number }} tile
  * @param {object | undefined} state
@@ -154,6 +156,65 @@ export function appliancePhase(tile, state, memory = {}, now = Date.now()) {
   if (DONE_WORDS.has(word)) return fresh(changed) ? { phase: 'done', since: changed } : { phase: 'idle', since: changed };
   if (RUN_WORDS.has(word)) return { phase: 'running', since: changed };
   return { phase: 'idle', since: changed };
+}
+
+/** Where a screen keeps an appliance tile's memory, by its entity. */
+export const MEMORY_KEY = 'hd.appliance.';
+const MEMORY_FIELDS = ['ran', 'low', 'doneAt', 'seen'];
+
+const storageOf = (storage) => {
+  if (storage !== undefined) return storage;
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/** Just the times `appliancePhase` keeps: numbers or null, nothing else. */
+function cleanMemory(memory) {
+  const out = {};
+  for (const key of MEMORY_FIELDS) {
+    const value = memory?.[key];
+    out[key] = Number.isFinite(value) ? value : null;
+  }
+  return out;
+}
+
+/**
+ * The memory this screen kept for an appliance tile on `entity` before a
+ * reload, else a fresh one. Times older than `DONE_FOR_MS` are dropped: a
+ * "Done" that has run out, or a machine that ran while the screen was off.
+ */
+export function keptMemory(entity, storage, now = Date.now()) {
+  const store = storageOf(storage);
+  if (!entity || !store) return {};
+  let read = null;
+  try {
+    read = JSON.parse(store.getItem(MEMORY_KEY + entity) ?? 'null');
+  } catch {
+    read = null;
+  }
+  if (!read || typeof read !== 'object') return {};
+  const memory = cleanMemory(read);
+  for (const key of MEMORY_FIELDS) {
+    if (memory[key] !== null && now - memory[key] > DONE_FOR_MS) memory[key] = null;
+  }
+  return memory;
+}
+
+/** Keep `memory` for `entity` across a reload; true when it changed what was kept. */
+export function keepMemory(entity, memory, storage) {
+  const store = storageOf(storage);
+  if (!entity || !store) return false;
+  const text = JSON.stringify(cleanMemory(memory));
+  try {
+    if (store.getItem(MEMORY_KEY + entity) === text) return false;
+    store.setItem(MEMORY_KEY + entity, text);
+    return true;
+  } catch {
+    return false; // storage full or refused: the tile still works until a reload
+  }
 }
 
 /* --- quiet until it matters ---------------------------------------------- */

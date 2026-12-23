@@ -23,7 +23,8 @@ enum LiveEvent: Equatable {
 
 /// Where a camera's pictures come from: the address the server works out from
 /// its Frigate connection (config `camera_snapshot_base`; CamerasActivity.kt
-/// `CameraUrls`). The server also sends an RTSP stream address for the Android
+/// `CameraUrls`), or the server itself for a Home Assistant camera (a house
+/// without Frigate, #302). The server also sends an RTSP stream address for the Android
 /// TV app's player; tvOS's player cannot play RTSP. One camera full screen is
 /// live video as HLS through the server when it offers that (config
 /// `camera_live_base`, backend tv/frigate_proxy.py); the grid, and a camera
@@ -37,9 +38,35 @@ enum CameraLogic {
     /// After a failure, live video is tried again this much later.
     static let liveRetrySeconds: TimeInterval = 30
 
+    /// The server's path for the cameras it reads for a TV (backend tv/frigate_proxy.py).
+    static let hubCameras = "/api/tv/frigate"
+
+    /// A camera straight from Home Assistant (`camera.front_door`): a house
+    /// without Frigate. A Frigate camera's name never has a dot. Its stills and
+    /// its live video (Home Assistant's HLS, relayed) are always the server's.
+    static func fromHA(_ camera: String) -> Bool { camera.hasPrefix("camera.") }
+
+    /// Whether the grid has anything to show: cameras, and somewhere to read
+    /// them (Frigate's connection, or the server for Home Assistant's).
+    static func canShow(_ cameras: [String], snapshotBase: String) -> Bool {
+        !cameras.isEmpty && (!snapshotBase.trimmingCharacters(in: .whitespaces).isEmpty
+            || cameras.contains(where: fromHA))
+    }
+
+    /// Whether any of `cameras` may play live video when opened.
+    static func offersLive(_ cameras: [String], liveBase: String) -> Bool {
+        !liveBase.trimmingCharacters(in: .whitespaces).isEmpty || cameras.contains(where: fromHA)
+    }
+
+    /// Whether live video is tried again after it failed. A Home Assistant
+    /// camera that cannot stream fails each time: it stays on stills.
+    static func retriesLive(_ camera: String) -> Bool { !fromHA(camera) }
+
     /// The camera's live video (an HLS playlist) on the server; nil when the
-    /// server offers none: an older server, no Frigate, or no ffmpeg there.
+    /// server offers none: an older server, no Frigate, or no ffmpeg there. A
+    /// Home Assistant camera's is the server's whatever its Frigate connection.
     static func live(base: String, hub: String, camera: String) -> URL? {
+        let base = fromHA(camera) ? hubCameras : base
         guard base.trimmingCharacters(in: .whitespaces).hasPrefix("/") || base.hasPrefix("http"),
               let root = Self.base(base, hub: hub),
               let name = camera.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
@@ -79,9 +106,10 @@ enum CameraLogic {
         return trimmed
     }
 
-    /// Frigate's latest frame of `camera`, `height` pixels high.
+    /// Frigate's latest frame of `camera`, `height` pixels high; a Home
+    /// Assistant camera's through the server.
     static func snapshot(base: String, hub: String, camera: String, height: Int) -> URL? {
-        guard let root = Self.base(base, hub: hub),
+        guard let root = Self.base(fromHA(camera) ? hubCameras : base, hub: hub),
               let name = camera.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
         else { return nil }
         return URL(string: "\(root)/\(name)/latest.webp?h=\(height)")
@@ -96,7 +124,8 @@ enum CameraLogic {
     /// A camera by the household's name for it, else its own, tidied.
     static func name(_ camera: String, names: [String: String]) -> String {
         if let name = names[camera], !name.trimmingCharacters(in: .whitespaces).isEmpty { return name }
-        return camera.replacingOccurrences(of: "_", with: " ").capitalizedFirst
+        let own = fromHA(camera) ? String(camera.dropFirst("camera.".count)) : camera
+        return own.replacingOccurrences(of: "_", with: " ").capitalizedFirst
     }
 
     /// The grid's columns for `count` cameras on a 16:9 screen.

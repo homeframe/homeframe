@@ -325,5 +325,83 @@ final class CameraLogicTests: XCTestCase {
         XCTAssertEqual(CameraLogic.name("front_door", names: ["front_door": "Porch"]), "Porch")
         XCTAssertEqual(CameraLogic.name("front_door", names: ["front_door": " "]), "Front door")
         XCTAssertEqual([0, 1, 2, 4, 5, 9, 10].map(CameraLogic.columns), [1, 1, 2, 2, 3, 3, 4])
+        XCTAssertEqual(CameraLogic.name("camera.back_yard", names: [:]), "Back yard")
+    }
+
+    /// A house without Frigate (#302): Home Assistant's cameras, read and played through the server.
+    func testHomeAssistantsCamerasComeThroughTheServerWithoutFrigate() {
+        let hub = "http://192.0.2.7:8520"
+        XCTAssertTrue(CameraLogic.fromHA("camera.porch"))
+        XCTAssertFalse(CameraLogic.fromHA("front_door"))
+        XCTAssertEqual(CameraLogic.snapshot(base: "", hub: hub, camera: "camera.porch", height: 480)?.absoluteString,
+                       "http://192.0.2.7:8520/api/tv/frigate/camera.porch/latest.webp?h=480")
+        XCTAssertEqual(CameraLogic.snapshot(base: "http://192.0.2.30:5000/api", hub: hub, camera: "camera.porch",
+                                            height: 480)?.absoluteString,
+                       "http://192.0.2.7:8520/api/tv/frigate/camera.porch/latest.webp?h=480",
+                       "never Frigate's address for a Home Assistant camera")
+        let live = CameraLogic.live(base: "", hub: hub, camera: "camera.porch")
+        XCTAssertEqual(live?.absoluteString, "http://192.0.2.7:8520/api/tv/frigate/camera.porch/live.m3u8",
+                       "no Frigate (no live base): Home Assistant's HLS, relayed")
+        XCTAssertEqual(CameraLogic.liveHeaders(live!, hub: hub, token: "k1"), ["x-device-token": "k1"])
+        XCTAssertTrue(CameraLogic.canShow(["camera.porch"], snapshotBase: ""), "not 'Cameras need Frigate'")
+        XCTAssertFalse(CameraLogic.canShow(["front_door"], snapshotBase: ""))
+        XCTAssertFalse(CameraLogic.canShow([], snapshotBase: "/api/tv/frigate"))
+        XCTAssertTrue(CameraLogic.offersLive(["camera.porch"], liveBase: ""))
+        XCTAssertFalse(CameraLogic.offersLive(["front_door"], liveBase: ""))
+        XCTAssertFalse(CameraLogic.retriesLive("camera.porch"), "one that cannot stream stays on stills")
+        XCTAssertTrue(CameraLogic.retriesLive("front_door"))
+    }
+}
+
+/// The house's units on the Apple TV (#303), as on the Android TV app and the walls.
+final class UnitsLogicTests: XCTestCase {
+    func testTheBundleSaysTheLanguageAndUnits() {
+        let lang = TVBundle(json(#"{"language": {"locale": "de", "temperature_unit": "C", "units_follow_language": false, "hour12": false, "hour12_follows_language": false}}"#)).language
+        XCTAssertEqual(lang.locale, "de")
+        XCTAssertFalse(lang.unitsFollowLanguage)
+        XCTAssertTrue(lang.distanceFollowsLanguage, "missing: follows")
+        XCTAssertEqual(TVBundle(json("{}")).language, ScreenLanguage(), "an older server: US English's")
+    }
+
+    func testUnitsFollowTheLanguageUnlessTheHouseChose() {
+        var lang = ScreenLanguage()
+        let us = Locale(identifier: "en_US"), de = Locale(identifier: "de_DE"), gb = Locale(identifier: "en_GB")
+        XCTAssertEqual(UnitsLogic.units(lang, locale: us), Units(temperature: "F", distance: "mi", hour12: true))
+        XCTAssertEqual(UnitsLogic.units(lang, locale: de), Units(temperature: "C", distance: "km", hour12: false))
+        XCTAssertEqual(UnitsLogic.units(lang, locale: gb), Units(temperature: "C", distance: "km", hour12: false))
+        XCTAssertEqual(UnitsLogic.units(lang, locale: Locale(identifier: "en")).temperature, "F", "bare English: the US")
+        XCTAssertEqual(UnitsLogic.units(lang, locale: Locale(identifier: "fr")).temperature, "C")
+        lang.unitsFollowLanguage = false
+        lang.temperatureUnit = "F"
+        XCTAssertEqual(UnitsLogic.units(lang, locale: de).temperature, "F", "the house chose °F")
+        XCTAssertEqual(UnitsLogic.units(lang, locale: de).weather, "imperial")
+    }
+
+    func testTheChosenLanguageElseTheDevices() {
+        var lang = ScreenLanguage()
+        let device = Locale(identifier: "en_US")
+        XCTAssertEqual(UnitsLogic.locale(lang, device: device), device, "no language sent")
+        lang.locale = "auto"
+        XCTAssertEqual(UnitsLogic.locale(lang, device: device), device)
+        lang.locale = "de-DE"
+        XCTAssertEqual(UnitsLogic.units(lang, locale: UnitsLogic.locale(lang, device: device)).temperature, "C")
+    }
+
+    func testHomeframesOwnWeatherIsConvertedWhenItFollowsTheLanguage() {
+        let read = Weather(condition: "cloudy", temp: 12.2,
+                           today: ForecastPoint(condition: "cloudy", high: 13, low: 5, precip: nil, time: nil),
+                           hours: [ForecastPoint(condition: "cloudy", high: 10, low: nil, precip: nil, time: nil)])
+        let own: [String: Any] = ["temperature_unit": "°C", "units_follow_language": true]
+        let shown = WeatherUnits.forScreen(read, attrs: own, to: "imperial")
+        XCTAssertEqual(HomeLogic.degrees(shown.temp), "54°")
+        XCTAssertEqual(shown.today?.high, 55.4)
+        XCTAssertEqual(shown.today?.low, 41)
+        XCTAssertEqual(shown.hours.first?.high, 50)
+        XCTAssertEqual(WeatherUnits.forScreen(read, attrs: own, to: "metric"), read, "already the TV's units")
+        XCTAssertEqual(WeatherUnits.forScreen(read, attrs: ["temperature_unit": "°C"], to: "imperial"), read,
+                       "Home Assistant's own weather is as Home Assistant says")
+        XCTAssertEqual(WeatherUnits.forScreen(read, attrs: nil, to: "imperial"), read)
+        XCTAssertEqual(WeatherUnits.speed(10, from: "metric", to: "imperial"), 6.2)
+        XCTAssertEqual(WeatherUnits.temperature(50, from: "imperial", to: "metric"), 10)
     }
 }

@@ -293,6 +293,43 @@ async def frigate_cameras() -> list[str] | None:
     return [camera.name for camera in cached if camera.enabled]
 
 
+def frigate_on() -> bool:
+    """Whether the house has a Frigate connection: its cameras are then the TVs'."""
+    return (_frigate_config is not None and _frigate_config.get() is not None
+            and _frigate is not None)
+
+
+async def fresh_ha_cameras() -> bool:
+    """Read Home Assistant's camera list again (a house without Frigate), so a camera
+    added or removed there is in the next config sent; False when it could not be read."""
+    if frigate_on() or _ha_cameras is None:
+        return False
+    try:
+        await asyncio.wait_for(_ha_cameras.cameras(fresh=True), CAMERAS_SECONDS)
+    except Exception as exc:  # noqa: BLE001 - Home Assistant away: the TVs keep theirs
+        log.info("tv_defaults_ha_cameras_unavailable", error=type(exc).__name__)
+        return False
+    return True
+
+
+async def house_cameras() -> list[str] | None:
+    """The cameras a TV can show, in order: Frigate's (`frigate_cameras`) with a
+    Frigate connection; without one, Home Assistant's by entity id (ha/cameras.py),
+    as the boards offer them. None while neither can say (config.effective_cameras
+    then keeps a TV's chosen list)."""
+    if frigate_on():
+        return await frigate_cameras()
+    if _ha_cameras is None:
+        return []
+    try:
+        found = await asyncio.wait_for(_ha_cameras.cameras(), CAMERAS_SECONDS)
+    except Exception as exc:  # noqa: BLE001 - Home Assistant away: a TV keeps what it chose
+        log.info("tv_defaults_ha_cameras_unavailable", error=type(exc).__name__)
+        cached = _ha_cameras.cached()
+        return [c.entity_id for c in cached] if cached else None
+    return [c.entity_id for c in found]
+
+
 async def gather(ctx: Any, room: str) -> dict[str, Any]:
     """Everything the house can tell a new TV in `room`; empty parts are left to the editor."""
     facts: dict[str, Any] = {}

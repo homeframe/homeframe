@@ -794,6 +794,15 @@
  {
   "ecosystem": "gradle",
   "licence": "Apache-2.0",
+  "name": "androidx.media3:media3-exoplayer-hls",
+  "shipped": true,
+  "url": "",
+  "version": "1.4.1",
+  "where": "TV app (APK)"
+ },
+ {
+  "ecosystem": "gradle",
+  "licence": "Apache-2.0",
   "name": "androidx.media3:media3-exoplayer-rtsp",
   "shipped": true,
   "url": "",

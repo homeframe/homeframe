@@ -16,7 +16,11 @@ is what the Android TV app plays straight from go2rtc) is here too, whatever
 Frigate's sign-in: `<camera>/live.m3u8` and the segments it names
 (frigate/hls.py repackages go2rtc's restream, video copied as it is). A TV
 gets only the cameras it shows (config.effective_cameras), the ones its
-config lists.
+config lists. A Home Assistant camera's live video is at the same two
+addresses, for every TV (the Android TV app too: there is no RTSP to hand it):
+Home Assistant's own low-latency HLS relayed piece by piece
+(ha/cameras.py `relay_playlist`), so a TV never learns Home Assistant's
+address or its stream token.
 """
 
 from __future__ import annotations
@@ -24,12 +28,12 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query
+from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from homeframe.frigate.client import FrigateError
 from homeframe.frigate.hls import INIT, PLAYLIST_TYPE, SEGMENT, HlsBusy, HlsUnavailable
-from homeframe.ha.cameras import HACameraError, is_ha_camera
+from homeframe.ha.cameras import RELAY_PIECE, HACameraError, is_ha_camera
 from homeframe.tv import config, defaults, tv_api
 from homeframe.tv.tv_api import tv_for_token
 
@@ -56,7 +60,7 @@ async def _shown(tv: dict[str, Any]) -> list[str]:
         cfg = json.loads(tv["config"] or "{}")
     except ValueError:
         return []
-    return config.effective_cameras(cfg, await defaults.frigate_cameras())
+    return config.effective_cameras(cfg, await defaults.house_cameras())
 
 
 @router.get("/events")
@@ -137,10 +141,31 @@ async def _live_stream(token: str | None, camera: str) -> tuple[Any, str]:
     return client, stream
 
 
+async def _ha_live(token: str | None, camera: str) -> Any:
+    """Home Assistant's cameras for a TV that shows `camera` (one of them), or the
+    refusal: as `_live_stream`'s, without Frigate."""
+    tv = tv_for_token(token)
+    _refuse_without_cameras(tv, f"{defaults.TV_FRIGATE_PATH}/{camera}/live")
+    service = defaults._ha_cameras  # noqa: SLF001
+    if service is None:
+        raise HTTPException(404, "No such camera")
+    if camera not in await _shown(tv):
+        raise HTTPException(404, "This TV does not show that camera")
+    return service
+
+
 @router.get("/{camera}/live.m3u8")
-async def live_playlist(camera: str, x_device_token: str | None = Header(None)) -> Response:
+async def live_playlist(camera: str, request: Request,
+                        x_device_token: str | None = Header(None)) -> Response:
     """The camera's live HLS playlist. The first request starts the stream and
     waits for its first segments; a player keeps it going by asking again."""
+    if is_ha_camera(camera):
+        service = await _ha_live(x_device_token, camera)
+        try:
+            text = await service.relay_playlist(camera, "live/", dict(request.query_params))
+        except HACameraError as exc:
+            raise HTTPException(exc.status, str(exc)) from exc
+        return Response(text, media_type=PLAYLIST_TYPE, headers={"Cache-Control": "no-store"})
     client, stream = await _live_stream(x_device_token, camera)
     try:
         text = await client.hls.playlist(stream)
@@ -154,6 +179,15 @@ async def live_playlist(camera: str, x_device_token: str | None = Header(None)) 
 @router.get("/{camera}/live/{name}")
 async def live_segment(camera: str, name: str,
                        x_device_token: str | None = Header(None)) -> Response:
+    if is_ha_camera(camera):
+        if not RELAY_PIECE.match(name):
+            raise HTTPException(404)
+        service = await _ha_live(x_device_token, camera)
+        try:
+            body, media_type = await service.relay_piece(camera, name)
+        except HACameraError as exc:
+            raise HTTPException(exc.status, str(exc)) from exc
+        return Response(body, media_type=media_type, headers={"Cache-Control": "no-store"})
     if not (name == INIT or SEGMENT.match(name)):
         raise HTTPException(404)
     client, stream = await _live_stream(x_device_token, camera)

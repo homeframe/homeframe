@@ -583,14 +583,16 @@ object CameraPip {
                     .spokenTarget(camName(camera)).focusable()) {
                     key(camera) {
                         var suffix by remember { mutableStateOf("_tv") }
-                        val stream = CameraUrls.stream(cfg.camera_stream_base, camera, suffix)
+                        // a Home Assistant camera whose video would not start: its still
+                        var stillsOnly by remember { mutableStateOf(false) }
+                        val stream = if (stillsOnly) null else CameraUrls.stream(cfg.camera_stream_base, camera, suffix)
                         val still = CameraUrls.snapshot(cfg.camera_snapshot_base, camera, 720)
                         // a Home Assistant camera (no Frigate): its still, a few times a second
                         if (stream == null && still != null && CameraUrls.fromHa(camera))
                             Snapshot(still, Modifier.fillMaxSize(), androidx.compose.ui.layout.ContentScale.Fit)
                         else if (stream == null) CameraMessage(noCameraConnection(), Modifier.fillMaxSize())
                         else CameraStream(stream, Modifier.fillMaxSize(), audio = true, fit = true,
-                            still = still, onFail = { if (suffix == "_tv") suffix = "_main" })
+                            still = still, onFail = { if (CameraUrls.fromHa(camera)) stillsOnly = true else if (suffix == "_tv") suffix = "_main" })
                     }
                 }
                 Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
