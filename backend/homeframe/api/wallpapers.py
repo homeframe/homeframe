@@ -11,13 +11,14 @@ Panels authenticate with their own token (require_viewer), never the TVs'.
 
 from __future__ import annotations
 
+import asyncio
 import re
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import FileResponse
 
 from homeframe.auth.deps import require_viewer
-from homeframe.pictures import library
+from homeframe.pictures import drawings, library, shape
 
 router = APIRouter(prefix="/api/wallpapers", tags=["wallpapers"])
 
@@ -34,7 +35,19 @@ async def list_photos(
     ids = [a.strip() for a in albums.split(",") if a.strip()]
     if not ids or any(not _ALBUM.match(a) for a in ids):
         raise HTTPException(422, "albums must be album ids, comma-separated")
-    return {"photos": await library.album_items(ids)}
+    photos = await library.album_items(ids)
+    # A child's drawings among them (an album marked "Drawings by", #240): whose
+    # and which month, so a wall resting on its photos can show one whole with
+    # its line, as a Frame does. Absent (empty) when no album here holds any.
+    who = await drawings.of_albums(ids)
+    drawn = [ref for ref in photos if ref in who]
+    shapes = await asyncio.to_thread(shape.shapes_for, library.cache_dir(), drawn) if drawn else {}
+    return {
+        "photos": photos,
+        "drawings": {
+            ref: {"by": who[ref], "month": drawings.month_of(shapes.get(ref))} for ref in drawn
+        },
+    }
 
 
 @router.get("/img/{kind}/{ref}")

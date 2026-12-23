@@ -1,0 +1,6 @@
+/*
+ * A child's drawing among a wall's resting photos, as wall-drawing.js links it:
+ * fetched with the first drawing, not at start (NFR-2). Filed with the rest of
+ * the runtime's rules (runtime/runtime.css, "ON DEMAND"); the build inlines it here.
+ */
+@import '../../runtime/css/board/wall-drawing.css';

@@ -97,6 +97,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/recipes.css',
       'pages/meals.css',
       'pages/music-mode-screen.css',
+      'board/wall-drawing.css',
     ]);
     for (const file of onDemand) expect(parts).toContain(file);
     const css = readRuntimeCss();
