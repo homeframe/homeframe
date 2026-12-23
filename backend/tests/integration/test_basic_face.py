@@ -117,8 +117,10 @@ def test_the_page_arrives_with_its_model_and_its_words_already_said(house) -> No
         page = raw.get("/basic")
     assert page.status_code == 200
     assert page.headers["cache-control"] == "no-store"
-    assert "__" not in re.sub(r'<script type="application/json".*?</script>', "", page.text,
-                              flags=re.S), "a placeholder was left in the page"
+    # A placeholder is __NAME__; a bare "__" can be in the page's random nonce.
+    assert not re.search(r"__[A-Z][A-Z0-9_]*__", re.sub(
+        r'<script type="application/json".*?</script>', "", page.text, flags=re.S)), \
+        "a placeholder was left in the page"
     assert '<html lang="en-US" dir="ltr"' in page.text
     assert "/pages/basic.js?v=" in page.text and "/pages/basic.css?v=" in page.text
     assert 'type="module"' not in page.text
