@@ -1901,7 +1901,7 @@
   "admin.arrange.mode.arrange": "ترتيب البلاطات",
   "admin.arrange.mode.settings": "الإعدادات",
   "admin.arrange.moved": "انتقلت {label} إلى الموضع {position} من {count}.",
-  "admin.arrange.onlyWhen": "بشرط {rule}",
+  "admin.arrange.onlyWhen": "لا تظهر إلا عندما…",
   "admin.arrange.pin": "ثبّت {label}",
   "admin.arrange.pinTitle": "تثبيت: تتصدّر كل شاشة، وكذلك البلاطات السريعة في الهاتف",
   "admin.arrange.pinned": "مثبّتة",
@@ -4348,5 +4348,6 @@
   "admin.solo.tasks.todoistOnError": "Todoist متصل. · {error}",
   "admin.brief.list.facts": "{who, select, some {لـ{names}} other {لمن يستيقظ}} · {start}–{end} {days, select, workdays {في أيام العمل} other {كل يوم}}{speaks, select, yes { · يتكلم} other {}}",
   "admin.inbox.allDayRange": "{start} – {end} (طوال اليوم)",
-  "admin.inbox.allDayOn": "{day} (طوال اليوم)"
+  "admin.inbox.allDayOn": "{day} (طوال اليوم)",
+  "admin.arrange.onlyWhenRule": "بشرط {rule}"
 }
