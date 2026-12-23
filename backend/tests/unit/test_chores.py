@@ -299,6 +299,25 @@ def test_no_day_is_closed_before_home_assistant_names_the_zone(house, monkeypatc
     assert house.service.store.days()["days"]["2026-11-04"]["missed"] == ["homework"]
 
 
+def test_a_roll_written_on_utcs_date_is_taken_back_to_the_houses_day(house) -> None:
+    """The first load of a new install can run before the zone is known and write
+    tomorrow's date; the house's own midnight must still close its day, once."""
+    setup(house.service, chores=[chore("dishes"), chore("homework")])
+    house.service.set_done("dishes", True, WALL)
+    store = house.service.store
+    days = store.days()
+    days["rolled"] = "2026-11-05"  # the 4th, as UTC already reads it
+    store.save_days(days)
+    house.service.today()
+    assert house.service.store.days()["rolled"] == "2026-11-04"
+    house.clock.at += timedelta(hours=9)  # the house's midnight has passed
+    house.service.today()
+    house.service.today()
+    days = house.service.store.days()
+    assert days["rolled"] == "2026-11-05"
+    assert days["days"]["2026-11-04"]["missed"] == ["homework"]
+
+
 def test_a_home_assistant_that_never_answers_does_not_hold_the_rollover(house, monkeypatch) -> None:
     from homeframe.core import timezone
 

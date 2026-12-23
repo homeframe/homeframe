@@ -157,7 +157,13 @@ class ChoreService:
             days["rolled"] = today.isoformat()
             return True
         last = date.fromisoformat(days["rolled"])
-        if last >= today:
+        if last > today:
+            # A day that has not come yet: it was written on UTC's date, before the
+            # house's zone was known. The house's day is the one still going, and
+            # its midnight is the one to close it.
+            days["rolled"] = today.isoformat()
+            return True
+        if last == today:
             return counted
         day = max(last, today - timedelta(days=DAYS_KEEP))
         while day < today:
