@@ -37,6 +37,13 @@ object GrantLogic {
         return GrantLeft(if (minutes <= MINUTES_MAX) minutes else null, grant.until_ms)
     }
 
+    /** One chip per shown label: grants that read the same ("Lights" twice, from two scopes or
+     *  two grants) merge into the one with the latest end. Soonest end first, order kept. */
+    fun onePerLabel(labeled: List<Pair<String, AccessGrant>>): List<Pair<String, AccessGrant>> =
+        labeled.groupBy { it.first }.values
+            .map { same -> same.maxByOrNull { it.second.until_ms }!! }
+            .sortedBy { it.second.until_ms }
+
     /** The live grant that names [entityId] (the latest end, when several do). */
     fun forThing(grants: List<AccessGrant>, entityId: String, nowMs: Long): AccessGrant? =
         live(grants, nowMs).filter { it.capability == "things" && entityId in it.entities }.maxByOrNull { it.until_ms }

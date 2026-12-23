@@ -615,6 +615,8 @@ def test_a_rerun_never_upgrades_what_the_pi_already_has() -> None:
         before = base[: base.index(call)]
         assert before.rstrip().splitlines()[-1].count("--no-upgrade") == 1
     assert base.count("--no-upgrade") >= 2
+    # Emoji in a title (a video's) need a color emoji font on a Lite image.
+    assert "fonts-noto-color-emoji" in base
 
 
 # --- seatd: the kiosk's seat (#189) -------------------------------------------

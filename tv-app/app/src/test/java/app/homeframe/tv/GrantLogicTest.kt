@@ -53,4 +53,13 @@ class GrantLogicTest {
     @Test fun aThingWithoutANameIsSaidByItsId() {
         assertEquals(listOf("reading lamp"), GrantLogic.thingNames(AccessGrant(capability = "things", entities = listOf("light.reading_lamp"))))
     }
+
+    @Test fun grantsThatReadTheSameShowOnceWithTheLatestEnd() {
+        val a = grant("a", 10, "lights")
+        val b = grant("b", 50, "lights")
+        val c = grant("c", 30, "music")
+        val chips = GrantLogic.onePerLabel(listOf("Lights" to a, "Music" to c, "Lights" to b, "Lights" to a))
+        assertEquals(listOf("Music", "Lights"), chips.map { it.first })
+        assertEquals("b", chips.last().second.id)
+    }
 }
