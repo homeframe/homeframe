@@ -27,6 +27,16 @@
  *   the follow-up window (`FOLLOW_UP_MS`, barge-in.js) with nothing said and
  *   nothing answered, at the server's limit, or on an error.
  *
+ * - On a tablet or a phone (the Homeframe app, `mic: 'host'`), the page has
+ *   no microphone of its own: a WebView on the server's plain http address
+ *   is no secure context, so it has no `getUserMedia`. The app's satellite
+ *   hands its own microphone's sound in (`window.__hfMic`, `hostMic` below;
+ *   tablet voice/RealtimeHandOver.kt, ios-app Voice/RealtimeHandOver.swift).
+ *   That sound has no echo cancellation, so while an answer plays it is held
+ *   back, the last few chunks kept: talking over the answer, decided here as
+ *   always, sends them after the `stop`, and the provider never hears its own
+ *   answer as someone talking.
+ *
  * The provider's key never reaches the screen: the page talks to Homeframe,
  * which talks to the provider. When the server refuses the session (no key,
  * the provider failing), it has already told the agent to hand the request
@@ -53,6 +63,34 @@ const EARLY_CHUNKS = 64;
  */
 export const END_GRACE_MS = 1200;
 
+/** Held while an answer plays, from a microphone without echo cancellation: about a third of a second. */
+export const HELD_CHUNKS = 6;
+
+/**
+ * The app's microphone (`mic: 'host'`): the app calls `window.__hfMic` with a
+ * list of base64 chunks of 16 kHz mono PCM16 and hears 1 while it listens.
+ * Once closed it is gone, and the app hears that the conversation ended.
+ */
+export function hostMic(win, onChunk) {
+  const take = (list) => {
+    for (const text of Array.isArray(list) ? list : []) {
+      const raw = win.atob(String(text));
+      const pcm = new Int16Array(raw.length >> 1);
+      for (let i = 0; i < pcm.length; i += 1) {
+        const v = raw.charCodeAt(2 * i) | (raw.charCodeAt(2 * i + 1) << 8);
+        pcm[i] = v > 0x7fff ? v - 0x10000 : v;
+      }
+      if (pcm.length) onChunk(pcm);
+    }
+    return 1;
+  };
+  win.__hfMic = take;
+  return Promise.resolve({
+    echoCancelled: false,
+    close() { if (win.__hfMic === take) win.__hfMic = null; },
+  });
+}
+
 /** Home Assistant's rule for "the answer asked something back". */
 export function asksBack(text) {
   return /[?？؟]\s*$/.test(String(text || ''));
@@ -67,8 +105,9 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     win.dispatchEvent(new win.CustomEvent(VOICE_EVENT, { detail }));
   }
 
-  async function start() {
+  async function start(detail = {}) {
     if (live) return live;
+    const listen = detail?.mic === 'host' ? hostMic : mic;
     const AudioCtx = win.AudioContext ?? win.webkitAudioContext;
     const speaker = new AudioCtx({ sampleRate: PLAY_RATE });
     const socket = new win.WebSocket(wsUrl('/api/voice/realtime/session', win));
@@ -76,6 +115,7 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     const session = {
       socket, speaker, ended: false, opened: false, playing: new Set(), playAt: 0,
       early: [], quiet: null, said: '', microphone: null, followUp: 'always', ending: null,
+      held: [],
     };
     live = session;
     win.__hfRealtime = session;
@@ -204,13 +244,23 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     socket.onerror = () => {};
 
     try {
-      session.microphone = await mic(win, (chunk) => {
+      session.microphone = await listen(win, (chunk) => {
         if (session.ended) return;
-        const heard = barge.hear(chunk, answering());
+        const over = answering();
+        const heard = barge.hear(chunk, over);
         if (heard === 'barge-in') {
           talkedOver();
           if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'stop' }));
+          // What was held back while the answer played starts the new turn.
+          if (socket.readyState === 1) for (const held of session.held) socket.send(held.buffer);
+          session.held = [];
+        } else if (over && session.microphone?.echoCancelled === false) {
+          // The answer itself is in this sound: not for the provider.
+          session.held.push(chunk);
+          if (session.held.length > HELD_CHUNKS) session.held.shift();
+          return;
         }
+        session.held = [];
         if (heard && session.opened) {
           quietAgain();
           // The person, not the answer's echo: the conversation goes on.
@@ -245,5 +295,5 @@ let shared = null;
 export function startRealtime(detail, { win = window } = {}) {
   if (detail?.action !== 'start') return null;
   shared = shared ?? createRealtimeVoice({ win });
-  return shared.start();
+  return shared.start(detail);
 }

@@ -49,6 +49,11 @@ sealed interface Directive {
     data class Use(val use: String) : Directive
     /** `{"type":"speaker_duck","seconds":n}`: the page is chiming; the speaker's music dips that long (#85). */
     data class SpeakerDuck(val seconds: Int) : Directive
+    /**
+     * `{"type":"voice_handback"}`: realtime voice could not take the wake word just heard (no
+     * key, the provider failing); Home Assistant's pipeline answers it (#241).
+     */
+    data object VoiceHandback : Directive
     /** The server checking on us; answered with `{"type":"pong"}`. */
     data object Ping : Directive
     /** hello, pong, Pi-only directives (kiosk_type, screen_cycle, leave_safe_mode) and anything new. */
@@ -83,6 +88,7 @@ sealed interface Directive {
                 }
                 "ping" -> Ping
                 "agent_config" -> Reconfigure
+                "voice_handback" -> VoiceHandback
                 "camera_presence" -> CameraPresence(obj.bool("house_empty"))
                 "intercom" -> obj.obj("call")?.let { IntercomCall(it) } ?: Ignored(type)
                 "use" -> UsePolicy.parse(obj.str("use"))?.let { Use(it) } ?: Ignored(type)

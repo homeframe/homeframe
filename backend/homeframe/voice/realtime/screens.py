@@ -1,5 +1,13 @@
-"""Which wall screens hand their wake word to realtime voice (#241), and
-when they go back to Home Assistant's pipeline.
+"""Which screens hand their wake word to realtime voice (#241), and when
+they go back to Home Assistant's pipeline.
+
+Wall screens (a Pi or a PC with Homeframe's agent) and the Homeframe apps
+(the Android tablet and phone app, the iPhone and iPad app) can: each hears
+its wake word itself and, told `realtime` in its `voice` settings, hands the
+conversation to its page. An app's page has no microphone of its own (a
+WebView on plain http is no secure context): the app hands its satellite's
+sound in (tablet voice/RealtimeHandOver.kt, ios-app
+Voice/RealtimeHandOver.swift). A tablet in another kiosk app cannot.
 
 A wall screen (a Pi or a PC with Homeframe's agent) hears its wake word on
 the device, as always. When realtime voice is on, the screen is on the list
@@ -88,13 +96,24 @@ def _is_wall(panel: Any) -> bool:
     return is_wall(panel)
 
 
+def _is_app(panel: Any) -> bool:
+    from homeframe.models.panel import APP_PLATFORMS
+
+    return getattr(panel, "kind", None) == "agent" and panel.platform in APP_PLATFORMS
+
+
+def can_use(panel: Any) -> bool:
+    """A screen that can hand its wake word over: a wall, or a Homeframe app."""
+    return _is_wall(panel) or _is_app(panel)
+
+
 def uses_realtime(ctx: Any, panel: Any) -> bool:
     """Whether this screen's agent hands its wake word to realtime voice.
 
     A provider failing for a while does not change it: the session refuses
     quickly and the agent hands back, so the screen needs no new settings
     when the provider is back."""
-    if not _is_wall(panel):
+    if not can_use(panel):
         return False
     try:
         store = settings_of(ctx)
@@ -129,21 +148,25 @@ def fallback(ctx: Any) -> dict[str, Any] | None:
 
 
 def hand_back(ctx: Any, panel: Any) -> None:
-    """Tell a wall's agent: this wake word goes to Home Assistant."""
-    if _is_wall(panel):
+    """Tell a wall's agent or an app: this wake word goes to Home Assistant."""
+    if can_use(panel):
         ctx.directives.send(panel.id, {"type": "voice_handback"})
 
 
 def tell_screens(ctx: Any, panel_ids: Iterable[str]) -> None:
-    """The listed screens' agents get their voice settings again (the
-    `realtime` flag in them changed)."""
+    """The listed screens get their voice settings again (the `realtime`
+    flag in them changed): a wall's agent at once, an app by reading its
+    config again."""
     from homeframe.panels.av import agent_voice
 
     for panel_id in dict.fromkeys(panel_ids):
         panel = ctx.panels.get(panel_id)
-        if panel is None or not _is_wall(panel):
+        if panel is None or not can_use(panel):
             continue
         try:
+            if _is_app(panel):
+                ctx.directives.send(panel_id, {"type": "agent_config"})
+                continue
             ctx.directives.send(panel_id, {"type": "voice",
                                            "settings": agent_voice(ctx, panel)})
         except Exception:  # noqa: BLE001 - a screen away now reads its config later

@@ -95,4 +95,10 @@ class DirectivesTest {
         assertEquals(listOf(Action.Pong), c.handle(Directive.Ping))
         assertEquals(emptyList<Action>(), c.handle(Directive.Ignored("kiosk_type")))
     }
+
+    @Test
+    fun voice_handback_is_the_satellites() {
+        assertEquals(Directive.VoiceHandback, Directive.parse("""{"type":"voice_handback"}"""))
+        assertEquals(emptyList<Action>(), ScreenController { "" }.handle(Directive.VoiceHandback))
+    }
 }

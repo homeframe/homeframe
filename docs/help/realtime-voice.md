@@ -48,14 +48,21 @@ Realtime voice is off on every new and upgraded Homeframe. To try it:
 
 The key stays encrypted on your Homeframe server. Screens never get it, it's never shown again, and it's never written to a log.
 
-**Screens.** Under **Screens**, tick **Use realtime voice on the screens picked below** and pick the wall screens (a Pi or a PC with Homeframe's screen software) that should use it, then **Save**. On a picked screen:
+**Screens.** Under **Screens**, tick **Use realtime voice on the screens picked below** and pick the screens that should use it, then **Save**. The list has wall screens (a Pi or a PC with Homeframe's screen software) and tablets and phones with the Homeframe app (Android, iPhone and iPad). A tablet in Fully Kiosk or another kiosk app isn't on it and keeps Home Assistant's voice pipeline. On a picked screen:
 
 - Say the wake word as always. The edge light shows **Listening…**, and you talk to the AI; its answer plays on the screen's speaker.
 - Talk over the answer to interrupt it. It stops and listens.
 - Ask something else straight after: it keeps listening as the **Follow-up questions** setting says (above).
 - With OpenAI, each picked screen keeps a connection to OpenAI ready while its screen is on, so a quick request doesn't wait for one. An open connection costs nothing; OpenAI bills only what is said and heard. Gemini closes a connection that hears nothing for two minutes and its free tier counts every connection, so with Gemini the screen connects when you say the wake word (about half a second, while you talk).
 
-A screen needs its voice assistant on (the screen's **Microphone, speaker and camera** settings), and switches over at its next software update if its voice assistant was set up before this one; the list says so. Tablets and phones keep Home Assistant's voice pipeline for now.
+A screen needs its voice assistant on (the screen's **Microphone, speaker and camera** settings), and switches over at its next software update if its voice assistant was set up before this one; the list says so.
+
+**Tablets and phones.** With the latest Homeframe app, a picked tablet or phone works the same way: say the wake word, talk, talk over the answer. Some differences:
+
+- It works while the app is open on the screen. With the app in the background, Home Assistant's voice pipeline answers.
+- It connects to the provider when you say the wake word, so the first answer can take a moment longer than on a wall screen.
+- The app's microphone doesn't filter out the screen's own speaker, so while the answer plays the screen listens only for you talking over it. Speak up a little to interrupt.
+- An older app keeps Home Assistant's voice pipeline until it's updated.
 
 **When realtime can't answer**, the screen hands the request to Home Assistant's voice pipeline, so you still get an answer: when no key is stored, or when the provider refused or broke off. After a failure, the screens use Home Assistant for ten minutes, and the Voice assistant section says since when and why. **Test** or **Save** tries the provider again.
 
@@ -79,5 +86,6 @@ The realtime assistant acts only through Homeframe, and every action is checked 
 - **Test says the provider refused**: check the key, and that the model is one your account can use.
 - **A screen answers with Home Assistant's voice instead**: look at the Voice assistant section. It says when the screens fell back and why (no key, or what the provider said).
 - **A screen doesn't hear you after the wake word**: its browser needs the microphone. Set up sound on the screen again from its **Microphone, speaker and camera** settings.
+- **A tablet or phone answers with Home Assistant's voice**: update the Homeframe app, and keep it open on the screen.
 - **Test is slow**: a free Gemini key can be slowed or limited when its daily allowance runs low.
 - **Fast conversation waits for the whole answer**: your text-to-speech doesn't stream. Update Piper, or use one that streams.

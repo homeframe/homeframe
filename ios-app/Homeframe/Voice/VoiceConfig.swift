@@ -19,6 +19,10 @@ struct VoiceConfig: Equatable {
     /// Why a Kid or Guest screen's voice is off whatever is stored: `routing`,
     /// `profile_off` or `ended`. The server also serves `enabled: false` then.
     var heldWhy: String?
+    /// Realtime voice (#241): the wake word's conversation goes to the page,
+    /// which talks to the server's realtime session (`RealtimeHandOver`);
+    /// Home Assistant's pipeline answers when the server hands it back.
+    var realtime = false
 
     static let scopes: Set<String> = ["kid", "guest"]
     static let held: Set<String> = ["routing", "profile_off", "ended"]
@@ -49,6 +53,7 @@ struct VoiceConfig: Equatable {
             .compactMap { $0 }.first.flatMap { isName($0) ? $0 : nil }
         out.scoped = Wire.string(o["scoped"]).flatMap { scopes.contains($0) ? $0 : nil }
         out.heldWhy = Wire.string(o["held_why"]).flatMap { held.contains($0) ? $0 : nil }
+        out.realtime = Wire.bool(o["realtime"]) ?? false
         return out
     }
 

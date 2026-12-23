@@ -110,6 +110,26 @@ object VoiceSatellite {
     private val intercomHolds = MutableStateFlow(false)
     fun intercomHolds(on: Boolean) { intercomHolds.value = on }
 
+    /** The server says realtime voice for this screen (`voice.realtime`, #241). */
+    @Volatile private var realtime = false
+    private var assistant: VoiceAssistant? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Realtime voice could not take the last wake word (`voice_handback`): Home Assistant's
+     * pipeline answers it.
+     */
+    fun handBack() { assistant?.handBack() }
+
+    /** A wake word's conversation for the page, when realtime voice is on and the page is up. */
+    private fun realtimeHandOver(ended: (Boolean) -> Unit): HandOver? {
+        if (!realtime || Panel.host == null || !Panel.foreground) return null
+        return RealtimeHandOver(
+            evaluate = { js, done -> main.post { Panel.host?.evaluate(js, done) ?: done(null) } },
+            ended = ended,
+        )
+    }
+
     /**
      * The served `voice`, after every config read; [speaker]: the tablet is a speaker
      * (the served `speaker`), so the device runs for its media player even with the
@@ -118,6 +138,7 @@ object VoiceSatellite {
     fun follow(ctx: Context, cfg: VoiceConfig, speaker: Boolean = false, bluetoothProxy: Boolean = false) {
         app = ctx.applicationContext
         pageScope = cfg.scoped
+        realtime = cfg.enabled && cfg.realtime
         // Read by the detector on every window: a change applies to the next one (#275).
         WakeSensitivity.level = cfg.sensitivity
         scope.launch { apply(ctx.applicationContext, cfg, speaker, bluetoothProxy) }
@@ -194,7 +215,9 @@ object VoiceSatellite {
             voiceInput = input,
             voiceOutput = output,
             wakeDetected = { wake(ctx) },
+            handOver = ::realtimeHandOver,
         )
+        this.assistant = assistant
         val friendly = "Homeframe ${Prefs.panelId.ifEmpty { "tablet" }}"
         val d = EspHomeDevice(
             coroutineContext = scope.coroutineContext,
@@ -275,6 +298,7 @@ object VoiceSatellite {
         d.close()
         device = null
         output = null
+        assistant = null
         runningName = null
         runningMode = null
         runningProxy = false

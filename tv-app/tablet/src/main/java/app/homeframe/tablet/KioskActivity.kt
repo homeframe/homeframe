@@ -742,6 +742,11 @@ class KioskActivity : Activity(), KioskHost {
         ui.post { web?.evaluateJavascript(js, null) }
     }
 
+    override fun evaluate(js: String, done: (String?) -> Unit) {
+        // Realtime voice's microphone (voice/RealtimeHandOver.kt): the page's answer counts.
+        ui.post { web?.evaluateJavascript(js) { done(it) } ?: done(null) }
+    }
+
     override fun goHome() {
         if (Prefs.provisioned) load(Panel.kioskUrl())
     }

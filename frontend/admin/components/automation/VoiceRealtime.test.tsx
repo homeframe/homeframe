@@ -30,6 +30,7 @@ const SETTINGS = {
 const WALLS = [
   { id: 'p-1', name: 'Kitchen', kind: 'pi', voice_on: true, hands_over: true },
   { id: 'p-2', name: 'Hall', kind: 'pc', voice_on: false, hands_over: null },
+  { id: 'p-3', name: 'Bedside', kind: 'android', voice_on: true, hands_over: null },
 ];
 
 describe('VoiceRealtime', () => {
@@ -85,16 +86,19 @@ describe('VoiceRealtime', () => {
   it('turns realtime on for the screens picked, and says which cannot yet', async () => {
     mocked.get.mockResolvedValue({ ...SETTINGS, has_key: { openai: true, gemini: false }, screen_choices: WALLS });
     render(<VoiceRealtime />);
-    const kitchen = await screen.findByRole('checkbox', { name: 'Kitchen' });
+    const kitchen = await screen.findByRole('checkbox', { name: 'Kitchen (wall screen)' });
     expect((kitchen as HTMLInputElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: /Use realtime voice/ }));
     fireEvent.click(kitchen);
     expect(screen.getByText(/Its voice assistant is off/)).toBeTruthy();
-    expect(screen.getByText(/Tablets and phones keep using/)).toBeTruthy();
+    expect(screen.getByText(/Tablets in Fully Kiosk or another kiosk app/)).toBeTruthy();
+    // A tablet or phone with the Homeframe app can be picked too, and says what it needs.
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Bedside (Android app)' }));
+    expect(screen.getByText(/Needs the latest Homeframe app on this device/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocked.save).toHaveBeenCalled());
     expect(sent(0).enabled).toBe(true);
-    expect(sent(0).screens).toEqual(['p-1']);
+    expect(sent(0).screens).toEqual(['p-1', 'p-3']);
   });
 
   it('says when the screens fall back to Home Assistant, and why', async () => {

@@ -191,6 +191,14 @@ final class VoiceSatellite: ObservableObject {
     var othersSounding: () -> Bool = { false }
     private var askedForWakeWord = false
 
+    // Realtime voice (#241): the conversation the page has now.
+    private var handOver: RealtimeHandOver?
+    /// The microphone's sound goes to it (after the wake sound).
+    private var handOverOpen = false
+    private var handedOverAt: Int64 = 0
+    /// The server's `voice_handback` comes within this long of the hand-over.
+    static let handBackMs: Int64 = 30_000
+
     private var config = VoiceConfig()
     private var inFront = true
     private var listening = false
@@ -319,6 +327,9 @@ final class VoiceSatellite: ObservableObject {
 
     private func stopListening() {
         guard listening else { return }
+        handOver?.stop()
+        handOver = nil
+        handOverOpen = false
         media?.stop()
         media?.subscribe(false)
         resetAll()
@@ -450,6 +461,10 @@ final class VoiceSatellite: ObservableObject {
     /// A chunk off the microphone. During a run it goes to Home Assistant; at
     /// rest a wake-word detector, if there is one, listens for its phrase.
     func heard(_ pcm: Data) {
+        if let talk = handOver {
+            if handOverOpen { talk.audio(pcm) }
+            return
+        }
         if state == .listening && micOpen {
             guard runActive else {
                 buffer.append(pcm)
@@ -482,8 +497,61 @@ final class VoiceSatellite: ObservableObject {
     /// The detector heard its phrase: a run, as a tap starts one, if nothing
     /// changed while it listened.
     private func woke(_ phrase: String) {
-        guard state == .idle, !requested, connected, inFront, !blocked(), !micMuted else { return }
-        if ringingTimer != nil { stopTimer() } else { start(phrase: phrase, continued: false) }
+        guard state == .idle, !requested, handOver == nil, connected, inFront, !blocked(), !micMuted else { return }
+        if ringingTimer != nil { stopTimer() } else if config.realtime { handOverTo(phrase) } else {
+            start(phrase: phrase, continued: false)
+        }
+    }
+
+    /// Realtime voice takes the wake word: the page runs the conversation
+    /// with this microphone's sound (`RealtimeHandOver`).
+    private func handOverTo(_ phrase: String) {
+        NSLog("HfVoice: wake (%@): realtime", phrase)
+        var made: RealtimeHandOver?
+        let talk = RealtimeHandOver(
+            evaluate: { [weak self] script in await self?.page.evaluate(script) },
+            ended: { [weak self] took in
+                guard let self, let made else { return }
+                self.handOverEnded(made, took: took)
+            },
+            now: now)
+        made = talk
+        handOver = talk
+        handOverOpen = false
+        handedOverAt = now()
+        onWake()
+        talk.begin()
+        // As for Home Assistant: the microphone is the conversation's after the sound.
+        if wakeSound {
+            speaker.chime(.wake) { [weak self] in if self?.handOver === talk { self?.handOverOpen = true } }
+        } else {
+            handOverOpen = true
+        }
+    }
+
+    private func handOverEnded(_ talk: RealtimeHandOver, took: Bool) {
+        guard handOver === talk else { return }
+        handOver = nil
+        handOverOpen = false
+        if !took {
+            // Nobody took it (no page, an older page): Home Assistant answers.
+            handedOverAt = 0
+            if connected, !blocked(), !micMuted { start(phrase: "", continued: false) }
+        }
+    }
+
+    /// The server could not take the conversation by realtime voice
+    /// (`voice_handback`: no key, the provider failing, no microphone in the
+    /// page): Home Assistant's pipeline answers. Only just after a hand-over.
+    func handBack() {
+        guard handedOverAt > 0, now() - handedOverAt <= Self.handBackMs else { return }
+        handOver?.stop()
+        handOver = nil
+        handOverOpen = false
+        handedOverAt = 0
+        NSLog("HfVoice: realtime handed back")
+        guard state == .idle, !requested, connected, !blocked(), !micMuted else { return }
+        start(phrase: "", continued: false)
     }
 
     private func flush() {

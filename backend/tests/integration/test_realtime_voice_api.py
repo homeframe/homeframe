@@ -274,15 +274,44 @@ def test_the_wall_is_told_realtime_only_when_it_can_have_it(
             if d.get("type") == "voice"] == [False]
 
 
-def test_only_wall_screens_are_offered(admin_client: AdminClient, screen) -> None:
-    assert admin_client.post("/api/panels", json={"id": "tab", "name": "Tab"}).status_code == 201
-    token = admin_client.post("/api/panels/tab/token").json()["token"]
-    with without_session(admin_client) as anon:
-        anon.post("/api/agent/report", json=ANDROID, headers={"X-Panel-Token": token})
+def _tablet(admin: AdminClient, panel_id: str = "tab", report: dict | None = None) -> str:
+    assert admin.post("/api/panels", json={"id": panel_id, "name": "Tab"}).status_code == 201
+    token = admin.post(f"/api/panels/{panel_id}/token").json()["token"]
+    with without_session(admin) as anon:
+        anon.post("/api/agent/report", json=report or ANDROID, headers={"X-Panel-Token": token})
+    return token
+
+
+def test_walls_and_the_homeframe_apps_are_offered(admin_client: AdminClient, screen, app) -> None:
+    _tablet(admin_client)
+    _tablet(admin_client, "phone", {**ANDROID, "platform": "ios"})
+    # A tablet in another kiosk app is not.
+    made = admin_client.post("/api/panels", json={"id": "fully", "name": "Fully"})
+    assert made.status_code == 201
+    ctx = app.state.ctx
+    ctx.panels.save(ctx.panels.get("fully").model_copy(update={"kind": "fully"}))
     choices = admin_client.get("/api/voice/realtime").json()["screen_choices"]
-    assert [c["id"] for c in choices] == ["kitchen"]
-    assert choices[0]["voice_on"] is False and choices[0]["hands_over"] is None
-    assert save(admin_client, screens=["kitchen", "tab"])["screens"] == ["kitchen"]
+    assert {c["id"]: c["kind"] for c in choices} == {
+        "kitchen": "pi", "tab": "android", "phone": "ios"}
+    assert all(c["hands_over"] is None for c in choices)
+    saved = save(admin_client, screens=["kitchen", "tab", "fully"])
+    assert saved["screens"] == ["kitchen", "tab"]
+
+
+def test_an_app_is_told_realtime_and_hands_back(admin_client: AdminClient, screen) -> None:
+    """The tablet and phone app reads `realtime` in its config's `voice`, is
+    asked to read it again when it changes, and hears a refused session's
+    hand-back as a wall does."""
+    token = _tablet(admin_client)
+    assert _agent_voice(admin_client, token)["realtime"] is False
+    screen["told"].clear()
+    save(admin_client, screens=["tab"], keys={"openai": FAKE_KEY})
+    assert _agent_voice(admin_client, token)["realtime"] is True
+    assert ("tab", {"type": "agent_config"}) in screen["told"]
+    save(admin_client, enabled=False)
+    assert _agent_voice(admin_client, token)["realtime"] is False
+    assert _refused(admin_client, token) == 4403
+    assert _handbacks(screen) == ["tab"]
 
 
 def test_a_refused_session_hands_the_wake_word_back(admin_client: AdminClient, screen) -> None:

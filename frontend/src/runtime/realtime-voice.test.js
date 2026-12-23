@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createRealtimeVoice, PLAY_RATE, startRealtime } from './realtime-voice.js';
+import { createRealtimeVoice, HELD_CHUNKS, hostMic, PLAY_RATE, startRealtime } from './realtime-voice.js';
 
 /** A page with a pretend socket, speaker and microphone. */
 function world() {
@@ -187,5 +187,43 @@ describe('the follow-up setting, the same as Home Assistant\'s pipeline', () => 
     vi.advanceTimersByTime(2000);
     expect(voice.active).toBe(true);
     voice.stop();
+  });
+});
+
+describe('realtime voice in the Homeframe app (the app\'s microphone)', () => {
+  const b64 = (samples) => Buffer.from(new Int16Array(samples).buffer).toString('base64');
+
+  it('hostMic decodes the app\'s chunks, says 1, and is gone once closed', async () => {
+    const win = { atob: (t) => Buffer.from(t, 'base64').toString('binary') };
+    const heard = [];
+    const mic = await hostMic(win, (c) => heard.push(Array.from(c)));
+    expect(mic.echoCancelled).toBe(false);
+    expect(win.__hfMic([b64([1, -2, 32767]), b64([-32768])])).toBe(1);
+    expect(heard).toEqual([[1, -2, 32767], [-32768]]);
+    mic.close();
+    expect(win.__hfMic).toBeNull();
+  });
+
+  it('opens the app\'s microphone for mic: host and holds back the answer\'s echo until talked over', async () => {
+    const w = world();
+    w.win.atob = (t) => Buffer.from(t, 'base64').toString('binary');
+    const voice = createRealtimeVoice({ win: w.win, mic: w.mic });
+    await voice.start({ action: 'start', source: 'tablet', mic: 'host' });
+    expect(w.mic).not.toHaveBeenCalled();
+    const [socket] = w.sockets;
+    socket.open();
+    expect(w.win.__hfMic([b64(new Array(1024).fill(0))])).toBe(1);
+    expect(socket.sent).toHaveLength(1);
+    // An answer plays: quiet echo is held back, never sent.
+    socket.hear(pcm(24000, 100).buffer);
+    for (let i = 0; i < HELD_CHUNKS + 2; i += 1) w.win.__hfMic([b64(new Array(1024).fill(800))]);
+    expect(socket.sent).toHaveLength(1);
+    // Talked over (loud, several chunks): stop, the held sound, then the rest.
+    for (let i = 0; i < 6; i += 1) w.win.__hfMic([b64(new Array(1024).fill(20000))]);
+    const stop = socket.sent.findIndex((m) => m === JSON.stringify({ type: 'stop' }));
+    expect(stop).toBeGreaterThan(0);
+    expect(socket.sent.length - stop - 1).toBeGreaterThan(HELD_CHUNKS - 1);
+    voice.stop();
+    expect(w.win.__hfMic).toBeNull();
   });
 });

@@ -35,6 +35,12 @@ data class VoiceConfig(
      * model's own cutoff ([app.homeframe.tablet.voice.WakeSensitivity]).
      */
     val sensitivity: String? = null,
+    /**
+     * Realtime voice (#241): the wake word's conversation goes to the page, which talks to
+     * the server's realtime session ([app.homeframe.tablet.voice.RealtimeHandOver]); Home
+     * Assistant's pipeline answers when the server hands it back.
+     */
+    val realtime: Boolean = false,
 ) {
     /** The wake words the server chose, in order, at most two, no repeats. */
     val wakeWords: List<String> get() = listOfNotNull(wakeWord, secondWakeWord).distinct().take(2)
@@ -58,6 +64,7 @@ data class VoiceConfig(
                 scoped = o.str("scoped")?.takeIf { it in SCOPES },
                 heldWhy = o.str("held_why")?.takeIf { it in HELD },
                 sensitivity = o.str("sensitivity")?.takeIf { it in WakeSensitivity.FACTORS },
+                realtime = o.bool("realtime") ?: false,
             )
         }
 

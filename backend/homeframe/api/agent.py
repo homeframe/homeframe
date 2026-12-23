@@ -428,9 +428,12 @@ def _streams_camera(panel: Panel) -> bool:
 
 
 def _voice(ctx: AppContext, panel: Panel) -> dict:
+    """An app's `voice`, with `realtime`: its wake word goes to realtime voice
+    (#241, voice/realtime/screens.py). An app that predates it ignores it."""
     from homeframe.panels import android
+    from homeframe.voice.realtime.screens import uses_realtime
 
-    return android.voice_settings(panel, ctx)
+    return {**android.voice_settings(panel, ctx), "realtime": uses_realtime(ctx, panel)}
 
 
 def _speaker(ctx: AppContext, panel: Panel) -> dict:

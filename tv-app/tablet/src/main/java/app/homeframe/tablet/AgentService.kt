@@ -360,6 +360,7 @@ class AgentService : LifecycleService() {
                             }
                             is Directive.Use -> lifecycleScope.launch { heardUse(d.use) }
                             is Directive.SpeakerDuck -> SpeakerFocus.duckFor(d.seconds * 1_000L)
+                            Directive.VoiceHandback -> app.homeframe.tablet.voice.VoiceSatellite.handBack()
                             // The house's alarms changed (set, ringing, answered): the next report now, so
                             // this tablet's own rings and its screen follow at once, not at the heartbeat.
                             is Directive.Ignored -> if (d.type == "alarms") reportWake.trySend(Unit)
