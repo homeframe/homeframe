@@ -5,6 +5,12 @@
       "comment": "A button on an alarm's notification: ring again later.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "غفوة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17,6 +23,12 @@
       "comment": "The app's own alarm ring: stop it.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -29,6 +41,12 @@
       "comment": "An alarm's notification, shown when the app is not open in front.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "افتح Homeframe لتأجيله أو إيقافه."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -41,6 +59,12 @@
       "comment": "The app's own alarm ring: ring again later. %lld is the minutes.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "غفوة %lld د"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -53,6 +77,12 @@
       "comment": "The app's own alarm ring, and its notification, when the alarm has no label.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المنبّه"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -65,6 +95,12 @@
       "comment": "The control was pressed and the server did not answer.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -77,6 +113,12 @@
       "comment": "The control was pressed with no scene chosen.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختر ما سيشغّله هذا في إعدادات تطبيق Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -89,6 +131,12 @@
       "comment": "The control was pressed and the scene did not run, with no reason given.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يتم التشغيل."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -101,6 +149,12 @@
       "comment": "The control's name before a scene is chosen (Android's tile says the same).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تصبح على خير"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -113,6 +167,12 @@
       "comment": "The control was pressed on a device that is not someone's own app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا لتطبيق Homeframe الشخصي. افتح Homeframe لإعداده."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -125,6 +185,12 @@
       "comment": "The Quick add control's label.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة سريعة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -137,6 +203,12 @@
       "comment": "The demo house: the label over its board.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "بيت تجريبي · بيانات وهمية"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -149,6 +221,12 @@
       "comment": "The demo house: the button back to pairing.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مغادرة العرض التجريبي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -161,6 +239,12 @@
       "comment": "First run, under pairing: the way in without a server.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ليس لديك خادم Homeframe بعد؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -173,6 +257,12 @@
       "comment": "The demo house: while its board loads.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ فتح البيت التجريبي…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -185,6 +275,12 @@
       "comment": "First run: opens the demo house, a board with made-up data and no server.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جرّب بيتًا تجريبيًا"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -197,6 +293,12 @@
       "comment": "Five taps in the corner of a room's screen with no exit PIN set.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يُعيَّن رمز PIN للخروج لهذه الشاشة. عيّن واحدًا في إدارة Homeframe ضمن «الشاشات» لفتح الإعدادات من هنا."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -209,6 +311,12 @@
       "comment": "Close a message.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حسنًا"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -221,6 +329,12 @@
       "comment": "The household inbox: a proposal was approved; %@ is its title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمت الإضافة: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -233,6 +347,12 @@
       "comment": "An inbox proposal's day, for an all-day event; %@ is the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ (طوال اليوم)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -245,6 +365,12 @@
       "comment": "An inbox proposal: add it as it is.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "موافقة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -257,6 +383,12 @@
       "comment": "An inbox proposal this person may not approve.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يوافق شخص بالغ على أحداث التقويم. اطلب منه ذلك أو ارفض الاقتراح."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -269,6 +401,12 @@
       "comment": "How sure the reader was of a proposal: not very.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تحقّق من هذا"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -281,6 +419,12 @@
       "comment": "Close the household inbox.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إغلاق"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -293,6 +437,12 @@
       "comment": "An inbox proposal's due date; %@ is the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الاستحقاق %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -305,6 +455,12 @@
       "comment": "An inbox proposal: change it first.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعديل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -317,6 +473,12 @@
       "comment": "The inbox's edit sheet: an event's calendar.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التقويم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -329,6 +491,12 @@
       "comment": "The inbox's edit sheet: the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -341,6 +509,12 @@
       "comment": "The inbox's edit sheet: a list item's list.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "القائمة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -353,6 +527,12 @@
       "comment": "The inbox's edit sheet: an event's place.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المكان"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -365,6 +545,12 @@
       "comment": "The inbox's edit sheet: the proposal's title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "العنوان"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -377,6 +563,12 @@
       "comment": "The inbox's edit sheet: make an event that repeats a single one.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مرة واحدة فقط"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -389,6 +581,12 @@
       "comment": "The inbox's edit sheet: which meal of the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوجبة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -401,6 +599,12 @@
       "comment": "The inbox's edit sheet: an event's start time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوقت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -413,6 +617,12 @@
       "comment": "The inbox's edit sheet: its title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عدّله ثم وافق"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -425,6 +635,12 @@
       "comment": "The household inbox: approving did not work.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّرت الإضافة. حاول مرة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -437,6 +653,12 @@
       "comment": "An inbox proposal: who it is for; %@ is their names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لـ %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -449,6 +671,12 @@
       "comment": "An inbox item's heading; %1$@ is its title, %2$@ who shared it.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@، من %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -461,6 +689,12 @@
       "comment": "An inbox proposal's kind.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حدث"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -473,6 +707,12 @@
       "comment": "An inbox proposal's kind.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "وجبة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -485,6 +725,12 @@
       "comment": "An inbox proposal's kind.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عنصر قائمة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -497,6 +743,12 @@
       "comment": "How sure the reader was of a proposal: fairly.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "محتمل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -509,6 +761,12 @@
       "comment": "The household inbox while it asks the server.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ التحميل…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -521,6 +779,12 @@
       "comment": "The household inbox with no proposals.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا شيء ينتظر القرار."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -533,6 +797,12 @@
       "comment": "The household inbox's notification, under its headline.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اضغط للموافقة على كل اقتراح أو تعديله أو رفضه."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -545,6 +815,12 @@
       "comment": "The household inbox when the server cannot be reached.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يردّ Homeframe. حاول مرة أخرى بعد قليل."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -557,6 +833,12 @@
       "comment": "An inbox proposal: do not add it.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رفض"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -569,6 +851,12 @@
       "comment": "The household inbox: a proposal was rejected; %@ is its title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تم الرفض: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -581,6 +869,12 @@
       "comment": "An inbox proposal that repeats; %@ says how.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يتكرر (%@)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -593,6 +887,12 @@
       "comment": "The household inbox: ask the server again.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حاول مرة أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -605,6 +905,12 @@
       "comment": "An inbox item with no title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "شيء تمت مشاركته"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -617,6 +923,12 @@
       "comment": "A Signal link code: the house's number to send it to, then the code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أرسل هذا الرمز إلى %1$@ على Signal: %2$@. يعمل مرة واحدة وتنتهي صلاحيته قريبًا."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -629,6 +941,12 @@
       "comment": "The household inbox when a Signal link code could not be made.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر ربط Signal."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -641,6 +959,12 @@
       "comment": "A button in the household inbox: link this person's Signal to the house's number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ربط Signal"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -653,6 +977,12 @@
       "comment": "A button that opens Signal with the house's number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح Signal"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -665,6 +995,12 @@
       "comment": "How sure the reader was of a proposal: very.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مؤكد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -677,6 +1013,12 @@
       "comment": "A Telegram link code: the bot's name to send it to, then the code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أرسل هذا الرمز إلى @%1$@ على Telegram: %2$@. يعمل مرة واحدة وتنتهي صلاحيته قريبًا."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -689,6 +1031,12 @@
       "comment": "The household inbox when a Telegram link code could not be made.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر ربط Telegram."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -701,6 +1049,12 @@
       "comment": "A button in the household inbox: link this person's Telegram to the house's bot.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ربط Telegram"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -713,6 +1067,12 @@
       "comment": "A button that opens Telegram with the house's bot.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح Telegram"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -725,6 +1085,12 @@
       "comment": "The household inbox's title, a settings row, and its notification's title when the item has no words.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "صندوق البيت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -737,6 +1103,12 @@
       "comment": "The Quick add control's action, as iOS names it (iOS 18 and later).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح الإضافة السريعة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -749,6 +1121,12 @@
       "comment": "The notification question: yes.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "السماح بالإشعارات"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -761,6 +1139,12 @@
       "comment": "A notification's title; %@ is who sent the message.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "من %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -773,6 +1157,12 @@
       "comment": "The button on a message's notification: seen, gone from every screen.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حسنًا"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -785,6 +1175,12 @@
       "comment": "The notification question: no, for now.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ليس الآن"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -797,6 +1193,12 @@
       "comment": "The notification question's heading, the settings switch, and a notification with no sender.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رسائل لك"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -809,6 +1211,12 @@
       "comment": "The notification question: why, and what the app does to know.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عندما يرسل إليك أحد رسالة في Homeframe وتصل إلى هذا الجهاز، تظهر كإشعار حتى لو كان التطبيق مغلقًا. يسأل التطبيق خادم Homeframe الخاص بك عند فتحه، وفي الخلفية من حين لآخر عندما يسمح iOS بذلك؛ ولا يذهب شيء إلى أي جهة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -821,6 +1229,12 @@
       "comment": "The waiting face, while the board will not load.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe. جارٍ إعادة المحاولة…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -833,6 +1247,12 @@
       "comment": "The waiting face: try now.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حاول مرة أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -845,6 +1265,12 @@
       "comment": "A notification: something added with no connection was refused later; %@ is what it was.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّرت إضافة “%@”"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -857,6 +1283,12 @@
       "comment": "The exit PIN field's label.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رمز PIN"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -869,6 +1301,12 @@
       "comment": "The exit PIN prompt: the button that opens the settings.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -881,6 +1319,12 @@
       "comment": "The exit PIN prompt: what to type.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أدخل رمز PIN للخروج المعيّن لهذه الشاشة في إدارة Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -893,6 +1337,12 @@
       "comment": "The exit PIN prompt: heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رمز PIN للإدارة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -905,6 +1355,12 @@
       "comment": "The exit PIN prompt: the PIN did not match.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رمز PIN غير صحيح"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -917,6 +1373,12 @@
       "comment": "Quick add: the button that adds it.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -929,6 +1391,12 @@
       "comment": "Quick add: it was added; %@ is the calendar's or the list's name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمت الإضافة إلى %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -941,6 +1409,12 @@
       "comment": "Quick add: a meal was added.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمت الإضافة إلى خطة الوجبات"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -953,6 +1427,12 @@
       "comment": "Quick add: it was added, and the place has no name to say.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمت الإضافة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -965,6 +1445,12 @@
       "comment": "Quick add: the switch for an event with no time of day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طوال اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -977,6 +1463,12 @@
       "comment": "Quick add: which calendar an event goes to.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التقويم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -989,6 +1481,12 @@
       "comment": "Quick add and the inbox's edit: leave without changing anything.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إلغاء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1001,6 +1499,12 @@
       "comment": "Quick add: an all-day event's or a meal's day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1013,6 +1517,12 @@
       "comment": "Quick add: a task's due date.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الاستحقاق"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1025,6 +1535,12 @@
       "comment": "Quick add: the server refused; %1$@ is what was typed, %2$@ the server's reason.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّرت إضافة “%1$@”: %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1037,6 +1553,12 @@
       "comment": "Quick add: the switch for a task's due date.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تاريخ الاستحقاق"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1049,6 +1571,12 @@
       "comment": "Quick add: the text field's hint for an event.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ماذا سيحدث؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1061,6 +1589,12 @@
       "comment": "Quick add: the text field's hint for a meal.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ما الوجبة؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1073,6 +1607,12 @@
       "comment": "Quick add: the text field's hint for a task.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ما المطلوب إنجازه؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1085,6 +1625,12 @@
       "comment": "Quick add: the text field's hint for a list item.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أضف عنصرًا"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1097,6 +1643,12 @@
       "comment": "Quick add: a calendar event.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حدث"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1109,6 +1661,12 @@
       "comment": "Quick add: a meal on the meal plan.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "وجبة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1121,6 +1679,12 @@
       "comment": "Quick add: a to-do with a due date.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مهمة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1133,6 +1697,12 @@
       "comment": "Quick add: an item on a list.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "قائمة مهام"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1145,6 +1715,12 @@
       "comment": "Quick add: the picker of what to add, for VoiceOver.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ما الذي تريد إضافته"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1157,6 +1733,12 @@
       "comment": "Quick add: which list an item or a task goes to.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "القائمة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1169,6 +1751,12 @@
       "comment": "Quick add: under a task's list that cannot keep a due date.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذه القائمة لا تحفظ تواريخ استحقاق. ستُضاف المهمة بدون تاريخ."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1181,6 +1769,12 @@
       "comment": "Quick add: this person's permissions allow none of the kinds.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ملفك الشخصي لا يسمح بإضافة أي شيء من هاتفك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1193,6 +1787,12 @@
       "comment": "The plus button over the personal board, for VoiceOver, and a settings row.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة سريعة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1205,6 +1805,12 @@
       "comment": "Quick add: the server did not answer, so it waits in the app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يوجد اتصال الآن. ستتم الإضافة عند عودة الاتصال."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1217,6 +1823,12 @@
       "comment": "Quick add: which meal of the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوجبة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1229,6 +1841,12 @@
       "comment": "A meal of the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الفطور"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1241,6 +1859,12 @@
       "comment": "A meal of the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "العشاء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1253,6 +1877,12 @@
       "comment": "A meal of the day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الغداء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1265,6 +1895,12 @@
       "comment": "A meal of the day: a side dish.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طبق جانبي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1277,6 +1913,12 @@
       "comment": "Quick add: the sheet's title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة إلى Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1289,6 +1931,12 @@
       "comment": "Settings: the heading of what was added with no connection.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في انتظار الإرسال"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1301,6 +1949,12 @@
       "comment": "Quick add: an event's day and time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يبدأ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1313,6 +1967,12 @@
       "comment": "The notice at the top of a room's screen while an admin looks at it from the Homeframe admin.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تتم مشاهدة هذه الشاشة من إدارة Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1325,6 +1985,12 @@
       "comment": "The server refused this device's key: what to do.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يعد خادم Homeframe يعرف هذا الجهاز. اقترنه من جديد لإعادته."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1337,6 +2003,12 @@
       "comment": "The server refused this device's key: forget it and ask for a new code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اقتران من جديد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1349,6 +2021,12 @@
       "comment": "The server refused this device's key: try the saved key once more.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حاول مرة أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1361,6 +2039,12 @@
       "comment": "The server refused this device's key: heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمت إزالة هذه الشاشة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1373,6 +2057,12 @@
       "comment": "Cancel a dialog.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إلغاء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1385,6 +2075,12 @@
       "comment": "Settings: the server did not answer with its scenes.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1397,6 +2093,12 @@
       "comment": "Settings: under the control section.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في iOS 18 والإصدارات الأحدث، أضف زر Homeframe إلى مركز التحكم أو شاشة القفل، ثم اختر هنا المشهد أو النص البرمجي الذي يشغّله (مثل «تصبح على خير»). لا يشغّل أبدًا قفلًا أو المرآب أو الإنذار."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1409,6 +2111,12 @@
       "comment": "Settings: the server has no scene or script to offer.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يوجد مشهد أو نص برمجي للاختيار. أنشئ واحدًا في Home Assistant أولًا."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1421,6 +2129,12 @@
       "comment": "Settings: no scene chosen for the control yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختر"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1433,6 +2147,12 @@
       "comment": "Settings: the row that names what the control runs, and the chooser's title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يشغّل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1445,6 +2165,12 @@
       "comment": "Settings: the control section's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "زر مركز التحكم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1457,6 +2183,12 @@
       "comment": "Close the settings.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1469,6 +2201,12 @@
       "comment": "The settings of a room's screen: how to lock the device to the app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يستطيع Homeframe قفل هذا الجهاز بنفسه. لقفله: افتح الإعدادات ← تسهيلات الاستخدام ← الوصول الموجَّه، وشغّله وعيّن رمز مرور. ثم افتح Homeframe واضغط الزر الجانبي أو العلوي ثلاث مرات (زر الصفحة الرئيسية في الأجهزة الأقدم)، ثم اضغط «بدء». للخروج، اضغط ثلاث مرات مرة أخرى وأدخل رمز المرور."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1481,6 +2219,12 @@
       "comment": "The settings of a room's screen: Guided Access is not running.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوصول الموجَّه متوقف. يمكن لأي شخص مغادرة Homeframe بزر الصفحة الرئيسية أو بالتمرير."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1493,6 +2237,12 @@
       "comment": "The settings of a room's screen: Guided Access is running.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوصول الموجَّه يعمل. يبقى هذا الجهاز على Homeframe حتى ينهيه أحد برمز المرور."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1505,6 +2255,12 @@
       "comment": "The hidden settings: the Guided Access note's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "قفل هذا الجهاز على Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1517,6 +2273,12 @@
       "comment": "Settings: under the notifications section.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رسالة أُرسلت إليك في Homeframe، عندما تصل إلى هذا الجهاز. يسأل التطبيق خادمك عند فتحه، وفي الخلفية عندما يسمح iOS بذلك، لذا قد تستغرق الرسالة بعض الوقت حتى تصل."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1529,6 +2291,12 @@
       "comment": "Settings: notifications were refused in iOS's own settings.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الإشعارات متوقفة لـ Homeframe في إعدادات هذا الجهاز."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1541,6 +2309,12 @@
       "comment": "Settings: the button that opens iOS's settings for the app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح الإعدادات"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1553,6 +2327,12 @@
       "comment": "Settings: the notifications section's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الإشعارات"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1565,6 +2345,12 @@
       "comment": "The waiting face of someone's own app: open the app's settings.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الإعدادات"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1577,6 +2363,12 @@
       "comment": "The settings of someone's own app: the person's name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تطبيق من"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1589,6 +2381,12 @@
       "comment": "The hidden settings: load the page again.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إعادة تحميل اللوحة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1601,6 +2399,12 @@
       "comment": "The hidden settings: this screen's id in the admin.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الشاشة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1613,6 +2417,12 @@
       "comment": "The hidden settings: the server's address.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الخادم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1625,6 +2435,12 @@
       "comment": "The settings: heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إعدادات Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1637,6 +2453,12 @@
       "comment": "The settings: forget the server.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إلغاء اقتران هذا الجهاز"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1649,6 +2471,12 @@
       "comment": "The confirmation's button.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إلغاء الاقتران"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1661,6 +2489,12 @@
       "comment": "The confirmation's body.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "سينسى التطبيق خادم Homeframe الخاص بك ويطلب رمزًا جديدًا. أزل الشاشة أيضًا من الإدارة ضمن «الشاشات»."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1673,6 +2507,12 @@
       "comment": "The confirmation's title.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إلغاء اقتران هذا الجهاز؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1685,6 +2525,12 @@
       "comment": "The settings: the section about what the app is for.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الاستخدام"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1697,6 +2543,12 @@
       "comment": "The settings: what the two uses are.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كتطبيق شخصي: لوحتك الخاصة، تُفتح عندما تريد. وكشاشة لغرفة: تعمل دائمًا بملء الشاشة وتعرض لوحة الغرفة مع خفت الإضاءة ليلًا ومخرج مخفي خلف رمز PIN."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1709,6 +2561,12 @@
       "comment": "The settings: switching the use failed.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر التغيير: لم يردّ خادم Homeframe. حاول مرة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1721,6 +2579,12 @@
       "comment": "The settings: the server refused to make it a personal app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يُختر أحد لهذا التطبيق بعد. في إدارة Homeframe، افتح «الشاشات» ثم هذه الشاشة، واختر لمن هذا التطبيق."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1733,6 +2597,12 @@
       "comment": "The settings: the current use, someone's own app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تطبيق شخصي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1745,6 +2615,12 @@
       "comment": "The settings: the current use, a room's screen.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "شاشة لغرفة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1757,6 +2633,12 @@
       "comment": "The settings of a room's screen: switch to someone's own app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدامه كتطبيقي الشخصي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1769,6 +2651,12 @@
       "comment": "The settings of someone's own app: switch to a room's screen.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدامه كشاشة لغرفة بدلًا من ذلك"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1781,6 +2669,12 @@
       "comment": "The hidden settings: the app's version.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إصدار التطبيق"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1793,6 +2687,12 @@
       "comment": "First run: an example address. Do not translate.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "192.168.0.20:8080"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1805,6 +2705,12 @@
       "comment": "First run: the address field's label.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اكتب العنوان الذي تفتح به إدارة Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1817,6 +2723,12 @@
       "comment": "First run: the typed address could not be read.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا ليس عنوانًا. جرّب عنوانًا مثل 192.168.0.20:8080."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1829,6 +2741,12 @@
       "comment": "First run: the server did not answer; %@ is its address.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى %@. تحقق من العنوان ومن أن هذا الجهاز على شبكة بيتك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1841,6 +2759,12 @@
       "comment": "First run: back to the choice between a room's screen and a personal app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تغيير طريقة استخدام هذا الجهاز"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1853,6 +2777,12 @@
       "comment": "First run, after scanning the admin's QR code: above the pairing code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا الجهاز مدرج الآن في إدارة Homeframe، في صفحة «إضافة شاشة» التي مسحتها. اختر «إعداده» هناك وتأكد من ظهور هذا الرمز:"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1865,6 +2795,12 @@
       "comment": "First run, someone's own app: above the pairing code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في إدارة Homeframe، افتح «الشاشات» ← «إضافة شاشة». اختر هذا الجهاز ضمن «تم العثور عليه على شبكتك»، أو أدخل هذا الرمز، ثم اختر لمن هذا التطبيق:"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1877,6 +2813,12 @@
       "comment": "First run, a room's screen: above the pairing code. Screens and Add a screen are the admin's own names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في إدارة Homeframe، افتح «الشاشات» ← «إضافة شاشة». اختر هذا الجهاز ضمن «تم العثور عليه على شبكتك»، أو أدخل هذا الرمز:"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1889,6 +2831,12 @@
       "comment": "First run: the code for VoiceOver; %@ is the code, a character at a time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الرمز %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1901,6 +2849,12 @@
       "comment": "First run: the button that asks the typed server for a code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اتصال"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1913,6 +2867,12 @@
       "comment": "First run: before the code arrives.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ طلب رمز من خادمك…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1925,6 +2885,12 @@
       "comment": "First run: the keychain refused the key.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر على هذا الجهاز حفظ مفتاحه. حاول الاقتران مرة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1937,6 +2903,12 @@
       "comment": "First run: a hint under an empty search.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إذا لم يُعثر على خادمك، اسمح لـ Homeframe بالعثور على الأجهزة في شبكتك المحلية: الإعدادات ← الخصوصية والأمان ← الشبكة المحلية."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1949,6 +2921,12 @@
       "comment": "First run: while the network is searched.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ البحث عن خادم Homeframe في هذه الشبكة…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1961,6 +2939,12 @@
       "comment": "First run: the server stopped answering while the code was shown.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فُقد الاتصال بالخادم لحظة. جارٍ طلب رمز جديد…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1973,6 +2957,12 @@
       "comment": "First run: the search found nothing.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يردّ أي خادم Homeframe في هذه الشبكة."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1985,6 +2975,12 @@
       "comment": "First run: the button that goes back to choosing a server.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام خادم آخر"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -1997,6 +2993,12 @@
       "comment": "First run: the server answered 403.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يعطي الخادم رموزًا إلا للشاشات الموجودة في شبكة بيتك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2009,6 +3011,12 @@
       "comment": "First run: another refusal; %@ is the HTTP status.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ردّ الخادم: %@."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2021,6 +3029,12 @@
       "comment": "First run: the server answered 429.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طُلب عدد كبير من الرموز. انتظر بضع دقائق ثم حاول مرة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2033,6 +3047,12 @@
       "comment": "First run: the server answered 404.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا الخادم قديم جدًا للاقتران بالرمز. حدّثه ثم حاول مرة أخرى."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2045,6 +3065,12 @@
       "comment": "First run: the button that opens the camera to scan the admin's QR code.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مسح رمز"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2057,6 +3083,12 @@
       "comment": "First run: the camera was refused or is missing.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يستطيع Homeframe المسح بدون الكاميرا. اكتب العنوان بدلًا من ذلك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2069,6 +3101,12 @@
       "comment": "First run: the scanned code was not the admin's.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا الرمز ليس من Homeframe. امسح الرمز الموجود في صفحة «إضافة شاشة» بالإدارة."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2081,6 +3119,12 @@
       "comment": "The scanner: what to do.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "وجّه الكاميرا إلى الرمز الموجود في صفحة «إضافة شاشة» بالإدارة."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2093,6 +3137,12 @@
       "comment": "First run: the button that searches the network again.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ابحث مرة أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2105,6 +3155,12 @@
       "comment": "First run: under the code; %@ is the server's address.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الخادم: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2117,6 +3173,12 @@
       "comment": "First run: the screen's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إعداد Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2129,6 +3191,12 @@
       "comment": "First run: nothing announced itself, so known addresses are tried.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ تجربة الخادم الذي استخدمه هذا الجهاز سابقًا، وhomeframe.local…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2141,6 +3209,12 @@
       "comment": "First run: above the list of servers found.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ردّ أكثر من خادم Homeframe. أيّها خادمك؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2153,6 +3227,12 @@
       "comment": "The first screen: under the choices.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يمكنك تغيير هذا لاحقًا من إعدادات التطبيق أو من إدارة Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2165,6 +3245,12 @@
       "comment": "The first screen: someone's own app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كتطبيقي الشخصي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2177,6 +3263,12 @@
       "comment": "The first screen: what a personal app is.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لوحتك الخاصة: تقويمك ومهامك المنزلية ورسائلك والغرف التي تستخدمها. يُفتح عندما تريد ويُغلق كأي تطبيق."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2189,6 +3281,12 @@
       "comment": "The first screen: a room's screen (kiosk mode).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كشاشة لغرفة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2201,6 +3299,12 @@
       "comment": "The first screen: what a room's screen is. Guided Access is iOS's own name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يعمل دائمًا بملء الشاشة: لوحة الغرفة، وخفت الإضاءة ليلًا، ومخرج مخفي خلف رمز PIN. مناسب لجهاز لوحي على الحائط، أو هاتف قديم على الحائط أو بجانب السرير. لمنع الآخرين من مغادرة اللوحة، فعّل الوصول الموجَّه بعد ذلك."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2213,6 +3317,12 @@
       "comment": "The first screen: heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كيف ستستخدم هذا الجهاز؟"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2225,6 +3335,12 @@
       "comment": "Under the microphone button: an intercom call or an alarm is using the sound.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حاول مرة أخرى بعد المكالمة أو المنبّه."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2237,6 +3353,12 @@
       "comment": "Under the microphone button: the Mute Microphone switch in Home Assistant is on. Mute Microphone and Home Assistant are names: do not translate.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الميكروفون مكتوم. أوقف «كتم الميكروفون» لهذا الجهاز في Home Assistant."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2249,6 +3371,12 @@
       "comment": "Under the microphone button: iOS has not allowed the microphone.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اسمح بالميكروفون لـ Homeframe في إعدادات هذا الجهاز لتتحدث إلى المساعد."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2261,6 +3389,12 @@
       "comment": "Under the microphone button: Home Assistant has not connected to this device. ESPHome and Home Assistant are names: do not translate.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المساعد الصوتي غير متصل. أضف هذا الجهاز في Home Assistant ضمن ESPHome."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2273,6 +3407,12 @@
       "comment": "On the board's voice pill: the microphone would not open.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الميكروفون غير متاح"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2285,6 +3425,12 @@
       "comment": "On the board's voice pill: the assistant heard no words.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عذرًا، لم أفهم ذلك"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2297,6 +3443,12 @@
       "comment": "The microphone button during a run, for VoiceOver: stop it.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف المساعد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2309,6 +3461,12 @@
       "comment": "The microphone button while a timer rings, for VoiceOver.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف المؤقّت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2321,6 +3479,12 @@
       "comment": "The microphone button, for VoiceOver: start talking to the voice assistant.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التحدث إلى المساعد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2333,6 +3497,12 @@
       "comment": "A next event with no time of day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طوال اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2345,6 +3515,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اكتمل كل شيء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2357,6 +3533,12 @@
       "comment": "The chores widget, for VoiceOver: a chore up for grabs; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، متاحة لمن يتولاها. اضغط لتقول إنك أنجزتها"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2369,6 +3551,12 @@
       "comment": "The chores widget's heading over chores for anyone, or of someone away (#136).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متاحة لمن يتولاها"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2381,6 +3569,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متبقٍّ %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2393,6 +3587,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متبقٍّ 1"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2405,6 +3605,12 @@
       "comment": "The chores widget: no chores today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا شيء في قائمتك اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2417,6 +3623,12 @@
       "comment": "The chores widget: when a pet was fed; %@ is the time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أُطعم %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2429,6 +3641,12 @@
       "comment": "The chores widget: when and by whom a pet was fed; %1$@ is the time, %2$@ the person.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أُطعم %1$@ · %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2441,6 +3659,12 @@
       "comment": "The chores widget: a pet's next meal time; %@ is the time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوجبة التالية %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2453,6 +3677,12 @@
       "comment": "The chores widget: a pet not fed for this meal.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يُطعم بعد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2465,6 +3695,12 @@
       "comment": "The chores widget, for VoiceOver: a pet and how it stands; %1$@ is its name, %2$@ e.g. Not fed yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@، %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2477,6 +3713,12 @@
       "comment": "The chores widget's heading over the pets (#136).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الحيوانات الأليفة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2489,6 +3731,12 @@
       "comment": "The chores widget, for VoiceOver: a chore that is done; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، تمّت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2501,6 +3749,12 @@
       "comment": "The chores widget, for VoiceOver: a chore still to do; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، لم تتمّ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2513,6 +3767,12 @@
       "comment": "The chores widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مهامك المنزلية اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2525,6 +3785,12 @@
       "comment": "The household widget: nothing is open.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الأبواب والنوافذ مغلقة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2537,6 +3803,12 @@
       "comment": "The household widget: who is home; %@ is their names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في المنزل: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2549,6 +3821,12 @@
       "comment": "The household widget: the next event; %@ is its title and time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التالي: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2561,6 +3839,12 @@
       "comment": "The household widget: no event left today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا مزيد من الأحداث اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2573,6 +3857,12 @@
       "comment": "The household widget: everyone is out.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا أحد في المنزل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2585,6 +3875,12 @@
       "comment": "The household widget: what is open; %@ is the doors' and windows' names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفتوح: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2597,6 +3893,12 @@
       "comment": "The household widget: more open than fit; %1$@ is the names, %2$lld how many more.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفتوح: %1$@ و%2$lld أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2609,6 +3911,12 @@
       "comment": "The household widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "البيت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2621,6 +3929,12 @@
       "comment": "Who a message is from; %@ is their name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "من %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2633,6 +3947,12 @@
       "comment": "The messages widget: none in the last week.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا رسائل هذا الأسبوع"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2645,6 +3965,12 @@
       "comment": "The messages widget, for VoiceOver: one not seen yet; %1$@ is its words, %2$@ who and when.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جديدة: %1$@. %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2657,6 +3983,12 @@
       "comment": "The messages widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رسائل لك"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2669,6 +4001,12 @@
       "comment": "The messages widget: an urgent one.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عاجل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2681,6 +4019,12 @@
       "comment": "The messages widget: placed, and not asked yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ستظهر رسائلك هنا بعد التحقق التالي."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2693,6 +4037,12 @@
       "comment": "The next event widget: the small word above the event.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التالي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2705,6 +4055,12 @@
       "comment": "The next event widget: nothing left today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا شيء آخر اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -2717,6 +4073,12 @@
       "comment": "A widget on a device that is not someone's own app yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "افتح Homeframe للإعداد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",

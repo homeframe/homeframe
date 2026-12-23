@@ -193,6 +193,10 @@ private struct WeatherBlock: View {
                         Text("·")
                         Text("\(HomeLogic.degrees(today.high)) / \(HomeLogic.degrees(today.low))")
                     }
+                    if let wind = HomeLogic.wind(weather) {
+                        Text("·")
+                        Text(wind).accessibilityIdentifier("home-wind")
+                    }
                 }
                 .font(TVStyle.font(27))
                 .foregroundStyle(TVStyle.sub)

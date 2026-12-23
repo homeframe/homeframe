@@ -5,6 +5,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ModelTest {
+    init { Words.say = ResWords() }   // the TV's English words, read from strings.xml
+
     @Test fun parsesHubBundleAndIgnoresUnknownFields() {
         val raw = """{"type":"config","tv":{"id":"office","room":"office","name":"Office"},
             "config":{"layout":"panel","theme":"warm","favorites":[{"package":"com.plexapp.android","icon":"glyph"}],
@@ -41,5 +43,17 @@ class ModelTest {
         assertEquals(withPets(Night.NOTES, "Rex"), notesFor(b.config.night_notes, Night.NOTES, "Rex"))
         // Every one of the TV's own needs pet names it doesn't have: the built-in ones, never none.
         assertEquals(withPets(Morning.NOTES, ""), notesFor(b.config.morning_notes, Morning.NOTES, ""))
+    }
+
+    @Test fun theBuiltInNotesAreTheTvsLanguage() {
+        assertEquals("Have a wonderful day.", Morning.NOTES.first())
+        assertEquals("Rest up — tomorrow's yours.", Night.NOTES[3])
+        Words.say = ResWords("ar")
+        try {
+            assertEquals(10, Morning.NOTES.size)
+            assertEquals(8, Night.NOTES.size)
+            assertEquals("أتمنى لك يومًا رائعًا.", Morning.NOTES.first())
+            assertTrue(withPets(Night.NOTES, "Rex").contains("Rex في أسرّتهم."))
+        } finally { Words.say = ResWords() }
     }
 }

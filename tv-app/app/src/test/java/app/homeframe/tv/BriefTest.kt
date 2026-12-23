@@ -6,6 +6,8 @@ import org.junit.Test
 import java.time.ZoneOffset
 
 class BriefTest {
+    init { Words.say = ResWords() }   // the TV's English words, read from strings.xml
+
     private val zone = ZoneOffset.UTC
     // 2026-11-01 07:00 UTC
     private val now = 1_793_516_400_000L

@@ -201,6 +201,18 @@ final class HomeLogicTests: XCTestCase {
         XCTAssertFalse(HomeLogic.conditionSymbol("clear-night", night: true).isEmpty)
     }
 
+    func testTheWindIsShownInTheTVsUnits() {
+        let read = HomeLogic.weather(entity: entity("weather.home", "windy", ["temperature": 12.0, "wind_speed": 19.3,
+                                                                              "wind_speed_unit": "km/h"]),
+                                     daily: [], hourly: [])!
+        XCTAssertEqual(read.wind, 19.3)
+        XCTAssertEqual(HomeLogic.wind(read), "Wind 19 km/h")
+        let shown = WeatherUnits.forScreen(read, attrs: ["temperature_unit": "°C", WeatherUnits.follows: true], to: "imperial")
+        XCTAssertEqual(shown.wind, 12.0)
+        XCTAssertEqual(HomeLogic.wind(shown), "Wind 12 mph")
+        XCTAssertNil(HomeLogic.wind(Weather(condition: "sunny", temp: 20)))
+    }
+
     func testAtHomeSaysWhoIsHomeAndWhatIsOpen() {
         let config = TVBundle(json(TVBundleTests.bundle)).config
         let held = states(entity("person.alex", "home"), entity("lock.front", "unlocked"),

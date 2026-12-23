@@ -112,6 +112,8 @@ enum WeatherUnits {
         return to == "imperial" ? round1(v / mph) : round1(v * mph)
     }
 
+    static func speedLabel(_ units: String) -> String { units == "imperial" ? "mph" : "km/h" }
+
     private static func point(_ p: ForecastPoint, from: String, to: String) -> ForecastPoint {
         var out = p
         out.high = temperature(p.high, from: from, to: to)
@@ -125,6 +127,8 @@ enum WeatherUnits {
         guard from != to, known.contains(from), known.contains(to) else { return w }
         var out = w
         out.temp = temperature(w.temp, from: from, to: to)
+        out.wind = speed(w.wind, from: from, to: to)
+        out.windUnit = w.windUnit.isEmpty ? "" : speedLabel(to)
         out.today = w.today.map { point($0, from: from, to: to) }
         out.hours = w.hours.map { point($0, from: from, to: to) }
         return out

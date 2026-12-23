@@ -632,15 +632,18 @@ fun AtHome(cfg: TvConfig, look: Look, states: Map<String, EntityState>, guest: B
     val w by Repo.weather.collectAsState()
     // tomorrow's weather is evening information
     val tomorrow = w?.days?.getOrNull(1)?.takeIf { "tomorrow" in cfg.info_panel && LocalTime.now().hour >= 16 }?.let { d ->
-        InfoPanel.Line("Tomorrow ${d.high?.toInt() ?: "–"}° / ${d.low?.toInt() ?: "–"}°  ${Weathers.label(d.condition).lowercase()}" +
-            ((d.precip ?: 0).takeIf { it >= 30 }?.let { ", $it% rain" } ?: ""), icon = "☁")
+        val rain = (d.precip ?: 0).takeIf { it >= 30 }
+        val words = Weathers.label(d.condition).lowercase()
+        val high = d.high?.toInt()?.toString() ?: "–"
+        val low = d.low?.toInt()?.toString() ?: "–"
+        InfoPanel.Line(if (rain == null) Words.say.s(R.string.info_tomorrow, high, low, words) else Words.say.s(R.string.info_tomorrow_rain, high, low, words, rain), icon = "☁")
     }
     rememberTick(60_000)        // lines depend on the time too (leave-by, sun, dog meals), not just on HA
     // dry now, rain likely in the next 3 hours: say roughly when
     val rainSoon = w?.takeIf { "alerts" in cfg.info_panel && it.condition !in listOf("rainy", "pouring", "lightning-rainy", "snowy-rainy") }
         ?.hoursAhead()?.take(3)?.firstOrNull { (it.precip ?: 0) >= 60 }?.let { h ->
             val at = runCatching { java.time.OffsetDateTime.parse(h.time).atZoneSameInstant(ZoneId.systemDefault()) }.getOrNull()
-            InfoPanel.Line("Rain likely around ${at?.let(Fmt::hour)?.lowercase() ?: "soon"}", icon = "☂")
+            InfoPanel.Line(at?.let(Fmt::hour)?.lowercase()?.let { Words.say.s(R.string.info_rain_around, it) } ?: Words.say.s(R.string.info_rain_soon), icon = "☂")
         }
     // an official weather alert in effect (#240), first; none unless this TV's editor turned them on
     val alerts = Repo.bundle.collectAsState().value.weather_alerts

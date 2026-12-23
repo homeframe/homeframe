@@ -39,10 +39,8 @@ object Night {
     fun showing() = until > System.currentTimeMillis()
     fun restore() { runCatching { prefs().getLong("until", 0L) }.getOrDefault(0L).takeIf { it > System.currentTimeMillis() }?.let { until = it } }
     private fun prefs() = Repo.appContext.getSharedPreferences("night", android.content.Context.MODE_PRIVATE)
-    val NOTES = listOf(
-        "Sleep well.", "Today was a good one.", "{pets} are tucked in.",
-        "Rest up — tomorrow's yours.", "Lucky to share this house with you.", "Goodnight.",
-        "Whatever's left can wait until morning.", "Sweet dreams.")
+    /** The board's own rotating notes in the TV's language ("{pets}" names the pets; res/values/strings.xml). */
+    val NOTES: List<String> get() = Words.say.list(R.array.night_notes)
 }
 
 /**

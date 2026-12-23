@@ -41,11 +41,8 @@ object Morning {
     fun restore() { runCatching { prefs().getLong("until", 0L) }.getOrDefault(0L).takeIf { it > System.currentTimeMillis() }?.let { until = it } }
     // the demo house's brief is kept apart: leaving or entering the demo never brings the other's back
     private fun prefs() = Repo.appContext.getSharedPreferences(if (Demo.active) "morning_demo" else "morning", android.content.Context.MODE_PRIVATE)
-    val NOTES = listOf(
-        "Have a wonderful day.", "You make this house a home.", "Coffee first, then conquer the day.",
-        "{pets} love you very much.", "Today's going to be a good one.", "Proud of you. Go get 'em.",
-        "Don't forget to hug each other before you go.", "Small steps still move you forward.",
-        "You are loved more than you know.", "Make today a little brighter for someone.")
+    /** The board's own rotating notes in the TV's language ("{pets}" names the pets; res/values/strings.xml). */
+    val NOTES: List<String> get() = Words.say.list(R.array.morning_notes)
 }
 
 /**
