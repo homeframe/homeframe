@@ -55,9 +55,9 @@ export default {
   supportedDomains: ['camera', 'image'],
 
   configSchema: [
-    { key: 'camera', type: 'select', label: 'Frigate camera', required: true,
+    { key: 'camera', type: 'select', label: 'Camera', required: true,
       optionsSource: 'frigate.cameras' },
-    { key: 'entity_id', type: 'entity', label: 'HA camera entity (optional)',
+    { key: 'entity_id', type: 'entity', label: 'Home Assistant camera entity (optional)',
       domains: ['camera', 'image'] },
     { key: 'name', type: 'text', label: 'Name override' },
     // The tile's strip only. "on the cameras tab with all the cameras, we dont

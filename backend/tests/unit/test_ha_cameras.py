@@ -26,6 +26,7 @@ from homeframe.ha.cameras import (
     master_codecs,
     next_part,
     parse_playlist,
+    relay_playlist,
     start_part,
 )
 
@@ -303,6 +304,73 @@ def test_live_video_is_the_codecs_then_the_init_then_each_part_in_order(
     assert sent[2:] == [b"1.0.m4s", b"1.1.m4s"]
     assert "/api/hls/0123abcd/playlist.m3u8?_HLS_msn=1&_HLS_part=1" in asked
     assert all(a.startswith("/api/hls/0123abcd/") for a in asked)
+
+
+def test_a_relayed_playlist_names_only_this_cameras_pieces_and_keeps_low_latency() -> None:
+    out = relay_playlist(PLAYLIST, "live/")
+    assert '#EXT-X-MAP:URI="live/init.mp4"' in out
+    assert '#EXT-X-PART:DURATION=0.933,URI="live/0.0.m4s",INDEPENDENT=YES' in out
+    assert "#EXTINF:6.000,\nlive/0.m4s" in out
+    assert '#EXT-X-PRELOAD-HINT:TYPE=PART,URI="live/1.1.m4s"' in out
+    assert "CAN-BLOCK-RELOAD=YES" in out and "/api/hls" not in out and "./segment" not in out
+    # Anything else (another rendition, an address elsewhere) is left out, with its duration.
+    odd = relay_playlist(PLAYLIST + '#EXT-X-RENDITION-REPORT:URI="../playlist.m3u8",LAST-MSN=1\n'
+                         "#EXTINF:6.000,\nhttp://elsewhere/1.m4s\n", "live/")
+    assert "RENDITION" not in odd and "elsewhere" not in odd
+    assert odd.count("#EXTINF") == 1
+
+
+def _hls_handler(asked: list[str], gone: list[bool] | None = None):
+    def handler(request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        asked.append(path + (f"?{request.url.query.decode()}" if request.url.query else ""))
+        assert "authorization" not in request.headers  # HLS is addressed by its token
+        if gone and gone[0]:
+            gone[0] = False
+            return httpx.Response(404)  # Home Assistant ended the stream: asked again
+        if path.endswith("/playlist.m3u8"):
+            return httpx.Response(200, text=PLAYLIST)
+        if path.endswith("/init.mp4"):
+            return httpx.Response(200, content=b"INIT")
+        if "/segment/" in path:
+            return httpx.Response(200, content=path.rsplit("/", 1)[1].encode())
+        return httpx.Response(404)
+    return handler
+
+
+def test_a_tvs_player_gets_home_assistants_hls_piece_by_piece() -> None:
+    asked: list[str] = []
+    ha = FakeHA()
+    service = _service(_hls_handler(asked), ha)
+    text = _run(service.relay_playlist("camera.test_stream", "live/",
+                                       {"_HLS_msn": "1", "_HLS_part": "1", "x": "y",
+                                        "_HLS_skip": "../"}))
+    assert 'URI="live/1.1.m4s"' in text
+    # Only the blocking-reload query reaches Home Assistant.
+    assert asked == ["/api/hls/0123abcd/playlist.m3u8?_HLS_msn=1&_HLS_part=1"]
+    assert _run(service.relay_piece("camera.test_stream", "init.mp4")) == (b"INIT", "video/mp4")
+    assert _run(service.relay_piece("camera.test_stream", "1.1.m4s"))[0] == b"1.1.m4s"
+    assert asked[-1] == "/api/hls/0123abcd/segment/1.1.m4s"
+    # The stream's address is asked of Home Assistant once, not with every reload.
+    assert [c for c, _ in ha.commands].count("camera/stream") == 1
+    for name in ("../init.mp4", "playlist.m3u8", "1.m4s?x", "a.m4s"):
+        with pytest.raises(HACameraError) as refused:
+            _run(service.relay_piece("camera.test_stream", name))
+        assert refused.value.status == 404
+    with pytest.raises(HACameraError) as refused:
+        _run(service.relay_playlist("camera.demo_camera_without_stream", "live/"))
+    assert refused.value.status == 409
+
+
+def test_a_stream_home_assistant_ended_is_started_again() -> None:
+    asked: list[str] = []
+    ha = FakeHA()
+    service = _service(_hls_handler(asked), ha)
+    _run(service.relay_piece("camera.test_stream", "init.mp4"))
+    gone = [True]
+    service.transport = httpx.MockTransport(_hls_handler(asked, gone))
+    assert _run(service.relay_piece("camera.test_stream", "init.mp4"))[0] == b"INIT"
+    assert [c for c, _ in ha.commands].count("camera/stream") == 2
 
 
 # --- the doorbell and the TVs ----------------------------------------------------

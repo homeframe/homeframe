@@ -286,3 +286,72 @@ def test_without_frigate_a_tv_gets_a_home_assistant_cameras_still(admin_client, 
     assert tv.get("/api/tv/frigate/camera.garage/latest.webp",
                   headers={"x-device-token": token}).status_code == 404
     assert asked == [("camera.front_door", 720), ("camera.garage", None)]
+
+
+class HALive:
+    """Home Assistant's cameras as the TV routes read them (ha/cameras.py)."""
+
+    def __init__(self):
+        self.asked: list[tuple] = []
+
+    async def cameras(self):
+        return [SimpleNamespace(entity_id=e, name=n) for e, n in
+                (("camera.front_door", "Front door"), ("camera.garage", "Garage"))]
+
+    def cached(self):
+        return []
+
+    async def relay_playlist(self, entity_id, prefix, query=None):
+        self.asked.append(("playlist", entity_id, prefix, query))
+        return f'#EXTM3U\n#EXT-X-MAP:URI="{prefix}init.mp4"\n'
+
+    async def relay_piece(self, entity_id, name):
+        from homeframe.ha.cameras import HACameraError
+
+        self.asked.append(("piece", entity_id, name))
+        if name == "9.m4s":
+            raise HACameraError("Home Assistant's video did not answer", 502)
+        return b"piece-" + name.encode(), "video/mp4"
+
+
+def test_without_frigate_a_tv_shows_and_plays_home_assistants_cameras(admin_client, monkeypatch):
+    token = _new_tv(admin_client, "lounge")
+    ha = HALive()
+    monkeypatch.setattr(defaults, "_frigate_config", SimpleNamespace(get=lambda: None))
+    monkeypatch.setattr(defaults, "_ha_cameras", ha)
+    tv = TestClient(server.create_tv_app())
+    key = {"x-device-token": token}
+    cfg = tv.get("/api/tv/config", headers=key).json()["config"]
+    # Its grid: Home Assistant's cameras, by their entity ids and Home Assistant's words.
+    assert cfg["cameras"] == ["camera.front_door", "camera.garage"]
+    assert tv.get("/api/tv/frigate/camera.front_door/live.m3u8").status_code == 401
+    r = tv.get("/api/tv/frigate/camera.front_door/live.m3u8?_HLS_msn=4&_HLS_part=2", headers=key)
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/vnd.apple.mpegurl")
+    assert 'URI="live/init.mp4"' in r.text and r.headers["cache-control"] == "no-store"
+    assert ha.asked[0] == ("playlist", "camera.front_door", "live/",
+                           {"_HLS_msn": "4", "_HLS_part": "2"})
+    piece = tv.get("/api/tv/frigate/camera.front_door/live/4.2.m4s", headers=key)
+    assert piece.status_code == 200 and piece.content == b"piece-4.2.m4s"
+    assert piece.headers["content-type"] == "video/mp4"
+    assert tv.get("/api/tv/frigate/camera.front_door/live/9.m4s", headers=key).status_code == 502
+    # Nothing but the stream's own pieces, and only of the cameras it shows.
+    asked = len(ha.asked)
+    for path in ("camera.front_door/live/playlist.m3u8", "camera.front_door/live/x.ts",
+                 "camera.attic/live.m3u8", "camera.attic/live/init.mp4"):
+        assert tv.get(f"/api/tv/frigate/{path}", headers=key).status_code == 404, path
+    assert len(ha.asked) == asked
+
+
+def test_a_tv_that_chose_cameras_plays_only_those_of_home_assistants(admin_client, monkeypatch):
+    token = _new_tv(admin_client, "lounge")
+    r = admin_client.put("/api/tv-hub/tvs/lounge/config",
+                         json={"cameras_mode": "chosen", "cameras": ["camera.garage"]})
+    assert r.status_code == 200, r.text
+    monkeypatch.setattr(defaults, "_frigate_config", SimpleNamespace(get=lambda: None))
+    monkeypatch.setattr(defaults, "_ha_cameras", HALive())
+    tv = TestClient(server.create_tv_app())
+    key = {"x-device-token": token}
+    assert tv.get("/api/tv/config", headers=key).json()["config"]["cameras"] == ["camera.garage"]
+    assert tv.get("/api/tv/frigate/camera.garage/live.m3u8", headers=key).status_code == 200
+    assert tv.get("/api/tv/frigate/camera.front_door/live.m3u8", headers=key).status_code == 404

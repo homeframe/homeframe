@@ -660,17 +660,53 @@ fun AtHome(cfg: TvConfig, look: Look, states: Map<String, EntityState>, guest: B
     }
 }
 
+/**
+ * The room's controls, a page of [TilePages.PER_PAGE] at a time when there are more (#302), as a
+ * board's row pages on the wall screens: ◀ ▶ past the end of a page turn it, dots say which,
+ * and the row goes back to its first page a minute after the last press, or when Home is left.
+ */
 @Composable
 fun QuickControls(cfg: TvConfig, look: Look, states: Map<String, EntityState>) {
     Spacer(Modifier.height(20.dp))
     val access = Repo.bundle.collectAsState().value.access
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-        items(cfg.quick_controls) { id ->
+    val all = cfg.quick_controls
+    val pages = TilePages.count(all.size)
+    var page by remember { mutableIntStateOf(0) }
+    val on = page.coerceIn(0, pages - 1)
+    val shown = TilePages.slice(all, on)
+    // which tile of the page is highlighted (-1: none), and where the highlight goes once a turned page is drawn
+    var focused by remember { mutableIntStateOf(-1) }
+    var focusTo by remember { mutableStateOf<Int?>(null) }
+    var pressedAt by remember { mutableLongStateOf(0L) }
+    val requesters = remember(on, shown.size) { List(shown.size) { FocusRequester() } }
+    val visible by Repo.homeVisible.collectAsState()
+    LaunchedEffect(visible) { if (!visible) page = 0 }
+    // the first page is the calm one: back to it a minute after the last press
+    LaunchedEffect(on, pressedAt) {
+        if (on == 0) return@LaunchedEffect
+        delay(TilePages.RETURN_MS)
+        if (focused >= 0) focusTo = 0
+        page = 0
+    }
+    val rtl = isRtl()
+    LazyRow(Modifier.onPreviewKeyEvent { e ->
+        val step = Rtl.readingStep(e.key.nativeKeyCode, rtl)
+        if (step == 0 || pages < 2) return@onPreviewKeyEvent false
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        pressedAt = System.currentTimeMillis()
+        val to = TilePages.turn(TilePages.Spot(on, focused), step, all.size) ?: return@onPreviewKeyEvent false
+        focusTo = to.index
+        page = to.page
+        true
+    }, horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
+        itemsIndexed(shown, key = { _, id -> id }) { i, id ->
             val s = states[id]
             val on = s?.state in listOf("on", "open", "playing", "unlocked")
             // a Kid or Guest TV (#66): a lock or a door it may not switch is its status, not a button
             val may = access.maySwitch(id)
             Surface(onClick = { HubService.instance?.ha?.press(id) }, enabled = may,
+                modifier = Modifier.focusRequester(requesters[i])
+                    .onFocusChanged { if (it.isFocused) focused = i else if (focused == i) focused = -1 },
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
                 colors = ClickableSurfaceDefaults.colors(containerColor = look.surface.copy(alpha = if (on) .3f else .1f),
                     focusedContainerColor = look.surface.copy(alpha = .4f)),
@@ -684,6 +720,13 @@ fun QuickControls(cfg: TvConfig, look: Look, states: Map<String, EntityState>) {
                 }
             }
         }
+    }
+    if (pages > 1) Box(Modifier.padding(start = 6.dp, top = 8.dp)) { PageDots(on, pages, look) }
+    LaunchedEffect(on, focusTo) {
+        val i = focusTo ?: return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { requesters[i.coerceIn(0, requesters.size - 1)].requestFocus() }
+        focusTo = null
     }
 }
 

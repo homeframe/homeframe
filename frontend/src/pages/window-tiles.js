@@ -26,7 +26,7 @@ import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';
 import { installPages } from './window-pages.js';
-import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
+import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, keepMemory, keptMemory, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
 
 const TILE_ICON = {
   light: 'light', cover: 'cover', media: 'music', climate: 'climate', fan: 'fan', scene: 'tune',
@@ -435,8 +435,11 @@ export function installTiles(w) {
       }
       // Home Assistant away: grayed, with why (window-away.js); back by itself.
       t.gate.paint();
-      t.memory ??= {};
+      // An appliance's memory (it ran, it finished, somebody tapped "Done") outlives a reload.
+      const appliance = t.tile.kind === 'appliance' ? t.tile.entity : null;
+      t.memory ??= appliance ? keptMemory(appliance) : {};
       const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, memory: t.memory }));
+      if (appliance) keepMemory(appliance, t.memory);
       // Quiet until it matters: a washer that finished, a door left unlocked, the alarm going off.
       t.node.classList.toggle('is-attention', Boolean(v.attention));
       t.done = Boolean(v.done);

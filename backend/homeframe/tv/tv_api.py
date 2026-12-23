@@ -398,7 +398,7 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
     # Its cameras: Frigate's, or the ones it chose of them (config.CAMERA_MODES), each by
     # the household's name (Connections → Camera names) else Frigate's made readable,
     # so the grid, the alert pop-ups and a camera the voice opens all say the same.
-    frigate = await defaults.frigate_cameras()
+    frigate = await defaults.house_cameras()
     cfg["cameras_mode"] = config.camera_mode(cfg)
     cfg["cameras"] = config.effective_cameras(cfg, frigate)
     cameras_sent[tv["id"]] = cfg["cameras"]

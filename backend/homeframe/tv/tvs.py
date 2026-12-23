@@ -114,7 +114,7 @@ async def push_camera_changes() -> list[str]:
     """Push the connected TVs whose cameras differ from the ones they were last sent (the
     TVs it reached): Frigate's client calls this when its camera list changes, so a camera
     added to Frigate reaches the TVs that show all of them."""
-    frigate = await defaults.frigate_cameras()
+    frigate = await defaults.house_cameras()
     reached = []
     for row in db.q("select id, config from tvs"):
         cameras = config.effective_cameras(json.loads(row["config"]), frigate)
