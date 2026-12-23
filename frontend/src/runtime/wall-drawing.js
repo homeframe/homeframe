@@ -14,7 +14,8 @@ import { drawingText } from '../core/photo-caption.js';
 export async function dress(image, blur) {
   await lazySheet(sheetUrl);
   image.classList.add('is-whole');
-  image.style.backgroundImage = `url("${blur}")`;
+  // setProperty: the one path every engine runs through the same way
+  image.style.setProperty('background-image', `url("${blur}")`);
 }
 
 /** The drawing's line, `{ by, month }`, along the bottom of the album's `holder`; none clears it. */
