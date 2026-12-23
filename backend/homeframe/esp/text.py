@@ -191,6 +191,11 @@ def _arabic_alphabet() -> frozenset[str]:
 #: What a house in Arabic may be sent at any time (an alert's own words): the
 #: whole alphabet as LVGL draws it and the Arabic-Indic digits, under 200 glyphs.
 ARABIC_ALPHABET = _arabic_alphabet()
+#: Western digits and the punctuation Arabic text uses, drawn from Noto Sans
+#: Arabic too in an Arabic house, so a line of Arabic is one font's glyphs and
+#: sits on one line (ESPHome places each font file's glyphs by its own
+#: ascender: esp/config.py `noto_drop`). Noto Sans Arabic has all of them.
+ARABIC_NEUTRALS = frozenset("0123456789.,:;!?%/()-+°•…'\"–—‘’“”")
 
 
 # --- what the screen can draw ----------------------------------------------------------
@@ -418,7 +423,7 @@ def extra_glyphs(texts: list[str], locale: str, fixed: str = "") -> dict[str, st
     shaped = "".join(lv_shape(screen_text(t)) for t in texts)
     arabic = {ch for ch in shaped if within(ch, ARABIC)}
     if lang_of(locale) == "ar":
-        arabic |= ARABIC_ALPHABET
+        arabic |= ARABIC_ALPHABET | ARABIC_NEUTRALS
     hebrew = {ch for ch in shaped if within(ch, HEBREW)}
     # Each CJK name in its own family's cut; a character two families share
     # is drawn by the first that needs it (a font holds each glyph once).

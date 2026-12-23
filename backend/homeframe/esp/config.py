@@ -31,6 +31,7 @@ from urllib.parse import urlsplit
 
 from homeframe.esp.boards import BOARDS, ESPHOME_VERSION, Board
 from homeframe.esp.text import (
+    ARABIC,
     ARABIC_DIGITS,
     CJK,
     CYRILLIC,
@@ -47,6 +48,7 @@ from homeframe.esp.text import (
     needs_bidi,
     needs_joining,
     screen_text,
+    within,
 )
 
 KEY_HEADER = "x-homeframe-key"
@@ -60,11 +62,13 @@ MAX_WATCHED_LIGHTS = 4
 MAX_LABEL = 24
 #: The narrowest the thermostat's name is shown, in pixels.
 MIN_NAME_W = 48
-#: How much lower ESPHome draws a Noto Sans Arabic glyph than an Inter one, in
-#: ems: it places each glyph by its own file's ascender (Noto Sans Arabic
-#: 1374/1000, Inter 1984/2048) on the base font's line. A label drawn wholly in
-#: Noto Sans Arabic glyphs is lifted by this much, or its foot is cut off.
-NOTO_ARABIC_DROP = 1374 / 1000 - 1984 / 2048
+#: ESPHome places each glyph by its own font file's ascender (font/__init__.py,
+#: 2026.12), on the line of the font's first file. Noto Sans Arabic's ascender
+#: is 1374/1000 of an em and Inter's 1984/2048, so in an Inter font its glyphs
+#: come out about 0.4 em low, and LVGL cuts their feet at the label's bottom.
+#: A label drawn in Noto Sans Arabic is lifted back (`_lift`).
+NOTO_ARABIC_ASCENT = (1374, 1000)
+INTER_ASCENT = (1984, 2048)
 
 @dataclass(frozen=True)
 class Light:
@@ -422,10 +426,29 @@ def _flex(flow: str, lay: Layout, main: str = "START", cross: str = "CENTER") ->
     }
 
 
+def noto_drop(size: int) -> int:
+    """How many pixels lower ESPHome draws a Noto Sans Arabic glyph than an
+    Inter one at `size`: the two ascenders as FreeType rounds them (up)."""
+    def ascent(units: int, em: int) -> int:
+        return -(-units * size // em)
+    return ascent(*NOTO_ARABIC_ASCENT) - ascent(*INTER_ASCENT)
+
+
 def _lift(size: int) -> dict:
     """A label drawn in Noto Sans Arabic on an Inter font, lifted back onto
-    the line (`NOTO_ARABIC_DROP`)."""
-    return {"pad_top": -round(NOTO_ARABIC_DROP * size)}
+    the line: its text starts `noto_drop` higher. LVGL cuts the text at the
+    label's bottom edge, which stays where it is: lower, a cut-off name
+    showed a sliver of its next line. Its height must be set: the padding
+    would shrink an automatic one."""
+    return {"pad_top": -noto_drop(size)}
+
+
+def arabic_label(text: str) -> bool:
+    """Drawn wholly in Noto Sans Arabic: Arabic letters and no letters of
+    another script (digits and punctuation come from it too in an Arabic
+    house, `ARABIC_NEUTRALS`)."""
+    return has(text, ARABIC) and not any(
+        ch.isalpha() and not within(ch, ARABIC) for ch in text)
 
 
 def _own_dir(text: str) -> dict:
@@ -463,6 +486,9 @@ def _button(widget_id: str, text: str, lay: Layout, *, width: int, on_click: lis
         # broken inside the word ("Ceilin" over "g" on a CYD's tile, #270).
         # Chinese and Japanese break between any two characters, as they should.
         two = {"height": lay.line_h}
+    lift = {}
+    if font == "font_body" and arabic_label(text):
+        lift = {"height": lay.line_h, **two, **_lift(lay.body_font)}
     return {
         "button": {
             "id": Raw(widget_id), "styles": Raw("tile"), "width": width, "height": lay.row_h,
@@ -470,7 +496,7 @@ def _button(widget_id: str, text: str, lay: Layout, *, width: int, on_click: lis
             "widgets": [{
                 "label": {
                     "align": Raw("CENTER"), "text": text, "text_font": Raw(font),
-                    "width": inner, **two, "long_mode": Raw("DOT"),
+                    "width": inner, **two, **lift, "long_mode": Raw("DOT"),
                     "text_align": Raw("CENTER"), **_own_dir(text),
                 },
             }],
@@ -485,13 +511,22 @@ def _info(spec: Spec, lay: Layout) -> dict:
     # The page's own direction puts a right-to-left house's lines on the right.
     text_align = Raw("CENTER" if centered else "RIGHT" if spec.words.rtl else "LEFT")
 
+    # The date, the weather and the alert come in the house's language: in an
+    # Arabic house, drawn in Noto Sans Arabic, lifted onto the line.
+    arabic = spec.words.arabic
+    # LVGL 9.6 draws a line it wrapped itself in a right-to-left label about a
+    # space further right than it measured it, past the box's edge, where the
+    # first letter was cut off (seen in the CYD's render, #270); a space of
+    # padding on the right keeps it inside.
+    edge = {"pad_right": round(lay.body_font / 4)} if spec.words.rtl and not centered else {}
+
     def line(widget_id: str, text: str, color: str) -> dict:
         return {
             "label": {
                 "id": Raw(widget_id), "text": text, "width": lay.info_w,
                 "height": lay.lines * lay.line_h,
                 "long_mode": Raw("DOT"), "text_color": Raw(color), "text_align": text_align,
-                **_own_dir(text),
+                **_own_dir(text), **edge, **(_lift(lay.body_font) if arabic else {}),
             },
         }
 
@@ -518,6 +553,7 @@ def _info(spec: Spec, lay: Layout) -> dict:
                         "id": Raw("alert_label"), "align": Raw("CENTER"), "text": "",
                         "width": lay.info_w - 2 * lay.gap, "long_mode": Raw("SCROLL_CIRCULAR"),
                         "text_color": Raw("${alert_ink}"), "text_align": Raw("CENTER"),
+                        **({"height": lay.line_h, **_lift(lay.body_font)} if arabic else {}),
                     }}],
                 }},
             ],
@@ -610,6 +646,8 @@ def _pane(spec: Spec, lay: Layout) -> dict:
             widgets=[
                 *([{"label": {
                     "text": climate.label, "long_mode": Raw("DOT"), "text_color": Raw("${dim}"),
+                    **({"height": lay.line_h, **_lift(lay.body_font)}
+                       if arabic_label(climate.label) else {}),
                     "width": name_w, **_own_dir(climate.label),
                 }}] if named else []),
                 step("climate_down", "-", "-"),

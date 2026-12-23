@@ -226,12 +226,22 @@ smoothly with all of them at once is something only a real board can say.
 room, one light, no lights, nothing, long names, no Home Assistant, Arabic,
 Chinese, Japanese, mixed scripts) was drawn by ESPHome itself on a computer
 (its `host` platform with an SDL window at 320×240, the same LVGL page,
-fonts and scripts), as it comes and upside down. That found and fixed three
-things: the clock and the thermostat's number were drawn in LVGL's dark
-default text color, Arabic-Indic digits on the clock and the setpoint had
-their feet cut off (ESPHome draws Noto Sans Arabic glyphs lower than Inter
-ones on the same line), and a one-word name a little too wide for its button
-was broken mid-word. A test runs ESPHome's own touch arithmetic on the
+fonts and scripts), as it comes and upside down. That found and fixed four
+things:
+
+- the clock and the thermostat's number were drawn in LVGL's dark default
+  text color;
+- Arabic sat about 6 pixels low and lost its feet. ESPHome places each
+  glyph by its own font file's ascender, and Noto Sans Arabic's is much
+  taller than Inter's. Arabic labels are now lifted by the difference, and
+  in an Arabic house the digits and punctuation come from Noto Sans Arabic
+  too, so a line of Arabic is one font's glyphs. A Latin name in an Arabic
+  house keeps its place, but its digits sit a little low;
+- a right-to-left line that LVGL wraps itself is drawn about a space
+  further right than it measures it, so the first letter of the date and
+  the weather was cut at the screen's edge. Those lines keep a space of
+  padding on the right;
+- a one-word name a little too wide for its button was broken mid-word. A test runs ESPHome's own touch arithmetic on the
 config: with the calibration from ESPHome's xpt2046 page, the calibration's
 corners land on the screen's corners, the other way round when the screen
 is mounted upside down. What it cannot say is whether your board's touch
