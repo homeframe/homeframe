@@ -146,6 +146,7 @@ final class TVHouse: ObservableObject {
     func apply(config message: J) {
         let next = TVBundle(message)
         bundle = next
+        TVFormat.hour12 = units.hour12
         ready = true
         // The server says where it is now: follow it, as the Android TV app does.
         if next.hubURL.hasPrefix("http"), next.hubURL != server.hub {
