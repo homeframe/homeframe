@@ -27,6 +27,9 @@ final class RealtimeHandOver {
     static let startScript = "(function(){window.dispatchEvent(new CustomEvent('homeframe-realtime',"
         + "{detail:{action:'start',source:'tablet',mic:'host'}}));return 1})()"
 
+    /// Ends the page's conversation (a tap: never mind).
+    static let endScript = "(function(){var s=window.__hfRealtime;if(s&&s.end)s.end('idle');return 1})()"
+
     /// The chunks, base64 (no quotes or backslashes in it), to the page's `__hfMic`.
     static func pushScript(_ chunks: [String]) -> String {
         "(function(){var f=window.__hfMic;return f?f([" + chunks.map { "'\($0)'" }.joined(separator: ",") + "]):-1})()"

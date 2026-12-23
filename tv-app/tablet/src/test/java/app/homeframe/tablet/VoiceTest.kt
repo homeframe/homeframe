@@ -119,6 +119,10 @@ class VoiceTest {
         val on = base.copy(voice = VoiceReport("listening", true, false, 40)).toJson()["voice"]!!.jsonObject
         assertEquals("listening", on["state"]!!.toString().trim('"'))
         assertEquals("40", on["media_volume"].toString())
+        // An older build's shape: no `realtime` (the admin says "not reported").
+        assertFalse(on.containsKey("realtime"))
+        val handing = base.copy(voice = VoiceReport("idle", true, false, 40, realtime = true)).toJson()["voice"]!!.jsonObject
+        assertEquals("true", handing["realtime"].toString())
     }
 
     @Test

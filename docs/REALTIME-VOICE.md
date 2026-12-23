@@ -217,8 +217,20 @@ page:          the same session as a wall (realtime-voice.js), the app's sound a
   after the `stop`.
 - **`voice_handback`** reaches the app as a directive; within 30 s of a
   hand-over it starts Home Assistant's run, as a tap would.
-- **Not warm.** Apps send no `voice` report, so the pool above does not keep
-  a connection for them: an app's session opens at the wake word.
+- **The report.** The app's `voice` report says `realtime`: whether a wake
+  word (or, on iOS, a tap on the microphone button) goes to realtime voice
+  now, that is the server says `realtime` and the app is in front with its
+  page (Android `VoiceSatellite.handsOver`, iOS `VoiceSatellite.handsOver`).
+  The server keeps it where a wall's goes (`ctx.av[panel]["voice"]
+  ["realtime"]`, panels/android.py `heard_voice`): the admin's list shows it
+  (`hands_over`; None from an older app, which says nothing) and the pool
+  below keeps a connection warm for an app that hands over, as for a wall.
+  It follows the heartbeat: an app just sent to the background still counts
+  for up to one, and its wake word then goes to Home Assistant anyway.
+- **Tap to talk** (iOS; the Android app has no microphone button) is handed
+  over the same way, with the same hand-back. A second tap ends the page's
+  session. The satellite's microphone, closed at rest without a wake-word
+  model, opens for the conversation.
 - **In front only.** In the background the Android app gives the wake word
   to Home Assistant; iOS closes the satellite there anyway.
 

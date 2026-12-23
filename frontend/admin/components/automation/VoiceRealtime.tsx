@@ -161,7 +161,10 @@ export function VoiceRealtime() {
               const note = !choice.voice_on
                 ? t('admin.voiceRealtime.screens.voiceOff')
                 : !picked || !form.enabled ? ''
-                  : app ? t('admin.voiceRealtime.screens.appUpdate')
+                  // An app says whether it hands over now; an older one says nothing.
+                  : app ? (choice.hands_over === true ? ''
+                    : choice.hands_over === false ? t('admin.voiceRealtime.screens.appAway')
+                      : t('admin.voiceRealtime.screens.appUpdate'))
                     : choice.hands_over === false ? t('admin.voiceRealtime.screens.waiting') : '';
               const kind = choice.kind === 'android' ? t('admin.voiceRealtime.screens.kind.android')
                 : choice.kind === 'ios' ? t('admin.voiceRealtime.screens.kind.ios') : t('admin.voiceRealtime.screens.kind.wall');

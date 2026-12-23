@@ -444,6 +444,7 @@ final class VoiceSatellite: ObservableObject {
     /// ("never mind"); pressed while a timer rings, stops the ringing.
     func talk() {
         if ringingTimer != nil { return stopTimer() }
+        if handOver != nil { return endHandOver() }
         if state != .idle || requested { return cancel() }
         guard offered else { return }
         guard connected else { return say(.notConnected) }
@@ -455,7 +456,26 @@ final class VoiceSatellite: ObservableObject {
             }
             return
         }
+        // Realtime voice takes a tap as it takes the wake word (the same
+        // hand-back to Home Assistant when it cannot).
+        if handsOver { return handOverTo("") }
         start(phrase: "", continued: false)
+    }
+
+    /// A wake word or a tap here goes to realtime voice now: the server
+    /// says so and the app is in front.
+    var handsOver: Bool { offered && config.realtime && inFront }
+
+    /// A tap during a realtime conversation: never mind. The page ends its
+    /// session (runtime/realtime-voice.js).
+    private func endHandOver() {
+        handOver?.stop()
+        handOver = nil
+        handOverOpen = false
+        handedOverAt = 0
+        syncMicrophone()
+        NSLog("HfVoice: realtime conversation ended by a tap")
+        Task { _ = await self.page.evaluate(RealtimeHandOver.endScript) }
     }
 
     /// A chunk off the microphone. During a run it goes to Home Assistant; at
@@ -498,7 +518,7 @@ final class VoiceSatellite: ObservableObject {
     /// changed while it listened.
     private func woke(_ phrase: String) {
         guard state == .idle, !requested, handOver == nil, connected, inFront, !blocked(), !micMuted else { return }
-        if ringingTimer != nil { stopTimer() } else if config.realtime { handOverTo(phrase) } else {
+        if ringingTimer != nil { stopTimer() } else if handsOver { handOverTo(phrase) } else {
             start(phrase: phrase, continued: false)
         }
     }
@@ -521,6 +541,8 @@ final class VoiceSatellite: ObservableObject {
         handedOverAt = now()
         onWake()
         talk.begin()
+        // Tap to talk has no microphone at rest: it opens for the conversation.
+        syncMicrophone()
         // As for Home Assistant: the microphone is the conversation's after the sound.
         if wakeSound {
             speaker.chime(.wake) { [weak self] in if self?.handOver === talk { self?.handOverOpen = true } }
@@ -533,6 +555,7 @@ final class VoiceSatellite: ObservableObject {
         guard handOver === talk else { return }
         handOver = nil
         handOverOpen = false
+        syncMicrophone()
         if !took {
             // Nobody took it (no page, an older page): Home Assistant answers.
             handedOverAt = 0
@@ -549,6 +572,7 @@ final class VoiceSatellite: ObservableObject {
         handOver = nil
         handOverOpen = false
         handedOverAt = 0
+        syncMicrophone()
         NSLog("HfVoice: realtime handed back")
         guard state == .idle, !requested, connected, !blocked(), !micMuted else { return }
         start(phrase: "", continued: false)
@@ -627,7 +651,7 @@ final class VoiceSatellite: ObservableObject {
     /// The microphone is open exactly when something listens to it: a run
     /// that is listening, or a wake-word detector at rest.
     private func syncMicrophone() {
-        let streaming = state == .listening && micOpen && !micMuted
+        let streaming = (state == .listening && micOpen || handOver != nil) && !micMuted
         let waking = detector != nil && connected && inFront && permitted() && !blocked() && !micMuted
             && (state != .idle || !othersSounding())
         let wanted = streaming || waking
@@ -897,7 +921,8 @@ final class VoiceSatellite: ObservableObject {
         } else {
             error = nil
         }
-        return VoiceReport(state: pageState.rawValue, connected: connected, muted: micMuted, error: error)
+        return VoiceReport(state: pageState.rawValue, connected: connected, muted: micMuted, error: error,
+                           realtime: handsOver)
     }
 }
 

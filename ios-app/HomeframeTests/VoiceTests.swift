@@ -896,7 +896,7 @@ final class VoiceSatelliteTests: XCTestCase {
         let voice = satellite()
         XCTAssertNil(voice.report)
         voice.follow(on)
-        XCTAssertEqual(voice.report, VoiceReport(state: "idle", connected: false))
+        XCTAssertEqual(voice.report, VoiceReport(state: "idle", connected: false, realtime: false))
         link.onFailed("port 6053 is in use")
         XCTAssertEqual(voice.report?.error, "port 6053 is in use")
         let live = connected()
@@ -951,6 +951,46 @@ final class VoiceSatelliteTests: XCTestCase {
         voice.handBack()
         XCTAssertEqual(voice.state, .listening)
         XCTAssertEqual(link.said.last, .voiceRequest(start: true, phrase: ""))
+    }
+
+    func testATapGoesToRealtimeTooAndASecondTapEndsIt() async {
+        // Tap to talk: no detector, so no microphone at rest.
+        let voice = connected()
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        XCTAssertFalse(microphone.isOpen)
+        page.answer = { script in script.contains("__hfMic") ? 1 as NSNumber : nil }
+        voice.talk()
+        await eventually("the page is told") { self.pageSaid("homeframe-realtime") }
+        XCTAssertTrue(microphone.isOpen, "open for the conversation")
+        XCTAssertFalse(link.said.contains { if case .voiceRequest = $0 { return true } else { return false } },
+                       "Home Assistant hears nothing of it")
+        speaker.finishChime()
+        for _ in 0..<4 { microphone.onPcm?(chunk(3)) }
+        await eventually("pushed") { self.pageSaid("__hfMic") }
+        // Never mind: the page ends its session, the microphone closes again.
+        voice.talk()
+        await eventually("the page ends it") { self.pageSaid("__hfRealtime") }
+        XCTAssertFalse(microphone.isOpen)
+        XCTAssertEqual(voice.state, .idle)
+        // A tap the server hands back goes to Home Assistant, as a wake word's does.
+        voice.talk()
+        voice.handBack()
+        XCTAssertEqual(link.said.last, .voiceRequest(start: true, phrase: ""))
+    }
+
+    func testTheReportSaysWhetherItHandsOver() {
+        let voice = connected()
+        XCTAssertEqual(voice.report?.realtime, false)
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        XCTAssertEqual(voice.report?.realtime, true)
+        XCTAssertEqual(voice.report?.json["realtime"] as? Bool, true)
+        voice.backgrounded()
+        XCTAssertEqual(voice.report?.realtime, false, "behind another app Home Assistant answers")
+        XCTAssertNil(VoiceReport(state: "idle", connected: true).json["realtime"])
     }
 
     func testTheServedRealtimeFlag() {

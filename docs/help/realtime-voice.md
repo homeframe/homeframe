@@ -55,14 +55,16 @@ The key stays encrypted on your Homeframe server. Screens never get it, it's nev
 - Ask something else straight after: it keeps listening as the **Follow-up questions** setting says (above).
 - With OpenAI, each picked screen keeps a connection to OpenAI ready while its screen is on, so a quick request doesn't wait for one. An open connection costs nothing; OpenAI bills only what is said and heard. Gemini closes a connection that hears nothing for two minutes and its free tier counts every connection, so with Gemini the screen connects when you say the wake word (about half a second, while you talk).
 
-A screen needs its voice assistant on (the screen's **Microphone, speaker and camera** settings), and switches over at its next software update if its voice assistant was set up before this one; the list says so.
+A screen needs its voice assistant on (the screen's **Microphone, speaker and camera** settings): a picked screen with it off doesn't use realtime voice until you turn it on there, and switches over at its next software update if its voice assistant was set up before this one; the list says so.
 
 **Tablets and phones.** With the latest Homeframe app, a picked tablet or phone works the same way: say the wake word, talk, talk over the answer. Some differences:
 
 - It works while the app is open on the screen. With the app in the background, Home Assistant's voice pipeline answers.
-- It connects to the provider when you say the wake word, so the first answer can take a moment longer than on a wall screen.
+- With OpenAI it keeps a connection ready while the app is open and its screen is on, as a wall screen does. With Gemini, or right after the app comes back to the front, it connects when you say the wake word, so the first answer can take a moment longer.
+- On iPhone and iPad, tapping the microphone button talks to the AI too, the same as the wake word. Tap it again to end the conversation.
 - The app's microphone doesn't filter out the screen's own speaker, so while the answer plays the screen listens only for you talking over it. Speak up a little to interrupt.
 - An older app keeps Home Assistant's voice pipeline until it's updated.
+- The **Screens** list shows what each app says: nothing when it's using realtime voice, "while the app is in the background" when Home Assistant answers for now, and "Needs the latest Homeframe app" when the app hasn't said.
 
 **When realtime can't answer**, the screen hands the request to Home Assistant's voice pipeline, so you still get an answer: when no key is stored, or when the provider refused or broke off. After a failure, the screens use Home Assistant for ten minutes, and the Voice assistant section says since when and why. **Test** or **Save** tries the provider again.
 

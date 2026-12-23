@@ -121,9 +121,12 @@ object VoiceSatellite {
      */
     fun handBack() { assistant?.handBack() }
 
+    /** A wake word here goes to realtime voice now: the server says so and the page is in front. */
+    private fun handsOver(): Boolean = realtime && Panel.host != null && Panel.foreground
+
     /** A wake word's conversation for the page, when realtime voice is on and the page is up. */
     private fun realtimeHandOver(ended: (Boolean) -> Unit): HandOver? {
-        if (!realtime || Panel.host == null || !Panel.foreground) return null
+        if (!handsOver()) return null
         return RealtimeHandOver(
             evaluate = { js, done -> main.post { Panel.host?.evaluate(js, done) ?: done(null) } },
             ended = ended,
@@ -422,7 +425,8 @@ object VoiceSatellite {
             !micMuted.value && !micAllowed.value -> "microphone not allowed in the background"
             else -> null
         }
-        return VoiceReport(state = pageState, connected = connected, muted = micMuted.value, mediaVolume = mediaVolume, error = error)
+        return VoiceReport(state = pageState, connected = connected, muted = micMuted.value, mediaVolume = mediaVolume, error = error,
+            realtime = handsOver())
     }
 
     /** What the report says of the Bluetooth proxy (`bluetooth_proxy`); null while it is off. */

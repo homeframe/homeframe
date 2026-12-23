@@ -169,13 +169,25 @@ object VoiceEvents {
     data class TimerView(val id: String, val name: String, val state: String, val secondsLeft: Long, val totalSeconds: Long)
 }
 
-/** What the report says of the satellite (`voice`), for the server to show later. */
-data class VoiceReport(val state: String, val connected: Boolean, val muted: Boolean, val mediaVolume: Int?, val error: String? = null) {
+/**
+ * What the report says of the satellite (`voice`), for the server to show later. [realtime]:
+ * a wake word here goes to realtime voice now (#241; the wall's `voice.realtime`), which the
+ * admin shows and the server's connections opened ahead wait for.
+ */
+data class VoiceReport(
+    val state: String,
+    val connected: Boolean,
+    val muted: Boolean,
+    val mediaVolume: Int?,
+    val error: String? = null,
+    val realtime: Boolean? = null,
+) {
     fun toJson(): JsonObject = buildJsonObject {
         put("state", state)
         put("connected", connected)
         put("muted", muted)
         mediaVolume?.let { put("media_volume", it.coerceIn(0, 100)) }
         error?.let { put("error", JsonPrimitive(it.take(120))) }
+        realtime?.let { put("realtime", it) }
     }
 }
