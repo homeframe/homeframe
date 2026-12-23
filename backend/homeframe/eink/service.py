@@ -19,8 +19,9 @@ from homeframe.core.ratelimit import RateLimiter
 from homeframe.eink.data import Gathered, gather
 from homeframe.eink.face import sample_face
 from homeframe.eink.models import EinkDisplay
+from homeframe.eink.pages import PageState, drawn, turn
 from homeframe.eink.refresh import Refresh, next_refresh, spend
-from homeframe.eink.render import Spec, encode, render, render_pairing
+from homeframe.eink.render import Spec, encode, render, render_paged, render_pairing
 from homeframe.eink.store import EinkStore
 from homeframe.eink.style import DEFAULT as DEFAULT_STYLE
 from homeframe.eink.style import Style, style_for
@@ -64,6 +65,9 @@ class EinkService:
         self.now = datetime.now
         # Rendering is CPU work: one at a time, off the event loop.
         self._render_lock = asyncio.Lock()
+        # display id -> the page of its house list it shows (eink/pages.py).
+        # Kept in memory: after a restart every display starts at home.
+        self._pages: dict[str, PageState] = {}
 
     # --- drawing ---------------------------------------------------------------
 
@@ -83,15 +87,40 @@ class EinkService:
             return await asyncio.to_thread(work)
 
     async def face_image(self, display: EinkDisplay, *, fmt: str | None = None,
-                         now: datetime | None = None) -> tuple[bytes, str, Gathered]:
-        gathered = await gather(self.ctx, display, now or self.now())
+                         now: datetime | None = None, device: bool = False,
+                         page: int = 0) -> tuple[bytes, str, Gathered]:
+        """The display's face. `device`: drawn for the display itself, at the
+        page it is on (`wake`), and how many pages that made is kept; else
+        (a preview) page `page`, the first unless asked."""
+        moment = now or self.now()
+        gathered = await gather(self.ctx, display, moment)
         theme = self.theme_for(display)
-        data, media_type = await self._encode(
-            lambda spec: render(gathered.face, spec, theme, large_text=display.large_text),
-            display,
-            fmt or display.image_format,
-        )
+        state = self._pages.get(display.id, PageState()) if device else None
+        shown = state.index if state is not None else page
+        count = 1
+
+        def draw(spec: Spec):
+            nonlocal count
+            image, count = render_paged(gathered.face, spec, theme,
+                                        large_text=display.large_text, page=shown)
+            return image
+
+        data, media_type = await self._encode(draw, display, fmt or display.image_format)
+        if state is not None:
+            self._pages[display.id] = drawn(state, count, moment)
         return data, media_type, gathered
+
+    def wake(self, display: EinkDisplay, *, pressed: bool = False,
+             now: datetime | None = None) -> PageState:
+        """A display woke (its own wake, never a preview): the page it shows
+        now, turned by its button or by time (eink/pages.py)."""
+        state = turn(self._pages.get(display.id, PageState()), pressed=pressed,
+                     minutes=display.page_minutes, now=now or self.now())
+        self._pages[display.id] = state
+        return state
+
+    def page_of(self, display_id: str) -> PageState:
+        return self._pages.get(display_id, PageState())
 
     def theme_for(self, display: EinkDisplay) -> Style:
         """The display's theme as a panel wears it: its own assignment, its
@@ -173,6 +202,7 @@ class EinkService:
 
     def forget(self, display_id: str) -> None:
         self._pictures.pop(display_id, None)
+        self._pages.pop(display_id, None)
         self._logs.pop(display_id, None)
 
     # --- the firmware's own log ------------------------------------------------

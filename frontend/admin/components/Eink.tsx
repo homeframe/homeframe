@@ -249,6 +249,20 @@ export function clamp(value: number, low: number, high: number, fallback: number
   return Number.isFinite(value) ? Math.min(high, Math.max(low, Math.round(value))) : fallback;
 }
 
+/** How often a long list's page turns on its own (EinkDisplay.page_minutes): 0 never. */
+export const PAGE_MINUTES = [0, 15, 30, 60, 120, 240];
+
+/** The choices, with a display's own value kept when it is not one of them. */
+export function pageChoices(current: number): number[] {
+  return PAGE_MINUTES.includes(current) ? PAGE_MINUTES : [...PAGE_MINUTES, current].sort((a, b) => a - b);
+}
+
+export function pageWords(minutes: number): string {
+  if (minutes <= 0) return t('admin.eink.pages.never');
+  if (minutes % 60 === 0) return t('admin.eink.pages.hours', { hours: minutes / 60 });
+  return t('admin.eink.pages.minutes', { minutes });
+}
+
 type Urgent = Pick<EinkRefresh, 'urgent_severity' | 'urgent_seconds' | 'urgent_per_alert' | 'urgent_per_day'>;
 
 /** A display's own settings: the notes along the bottom, and waking early for alerts. */
@@ -256,6 +270,7 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
   const [notes, setNotes] = useState(display.notes.join('\n'));
   const [override, setOverride] = useState(display.note_override ?? '');
   const [largeText, setLargeText] = useState(Boolean(display.large_text));
+  const [pageMinutes, setPageMinutes] = useState(display.page_minutes ?? 30);
   const [locale, setLocale] = useState<string | null>(display.locale ?? null);
   const house = useHouseLanguage();
   const [urgent, setUrgent] = useState<Urgent>({
@@ -281,6 +296,7 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
         note_override: override.trim(),
         locale: locale ?? '',
         large_text: largeText,
+        page_minutes: pageMinutes,
         refresh: {
           ...display.refresh,
           urgent_severity: urgent.urgent_severity,
@@ -315,6 +331,13 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           onChange={(event) => setLargeText(event.target.checked)} />
         <span className="hda-field__hint">{t('admin.eink.largeText.hint')}</span>
       </div>
+      <Field label={t('admin.eink.pages.label')} hint={t('admin.eink.pages.hint')}>
+        <Select value={String(pageMinutes)} onChange={(event) => setPageMinutes(Number(event.target.value))}>
+          {pageChoices(pageMinutes).map((minutes) => (
+            <option key={minutes} value={String(minutes)}>{pageWords(minutes)}</option>
+          ))}
+        </Select>
+      </Field>
       <Field label="Wake early for alerts"
         hint="The display cannot be woken, so an alert shows at its next wake. While one at this level is up it wakes sooner, within a budget, so it never costs much battery. At night only critical alerts do; on a low battery nothing does.">
         <Select value={urgent.urgent_severity}

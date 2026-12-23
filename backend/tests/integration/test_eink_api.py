@@ -666,3 +666,92 @@ def test_a_readers_key_can_be_made_again_and_only_readers_are_found_by_key(
         assert device.get("/api/display", headers=stranger).status_code == 401
     assert admin_client.post("/api/eink/reader", json={
         "name": "X", "model": "trmnl_og", "server": "http://192.0.2.20:8080"}).status_code == 422
+
+
+# --- pages (#302): a house list longer than the face has room for -----------------
+
+
+def _long_kitchen(admin: AdminClient, house: dict[str, Any], lights: int = 24) -> None:
+    for n in range(lights):
+        house["states"].append({"entity_id": f"light.lamp_{n}", "state": "on",
+                                "attributes": {"friendly_name": f"Lamp {n}"}})
+    board = window_board(
+        "kitchen-window",
+        tiles=[{"kind": "light", "entity": f"light.lamp_{n}", "label": f"Lamp {n}"}
+               for n in range(lights)],
+        config={"weather": {"entity": "weather.home"}, "calendars": ["calendar.family"],
+                "locks": {"entities": ["lock.front_door"]}},
+    )
+    assert admin.put("/api/dashboards/kitchen-window", json=board).status_code == 200
+    assert admin.post("/api/dashboards/kitchen-window/publish",
+                      params={"force": True}).status_code == 200
+    assert admin.put("/api/rooms/kitchen", json={
+        "id": "kitchen", "name": "Kitchen", "occupancy_sources": [],
+        "board_id": "kitchen-window"}).status_code == 200
+
+
+def test_an_esphome_display_turns_the_page_with_its_button_and_goes_home_after(
+        admin_client, house, app) -> None:
+    _long_kitchen(admin_client, house)
+    added = _add_esphome(admin_client, room_id="kitchen")
+    key, display_id = added["key"], added["display"]["id"]
+    # The board with a button says which woke it.
+    assert "X-Wake: !lambda" in added["yaml"]
+    eink = app.state.eink
+    headers = {"X-Homeframe-Key": key}
+
+    def wake(woke: str | None = None) -> bytes:
+        extra = {"X-Wake": woke} if woke else {}
+        assert device.get(f"/api/eink/device/{display_id}/next",
+                          headers={**headers, **extra}).status_code == 200
+        response = device.get(f"/api/eink/device/{display_id}/image.png", headers=headers)
+        assert response.status_code == 200
+        return response.content
+
+    with without_session(admin_client) as device:
+        home = wake("timer")
+        assert eink.page_of(display_id).index == 0
+        assert eink.page_of(display_id).count > 1
+        second = wake("button")
+        assert eink.page_of(display_id).index == 1
+        assert second != home
+        # The next wake that is not a press: home again.
+        assert wake("timer") == home
+        assert eink.page_of(display_id).index == 0
+
+
+def test_a_trmnl_turns_the_page_with_its_button_and_on_its_own_in_time(
+        admin_client, house, app) -> None:
+    _long_kitchen(admin_client, house)
+    eink = app.state.eink
+    with without_session(admin_client) as device:
+        setup = _register(device)
+        key, code = setup["api_key"], setup["friendly_id"]
+    added = admin_client.post("/api/eink/claim", json={
+        "code": code, "name": "Kitchen fridge", "room_id": "kitchen"})
+    display_id = added.json()["display"]["id"]
+    assert added.json()["display"]["page_minutes"] == 30
+
+    with without_session(admin_client) as device:
+        def wake(source: str) -> None:
+            shown = device.get("/api/display", headers=display_headers(
+                key, **{"Update-Source": source})).json()
+            assert _png(device.get(shown["image_url"])).size == (800, 480)
+
+        wake("timer")
+        count = eink.page_of(display_id).count
+        assert count > 1
+        wake("button")
+        assert eink.page_of(display_id).index == 1
+        wake("timer")
+        assert eink.page_of(display_id).index == 0
+        # Half an hour on: the next wake shows the next page on its own.
+        eink.now = lambda: NOON + timedelta(minutes=31)
+        wake("timer")
+        assert eink.page_of(display_id).index == 1
+
+    # Never on its own: set in the admin.
+    patched = admin_client.patch(f"/api/eink/displays/{display_id}", json={"page_minutes": 0})
+    assert patched.status_code == 200 and patched.json()["display"]["page_minutes"] == 0
+    assert admin_client.patch(f"/api/eink/displays/{display_id}",
+                              json={"page_minutes": -1}).status_code == 422

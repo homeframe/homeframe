@@ -65,6 +65,8 @@ export interface EinkDisplay {
   locale?: string | null;
   /** Larger type for the lists, notes and footer. Absent on an old server. */
   large_text?: boolean;
+  /** How often a long house list's page turns on its own, in minutes; 0 never. Absent on an old server. */
+  page_minutes?: number;
   urgent?: EinkUrgentLog;
   mac: string | null;
   /** The code a waiting TRMNL shows. */
@@ -168,6 +170,7 @@ export const einkApi = {
     /** A language with a catalog; an empty string goes back to the house's. */
     locale?: string;
     large_text?: boolean;
+    page_minutes?: number;
     rotation?: 0 | 90 | 180 | 270;
     room_id?: string; board_id?: string; clear_room?: boolean; clear_board?: boolean;
   }) => request<{ display: EinkDisplay }>('PATCH', `/api/eink/displays/${encodeURIComponent(id)}`, body),

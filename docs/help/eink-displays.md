@@ -17,6 +17,15 @@ Screens → Add a screen → **E-ink**, and follow the steps for your display. A
 
 Slower at night and when nobody is home, faster when someone is in the room, and half as often on a low battery. An alert can wake it early.
 
+## Pages
+
+The house list (the board's tiles, the doors and locks) shows as many lines as fit. A longer list is shown a page at a time, and **2/3** next to the heading says which page you're on. The first page is the home page: it starts with anything that wants a look, like an open door.
+
+- **With a button** (TRMNL, reTerminal E1001): press it for the next page. After the last page it goes back to the first. At its next wake that isn't a press, it goes back to the first page. A reTerminal needs its configuration from this version: copy it again from Screens → E-ink → **Config** and flash it.
+- **On its own**: the page turns at the display's first wake after the time set in its **Settings** → **Turn the page** (every 30 minutes unless you change it). The display only changes when it wakes, so the page waits for a wake. Turning pages never wakes it early.
+
+A small display (2.9-inch) shows one line, so it has no pages.
+
 ## Common problems
 
 - **"Home Assistant is not reachable"** on the picture: Homeframe drew it while Home Assistant was down; it fixes itself on the next refresh.

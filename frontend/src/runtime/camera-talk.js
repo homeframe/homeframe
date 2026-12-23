@@ -8,6 +8,10 @@
  * hands it to the camera's speaker where the camera has a back channel. The
  * camera's own sound comes back on the same call and is played.
  *
+ * A Home Assistant camera is the same call through Home Assistant's WebRTC
+ * (runtime/ha-webrtc.js), for a camera Home Assistant says takes sound
+ * (`two_way_audio`): there is nothing to probe.
+ *
  * Whether a camera takes sound is not in Frigate's configuration, so it is
  * asked of go2rtc: an audio-only offer that sends sound is answered `recvonly`
  * (it will listen) or `sendonly`/`inactive` (it will not). That one question
@@ -55,6 +59,7 @@ const found = new Map();
 
 /** An audio-only call to `stream`, with `track` as our sound when we have it. */
 async function call(api, stream, track, { Peer = globalThis.RTCPeerConnection } = {}) {
+  if (api.openWebRTC) return haCall(api, stream, track, Peer);
   const peer = new Peer({ iceServers: [] });
   try {
     const audio = peer.addTransceiver('audio', { direction: 'sendrecv' });
@@ -64,6 +69,46 @@ async function call(api, stream, track, { Peer = globalThis.RTCPeerConnection } 
     const answer = await (api.negotiateWebRTC ?? negotiateWebRTC)(stream, { type: 'offer', sdp: peer.localDescription?.sdp ?? offer.sdp });
     if (!answer?.sdp) throw new Error('no_answer');
     await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    return { peer, accepted: audioAccepted(answer.sdp) };
+  } catch (error) {
+    peer.close();
+    throw error;
+  }
+}
+
+/**
+ * The same call to a Home Assistant camera (runtime/ha-webrtc.js): sound both
+ * ways and the picture coming (as Home Assistant's own player offers it: a
+ * camera's WebRTC may want video in the call), candidates trickled through
+ * our server. `peer.close()` ends Home Assistant's session as well.
+ */
+async function haCall(api, stream, track, Peer) {
+  const session = await api.openWebRTC(stream);
+  const peer = new Peer({ iceServers: session.iceServers ?? [] });
+  const close = peer.close.bind(peer);
+  peer.close = () => {
+    session.close();
+    close();
+  };
+  try {
+    if (session.dataChannel) peer.createDataChannel?.(session.dataChannel);
+    const audio = peer.addTransceiver('audio', { direction: 'sendrecv' });
+    if (track) await audio.sender.replaceTrack(track);
+    peer.addTransceiver('video', { direction: 'recvonly' });
+    const pending = [];
+    let described = false;
+    const add = (candidate) => peer.addIceCandidate?.(candidate.sdpMid != null || candidate.sdpMLineIndex != null ? candidate : { ...candidate, sdpMid: '0' })?.catch?.(() => {});
+    session.onCandidate = (candidate) => (described ? add(candidate) : pending.push(candidate));
+    peer.onicecandidate = (event) => {
+      if (event.candidate?.candidate) session.candidate(event.candidate.toJSON?.() ?? event.candidate);
+    };
+    const offer = await peer.createOffer();
+    await peer.setLocalDescription(offer);
+    const answer = await session.offer(peer.localDescription?.sdp ?? offer.sdp);
+    if (!answer?.sdp) throw new Error('no_answer');
+    await peer.setRemoteDescription({ type: 'answer', sdp: answer.sdp });
+    described = true;
+    pending.splice(0).forEach(add);
     return { peer, accepted: audioAccepted(answer.sdp) };
   } catch (error) {
     peer.close();
@@ -191,7 +236,8 @@ export function mountTalk({ row, api, win = window, probe = canTalkThrough, star
     setText(status, t('camera.talk.starting'));
     try {
       const stream = await api.getCamera(current).then((camera) => camera?.substream ?? camera?.default_stream);
-      talking = await start(api, stream, { win });
+      // A Home Assistant camera's call goes through its own signaling (runtime/frigate.js `playerApi`).
+      talking = await start(api.playerApi?.(stream) ?? api, stream, { win });
       if (gone) hangUp();
       else {
         paint(true);
@@ -216,7 +262,9 @@ export function mountTalk({ row, api, win = window, probe = canTalkThrough, star
       const info = await api.getCamera(camera).catch(() => null);
       const stream = info?.substream ?? info?.default_stream;
       if (!stream || gone || current !== camera) return;
-      const yes = await probe(api, stream);
+      // Home Assistant says whether a camera takes sound (`two_way_audio`);
+      // go2rtc is asked (`canTalkThrough`).
+      const yes = info.source === 'ha' ? info.two_way_audio === true : await probe(api, stream);
       if (yes && !gone && current === camera) row.hidden = false;
     },
     destroy() {

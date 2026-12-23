@@ -175,3 +175,81 @@ describe('the Talk row under a picture', () => {
     holder.remove();
   });
 });
+
+describe('talking back through a Home Assistant camera', () => {
+  /** A Home Assistant WebRTC session (runtime/ha-webrtc.js) that answers with `direction`. */
+  function haSession(direction = 'sendrecv') {
+    const session = {
+      iceServers: [{ urls: ['stun:stun.example.org:3478'] }],
+      dataChannel: null,
+      twoWayAudio: true,
+      offer: vi.fn(async () => ({ type: 'answer', sdp: sdp(direction) })),
+      candidate: vi.fn(),
+      close: vi.fn(),
+      onCandidate: null,
+    };
+    return session;
+  }
+
+  it('calls through the server\'s session with the microphone and the picture, and hangs both up', async () => {
+    const { Peer, peers, track, win } = fakes();
+    const kinds = [];
+    const added = [];
+    class HaPeer extends Peer {
+      constructor(config) {
+        super(config);
+        this.config = config;
+      }
+      addTransceiver(kind, init) {
+        kinds.push([kind, init.direction]);
+        return super.addTransceiver(kind, init);
+      }
+      async addIceCandidate(candidate) { added.push(candidate); }
+    }
+    const session = haSession();
+    const api = { openWebRTC: vi.fn(async () => session), negotiateWebRTC: vi.fn() };
+    const talk = await startTalk(api, 'camera.front_door', { win, options: { Peer: HaPeer } });
+    expect(api.openWebRTC).toHaveBeenCalledWith('camera.front_door');
+    expect(api.negotiateWebRTC).not.toHaveBeenCalled();
+    expect(kinds).toEqual([['audio', 'sendrecv'], ['video', 'recvonly']]);
+    expect(peers[0].config.iceServers).toEqual(session.iceServers);
+    expect(session.offer).toHaveBeenCalledWith('offer-sdp');
+    // Home Assistant's candidates after the answer go to the peer.
+    session.onCandidate({ candidate: 'candidate:1 1 udp 1 192.0.2.1 1 typ host' });
+    expect(added).toEqual([{ candidate: 'candidate:1 1 udp 1 192.0.2.1 1 typ host', sdpMid: '0' }]);
+    talk.stop();
+    expect(session.close).toHaveBeenCalled();
+    expect(peers[0].closed).toBe(true);
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('a camera whose answer will not listen frees the microphone and the session', async () => {
+    const { Peer, track, win } = fakes();
+    const session = haSession('sendonly');
+    const api = { openWebRTC: async () => session };
+    await expect(startTalk(api, 'camera.front_door', { win, options: { Peer } })).rejects.toMatchObject({ code: 'unsupported' });
+    expect(session.close).toHaveBeenCalled();
+    expect(track.stop).toHaveBeenCalled();
+  });
+
+  it('the Talk row shows for a camera Home Assistant says takes sound, without probing', async () => {
+    const secure = { isSecureContext: true, document, navigator: { mediaDevices: { getUserMedia: vi.fn() } } };
+    const haApi = { openWebRTC: vi.fn() };
+    const camera = (talks) => ({ name: 'camera.front_door', source: 'ha', substream: 'camera.front_door', two_way_audio: talks });
+    const probe = vi.fn(async () => true);
+
+    const yes = document.createElement('div');
+    const start = vi.fn(async () => ({ stop: vi.fn() }));
+    const api = { getCamera: async () => camera(true), playerApi: () => haApi };
+    const talk = mountTalk({ row: yes, api, win: secure, probe, start });
+    await talk.show('camera.front_door');
+    expect(yes.hidden).toBe(false);
+    yes.querySelector('button').click();
+    await vi.waitFor(() => expect(start).toHaveBeenCalledWith(haApi, 'camera.front_door', expect.anything()));
+
+    const no = document.createElement('div');
+    await mountTalk({ row: no, api: { getCamera: async () => camera(false) }, win: secure, probe }).show('camera.front_door');
+    expect(no.hidden).toBe(true);
+    expect(probe).not.toHaveBeenCalled();
+  });
+});

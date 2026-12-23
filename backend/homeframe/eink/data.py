@@ -59,7 +59,7 @@ log = get_logger(__name__)
 
 HA_TIMEOUT = 10.0
 MAX_EVENTS = 8
-MAX_STATES = 8
+MAX_STATES = 40
 
 # Home Assistant's weather conditions the face says in words (eink/words.py).
 CONDITIONS = {

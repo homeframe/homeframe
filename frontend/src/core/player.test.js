@@ -512,6 +512,17 @@ describe('racing MSE against a slow WebRTC (#135)', () => {
     vi.unstubAllGlobals();
   });
 
+  it('gives a Home Assistant camera\'s WebRTC longer alone before MSE joins', async () => {
+    const api = makeApi({ raceHeadStartMs: 4000, openWebRTC: () => new Promise(() => {}) });
+    const { player } = makePlayer(api);
+    player.start();
+    await vi.advanceTimersByTimeAsync(RACE_HEAD_START_MS + 100);
+    expect(sockets).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(sockets).toHaveLength(1);
+    player.stop();
+  });
+
   /** go2rtc announces the codec on the MSE socket, then a frame decodes. */
   async function mseAnnounces() {
     sources.at(-1).listeners.sourceopen();
@@ -620,5 +631,88 @@ describe('racing MSE against a slow WebRTC (#135)', () => {
     expect(peers).toHaveLength(0);
     expect(sockets).toHaveLength(0);
     expect(player.transport).toBe(Transport.MJPEG);
+  });
+});
+
+describe('WebRTC through Home Assistant (a session through our server)', () => {
+  function haSession() {
+    const session = {
+      iceServers: [{ urls: ['stun:stun.example.org:3478'] }],
+      dataChannel: 'dataSendChannel',
+      candidate: vi.fn(),
+      close: vi.fn(),
+      onCandidate: null,
+      onEnd: null,
+    };
+    session.offer = vi.fn(async () => {
+      // Home Assistant's candidate comes before the answer is set.
+      session.onCandidate({ candidate: 'candidate:1 1 udp 1 192.0.2.1 8555 typ host' });
+      return { type: 'answer', sdp: 'v=0 answer' };
+    });
+    return session;
+  }
+
+  function installHaPeer() {
+    const Base = global.RTCPeerConnection;
+    global.RTCPeerConnection = class extends Base {
+      constructor(config) {
+        super(config);
+        this.config = config;
+        this.channels = [];
+        this.added = [];
+        this.described = false;
+      }
+      createDataChannel(name) { this.channels.push(name); }
+      async setRemoteDescription() { this.described = true; }
+      async addIceCandidate(candidate) {
+        if (!this.described) throw new Error('no remote description yet');
+        this.added.push(candidate);
+      }
+    };
+  }
+
+  it('plays over the session: its ICE servers and channel, candidates held until the answer, closed on stop', async () => {
+    installHaPeer();
+    const session = haSession();
+    const api = makeApi({ openWebRTC: vi.fn(async () => session) });
+    const { player } = makePlayer(api);
+    await player.start();
+
+    expect(player.transport).toBe(Transport.WEBRTC);
+    expect(api.openWebRTC).toHaveBeenCalledWith('frontdoor_sub');
+    expect(api.negotiateWebRTC).not.toHaveBeenCalled();
+    expect(session.offer).toHaveBeenCalledWith('v=0 offer');
+    const [peer] = peers;
+    expect(peer.config.iceServers).toEqual(session.iceServers);
+    expect(peer.channels).toEqual(['dataSendChannel']);
+    await vi.waitFor(() => expect(peer.added).toEqual([{ candidate: 'candidate:1 1 udp 1 192.0.2.1 8555 typ host', sdpMid: '0' }]));
+    // Ours go to Home Assistant through the session.
+    peer.onicecandidate({ candidate: { candidate: 'candidate:9', toJSON: () => ({ candidate: 'candidate:9', sdpMid: '0' }) } });
+    expect(session.candidate).toHaveBeenCalledWith({ candidate: 'candidate:9', sdpMid: '0' });
+
+    player.stop();
+    expect(session.close).toHaveBeenCalled();
+    expect(peer.closed).toBe(true);
+  });
+
+  it('a camera Home Assistant offers no WebRTC for moves on down the ladder', async () => {
+    const api = makeApi({ openWebRTC: vi.fn(async () => { throw Object.assign(new Error('x'), { code: 'no_webrtc' }); }) });
+    const { player, image, onTransport } = makePlayer(api);
+    const start = player.start();
+    await vi.waitFor(() => expect(image.getAttribute('src')).toBeTruthy());
+    image.onload?.();
+    await start;
+    expect(onTransport).toHaveBeenCalledWith(Transport.MJPEG);
+  });
+
+  it('the call ending after it played is the transport dying: back to stills', async () => {
+    installHaPeer();
+    const session = haSession();
+    const api = makeApi({ openWebRTC: async () => session });
+    const { player, onTransport } = makePlayer(api);
+    await player.start();
+    session.onEnd(Object.assign(new Error('closed'), { code: 'closed' }));
+    expect(onTransport).toHaveBeenLastCalledWith(null, expect.objectContaining({ code: 'closed' }));
+    expect(session.close).toHaveBeenCalled();
   });
 });

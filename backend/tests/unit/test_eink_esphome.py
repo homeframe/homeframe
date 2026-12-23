@@ -147,3 +147,17 @@ def test_a_device_can_always_be_updated_over_wifi() -> None:
     scripts = {s["id"]: s for s in config["script"]}
     assert "maintenance_window" in scripts
     assert "!id(maintenance)" in text
+
+
+def test_a_board_with_a_button_says_when_the_button_woke_it() -> None:
+    config = yaml.load(config_yaml(display(), "http://homeframe.local:8080"), Loader=Loader)  # noqa: S506
+    assert any(g["id"] == "pressed" for g in config["globals"])
+    fetch = next(s for s in config["script"] if s["id"] == "fetch")
+    get = next(step["http_request.get"] for step in fetch["then"] if "http_request.get" in step)
+    wake = get["request_headers"]["X-Wake"]
+    assert wake.tag == "!lambda" and "id(pressed)" in str(wake)
+    boot = config["esphome"]["on_boot"]["then"][0]["lambda"]
+    assert "ESP_SLEEP_WAKEUP_EXT0" in boot and "id(pressed)" in boot
+    # A board without a button says nothing of one.
+    plain = config_yaml(display("waveshare_75_esp32"), "http://homeframe.local:8080")
+    assert "pressed" not in plain and "X-Wake" not in plain
