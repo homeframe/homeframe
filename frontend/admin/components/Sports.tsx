@@ -104,20 +104,21 @@ export function Sports() {
   return (
     <Section id="sports" title={t('admin.sports.title')} hint={t('admin.sports.hint')}>
       {followed.teams.length ? (
-        <ul className="hda-list" aria-label={t('admin.sports.title')}>
+        <ul className="hda-rows" aria-label={t('admin.sports.title')}>
           {followed.teams.map((team) => (
-            <li key={team.key} className="hda-list__row">
+            <li key={team.key} className="hda-rowitem">
               <span>
-                <strong dir="auto">{team.name}</strong>{' '}
-                <span className="hda-hint">
+                <strong className="hda-rowitem__title" dir="auto">{team.name}</strong>
+                <span className="hda-rowitem__meta">
                   {leagues.find((entry) => entry.id === team.league)?.name ?? ''} · {team.source === 'teamtracker' ? t('admin.sports.source.teamtracker') : t('admin.sports.source.espn')}
                 </span>
-                <br />
-                <span className="hda-hint" data-sports-now={team.show}>{nowWords(team)}</span>
+                <span className="hda-rowitem__meta" data-sports-now={team.show}>{nowWords(team)}</span>
               </span>
-              <Button variant="quiet" aria-label={t('admin.sports.remove.name', { name: team.name })} onClick={() => unfollow(team)}>
-                {t('admin.sports.remove')}
-              </Button>
+              <span className="hda-rowitem__actions">
+                <Button variant="quiet" aria-label={t('admin.sports.remove.name', { name: team.name })} onClick={() => unfollow(team)}>
+                  {t('admin.sports.remove')}
+                </Button>
+              </span>
             </li>
           ))}
         </ul>
@@ -136,29 +137,31 @@ export function Sports() {
             </Field>
           </div>
           {listed === null || listed.league !== league ? (
-            <p className="hda-hint" role="status">{t('admin.sports.results.loading')}</p>
+            <p className="hda-dim" role="status">{t('admin.sports.results.loading')}</p>
           ) : listed.error ? (
             <Note tone="alert">{t('admin.sports.results.error')}</Note>
           ) : found.length ? (
-            <ul className="hda-list" aria-label={t('admin.sports.results', { league: leagueName })}>
+            <ul className="hda-rows" aria-label={t('admin.sports.results', { league: leagueName })}>
               {found.map((team) => (
-                <li key={team.id} className="hda-list__row">
-                  <span>
+                <li key={team.id} className="hda-rowitem">
+                  <span className="hda-rowitem__lead">
                     <strong dir="auto">{team.name}</strong>
-                    {team.from_home_assistant ? <>{' '}<Chip tone="ok">{t('admin.sports.inHa')}</Chip></> : null}
+                    {team.from_home_assistant ? <Chip tone="ok">{t('admin.sports.inHa')}</Chip> : null}
                   </span>
-                  {isFollowed(team) ? (
-                    <span className="hda-hint">{t('admin.sports.following')}</span>
-                  ) : (
-                    <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
-                      {t('admin.sports.follow')}
-                    </Button>
-                  )}
+                  <span className="hda-rowitem__actions">
+                    {isFollowed(team) ? (
+                      <span className="hda-dim">{t('admin.sports.following')}</span>
+                    ) : (
+                      <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
+                        {t('admin.sports.follow')}
+                      </Button>
+                    )}
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="hda-hint" role="status">{t('admin.sports.results.none', { league: leagueName, query })}</p>
+            <p className="hda-dim" role="status">{t('admin.sports.results.none', { league: leagueName, query })}</p>
           )}
           <div className="hda-actions">
             <Button variant="quiet" onClick={() => { setAdding(false); setQuery(''); }}>{t('admin.sports.done')}</Button>
@@ -169,8 +172,8 @@ export function Sports() {
           <Button variant="primary" disabled={!leagues.length} onClick={() => setAdding(true)}>{t('admin.sports.add')}</Button>
         </div>
       )}
-      <p className="hda-hint">{t('admin.sports.tile')}</p>
-      <p className="hda-hint">{t('admin.sports.sources')}</p>
+      <p className="hda-dim">{t('admin.sports.tile')}</p>
+      <p className="hda-dim">{t('admin.sports.sources')}</p>
       <StatusLine status={status} />
     </Section>
   );
