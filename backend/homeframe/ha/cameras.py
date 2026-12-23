@@ -427,8 +427,9 @@ class HACameras:
         Assistant has ended answers 404: asked for again once, from the start."""
         for fresh in (False, True):
             root = await self._hls_root(entity_id, fresh=fresh)
+            timeout = httpx.Timeout(TIMEOUT_SECONDS, read=30.0)
             try:
-                async with self._client(timeout=httpx.Timeout(TIMEOUT_SECONDS, read=30.0)) as client, \
+                async with self._client(timeout=timeout) as client, \
                         client.stream("GET", f"{root}/{file}", params=params) as response:
                     if response.status_code == 404 and not fresh:
                         self._hls_roots.pop(entity_id, None)
@@ -454,7 +455,8 @@ class HACameras:
         this server (`relay_playlist`, the pure one). HACameraError 409 for a
         camera Home Assistant cannot stream."""
         params = {k: v for k, v in (query or {}).items()
-                  if (k in RELAY_QUERY and v.isdigit()) or (k == "_HLS_skip" and v in ("YES", "v2"))}
+                  if (k in RELAY_QUERY and v.isdigit())
+                  or (k == "_HLS_skip" and v in ("YES", "v2"))}
         body, _kind = await self._relay_get(entity_id, "playlist.m3u8", params or None,
                                             MAX_PLAYLIST_BYTES)
         return relay_playlist(body.decode("utf-8", "replace"), prefix)

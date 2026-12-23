@@ -326,7 +326,8 @@ def test_without_frigate_a_tv_shows_and_plays_home_assistants_cameras(admin_clie
     assert cfg["cameras"] == ["camera.front_door", "camera.garage"]
     assert tv.get("/api/tv/frigate/camera.front_door/live.m3u8").status_code == 401
     r = tv.get("/api/tv/frigate/camera.front_door/live.m3u8?_HLS_msn=4&_HLS_part=2", headers=key)
-    assert r.status_code == 200 and r.headers["content-type"].startswith("application/vnd.apple.mpegurl")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/vnd.apple.mpegurl")
     assert 'URI="live/init.mp4"' in r.text and r.headers["cache-control"] == "no-store"
     assert ha.asked[0] == ("playlist", "camera.front_door", "live/",
                            {"_HLS_msn": "4", "_HLS_part": "2"})
