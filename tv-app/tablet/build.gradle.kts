@@ -127,7 +127,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { buildConfig = true }
     // Wake word models are memory-mapped straight out of the APK (voice/WakeWords.kt).
-    androidResources { noCompress += "tflite" }
+    androidResources { noCompress += listOf("tflite", "task") }
     // "Try a demo house" (docs/DEMO.md, "In the apps"): the in-browser demo's board
     // (frontend/demo, built with DEMO_ONLY=app), which the WebView shows from the app's own
     // assets (DemoBoard.kt). Made at build time by tv-app/scripts/demo-assets.sh into

@@ -250,6 +250,9 @@ def agent_config(request: Request, ctx: AppContext = Depends(get_context)) -> di
         # The tablet as a Bluetooth proxy (models/panel.py
         # `TabletBluetoothProxy`, #241): passive scanning on its ESPHome device.
         **({"bluetooth_proxy": _bluetooth_proxy(panel)} if panel.platform == "android" else {}),
+        # Hand gestures on its camera (panels/tablet_gestures.py, #241): on or
+        # off; what each does stays here.
+        **({"gestures": _gestures(panel)} if panel.platform == "android" else {}),
         # Each kind of sound's level (models/panel.py `TabletVolume`), so the
         # app has them again after a restart; to a tablet only.
         **({"volume": _volume(panel)} if panel.platform == "android" else {}),
@@ -446,6 +449,12 @@ def _bluetooth_proxy(panel: Panel) -> dict:
     from homeframe.panels import android
 
     return android.bluetooth_proxy_settings(panel)
+
+
+def _gestures(panel: Panel) -> dict:
+    from homeframe.panels import tablet_gestures
+
+    return tablet_gestures.agent_settings(panel)
 
 
 def _volume(panel: Panel) -> dict:
@@ -1634,6 +1643,24 @@ async def agent_motion(
     panel = await _require_panel_async(request, ctx)
     ctx.mqtt.publish_motion(panel, body.motion)
     return {"ok": True}
+
+
+class GestureReport(BaseModel):
+    gesture: str = Field(max_length=32)
+
+
+@router.post("/gesture")
+async def agent_gesture(
+    body: GestureReport, request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """The tablet saw a hand gesture (#241; its Gestures.kt): do what the
+    admin mapped it to and fire `homeframe_gesture` in Home Assistant
+    (panels/tablet_gestures.py). One from a tablet with gestures off, or a
+    name this server does not know, is taken and dropped."""
+    from homeframe.panels import tablet_gestures
+
+    panel = await _require_panel_async(request, ctx)
+    return await tablet_gestures.heard(ctx, panel, body.gesture)
 
 
 @router.websocket("/ws")

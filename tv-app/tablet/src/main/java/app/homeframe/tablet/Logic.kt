@@ -416,6 +416,8 @@ data class AgentConfig(
     val alarms: AlarmsConfig? = null,
     /** People and dogs on the front camera ([PresenceConfig]); off until the server says. */
     val presence: PresenceConfig = PresenceConfig(),
+    /** Hand gestures on the front camera (#241, [GestureConfig]); off until the server says. */
+    val gestures: GestureConfig = GestureConfig(),
     /** What it plays through the night ([SleepPlayer]); null until the server has said. */
     val sleepSound: SleepSoundConfig? = null,
     /**
@@ -442,6 +444,7 @@ data class AgentConfig(
         display = o.obj("display")?.let { DisplayCare.from(it) } ?: display,
         alarms = o.obj("alarms")?.let { AlarmsConfig.from(it) } ?: alarms,
         presence = o.obj("presence")?.let { PresenceConfig.from(it) } ?: presence,
+        gestures = o.obj("gestures")?.let { GestureConfig.from(it) } ?: gestures,
         sleepSound = o.obj("sleep_sound")?.let { SleepSoundConfig.from(it) } ?: sleepSound,
         voice = o.obj("voice")?.let { VoiceConfig.from(it) } ?: voice,
         volume = o.obj("volume")?.let { SoundLevels.from(it) } ?: volume,
@@ -453,7 +456,7 @@ data class AgentConfig(
 
     /** Never the exit PIN or the camera's URL. */
     override fun toString(): String =
-        "AgentConfig(kioskPath=$kioskPath, heartbeatSeconds=$heartbeatSeconds, exitPin=${if (exitPin == null) "none" else "set"}, camera=$camera, display=$display, alarms=$alarms, presence=$presence, voice=$voice, volume=$volume, speaker=${speaker?.enabled}, bluetoothProxy=$bluetoothProxy, bluetoothConnections=$bluetoothConnections)"
+        "AgentConfig(kioskPath=$kioskPath, heartbeatSeconds=$heartbeatSeconds, exitPin=${if (exitPin == null) "none" else "set"}, camera=$camera, display=$display, alarms=$alarms, presence=$presence, gestures=$gestures, voice=$voice, volume=$volume, speaker=${speaker?.enabled}, bluetoothProxy=$bluetoothProxy, bluetoothConnections=$bluetoothConnections)"
 }
 
 /** A crash's stack trace, cut to what a heartbeat carries. */

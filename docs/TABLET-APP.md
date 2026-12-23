@@ -1278,6 +1278,56 @@ aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
   the app is in front (the kiosk normally is): the app asks for no background
   location.
 
+## Hand gestures (#241)
+
+A hand held up to the front camera controls music, and every gesture is a Home
+Assistant event ([help](help/hand-gestures.md)). Off until the admin turns it
+on, per tablet. **Not yet seen on a real tablet**: built and unit-tested on
+recorded hands (below).
+
+- **The setting** (per tablet, `tablet_gestures`): `enabled` (default off),
+  `media_player` (a `media_player.*` entity, picked from a list), and `actions`,
+  gesture to `play_pause`, `next`, `previous`, `volume_up` or `volume_down`
+  (left out, or `none`: the event only). By default open palm is play/pause,
+  thumbs up and swipe left next, thumbs down and swipe right previous. Edited on
+  the console under **Hand gestures** (`PUT /api/panels/{id}/android/gestures`);
+  the agent config serves only `gestures: {enabled}` (optional `fps`, 1 to 5,
+  default 4): what a gesture does stays on the server.
+- **On the tablet** (`GestureSense.kt`, `Gestures.kt`): MediaPipe Tasks'
+  Gesture Recognizer (Apache-2.0, in tasks-vision, which presence already
+  uses) with its canned model, `gesture_recognizer.task` (8.4 MB, Apache-2.0,
+  in the app's assets, stored uncompressed): hand landmarks and seven poses.
+  It reads the frames `FaceSense` already takes, as presence does: our own
+  camera at about 5 a second, never the security stream's session (while the
+  stream holds the camera, gestures do not look). A due frame is shrunk to a
+  320 px upright picture in memory, looked at on its own thread, and dropped:
+  no frame is stored or sent. It looks only while the kiosk is in front and
+  its screen awake (`GesturePolicy`), not when the camera is hot, at half the
+  rate on battery and not at all on battery below 30%.
+- **What counts** (`GestureTracker`): a pose (`open_palm`, `closed_fist`,
+  `pointing_up`, `thumb_up`, `thumb_down`, `victory`, `i_love_you`) at score
+  0.6 or more in two frames in a row with the palm (wrist and knuckles) moving
+  under 8% of the picture; a swipe (`swipe_left`, `swipe_right`, as the person
+  sees it: the unmirrored front camera's right is their left) is the palm
+  crossing a quarter of the picture sideways within a second, at least twice
+  as far across as up or down. After a gesture, 1.5 s of nothing; the same pose
+  again only after the hand drops or changes, and after a swipe the hand drops
+  before a pose counts. Tests: `GesturesTest.kt` plays recorded hands
+  (`src/test/resources/gestures/*.json`: the recognizer's category, score and
+  21 landmarks per frame, made by placing a hand's landmarks around a palm and
+  moving it) and checks what comes out.
+- **To the server**: `POST /api/agent/gesture {gesture}`
+  (`panels/tablet_gestures.py`). The server runs the mapped
+  `media_player.media_play_pause` / `media_next_track` /
+  `media_previous_track` / `volume_up` / `volume_down` on the picked player as
+  the screen (`panel:<id>`: its profile applies), and fires
+  `homeframe_gesture` `{panel, panel_name, gesture, action, media_player,
+  server}` either way. A gesture from a tablet with gestures off, an unknown
+  name, or the same gesture again within a second is taken and dropped. The
+  last one heard is shown on the console (`gesture_status`).
+- **Not done**: walls (Pi or PC browsers) do not see gestures; the tablet app
+  only.
+
 ## Sound levels
 
 Each tablet has a level, 0..100, for each kind of sound, saved on its panel

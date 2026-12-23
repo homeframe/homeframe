@@ -100,6 +100,7 @@ class AgentService : LifecycleService() {
         }
         // The proximity sensor went near or far: to the server at once, as motion is.
         Panel.onProximity = { near -> lifecycleScope.launch { client.reportProximity(near) } }
+        GestureSense.onGesture = { g -> lifecycleScope.launch { client.reportGesture(g.wire) } }
         // People and dogs changed: the next report now rather than at the heartbeat.
         PresenceSense.onChange = { reportWake.trySend(Unit) }
         // The satellite turned on or off, or its microphone was muted: the types change.
@@ -164,6 +165,7 @@ class AgentService : LifecycleService() {
 
     override fun onDestroy() {
         FaceSense.onMotion = null
+        GestureSense.onGesture = null
         Panel.onProximity = null
         PresenceSense.onChange = null
         VoiceSatellite.onMicChange = null

@@ -25,7 +25,7 @@ generated, checked by CI, copied into the server image as
 | Fonts | screen runtime, TV app, e-ink renderer; design comps | 7 families | all SIL OFL-1.1 |
 | Sounds | server image, TV app, tablet app, iPhone and iPad app (AAC copies of the 22 alarm sounds) | 37 + 3 + 2 | CC0-1.0 (alarm sounds: synthesized, or recorded from Freesound), **CC-BY-4.0** (Voice PE sounds), **unconfirmed** (TV chime, tick) |
 | Icons | admin (lucide-react, ISC, via npm), TV app (Meteocons, MIT), integration icon (ours) | | |
-| Models | tablet app | 6 | Apache-2.0 (microWakeWord models, MediaPipe EfficientDet-Lite0) |
+| Models | tablet app | 7 | Apache-2.0 (microWakeWord models, MediaPipe EfficientDet-Lite0, MediaPipe Gesture Recognizer) |
 | Server image OS | server, add-on and demo images | | Debian packages (GPL, LGPL and permissive: bash, coreutils, glibc, ffmpeg, curl, CPython); **Google's adb prebuilt** on x86-64 |
 | Updater helper image OS (optional) | the updater helper image | | Alpine packages (BusyBox and apk-tools GPL-2.0, musl MIT, the Docker CLI and Compose Apache-2.0), CPython (PSF-2.0), cosign (Apache-2.0) |
 | Device images | Raspberry Pi image, mini PC image (the setup stick) and its text installer | | Raspberry Pi OS / Debian: GPL and LGPL, Chromium (BSD-3-Clause and others), plus redistributable firmware and processor microcode (Debian's `non-free-firmware`) |
@@ -125,8 +125,8 @@ license, apart from the items flagged below.
   may keep its name.
 - **The "alexa" wake word model** is Apache-2.0, but "Alexa" is Amazon's
   trademark. Offering it as a wake word is fine; do not use it in branding.
-- **EfficientDet-Lite0** (tablet, Apache-2.0) is not in the tablet's NOTICE
-  file yet; it is in THIRD_PARTY_NOTICES.md. Add it to
+- **EfficientDet-Lite0** and the **Gesture Recognizer model** (tablet, Apache-2.0) are not in the tablet's NOTICE
+  file yet; they are in THIRD_PARTY_NOTICES.md. Add them to
   `tv-app/third_party/ava/NOTICE`'s list when that file is next touched.
 - **Build-only packages** are listed but not policy-checked: nothing of theirs
   is distributed.

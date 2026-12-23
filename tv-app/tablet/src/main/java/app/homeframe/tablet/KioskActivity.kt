@@ -373,6 +373,7 @@ class KioskActivity : Activity(), KioskHost {
         Panel.proximityNear = null
         // Behind another app, or the screen really off: presence stops (FaceSense.presence).
         FaceSense.presence(false)
+        FaceSense.gestures(false)
         Panel.presencePaused = false
         Panel.lightLux = null
         super.onPause()
@@ -830,6 +831,21 @@ class KioskActivity : Activity(), KioskHost {
         window.attributes = window.attributes.apply { screenBrightness = brightnessOf(level) }
     }
 
+    private var batteryAt = Long.MIN_VALUE / 2
+    private var battery: Pair<Int?, Boolean?> = null to null
+
+    /** The battery's percent and whether it is plugged in, read again at most once a minute. */
+    private fun batteryNow(): Pair<Int?, Boolean?> {
+        val now = SystemClock.elapsedRealtime()
+        if (now - batteryAt < 60_000L) return battery
+        batteryAt = now
+        val b = runCatching { registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)) }.getOrNull()
+        battery = if (b == null) null to null else DeviceState.percent(
+            b.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1), b.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1),
+        ) to (b.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, 0) != 0)
+        return battery
+    }
+
     /** The glass's care, every [TICK_MS] while the kiosk is in front. */
     private fun care() {
         val cfg = Panel.config.display
@@ -854,6 +870,13 @@ class KioskActivity : Activity(), KioskHost {
             PresenceSense.onChange?.invoke()
         }
         FaceSense.presence(wouldRun && !paused, presence)
+        // Hand gestures (#241): only with the screen awake, and not on a low battery.
+        val gestures = Panel.config.gestures
+        val power = batteryNow()
+        FaceSense.gestures(
+            GesturePolicy.run(gestures, Panel.foreground, screenAwake, CameraStreamer.permitted(this), Panel.cameraHot, power.first, power.second),
+            GesturePolicy.fps(gestures, power.second),
+        )
         applyBrightness()
         val w = web ?: return
         if (cfg.burnInPx != shiftPx) {

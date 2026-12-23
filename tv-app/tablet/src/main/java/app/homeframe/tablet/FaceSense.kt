@@ -47,7 +47,8 @@ import java.util.concurrent.TimeUnit
  * Presence ([PresenceSense], people and dogs) reads the same frames too, at its served
  * rate, while the kiosk is in front and the setting is on ([presence]): our own camera
  * opens for it as for the motion sensor, but it never reads the stream's frames, so it
- * does not look while the stream holds the camera.
+ * does not look while the stream holds the camera. Hand gestures ([GestureSense], #241)
+ * read them the same way, at their own rate, while the screen is awake ([gestures]).
  *
  * All camera and face-detector work runs on one thread ([handler]); `onFace` is called
  * on the main thread, `onMotion` on this one. The object detector has its own thread.
@@ -93,6 +94,7 @@ object FaceSense : FaceWake {
     @Volatile private var motionOn = false
     /** Presence wants our own camera ([PresencePolicy]); it looks only at our own camera's frames. */
     @Volatile private var presenceOwn = false
+    @Volatile private var gesturesOwn = false
 
     // Touched on the face thread only.
     private var own: OwnFaceCamera? = null
@@ -114,6 +116,7 @@ object FaceSense : FaceWake {
     fun init(ctx: Context) {
         if (!::app.isInitialized) app = ctx.applicationContext
         PresenceSense.init(ctx)
+        GestureSense.init(ctx)
     }
 
     override fun start(onFace: () -> Unit) {
@@ -175,6 +178,18 @@ object FaceSense : FaceWake {
         handler.post { sync() }
     }
 
+    /**
+     * Hand gestures on or off (the kiosk decides, every tick: [GesturePolicy]), at [fps].
+     * Off forgets the hand and frees the recognizer.
+     */
+    fun gestures(on: Boolean, fps: Double = GestureConfig.DEFAULT_FPS) {
+        GestureSense.rate(fps)
+        if (on == gesturesOwn) return
+        gesturesOwn = on
+        if (!on) GestureSense.stop()
+        handler.post { sync() }
+    }
+
     /** Presence is looking now: wanted, our own camera open, and the stream not holding it. */
     val presenceRunning: Boolean get() = presenceOwn && ownOpen && !streamerHolds && !callHolds
 
@@ -207,7 +222,7 @@ object FaceSense : FaceWake {
      */
     private fun sync() {
         handler.removeCallbacks(retry)
-        val wantOwn = CameraOwners.own(watching || motionOwn || presenceOwn, streamerHolds, callHolds) && ::app.isInitialized
+        val wantOwn = CameraOwners.own(watching || motionOwn || presenceOwn || gesturesOwn, streamerHolds, callHolds) && ::app.isInitialized
         if (wantOwn && own == null) {
             if (!CameraStreamer.permitted(app)) {
                 ownError = "no camera permission"
@@ -249,9 +264,11 @@ object FaceSense : FaceWake {
         val moving = now - lastMotionLook >= MOTION_INTERVAL_MS
         // Our own camera's frames only: the stream's session is the stream's.
         val counting = presenceOwn && !streamerHolds && PresenceSense.due(now)
-        if (!face && !moving && !counting) { image.close(); return }
+        val gesturing = gesturesOwn && !streamerHolds && GestureSense.due(now)
+        if (!face && !moving && !counting && !gesturing) { image.close(); return }
         if (moving) lastMotionLook = now
         if (counting) runCatching { PresenceSense.frame(image, rotation, now) }
+        if (gesturing) runCatching { GestureSense.frame(image, rotation, now) }
         if (!face && !moving) { image.close(); return }
         val picture = try {
             val plane = image.planes[0]

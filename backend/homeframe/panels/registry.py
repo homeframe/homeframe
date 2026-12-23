@@ -104,6 +104,8 @@ def listing(ctx: AppContext) -> list[dict]:
             **_speaker_status(ctx, panel),
             **_voice_status(ctx, panel),
             **_bluetooth_proxy_status(ctx, panel),
+        **_gesture_status(ctx, panel),
+            **_gesture_status(ctx, panel),
             **looking_camera.public(ctx, panel),
             # An old iPad on the basic page (panels/basic_face.py, #77); absent otherwise.
             **basic_face.public(ctx, panel),
@@ -144,11 +146,22 @@ def public(ctx: AppContext, panel: Panel) -> dict:
         **_speaker_status(ctx, panel),
         **_voice_status(ctx, panel),
         **_bluetooth_proxy_status(ctx, panel),
+        **_gesture_status(ctx, panel),
         **looking_camera.public(ctx, panel),
         **_watch(ctx, panel),
         **_sound_rooms(ctx, panel),
         **basic_face.public(ctx, panel),
     }
+
+
+def _gesture_status(ctx: AppContext, panel: Panel) -> dict:
+    """`gesture_status`: the last hand gesture a tablet saw, while its gestures
+    are on (panels/tablet_gestures.py `status`). Absent for other screens."""
+    if panel.platform != "android":
+        return {}
+    from homeframe.panels import tablet_gestures
+
+    return {"gesture_status": tablet_gestures.status(ctx, panel)}
 
 
 def _bluetooth_proxy_status(ctx: AppContext, panel: Panel) -> dict:

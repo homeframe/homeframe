@@ -25,7 +25,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
 import { screenAvApi, type CameraPicture } from '../api/screenAv';
 import type {
-  BatteryCareMode, BluetoothProxyStatus, CameraMode, CameraStream, CameraStreamUpdate, PanelEvent, PanelInfo, TabletDisplay,
+  BatteryCareMode, BluetoothProxyStatus, CameraMode, GestureAction, TabletGesture, TabletGestures, CameraStream, CameraStreamUpdate, PanelEvent, PanelInfo, TabletDisplay,
   TabletSpeaker, TabletVoice, TabletVolume,
 } from '../api';
 import { confirmDialog } from './ui/confirm';
@@ -487,6 +487,99 @@ export function BluetoothProxyEditor({ panel }: { panel: PanelInfo }) {
         )}
         <Status status={status} />
       </div>
+    </section>
+  );
+}
+
+const GESTURE_NAMES: TabletGesture[] = [
+  'open_palm', 'closed_fist', 'pointing_up', 'thumb_up', 'thumb_down', 'victory', 'i_love_you', 'swipe_left', 'swipe_right',
+];
+const GESTURE_ACTIONS: GestureAction[] = ['none', 'play_pause', 'next', 'previous', 'volume_up', 'volume_down'];
+const GESTURE_KEY: Record<TabletGesture, string> = {
+  open_palm: 'openPalm', closed_fist: 'closedFist', pointing_up: 'pointingUp', thumb_up: 'thumbUp', thumb_down: 'thumbDown',
+  victory: 'victory', i_love_you: 'iLoveYou', swipe_left: 'swipeLeft', swipe_right: 'swipeRight',
+};
+const ACTION_KEY: Record<GestureAction, string> = {
+  none: 'none', play_pause: 'playPause', next: 'next', previous: 'previous', volume_up: 'volumeUp', volume_down: 'volumeDown',
+};
+
+/**
+ * Hand gestures in front of the tablet's camera (backend models/panel.py `TabletGestures`,
+ * #241): seen on the tablet only, each one mapped to an action on a picked media player,
+ * and every one a `homeframe_gesture` event in Home Assistant. Off unless turned on here.
+ */
+export function GesturesEditor({ panel }: { panel: PanelInfo }) {
+  const saved = panel.tablet_gestures;
+  const [enabled, setEnabled] = useState(saved?.enabled === true);
+  const [player, setPlayer] = useState<string | null>(saved?.media_player ?? null);
+  const [actions, setActions] = useState<Partial<Record<TabletGesture, GestureAction>>>(saved?.actions ?? {
+    open_palm: 'play_pause', thumb_up: 'next', thumb_down: 'previous', swipe_left: 'next', swipe_right: 'previous',
+  });
+  const { status, run } = useAction();
+  const said = panel.gesture_status;
+  const save = (body: Partial<TabletGestures>, done: string) => run(t('admin.gestures.saving'), async () => {
+    await api.tabletGestures(panel.id, body);
+    return done;
+  });
+  return (
+    <section className="flex flex-col gap-xs" aria-label={t('admin.gestures.title')}>
+      <h3 className="m-0 text-sm">{t('admin.gestures.title')}</h3>
+      <p className="m-0 text-xs">{t('admin.gestures.about')}</p>
+      <p className="m-0 text-xs"><strong>{t('admin.gestures.privacy')}</strong></p>
+      <p className="m-0 text-xs">{t('admin.gestures.beta')}</p>
+      <div className="hda-row flex-wrap items-center gap-sm">
+        <Check
+          label={t('admin.gestures.use')}
+          checked={enabled}
+          onChange={(event) => {
+            const wanted = event.target.checked;
+            setEnabled(wanted);
+            save({ enabled: wanted }, wanted ? t('admin.gestures.on') : t('admin.gestures.off'));
+          }}
+        />
+        <Status status={status} />
+      </div>
+      {enabled && saved?.enabled && (
+        <p className="m-0 text-xs">
+          {said
+            ? t('admin.gestures.last', { gesture: t(`admin.gestures.gesture.${GESTURE_KEY[said.gesture] ?? 'openPalm'}`) })
+            : t('admin.gestures.none')}
+        </p>
+      )}
+      {enabled && (
+        <>
+          <EntityPicker
+            label={t('admin.gestures.player')}
+            domains={['media_player']}
+            value={player}
+            onChange={(id) => {
+              setPlayer(id);
+              save({ media_player: id }, t('admin.gestures.saved'));
+            }}
+          />
+          {!player && <p className="m-0 text-xs">{t('admin.gestures.noPlayer')}</p>}
+          <div className="flex flex-col gap-xs">
+            {GESTURE_NAMES.map((gesture) => (
+              <label key={gesture} className="hda-field">
+                <span className="hda-field__label">{t(`admin.gestures.gesture.${GESTURE_KEY[gesture]}`)}</span>
+                <Select
+                  value={actions[gesture] ?? 'none'}
+                  onChange={(event) => {
+                    const next = { ...actions, [gesture]: event.target.value as GestureAction };
+                    setActions(next);
+                    save({ actions: next }, t('admin.gestures.saved'));
+                  }}
+                >
+                  {GESTURE_ACTIONS.map((action) => (
+                    <option key={action} value={action}>{t(`admin.gestures.action.${ACTION_KEY[action]}`)}</option>
+                  ))}
+                </Select>
+              </label>
+            ))}
+          </div>
+          <p className="m-0 text-xs">{t('admin.gestures.event')}</p>
+        </>
+      )}
     </section>
   );
 }
@@ -1397,6 +1490,7 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
       {tablet && <VoiceSatelliteEditor panel={panel} />}
       {ipad && panel.use !== 'personal' && <VoiceSatelliteEditor panel={panel} ios />}
       {tablet && <BluetoothProxyEditor panel={panel} />}
+      {tablet && <GesturesEditor panel={panel} />}
       {!hideAudio && tablet && <SpeakerEditor panel={panel} />}
       {!hideAudio && ipad && panel.use !== 'personal' && <SpeakerEditor panel={panel} ios />}
       {!hideAudio && tablet && <SoundLevelsEditor panel={panel} />}
