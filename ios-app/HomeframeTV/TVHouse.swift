@@ -46,7 +46,15 @@ struct TVBanner: Equatable, Identifiable {
 final class TVHouse: ObservableObject {
     @Published private(set) var bundle = TVBundle()
     @Published private(set) var states: [String: EntityState] = [:]
-    @Published private(set) var weather: Weather?
+    /// The weather as the server read it, in the house's units.
+    @Published private var weatherRead: Weather?
+    /// The weather in this TV's units (#303): Homeframe's own weather follows the
+    /// TV's language where the house left the units to it.
+    var weather: Weather? {
+        weatherRead.map { WeatherUnits.forScreen($0, attrs: states[config.weatherEntity]?.attrs, to: units.weather) }
+    }
+    /// The units this TV reads in: the house's, else its language's.
+    var units: Units { UnitsLogic.units(bundle.language, locale: UnitsLogic.locale(bundle.language)) }
     @Published private(set) var events: [CalEvent] = []
     @Published private(set) var session: MusicSession?
     @Published private(set) var hubConnected = false
@@ -322,11 +330,11 @@ final class TVHouse: ObservableObject {
         let daily = await hub.forecast(entity: entity, kind: "daily")
         guard !daily.isEmpty else {
             // No forecast (yet): the weather now is still worth showing.
-            if weather == nil { weather = HomeLogic.weather(entity: states[entity], daily: [], hourly: []) }
+            if weatherRead == nil { weatherRead = HomeLogic.weather(entity: states[entity], daily: [], hourly: []) }
             return
         }
         let hourly = await hub.forecast(entity: entity, kind: "hourly")
-        weather = HomeLogic.weather(entity: states[entity], daily: daily, hourly: hourly)
+        weatherRead = HomeLogic.weather(entity: states[entity], daily: daily, hourly: hourly)
         lastForecast = Date()
     }
 

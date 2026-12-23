@@ -136,19 +136,22 @@ function Checks({ options, value, onChange }: { options: [string, string][]; val
 }
 
 /**
- * Which cameras the TV shows: all of Frigate's, so one added to Frigate appears by
- * itself, or only the ones ticked. Its favorites (long-press a tile on the TV) lead its
+ * Which cameras the TV shows: all of the house's (Frigate's, else Home Assistant's),
+ * so one added appears by itself, or only the ones ticked. Its favorites (long-press a tile on the TV) lead its
  * grid, in the order they were favourited; here they can be reordered or cleared.
  */
 export function CameraChoice({
   cameras,
+  source = 'frigate',
   mode,
   chosen,
   favorites,
   onChange,
 }: {
-  /** Frigate's cameras, in its order, by the household's names. */
+  /** The house's cameras, in order, by the household's names. */
   cameras: [string, string][];
+  /** Frigate's cameras, or Home Assistant's (a house without Frigate). */
+  source?: 'frigate' | 'ha';
   mode: 'all' | 'chosen';
   chosen: string[];
   favorites: string[];
@@ -156,8 +159,10 @@ export function CameraChoice({
 }) {
   const name = useId();
   const labels = new Map(cameras);
-  const label = (camera: string) => labels.get(camera) ?? `${camera} (not in Frigate)`;
-  // A camera Frigate no longer has stays listed while it is ticked, so it can be unticked.
+  const label = (camera: string) => labels.get(camera) ?? (source === 'ha'
+    ? `${tidyCamera(camera)} (not in Home Assistant)`
+    : `${camera} (not in Frigate)`);
+  // A camera the house no longer has stays listed while it is ticked, so it can be unticked.
   const options: [string, string][] = [
     ...cameras,
     ...chosen.filter((camera) => !labels.has(camera)).map((camera): [string, string] => [camera, label(camera)]),
@@ -215,6 +220,12 @@ export function CameraChoice({
       </Field>
     </>
   );
+}
+
+/** A Home Assistant camera's id as words, for one it no longer names ("camera.back_yard" → "Back yard"). */
+function tidyCamera(camera: string): string {
+  const words = camera.replace(/^camera\./, '').replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const CAMERA_CHOICES = 'm-0 grid list-none gap-xs p-0 [&_b]:font-semibold';
@@ -424,8 +435,10 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
   const [entities, setEntities] = useState<HaEntityLite[]>([]);
   const [entitiesError, setEntitiesError] = useState<string | null>(null);
   const [albums, setAlbums] = useState<TvAlbum[]>([]);
-  // Frigate's cameras by the household's names (Connections → Camera names).
+  // The house's cameras by the household's names (Connections → Camera names).
   const [cameras, setCameras] = useState<[string, string][]>([]);
+  /** Where they come from: Frigate's, or Home Assistant's in a house without Frigate. */
+  const [cameraSource, setCameraSource] = useState<'frigate' | 'ha'>('frigate');
   const [vehicles, setVehicles] = useState<TvVehicle[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [ip, setIp] = useState('');
@@ -451,8 +464,20 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
       .catch((cause) => live && setLoadError(cause instanceof ApiError ? cause.message : String(cause)));
     tvHub.listAlbums().then((list) => live && setAlbums(list)).catch(() => undefined);
     tvHub.vehicles().then(({ vehicles: list }) => live && setVehicles(list)).catch(() => undefined);
+    // The cameras the TV can show, as the server works them out (tv/defaults.py
+    // `house_cameras`): Frigate's with a Frigate connection, else Home Assistant's.
     api.listCameras()
-      .then(({ cameras: list }) => live && setCameras(list.map((camera) => [camera.name, camera.label ?? camera.name])))
+      .then(async ({ configured, cameras: list }) => {
+        if (configured) {
+          if (live) setCameras(list.map((camera) => [camera.name, camera.label ?? camera.name]));
+          return;
+        }
+        const { cameras: found } = await api.listHaCameras();
+        if (live) {
+          setCameraSource('ha');
+          setCameras(found.map((camera) => [camera.entity_id, camera.name]));
+        }
+      })
       .catch(() => undefined);
     // HA being down is not a reason to refuse to edit; the pickers just say so.
     tvHub.haEntities()
@@ -775,6 +800,7 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
             </Field>
             <CameraChoice
               cameras={cameras}
+              source={cameraSource}
               mode={cfg.cameras_mode ?? 'all'}
               chosen={cfg.cameras ?? []}
               favorites={cfg.camera_favorites ?? []}
