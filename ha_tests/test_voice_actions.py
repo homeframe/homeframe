@@ -130,7 +130,8 @@ async def test_a_camera_by_name_on_a_rooms_screen(
     [body] = _actions(aioclient_mock)
     assert body == {
         "action": "show_camera", "camera": "front_door", "screen": "kitchen screen",
-        "satellite": kitchen, "device": kitchen, "area": "kitchen", "text": said}
+        "satellite": kitchen, "device": kitchen, "area": "kitchen", "text": said,
+        "language": "en"}
 
 
 async def test_a_camera_by_its_area_on_the_tv(
@@ -470,7 +471,7 @@ async def test_the_speaker_and_a_homeframe_tablet_go_along(
     assert body == {
         "action": "whats_on", "who": "me", "panel": "playroom",
         "esphome": "homeframe-playroom", "satellite": kitchen, "device": kitchen,
-        "area": "kitchen", "person": "person.alex"}
+        "area": "kitchen", "person": "person.alex", "language": "en"}
 
 
 async def test_homeframe_away_or_not_set_up_is_said_plainly(
