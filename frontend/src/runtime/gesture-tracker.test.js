@@ -90,11 +90,12 @@ describe('what a look costs', () => {
     expect(nextRate(ms(10, 500), 4)).toBe(4);             // too few looks yet
   });
 
-  it('halves the rate once, then says too slow', () => {
-    expect(nextRate(ms(25, 120), 4)).toBe(2);             // 48% at 4, 24% at 2
-    expect(nextRate(ms(25, 120), 2)).toBe(2);
-    expect(nextRate(ms(25, 200), 2)).toBeNull();          // 40% even at 2
-    expect(nextRate(ms(25, 400), 4)).toBeNull();          // 80% at 2: no use halving
+  it('halves the rate, then says too slow only past half a core at the slowest', () => {
+    expect(nextRate(ms(25, 120), 4)).toBe(2);             // 48% at 4: try 2
+    expect(nextRate(ms(25, 400), 4)).toBe(2);             // measured again at 2
+    expect(nextRate(ms(25, 120), 2)).toBe(2);             // 24%
+    expect(nextRate(ms(25, 200), 2)).toBe(2);             // 40%: over the aim, under the stop
+    expect(nextRate(ms(25, 260), 2)).toBeNull();          // 52%: too slow
   });
 
   it('goes by the recent looks, not the first slow ones', () => {

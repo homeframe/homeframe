@@ -52,7 +52,7 @@ The screen looks four times a second, only while it is lit: the black and night 
 - a call that shows this screen's camera, the **Take one picture** test, and the camera as a **house camera** (streaming to Frigate) all come first. With the house camera set to **Always**, gestures never get the camera; with **Only when nobody is home**, they get it whenever someone is;
 - **Who's looking** with this screen's own camera waits while gestures look (its state says so). Use a Frigate camera for Who's looking if you want both.
 
-Each look is timed. If looking takes more than about a third of one processor core, the screen looks half as often; if that is still too much, it turns gestures off by itself, and the screen's page in the admin says so and how long a look took. A Raspberry Pi 4 or 5 or a mini PC should manage; an older Pi may not. Turn gestures on again to try once more.
+Each look is timed. If looking takes more than about a third of one processor core, the screen looks half as often (twice a second); if even then it takes more than half a core, it turns gestures off by itself, and the screen's page in the admin says so and how long a look took. On an older x86 server core a look took about 80 ms with nobody in view; a Raspberry Pi 5 or a mini PC should manage, a Pi 4 likely at the slower rate, and an older Pi probably not. Turn gestures on again to try once more.
 
 This is new and **not yet seen on a real Pi**. Tell us on GitHub how it does on yours.
 

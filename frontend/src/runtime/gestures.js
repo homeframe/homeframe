@@ -21,9 +21,10 @@
  *   first time the agent says to look: a screen without gestures never
  *   loads them (the start-up budget, scripts/check-bundle-budget.mjs).
  * - **What it costs.** Each look is timed. When the looks take more than a
- *   third of one processor core at this rate, the rate halves; when that is
- *   still too much, the page stops and tells the server (`too-slow`), which
- *   turns gestures off for this screen and says why in the admin.
+ *   third of one processor core at this rate, the rate halves (to 2 a second
+ *   at the least); when even then they take more than half a core, the page
+ *   stops and tells the server (`too-slow`), which turns gestures off for
+ *   this screen and says why in the admin (gesture-tracker.js `nextRate`).
  */
 
 import { postJson } from './api.js';

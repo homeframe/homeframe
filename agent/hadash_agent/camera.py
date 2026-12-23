@@ -265,7 +265,8 @@ class GestureCamera:
         self._clock = clock
         self.enabled = False
         self._awake = False
-        self._told: bool | None = None
+        # What the page was last told; a page never told to look is told nothing.
+        self._told = False
         self._told_at = 0.0
         self._lock = threading.Lock()
 

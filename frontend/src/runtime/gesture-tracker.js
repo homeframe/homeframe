@@ -140,25 +140,32 @@ export function createGestureTracker({
 
 /**
  * What one look costs the screen's processor (#241): the share of one core
- * the recognizer takes at `fps` when a look takes `ms`. Above `MAX_SHARE`
- * the screen is too slow for gestures at that rate. Pure.
+ * the recognizer takes at `fps` when a look takes `ms`. Pure.
+ *
+ * Aimed under `MAX_SHARE` of one core; at the slowest rate it may take up to
+ * `STOP_SHARE` (a Raspberry Pi 4 has four cores: a half of one is an eighth
+ * of the Pi), and past that the screen is too slow for gestures. Measured
+ * on a busy x86 server core with no hand in view: about 77 ms a look, 31%
+ * of a core at 4 a second (December 2026).
  */
 export const MAX_SHARE = 0.35;
+export const STOP_SHARE = 0.5;
 export function coreShare(ms, fps) {
   return (ms * fps) / 1000;
 }
 
 /**
- * The rate to look at after `samples` looks took these milliseconds: the
- * same while the share is fine, half (never under `minFps`) the first time it
- * is not, and `null`, too slow, when even that is too much. Too few samples
- * yet (the first looks warm the recognizer up): the same. Pure.
+ * The rate to look at after looks took these milliseconds (`samples`, the
+ * newest last): the same while the share is under `MAX_SHARE`; otherwise
+ * half (never under `minFps`), measured again from there; at `minFps`, the
+ * same while under `STOP_SHARE`, else `null`: too slow. Too few samples yet
+ * (the first looks warm the recognizer up): the same. Pure.
  */
 export function nextRate(samples, fps, { minFps = 2, warmup = 5, window = 20 } = {}) {
   if (samples.length < warmup + window) return fps;
   const recent = samples.slice(-window);
   const ms = recent.reduce((sum, v) => sum + v, 0) / recent.length;
   if (coreShare(ms, fps) <= MAX_SHARE) return fps;
-  if (fps > minFps && coreShare(ms, Math.max(minFps, fps / 2)) <= MAX_SHARE) return Math.max(minFps, fps / 2);
-  return null;
+  if (fps > minFps) return Math.max(minFps, fps / 2);
+  return coreShare(ms, fps) <= STOP_SHARE ? fps : null;
 }

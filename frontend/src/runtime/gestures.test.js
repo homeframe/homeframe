@@ -133,14 +133,14 @@ describe('hand gestures on a wall', () => {
     for (let i = 0; i < 25; i += 1) w.tick();
     expect(g.fps).toBe(2);
     expect(w.post).not.toHaveBeenCalled();
-    // Slower still: too slow even at 2 a second.
-    const slower = world({ cost: 250 });
+    // Slower still: too slow even at 2 a second (over half a core).
+    const slower = world({ cost: 300 });
     const h = createGestures({ win: slower.win, post: slower.post, load: slower.load, now: slower.now });
     h.wanted({ look: true, fps: 4 });
     await flush();
-    for (let i = 0; i < 30; i += 1) slower.tick();
+    for (let i = 0; i < 60; i += 1) slower.tick();
     expect(h.state()).toBe('too_slow');
-    expect(slower.post).toHaveBeenCalledWith(TOO_SLOW_PATH, { ms: 250 });
+    expect(slower.post).toHaveBeenCalledWith(TOO_SLOW_PATH, { ms: 300 });
     expect(slower.tracks[0].stop).toHaveBeenCalled();
     // The agent saying look again before the server's word arrives does not start it again.
     h.wanted({ look: true, fps: 4 });
