@@ -142,7 +142,7 @@ function Checks({ options, value, onChange }: { options: [string, string][]; val
  */
 export function CameraChoice({
   cameras,
-  source = 'frigate',
+  fromHa = false,
   mode,
   chosen,
   favorites,
@@ -150,8 +150,8 @@ export function CameraChoice({
 }: {
   /** The house's cameras, in order, by the household's names. */
   cameras: [string, string][];
-  /** Frigate's cameras, or Home Assistant's (a house without Frigate). */
-  source?: 'frigate' | 'ha';
+  /** Home Assistant's cameras (a house without Frigate), not Frigate's. */
+  fromHa?: boolean;
   mode: 'all' | 'chosen';
   chosen: string[];
   favorites: string[];
@@ -159,9 +159,9 @@ export function CameraChoice({
 }) {
   const name = useId();
   const labels = new Map(cameras);
-  const label = (camera: string) => labels.get(camera) ?? (source === 'ha'
-    ? `${tidyCamera(camera)} (not in Home Assistant)`
-    : `${camera} (not in Frigate)`);
+  const label = (camera: string) => labels.get(camera) ?? (fromHa
+    ? t('admin.tv.cameras.notInHa', { camera: tidyCamera(camera) })
+    : t('admin.tv.cameras.notInFrigate', { camera }));
   // A camera the house no longer has stays listed while it is ticked, so it can be unticked.
   const options: [string, string][] = [
     ...cameras,
@@ -437,10 +437,10 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
   const [albums, setAlbums] = useState<TvAlbum[]>([]);
   // The house's cameras by the household's names (Connections → Camera names).
   const [cameras, setCameras] = useState<[string, string][]>([]);
-  /** Where they come from: Frigate's, or Home Assistant's in a house without Frigate. */
-  const [cameraSource, setCameraSource] = useState<'frigate' | 'ha'>('frigate');
   const [vehicles, setVehicles] = useState<TvVehicle[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The cameras are Home Assistant ones (a house without Frigate).
+  const [haCameras, setHaCameras] = useState(false);
   const [ip, setIp] = useState('');
   const [adbOut, setAdbOut] = useState<string | null>(null);
   const save = useAction();
@@ -474,7 +474,7 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
         }
         const { cameras: found } = await api.listHaCameras();
         if (live) {
-          setCameraSource('ha');
+          setHaCameras(true);
           setCameras(found.map((camera) => [camera.entity_id, camera.name]));
         }
       })
@@ -800,7 +800,7 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
             </Field>
             <CameraChoice
               cameras={cameras}
-              source={cameraSource}
+              fromHa={haCameras}
               mode={cfg.cameras_mode ?? 'all'}
               chosen={cfg.cameras ?? []}
               favorites={cfg.camera_favorites ?? []}

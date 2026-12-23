@@ -35,7 +35,7 @@ describe('CameraChoice', () => {
   it("lists Home Assistant's cameras in a house without Frigate, by name", () => {
     const onChange = vi.fn();
     const ha: [string, string][] = [['camera.porch', 'Porch'], ['camera.yard', 'Yard']];
-    render(<CameraChoice cameras={ha} source="ha" mode="chosen" chosen={['camera.porch', 'camera.back_yard']} favorites={[]} onChange={onChange} />);
+    render(<CameraChoice cameras={ha} fromHa mode="chosen" chosen={['camera.porch', 'camera.back_yard']} favorites={[]} onChange={onChange} />);
     expect((screen.getByRole('checkbox', { name: 'Porch' }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole('checkbox', { name: 'Back yard (not in Home Assistant)' }) as HTMLInputElement).checked).toBe(true);
     fireEvent.click(screen.getByRole('checkbox', { name: 'Yard' }));
