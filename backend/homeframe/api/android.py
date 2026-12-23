@@ -20,6 +20,7 @@ are the setup guide's steps and the console's buttons, over ADB:
     PUT  /api/panels/{id}/android/voice              the voice satellite, wake words
     PUT  /api/panels/{id}/android/speaker            the tablet as a speaker (#85)
     PUT  /api/panels/{id}/android/bluetooth-proxy    the tablet as a Bluetooth proxy (#241)
+    PUT  /api/panels/{id}/android/gestures           hand gestures on its camera (#241)
     POST /api/panels/{id}/android/switch-back        back to Fully Kiosk
     GET/PUT /api/panels/{id}/android/volume          sound levels (the screen itself too;
                                                      GET answers empty for a screen with none)
@@ -126,6 +127,15 @@ class BluetoothProxyBody(BaseModel):
     """The tablet as a Bluetooth proxy (models/panel.py `TabletBluetoothProxy`)."""
 
     enabled: bool | None = None
+    connections: bool | None = None
+
+
+class GesturesBody(BaseModel):
+    """Hand gestures (models/panel.py `TabletGestures`)."""
+
+    enabled: bool | None = None
+    media_player: str | None = None
+    actions: dict[str, str] | None = None
 
 
 class ExitPin(BaseModel):
@@ -326,9 +336,22 @@ def put_bluetooth_proxy(
     ctx: AppContext = Depends(get_context), admin: User = Depends(require_admin),
 ) -> dict[str, Any]:
     """The tablet as a Home Assistant Bluetooth proxy: passive scanning on
-    its ESPHome device."""
+    its ESPHome device, and active connections when `connections` is on."""
     sent = {key: getattr(body, key) for key in body.model_fields_set}
     return android.set_bluetooth_proxy(ctx, panel_id, sent, actor=admin.id, request=request)
+
+
+@router.put("/{panel_id}/android/gestures")
+def put_gestures(
+    panel_id: str, body: GesturesBody, request: Request,
+    ctx: AppContext = Depends(get_context), admin: User = Depends(require_admin),
+) -> dict[str, Any]:
+    """Hand gestures in front of the tablet's camera: on or off, the media
+    player they control, and what each one does."""
+    from homeframe.panels import tablet_gestures
+
+    sent = {key: getattr(body, key) for key in body.model_fields_set}
+    return tablet_gestures.set_gestures(ctx, panel_id, sent, actor=admin.id, request=request)
 
 
 @router.post("/{panel_id}/android/switch-back")

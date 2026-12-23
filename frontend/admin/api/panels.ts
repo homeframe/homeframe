@@ -418,9 +418,12 @@ export const tabletApi = {
    */
   tabletSpeaker: (id: string, body: Partial<TabletSpeaker>) =>
     request<TabletSpeaker & { player_name?: string }>('PUT', `${panelPath(id)}/speaker`, body),
-  /** The tablet as a Home Assistant Bluetooth proxy (#241): passive scanning on its ESPHome device. */
+  /** The tablet as a Home Assistant Bluetooth proxy (#241): passive scanning on its ESPHome device, connections optional. */
   tabletBluetoothProxy: (id: string, body: Partial<TabletBluetoothProxy>) =>
     request<TabletBluetoothProxy>('PUT', `${panelPath(id)}/bluetooth-proxy`, body),
+  /** Hand gestures in front of the tablet's camera (#241): on or off, the media player, each one's action. */
+  tabletGestures: (id: string, body: Partial<TabletGestures>) =>
+    request<TabletGestures>('PUT', `${panelPath(id)}/gestures`, body),
   /**
    * Each kind of sound's level: what is saved, else what the tablet reports (`levels`),
    * and its media stream as last reported (`percent`).
@@ -772,6 +775,30 @@ export interface VoiceStatus {
 /** A tablet as a Bluetooth proxy (backend models/panel.py `TabletBluetoothProxy`, #241). */
 export interface TabletBluetoothProxy {
   enabled: boolean;
+  /** Active connections too: Home Assistant connects to devices through the tablet, three at most (off by default). */
+  connections?: boolean;
+}
+
+/** A hand gesture the tablet tells (backend models/panel.py `GESTURES`). */
+export type TabletGesture =
+  | 'open_palm' | 'closed_fist' | 'pointing_up' | 'thumb_up' | 'thumb_down' | 'victory' | 'i_love_you'
+  | 'swipe_left' | 'swipe_right';
+
+/** What a gesture does on the picked media player (backend `GESTURE_ACTIONS`); `none` is the event only. */
+export type GestureAction = 'none' | 'play_pause' | 'next' | 'previous' | 'volume_up' | 'volume_down';
+
+/** Hand gestures on a tablet (backend models/panel.py `TabletGestures`, #241). */
+export interface TabletGestures {
+  enabled: boolean;
+  media_player: string | null;
+  actions: Partial<Record<TabletGesture, GestureAction>>;
+}
+
+/** The last gesture a tablet saw (backend panels/tablet_gestures.py `status`). */
+export interface GestureStatus {
+  gesture: TabletGesture;
+  action: GestureAction;
+  at: string;
 }
 
 /** What a tablet's Bluetooth proxy is doing (backend panels/android.py `bluetooth_proxy_status`). */
@@ -1070,6 +1097,10 @@ export interface PanelInfo {
   tablet_bluetooth_proxy?: TabletBluetoothProxy;
   /** What its scanner is doing, as the app last said; null when it is off or has not said yet. */
   bluetooth_proxy_status?: BluetoothProxyStatus | null;
+  /** Hand gestures on its camera (#241). */
+  tablet_gestures?: TabletGestures;
+  /** The last gesture it saw, while gestures are on; null before the first. */
+  gesture_status?: GestureStatus | null;
   /** The Kid or Guest profile keeping this tablet's voice assistant off (docs/PERMISSIONS.md). */
   voice_held_by?: 'kid' | 'guest';
   /** Why: the profile's voice is off, the guest's stay ended, or Home Assistant has not routed it yet (#68). */

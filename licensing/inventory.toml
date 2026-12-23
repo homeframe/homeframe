@@ -291,6 +291,15 @@ url = "https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector"
 where = "tablet app (people and pets seen by the tablet)"
 paths = ["tv-app/tablet/src/main/assets/efficientdet_lite0.tflite"]
 
+[[item]]
+name = "MediaPipe Gesture Recognizer model (hand landmarks and canned gestures)"
+kind = "model"
+licence = "Apache-2.0"
+copyright = "The MediaPipe Authors"
+url = "https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer"
+where = "tablet app (hand gestures, seen on the tablet)"
+paths = ["tv-app/tablet/src/main/assets/gesture_recognizer.task"]
+
 # --- operating system and tools inside our images ---------------------------
 
 [[item]]

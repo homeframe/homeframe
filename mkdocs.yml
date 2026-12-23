@@ -176,6 +176,7 @@ nav:
       - Tablets:
           - Android tablets: help/android-tablet.md
           - A tablet as a speaker: help/tablet-speaker.md
+          - Hand gestures: help/hand-gestures.md
           - The app on your phone: help/phone-app.md
           - The tablet app: TABLET-APP.md
           - The iPhone and iPad app (in development): IPAD-APP.md

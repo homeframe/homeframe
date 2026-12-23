@@ -103,6 +103,12 @@ class AgentClient(
         return call(request("/api/agent/motion").post(body.toString().toRequestBody(JSON)).build())
     }
 
+    /** A hand gesture counted ([GestureTracker], #241): the server does what it is set to and tells Home Assistant. */
+    suspend fun reportGesture(gesture: String): JsonObject? {
+        val body = buildJsonObject { put("gesture", gesture) }
+        return call(request("/api/agent/gesture").post(body.toString().toRequestBody(JSON)).build())
+    }
+
     /** The proximity sensor went near or far (`POST /api/agent/proximity`), as [reportMotion] does for motion. */
     suspend fun reportProximity(near: Boolean): JsonObject? {
         val body = buildJsonObject { put("near", near) }

@@ -95,10 +95,12 @@ GRANTS: list[tuple[str, str]] = [
     ("microphone", f"pm grant {PACKAGE} android.permission.RECORD_AUDIO"),
     # Bluetooth scanning, for the Home Assistant Bluetooth proxy (#241); the
     # app scans only when the server turns the proxy on. Android 12 and later:
-    # Nearby devices, declared never for location. Before 12 scanning needs
-    # the location permission, which the app uses for nothing else.
+    # Nearby devices (scan, and connect for its active connections), declared
+    # never for location. Before 12 scanning needs the location permission,
+    # which the app uses for nothing else.
     ("bluetooth", f'if [ "$(getprop ro.build.version.sdk)" -ge 31 ]; then '
-                  f"pm grant {PACKAGE} android.permission.BLUETOOTH_SCAN; else "
+                  f"pm grant {PACKAGE} android.permission.BLUETOOTH_SCAN; "
+                  f"pm grant {PACKAGE} android.permission.BLUETOOTH_CONNECT; else "
                   f"pm grant {PACKAGE} android.permission.ACCESS_FINE_LOCATION; fi"),
     # Notifications (Android 13+ asks for them at run time): the foreground
     # service's notice and the alarm's full-screen ring, which a wall has nobody
@@ -477,7 +479,8 @@ def _bluetooth_proxy(panel: Panel) -> TabletBluetoothProxy:
 
 def bluetooth_proxy_settings(panel: Panel) -> dict[str, Any]:
     """`bluetooth_proxy` in the tablet's agent config: whether it offers
-    Home Assistant passive Bluetooth scanning on its ESPHome device."""
+    Home Assistant passive Bluetooth scanning on its ESPHome device, and
+    active connections (`connections`)."""
     return _bluetooth_proxy(panel).model_dump(mode="json")
 
 
@@ -526,6 +529,8 @@ def set_bluetooth_proxy(
     merged = _bluetooth_proxy(panel).model_dump(mode="json")
     if sent.get("enabled") is not None:
         merged["enabled"] = bool(sent["enabled"])
+    if sent.get("connections") is not None:
+        merged["connections"] = bool(sent["connections"])
     settings = TabletBluetoothProxy.model_validate(merged)
     try:
         ctx.panels.update(panel_id, {"tablet_bluetooth_proxy": settings.model_dump(mode="json")})

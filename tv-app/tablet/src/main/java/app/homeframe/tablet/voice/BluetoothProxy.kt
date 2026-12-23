@@ -63,8 +63,17 @@ object BluetoothProxyCodec {
     /** A legacy advertisement and its scan response: 31 bytes each, ESPHome's 62. */
     const val MAX_DATA = 62
 
-    /** Passive scanning, sent raw: what the tablet offers. No GATT connections (yet). */
+    /** Passive scanning, sent raw: what the tablet offers with its connections off. */
     val FEATURES = BluetoothProxyFeature.flags(BluetoothProxyFeature.PASSIVE_SCAN, BluetoothProxyFeature.RAW_ADVERTISEMENTS)
+
+    /**
+     * With active connections (GattProxy.kt): Home Assistant connects through the tablet
+     * and caches the services (remote caching; aioesphomeapi refuses a proxy without it).
+     * No pairing, cache clearing, scanner modes or connection parameters.
+     */
+    val FEATURES_WITH_CONNECTIONS = FEATURES or BluetoothProxyFeature.flags(
+        BluetoothProxyFeature.ACTIVE_CONNECTIONS, BluetoothProxyFeature.REMOTE_CACHING,
+    )
 
     /** `AA:BB:CC:DD:EE:FF` as ESPHome sends it: the six bytes, big end first, in a uint64. Null when it is not a MAC. */
     fun address(mac: String): Long? {

@@ -7,10 +7,12 @@ Pinned:
   for a tablet running the Android app;
 - it reaches the tablet as `bluetooth_proxy` in `GET /api/agent/config` (a Pi is
   told nothing);
-- a change is kept, audited and pushed (`agent_config`);
+- a change is kept, audited and pushed (`agent_config`); active connections
+  are their own switch, off by default;
 - what the app says of its scanner reaches the admin as `bluetooth_proxy_status`
   while the proxy is on, and an unknown word is dropped, never a refused report;
-- the install grants scanning (Nearby devices, or location before Android 12).
+- the install grants scanning and connecting (Nearby devices, or location
+  before Android 12).
 """
 
 from __future__ import annotations
@@ -49,9 +51,11 @@ def _config(admin: AdminClient, token: str) -> dict:
 def test_off_by_default_and_served_to_the_tablet(admin_client: AdminClient) -> None:
     token = _tablet(admin_client)
     panel = admin_client.get("/api/panels/hall").json()
-    assert panel["tablet_bluetooth_proxy"] == {"enabled": False}
+    assert panel["tablet_bluetooth_proxy"] == {"enabled": False, "connections": False}
     assert panel["bluetooth_proxy_status"] is None
-    assert _config(admin_client, token)["bluetooth_proxy"] == {"enabled": False}
+    assert _config(admin_client, token)["bluetooth_proxy"] == {
+        "enabled": False, "connections": False,
+    }
 
 
 def test_a_change_is_kept_audited_and_pushed(app, admin_client: AdminClient) -> None:
@@ -60,14 +64,22 @@ def test_a_change_is_kept_audited_and_pushed(app, admin_client: AdminClient) -> 
     app.state.ctx.directives.subscribe("hall", sent.append, kind="agent")
     answer = admin_client.put(URL, json={"enabled": True})
     assert answer.status_code == 200, answer.text
-    assert answer.json() == {"enabled": True}
-    assert _config(admin_client, token)["bluetooth_proxy"] == {"enabled": True}
+    on, both, off = (
+        {"enabled": True, "connections": False},
+        {"enabled": True, "connections": True},
+        {"enabled": False, "connections": True},
+    )
+    assert answer.json() == on
+    assert _config(admin_client, token)["bluetooth_proxy"] == on
     # Absent fields keep what is set.
-    assert admin_client.put(URL, json={}).json() == {"enabled": True}
-    assert admin_client.put(URL, json={"enabled": False}).json() == {"enabled": False}
-    assert sent == [{"type": "agent_config"}] * 3
+    assert admin_client.put(URL, json={}).json() == on
+    # Active connections: their own switch, off by default.
+    assert admin_client.put(URL, json={"connections": True}).json() == both
+    assert _config(admin_client, token)["bluetooth_proxy"] == both
+    assert admin_client.put(URL, json={"enabled": False}).json() == off
+    assert sent == [{"type": "agent_config"}] * 4
     actions = [row.get("action") for row in app.state.ctx.audit.tail()]
-    assert actions.count("panel.android.bluetooth_proxy") == 3
+    assert actions.count("panel.android.bluetooth_proxy") == 4
 
 
 def test_the_scanner_s_state_reaches_the_admin_while_on(admin_client: AdminClient) -> None:
@@ -103,5 +115,6 @@ def test_only_a_tablet_is_a_bluetooth_proxy(admin_client: AdminClient) -> None:
 def test_the_install_grants_scanning_by_android_version() -> None:
     grant = dict(GRANTS)["bluetooth"]
     assert "android.permission.BLUETOOTH_SCAN" in grant
+    assert "android.permission.BLUETOOTH_CONNECT" in grant
     assert "android.permission.ACCESS_FINE_LOCATION" in grant
     assert "-ge 31" in grant

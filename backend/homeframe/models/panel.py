@@ -760,10 +760,75 @@ class TabletBluetoothProxy(BaseModel):
     /api/panels/{id}/android/bluetooth-proxy`). Off by default: on, the
     tablet scans only while Home Assistant is connected and asks for
     advertisements, in Android's low power mode.
+
+    `connections` (off by default, and only with `enabled`): active
+    connections too, as an ESP32 proxy offers them, at most three at once:
+    Home Assistant connects to a device through the tablet and reads,
+    writes and subscribes to it (locks, thermometers, plant sensors that
+    need a connection).
     """
 
     enabled: bool = False
+    connections: bool = False
 # --- end Tablet as a Bluetooth proxy ---
+
+
+# --- Tablet hand gestures (docs/help/hand-gestures.md, #241) ---
+#: What the tablet can tell (its Gestures.kt `Gesture`): MediaPipe's canned
+#: poses and two swipes, "left" and "right" as the person sees them.
+GESTURES = (
+    "open_palm", "closed_fist", "pointing_up", "thumb_up", "thumb_down",
+    "victory", "i_love_you", "swipe_left", "swipe_right",
+)
+#: What a gesture can do on the picked media player; `none` only tells Home
+#: Assistant (the `homeframe_gesture` event, always sent).
+GESTURE_ACTIONS = ("none", "play_pause", "next", "previous", "volume_up", "volume_down")
+
+
+def _default_gesture_actions() -> dict[str, str]:
+    return {
+        "open_palm": "play_pause",
+        "thumb_up": "next", "thumb_down": "previous",
+        "swipe_left": "next", "swipe_right": "previous",
+    }
+
+
+class TabletGestures(BaseModel):
+    """Hand gestures in front of a tablet's camera, per tablet, off by
+    default. On, the app looks for a hand a few times a second while its
+    screen is awake, on the tablet only (no frame leaves it), and says which
+    gesture it saw (`POST /api/agent/gesture`). The server then does what
+    `actions` maps it to on `media_player`, and always fires
+    `homeframe_gesture` in Home Assistant for automations
+    (panels/tablet_gestures.py). Gestures missing from `actions` do nothing
+    but the event.
+    """
+
+    enabled: bool = False
+    #: The media player the actions control (a `media_player.*` entity), picked
+    #: in the admin; none: the actions are events only.
+    media_player: str | None = None
+    actions: dict[str, str] = Field(default_factory=_default_gesture_actions)
+
+    @field_validator("media_player")
+    @classmethod
+    def _player(cls, value: str | None) -> str | None:
+        if value in (None, ""):
+            return None
+        if not re.fullmatch(r"media_player\.[a-z0-9_]+", value):
+            raise ValueError("Pick a media player")
+        return value
+
+    @field_validator("actions")
+    @classmethod
+    def _actions(cls, value: dict[str, str]) -> dict[str, str]:
+        for gesture, action in value.items():
+            if gesture not in GESTURES:
+                raise ValueError(f"Unknown gesture: {gesture}")
+            if action not in GESTURE_ACTIONS:
+                raise ValueError(f"Unknown gesture action: {action}")
+        return {g: a for g, a in value.items() if a != "none"}
+# --- end Tablet hand gestures ---
 
 
 # --- Tablet sound levels (docs/TABLET-APP.md) ---
@@ -1400,6 +1465,8 @@ class Panel(BaseModel):
     tablet_speaker: TabletSpeaker = Field(default_factory=TabletSpeaker)
     # --- Tablet as a Bluetooth proxy (#241) ---
     tablet_bluetooth_proxy: TabletBluetoothProxy = Field(default_factory=TabletBluetoothProxy)
+    # --- Tablet hand gestures (#241) ---
+    tablet_gestures: TabletGestures = Field(default_factory=TabletGestures)
     # --- Tablet sound levels: replies, announcements, calls, alarms ---
     tablet_volume: TabletVolume = Field(default_factory=TabletVolume)
     # MQTT topic prefix the Pi's screen agent publishes under (FR-P-1).
@@ -1668,6 +1735,12 @@ class Panel(BaseModel):
                 self.tablet_bluetooth_proxy.model_dump(mode="json")
                 if hasattr(self.tablet_bluetooth_proxy, "model_dump")
                 else dict(self.tablet_bluetooth_proxy)
+            ),
+            # --- Tablet hand gestures ---
+            "tablet_gestures": (
+                self.tablet_gestures.model_dump(mode="json")
+                if hasattr(self.tablet_gestures, "model_dump")
+                else dict(self.tablet_gestures)
             ),
             # --- Tablet sound levels ---
             "tablet_volume": (

@@ -63,6 +63,13 @@
      "url": "https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector"
     },
     {
+     "name": "MediaPipe Gesture Recognizer model (hand landmarks and canned gestures)",
+     "version": "",
+     "licence": "Apache-2.0",
+     "copyright": "The MediaPipe Authors",
+     "url": "https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer"
+    },
+    {
      "name": "microWakeWord models (okay_nabu, stop)",
      "version": "",
      "licence": "Apache-2.0",

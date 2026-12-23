@@ -1207,8 +1207,9 @@ room (`players.room`), and the card follows the tablet first.
 Home Assistant can take the tablet as one more Bluetooth adapter, the way it
 takes an ESP32 flashed as an ESPHome Bluetooth proxy: what sensors, tags, plant
 monitors and phones nearby advertise reaches Home Assistant, and Bermuda can
-place them in the tablet's room ([help](help/bluetooth-proxies.md)). Passive
-only: the tablet never connects to a device. Off until the admin turns it on.
+place them in the tablet's room ([help](help/bluetooth-proxies.md)). With
+active connections on too, Home Assistant connects to devices through the
+tablet (below). Off until the admin turns it on.
 **Not yet seen on a real tablet**: built and unit-tested, and checked against
 aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
 
@@ -1227,8 +1228,32 @@ aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
   most 100 ms apart, each its address as a uint64, RSSI, address type (random
   where Android 15 and later says so, else public) and the advertising data
   without Android's zero padding (62 bytes at most). Parsed advertisements
-  (flags 0, from very old clients) are not sent. No GATT connections, pairing or
-  scanner modes (feature bits 2, 4, 8, 16 and 64 stay clear).
+  (flags 0, from very old clients) are not sent. No pairing, cache clearing or
+  scanner modes (feature bits 8, 16 and 64 stay clear).
+- **Active connections** (`connections`, its own switch, off by default; only
+  with `enabled`; `voice/GattProxy.kt`, `voice/AndroidGatt.kt`): the flags
+  become 39, adding active connections (2) and remote caching (4), which
+  aioesphomeapi requires. Home Assistant subscribes to
+  `BluetoothConnectionsFreeResponse` (limit 3, as ESPHome's default; the
+  addresses in use), then sends `BluetoothDeviceRequest` connect (v3, with or
+  without cache, with the address type). The tablet connects over Android's
+  GATT client (LE transport, MTU 517 asked for), finds the services, and only
+  then answers `BluetoothDeviceConnectionResponse` connected with the MTU, even
+  "with cache": Android needs its own objects for every operation. Services go
+  one per `BluetoothGATTGetServicesResponse` (128-bit UUIDs), then done.
+  Handles are Android's: a service's first handle, a characteristic's value
+  handle; a descriptor's handle is not public on Android, so it is its
+  characteristic's value handle plus its place after it, where GATT puts them.
+  Read, write (with or without response), descriptor read and write, and
+  notify go one at a time per connection (Android's rule, queued); notify only
+  registers on the tablet, and Home Assistant writes the CCCD itself, as with an
+  ESP32. A fourth connection, or any operation on a device not connected, is
+  answered not connected (`-1`); pairing and cache clearing answer that they did
+  not. Home Assistant disconnecting ends every connection. Permission:
+  `BLUETOOTH_CONNECT` on Android 12 and later (granted at install with the scan
+  permission); before 12 the install-time `BLUETOOTH`. Tested against a scripted
+  Home Assistant session and a fake GATT link (`GattProxyTest.kt`); **not yet
+  seen against a real device**.
 - **Scanning** (`voice/AndroidBleScanner.kt`) runs only while Home Assistant is
   connected and subscribed: unsubscribed, disconnected or off, the scan stops.
   `SCAN_MODE_LOW_POWER`, no filters, no report delay (the app batches). A scan
@@ -1252,6 +1277,56 @@ aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
   and 11, scanning on the location permission may only deliver results while
   the app is in front (the kiosk normally is): the app asks for no background
   location.
+
+## Hand gestures (#241)
+
+A hand held up to the front camera controls music, and every gesture is a Home
+Assistant event ([help](help/hand-gestures.md)). Off until the admin turns it
+on, per tablet. **Not yet seen on a real tablet**: built and unit-tested on
+recorded hands (below).
+
+- **The setting** (per tablet, `tablet_gestures`): `enabled` (default off),
+  `media_player` (a `media_player.*` entity, picked from a list), and `actions`,
+  gesture to `play_pause`, `next`, `previous`, `volume_up` or `volume_down`
+  (left out, or `none`: the event only). By default open palm is play/pause,
+  thumbs up and swipe left next, thumbs down and swipe right previous. Edited on
+  the console under **Hand gestures** (`PUT /api/panels/{id}/android/gestures`);
+  the agent config serves only `gestures: {enabled}` (optional `fps`, 1 to 5,
+  default 4): what a gesture does stays on the server.
+- **On the tablet** (`GestureSense.kt`, `Gestures.kt`): MediaPipe Tasks'
+  Gesture Recognizer (Apache-2.0, in tasks-vision, which presence already
+  uses) with its canned model, `gesture_recognizer.task` (8.4 MB, Apache-2.0,
+  in the app's assets, stored uncompressed): hand landmarks and seven poses.
+  It reads the frames `FaceSense` already takes, as presence does: our own
+  camera at about 5 a second, never the security stream's session (while the
+  stream holds the camera, gestures do not look). A due frame is shrunk to a
+  320 px upright picture in memory, looked at on its own thread, and dropped:
+  no frame is stored or sent. It looks only while the kiosk is in front and
+  its screen awake (`GesturePolicy`), not when the camera is hot, at half the
+  rate on battery and not at all on battery below 30%.
+- **What counts** (`GestureTracker`): a pose (`open_palm`, `closed_fist`,
+  `pointing_up`, `thumb_up`, `thumb_down`, `victory`, `i_love_you`) at score
+  0.6 or more in two frames in a row with the palm (wrist and knuckles) moving
+  under 8% of the picture; a swipe (`swipe_left`, `swipe_right`, as the person
+  sees it: the unmirrored front camera's right is their left) is the palm
+  crossing a quarter of the picture sideways within a second, at least twice
+  as far across as up or down. After a gesture, 1.5 s of nothing; the same pose
+  again only after the hand drops or changes, and after a swipe the hand drops
+  before a pose counts. Tests: `GesturesTest.kt` plays recorded hands
+  (`src/test/resources/gestures/*.json`: the recognizer's category, score and
+  21 landmarks per frame, made by placing a hand's landmarks around a palm and
+  moving it) and checks what comes out.
+- **To the server**: `POST /api/agent/gesture {gesture}`
+  (`panels/tablet_gestures.py`). The server runs the mapped
+  `media_player.media_play_pause` / `media_next_track` /
+  `media_previous_track` / `volume_up` / `volume_down` on the picked player as
+  the screen (`panel:<id>`: its profile applies), and fires
+  `homeframe_gesture` `{panel, panel_name, gesture, action, media_player,
+  server}` either way. A gesture from a tablet with gestures off, an unknown
+  name, or the same gesture again within a second is taken and dropped. The
+  last one heard is shown on the console (`gesture_status`).
+- **Not done**: walls (Pi or PC browsers) do not see gestures; the tablet app
+  only.
 
 ## Sound levels
 

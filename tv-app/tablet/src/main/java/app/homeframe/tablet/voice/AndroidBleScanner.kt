@@ -84,5 +84,9 @@ class AndroidBleScanner(context: Context) : BleScanner {
         else Manifest.permission.ACCESS_FINE_LOCATION
 
         fun permitted(ctx: Context): Boolean = ctx.checkSelfPermission(PERMISSION) == PackageManager.PERMISSION_GRANTED
+
+        /** What the setup screen asks for: scanning, and on Android 12 and later connecting too (AndroidGatt.kt). */
+        val SETUP_PERMISSIONS: Array<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT) else arrayOf(PERMISSION)
     }
 }

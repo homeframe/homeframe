@@ -1,0 +1,1 @@
+- **Bluetooth proxy connections on a tablet (#241):** a tablet that is a Bluetooth proxy can now also let Home Assistant connect to devices through it, as an ESP32 proxy does: locks, thermometers and sensors that need a connection, up to three at once. Its own switch under **Bluetooth proxy** on the tablet's page, off by default. New, and not yet seen on a real tablet.

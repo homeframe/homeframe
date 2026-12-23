@@ -65,7 +65,7 @@ show the feature, show the notification.
 | Type | Paste as the description | Video shows |
 | --- | --- | --- |
 | `specialUse` ("Wall panel connection to the home's screens server") | The app turns a tablet into a wall panel for the user's own home server. A foreground service holds the live connection to that server on the home network, so the screen wakes, dims, shows alerts and rings alarms at once when the server says so, while the screen rests. No other API covers a persistent local-network connection that must react within a second. | The admin turning the panel's screen off and on, the alert arriving, the notification |
-| `camera` | Optional, off until the user turns it on in the Homeframe admin and allows the camera. While the panel rests, the front camera looks for a face to wake the screen and counts whether the room is occupied, on the device; and, if the user turns on the camera stream, sends video to the user's own recorder while everyone is out. It must keep working with the screen off, which needs a foreground service. | Allowing the camera on the setup screen; walking up to the resting panel and it waking |
+| `camera` | Optional, off until the user turns it on in the Homeframe admin and allows the camera. While the panel rests, the front camera looks for a face to wake the screen and counts whether the room is occupied, and (if the user turns on hand gestures) looks for a hand gesture, on the device; and, if the user turns on the camera stream, sends video to the user's own recorder while everyone is out. It must keep working with the screen off, which needs a foreground service. | Allowing the camera on the setup screen; walking up to the resting panel and it waking |
 | `microphone` | Optional, off until the user turns on the voice assistant or the intercom and allows the microphone. The panel listens for a wake word on the device and then streams the request to the user's own Home Assistant, as a smart speaker does; intercom calls between the household's screens. It must listen with the screen off, which needs a foreground service. | Allowing the microphone; saying the wake word to the resting panel and Home Assistant answering |
 
 ## Bluetooth and location (tablet)
@@ -73,7 +73,10 @@ show the feature, show the notification.
 The optional Bluetooth proxy for Home Assistant (#241, off until the user turns
 it on in the admin) scans for Bluetooth LE advertisements and passes them to the
 user's own Home Assistant on the home network. Android 12 and later:
-`BLUETOOTH_SCAN` declared `neverForLocation`, no location. Android 9 to 11:
+`BLUETOOTH_SCAN` declared `neverForLocation`, no location, and
+`BLUETOOTH_CONNECT` for the proxy's optional active connections (also off until
+turned on: Home Assistant then connects to the user's own devices through the
+tablet). Android 9 to 11:
 `ACCESS_FINE_LOCATION`, which those versions require for any Bluetooth scan
 (`maxSdkVersion` 30, so it is not requested on 12 and later), and no
 `ACCESS_BACKGROUND_LOCATION`: no location declaration form. The app never reads

@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   tabletVoice: vi.fn(),
   tabletSpeaker: vi.fn(),
   tabletBluetoothProxy: vi.fn(),
+  tabletGestures: vi.fn(),
   tabletVolume: vi.fn(),
   setTabletVolume: vi.fn(),
 }));
@@ -694,11 +695,19 @@ describe('the panel console', () => {
     const proxy = screen.getByRole('region', { name: 'Bluetooth proxy' });
     expect(proxy.textContent).toContain('homeframe-living-room');
     expect(proxy.textContent).toContain('not yet tried on a real tablet');
+    expect(within(proxy).queryByLabelText('Let Home Assistant connect to devices through it')).toBeNull();
     const on = within(proxy).getByLabelText('Use as a Bluetooth proxy') as HTMLInputElement;
     expect(on.checked).toBe(false);
     fireEvent.click(on);
     await waitFor(() => expect(mocks.tabletBluetoothProxy).toHaveBeenCalledWith('living_room', { enabled: true }));
     await within(proxy).findByText(/Home Assistant sees it when it reconnects/);
+    // Active connections: their own switch, shown once the proxy is on, off by default.
+    const connect = within(proxy).getByLabelText('Let Home Assistant connect to devices through it') as HTMLInputElement;
+    expect(connect.checked).toBe(false);
+    mocks.tabletBluetoothProxy.mockResolvedValue({ enabled: true, connections: true });
+    fireEvent.click(connect);
+    await waitFor(() => expect(mocks.tabletBluetoothProxy).toHaveBeenCalledWith('living_room', { connections: true }));
+    await within(proxy).findByText(/up to three devices at once/);
     view.unmount();
     const cases: Array<[PanelInfo['bluetooth_proxy_status'], string]> = [
       [null, 'Nothing from the tablet yet.'],
@@ -714,12 +723,46 @@ describe('the panel console', () => {
     }
   });
 
+  it('turns hand gestures on, off by default, says the pictures stay on the tablet, and maps each one (#241)', async () => {
+    registerCatalog('en', adminWords);
+    mocks.tabletGestures.mockResolvedValue({ enabled: true, media_player: null, actions: {} });
+    const tablet = { ...PANEL, id: 'living_room', platform: 'android' } as unknown as PanelInfo;
+    const view = render(<PanelConsole panel={tablet} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    const region = screen.getByRole('region', { name: 'Hand gestures' });
+    expect(region.textContent).toContain('never leave it');
+    const on = within(region).getByLabelText('Use hand gestures') as HTMLInputElement;
+    expect(on.checked).toBe(false);
+    expect(within(region).queryByLabelText('Open palm')).toBeNull();
+    fireEvent.click(on);
+    await waitFor(() => expect(mocks.tabletGestures).toHaveBeenCalledWith('living_room', { enabled: true }));
+    // The usual mapping, and a pick from lists: the media player and each gesture's action.
+    const palm = within(region).getByLabelText('Open palm') as HTMLSelectElement;
+    expect(palm.value).toBe('play_pause');
+    expect(region.textContent).toContain('only reach Home Assistant as events');
+    fireEvent.change(within(region).getByLabelText('Media player the gestures control'), { target: { value: 'media_player.kitchen' } });
+    await waitFor(() => expect(mocks.tabletGestures).toHaveBeenCalledWith('living_room', { media_player: 'media_player.kitchen' }));
+    fireEvent.change(within(region).getByLabelText('Victory (two fingers)'), { target: { value: 'volume_up' } });
+    await waitFor(() => expect(mocks.tabletGestures).toHaveBeenLastCalledWith('living_room', {
+      actions: { open_palm: 'play_pause', thumb_up: 'next', thumb_down: 'previous', swipe_left: 'next', swipe_right: 'previous', victory: 'volume_up' },
+    }));
+    view.unmount();
+    // On, with a gesture seen: it says which.
+    render(<PanelConsole panel={{
+      ...tablet, tablet_gestures: { enabled: true, media_player: 'media_player.kitchen', actions: {} },
+      gesture_status: { gesture: 'thumb_up', action: 'next', at: '' },
+    }} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    expect(screen.getByRole('region', { name: 'Hand gestures' }).textContent).toContain('Last seen: Thumbs up.');
+  });
+
   it('shows no speaker on a screen that is not a tablet', async () => {
     registerCatalog('en', adminWords);
     render(<PanelConsole panel={PANEL} onClose={() => {}} />);
     await screen.findByAltText('What Kitchen is showing');
     expect(screen.queryByRole('region', { name: 'Speaker' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Bluetooth proxy' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Hand gestures' })).toBeNull();
   });
 
   it('shows and sets the tablet\'s sound levels, sending only what changed', async () => {
