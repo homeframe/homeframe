@@ -1462,24 +1462,81 @@ class HouseholdWidget : AppWidgetProvider() {
 
 /**
  * Play a shared YouTube link (a video, a playlist, YouTube Music's) on a screen or the
- * speakers: the server's "Send to a screen" page (`/send`, backend api/send.py) in a sheet,
- * opened with the app's token, so the screens, the rooms, the music that is playing and
- * every refusal (a Kid's hours, a guest's "queue only") are the server's, as in a phone's
- * browser. Its own links open in the phone's browser.
+ * speakers. A link that a screen can take gets the app's own sheet first (#241): each
+ * screen, and on one already playing "Play next" and "Add to its queue", sent straight to
+ * the server's YouTube routes (api/youtube.py) with the app's token, so every refusal (a
+ * Kid's hours, a guest's "queue only") is still the server's. "More ways to play" (the
+ * speakers, search), words with no link, and a house where no screen can take it open the
+ * server's "Send to a screen" page (`/send`, backend api/send.py) in the sheet instead. Its
+ * own links open in the phone's browser.
  */
 class SendActivity : SheetActivity() {
     companion object { const val TEXT = "text" }
 
+    private val client by lazy { Personal.client() }
     private var web: android.webkit.WebView? = null
+    private var text = ""
+    private var busy = false
 
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Prefs.init(this)
         if (!Quick.usable(this)) { say(getString(R.string.quick_not_personal)); finish(); return }
-        val text = intent.getStringExtra(TEXT).orEmpty()
+        text = intent.getStringExtra(TEXT).orEmpty()
         makeSheet()
-        // The page says its own title ("Send to a screen"): the sheet adds none.
+        val link = YouTubeShare.link(text)
+        if (link == null) { openPage(); return }
+        sheet.addView(title(getString(R.string.send_title)))
+        sheet.addView(line(getString(R.string.pick_loading), 15f))
+        scope.launch {
+            val (_, status) = client.youtubeStatus()
+            val choices = YouTubeShare.choices(status, link)
+            if (choices.isEmpty()) openPage() else paint(link, choices)
+        }
+    }
+
+    /** The app's own sheet: one button for each way to play it. */
+    private fun paint(link: String, choices: List<YouTubeShare.Choice>) {
+        sheet.removeAllViews()
+        sheet.addView(title(getString(R.string.send_title)))
+        sheet.addView(line(getString(R.string.send_where), 15f))
+        for (c in choices) {
+            val label = when (c.mode) {
+                YouTubeShare.Mode.PLAY -> getString(R.string.send_on_screen, c.name)
+                YouTubeShare.Mode.NEXT -> getString(R.string.send_next_on_screen, c.name)
+                YouTubeShare.Mode.LAST -> getString(R.string.send_queue_on_screen, c.name)
+            }
+            val b = if (c.mode == YouTubeShare.Mode.PLAY) primary(label) { send(link, c) } else detail(label) { send(link, c) }
+            sheet.addView(b, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(8) })
+        }
+        sheet.addView(row(quiet(getString(R.string.send_more)) { openPage() }, quiet(getString(R.string.quick_cancel)) { finish() }),
+            LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = dp(16) })
+    }
+
+    private fun send(link: String, choice: YouTubeShare.Choice) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            val (path, body) = YouTubeShare.request(choice, link)
+            val (status, answer) = client.youtubeSend(path, body)
+            busy = false
+            if (status != null && status in 200..299) {
+                say(getString(when (choice.mode) {
+                    YouTubeShare.Mode.PLAY -> R.string.send_sent_screen
+                    YouTubeShare.Mode.NEXT -> R.string.send_queued_next
+                    YouTubeShare.Mode.LAST -> R.string.send_queued_last
+                }, choice.name))
+                finish()
+            } else {
+                say(Outbox.detail(answer) ?: getString(R.string.send_failed))
+            }
+        }
+    }
+
+    /** The server's page in the sheet: it says its own title ("Send to a screen"). */
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private fun openPage() {
+        sheet.removeAllViews()
         val w = android.webkit.WebView(this)
         w.contentDescription = getString(R.string.send_title)
         w.settings.apply { javaScriptEnabled = true; domStorageEnabled = true }
@@ -1495,6 +1552,7 @@ class SendActivity : SheetActivity() {
         sheet.addView(w, LinearLayout.LayoutParams(MATCH_PARENT, tall))
         sheet.addView(row(quiet(getString(R.string.quick_cancel)) { finish() }),
             LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = dp(12) })
+        web?.destroy()
         web = w
         w.loadUrl(Urls.kiosk(Personal.currentUrl(), YouTubeShare.sendPath(text), Prefs.panelToken))
     }
