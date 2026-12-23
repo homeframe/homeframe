@@ -175,7 +175,8 @@ def test_a_change_in_home_assistants_cameras_is_pushed_without_frigate(monkeypat
     class Cameras:
         async def cameras(self, *, fresh=False):
             reads.append(fresh)
-            return [SimpleNamespace(entity_id="camera.porch"), SimpleNamespace(entity_id="camera.yard")]
+            return [SimpleNamespace(entity_id="camera.porch"),
+                    SimpleNamespace(entity_id="camera.yard")]
 
         def cached(self):
             return []

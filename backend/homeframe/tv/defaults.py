@@ -295,7 +295,8 @@ async def frigate_cameras() -> list[str] | None:
 
 def frigate_on() -> bool:
     """Whether the house has a Frigate connection: its cameras are then the TVs'."""
-    return _frigate_config is not None and _frigate_config.get() is not None and _frigate is not None
+    return (_frigate_config is not None and _frigate_config.get() is not None
+            and _frigate is not None)
 
 
 async def fresh_ha_cameras() -> bool:
