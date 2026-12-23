@@ -213,7 +213,10 @@ The sentence files are English, plus Arabic for a camera on a screen and
 taking it down again (`sentences/ar/homeframe_actions.yaml`, into
 `/config/custom_sentences/ar/`: "اعرض كاميرا الباب الأمامي على شاشة المطبخ",
 "أرني كاميرا المرآب على التلفاز", "أزل ذلك"). Homeframe's own replies ("Okay, the
-front door camera is on the kitchen screen") are English. Through an AI
+front door camera is on the kitchen screen") come back in the language the
+request was made in: Arabic for an Arabic voice pipeline (with an older
+integration that does not say the language, the language of the screen that
+heard it, else the house's). A reply with no Arabic yet is said in English. Through an AI
 conversation agent the intents work in whatever language you speak to it:
 the agent passes the camera and the screen on by name and says the answer in
 your language. Sentence files for Assist in other languages will come with

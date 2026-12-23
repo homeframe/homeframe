@@ -525,6 +525,16 @@ function VoiceHouse({ view, draft, setDraft }: {
         <Input id="permissions-voice-speaker" size="sm" value={draft.voice_speaker_entity ?? ''}
           onChange={(event) => setDraft({ ...draft, voice_speaker_entity: event.target.value.trim() })} />
       </Field>
+      {draft.voice_speaker_entity ? (
+        <Field label={t('admin.permissions.voice.minScore')} hint={t('admin.permissions.voice.minScoreHint')}>
+          <Input id="permissions-voice-min-score" type="number" size="sm" min={0} max={100} step="any"
+            value={String(draft.voice_speaker_min_score ?? 0)}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              if (Number.isFinite(next) && next >= 0 && next <= 100) setDraft({ ...draft, voice_speaker_min_score: next });
+            }} />
+        </Field>
+      ) : null}
     </Section>
   );
 }

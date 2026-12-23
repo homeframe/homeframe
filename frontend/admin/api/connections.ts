@@ -166,6 +166,9 @@ export const frigateApi = {
   // --- frigate ----------------------------------------------------------
   listCameras: () =>
     request<{ configured: boolean; cameras: FrigateCamera[] }>('GET', '/api/frigate/cameras'),
+  /** Home Assistant's own cameras (a house without Frigate): never an error, no Home Assistant is none. */
+  listHaCameras: () =>
+    request<{ cameras: { entity_id: string; name: string; stream: boolean }[]; error?: string }>('GET', '/api/ha-camera/cameras'),
   saveCameraNames: (names: Record<string, string>) =>
     request<{ names: Record<string, string> }>('PUT', '/api/frigate/camera-names', { names }),
 };

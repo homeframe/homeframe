@@ -75,6 +75,21 @@ NO_MESSAGE = "I couldn't reach Homeframe to send that."
 NOT_A_MESSAGE = "Sorry, I didn't understand that."
 NOT_CONNECTED_ACTION = "Homeframe isn't connected right now."
 NO_ACTION = "I couldn't reach Homeframe to do that."
+#: The answers said here, without Homeframe, in the languages that have the
+#: camera sentences (#241); Homeframe says its own answers in them too.
+LOCAL_WORDS: dict[str, dict[str, str]] = {
+    "ar": {
+        NOT_CONNECTED_ACTION: "Homeframe غير متصل الآن.",
+        NO_ACTION: "لم أستطع الوصول إلى Homeframe لفعل ذلك.",
+        "Which camera?": "أي كاميرا؟",
+    },
+}
+
+
+def said_in(language: str | None, english: str) -> str:
+    """One of the answers said here, in the request's language when it has it."""
+    lang = str(language or "").replace("_", "-").split("-")[0].casefold()
+    return LOCAL_WORDS.get(lang, {}).get(english, english)
 #: Home Assistant's own intents a list that is not Homeframe's is handed to.
 HASS_LIST_ADD = "HassListAddItem"
 HASS_SHOPPING_ADD = "HassShoppingListAddItem"
@@ -231,18 +246,21 @@ async def _voice_action(
     response = intent_obj.create_response()
     entries = _loaded(hass)
     if not entries:
-        response.async_set_speech(NOT_CONNECTED_ACTION)
+        response.async_set_speech(said_in(intent_obj.language, NOT_CONNECTED_ACTION))
         return response, None
     body = {**payload, **where_said(hass, entries[0], intent_obj)}
+    if language := str(getattr(intent_obj, "language", None) or "").strip():
+        # The answer comes back in the language it was asked in (#241).
+        body["language"] = language[:35]
     text = str(getattr(intent_obj, "text_input", None) or "").strip()
     if text:
         body["text"] = text[:1000]
     try:
         answer = await entries[0].runtime_data.client.voice_action(body)
     except HomeframeError:
-        response.async_set_speech(NO_ACTION)
+        response.async_set_speech(said_in(intent_obj.language, NO_ACTION))
         return response, None
-    response.async_set_speech(str(answer.get("speech") or NO_ACTION))
+    response.async_set_speech(str(answer.get("speech") or said_in(intent_obj.language, NO_ACTION)))
     return response, answer
 
 
@@ -339,7 +357,7 @@ class ShowCameraIntent(intent.IntentHandler):
         camera, question = find_camera(intent_obj.hass, said)
         if camera is None:
             response = intent_obj.create_response()
-            response.async_set_speech(question or "Which camera?")
+            response.async_set_speech(question or said_in(intent_obj.language, "Which camera?"))
             return response
         payload: dict[str, Any] = {"action": "show_camera", "camera": camera}
         if screen:

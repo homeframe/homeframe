@@ -206,6 +206,15 @@
     <string name="inbox_rejected">Rejected: %1$s</string>
     <string name="share_title">Share to Homeframe</string>
     <string name="send_title">Send to a screen</string>
+    <string name="send_where">Where to play it</string>
+    <string name="send_on_screen">Play on %1$s</string>
+    <string name="send_next_on_screen">Play next on %1$s</string>
+    <string name="send_queue_on_screen">Add to %1$s’s queue</string>
+    <string name="send_more">More ways to play</string>
+    <string name="send_sent_screen">Playing on %1$s.</string>
+    <string name="send_queued_next">Up next on %1$s.</string>
+    <string name="send_queued_last">Added to %1$s’s queue.</string>
+    <string name="send_failed">That did not work. Try again.</string>
     <string name="share_note_hint">Add a note (optional)</string>
     <string name="share_inbox">Household inbox</string>
     <string name="share_inbox_detail">Read for events, list items and meals to approve, or waits for someone to act on it.</string>

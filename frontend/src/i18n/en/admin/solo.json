@@ -225,7 +225,6 @@
   "admin.solo.acct.useLink": "Sign in with a link instead",
   "admin.solo.acct.useCode": "Sign in with a code instead",
   "admin.solo.acct.starting": "Asking for a code…",
-  "admin.solo.acct.codeIntro": "On your phone or computer, open this address and enter the code:",
   "admin.solo.acct.code": "Code: {code}",
   "admin.solo.acct.waiting": "Waiting for you to sign in…",
   "admin.solo.acct.linkIntro": "Open the sign-in page, sign in and allow it. Your browser then lands on a page that does not load: copy that page's whole address and paste it here.",
@@ -428,5 +427,7 @@
   "admin.solo.trash.save": "Save",
   "admin.solo.trash.saved": "Saved. The screens will say so from the evening before each {day}.",
   "admin.solo.trash.off": "Trash day is off.",
-  "admin.solo.cal.waiting": "{count, plural, one {# change waiting to sync} other {# changes waiting to sync}}"
+  "admin.solo.cal.waiting": "{count, plural, one {# change waiting to sync} other {# changes waiting to sync}}",
+  "admin.solo.acct.codeIntroLine": "On your phone or computer, open this address and enter the code: {address}",
+  "admin.solo.tasks.todoistOnError": "Todoist is connected. · {error}"
 }

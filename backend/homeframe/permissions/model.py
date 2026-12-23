@@ -340,6 +340,10 @@ class PermissionsConfig(BaseModel):
     #: the last voice it recognized (`person.alex`, a name, or `name@<epoch>`).
     #: Empty: no voice ID, and a Kid screen's voice is always a kid's.
     voice_speaker_entity: str = Field(default="", max_length=160)
+    #: The lowest match score from that voice ID that counts (#240), for a
+    #: helper that writes `name@<epoch>@<score>@<where>`: a voice matched
+    #: below it is nobody. 0: every match counts, as the voice ID says.
+    voice_speaker_min_score: float = Field(default=0.0, ge=0, le=100)
     #: One person's overrides (#150): person id, then capability
     #: (OVERRIDE_CAPABILITIES), then `allow` or `deny`. Empty on every install
     #: until an admin adds one, and then nothing else changes.

@@ -114,7 +114,8 @@ def _actions(aioclient_mock: AiohttpClientMocker) -> list[dict[str, Any]]:
 def _what(body: dict[str, Any]) -> dict[str, Any]:
     """What was asked, without where it was said."""
     return {k: v for k, v in body.items()
-            if k not in ("satellite", "device", "area", "text", "person", "panel", "esphome")}
+            if k not in ("satellite", "device", "area", "text", "person", "panel", "esphome",
+                         "language")}
 
 
 # --- Assist's recognizer, with the shipped sentences ----------------------------
@@ -129,7 +130,8 @@ async def test_a_camera_by_name_on_a_rooms_screen(
     [body] = _actions(aioclient_mock)
     assert body == {
         "action": "show_camera", "camera": "front_door", "screen": "kitchen screen",
-        "satellite": kitchen, "device": kitchen, "area": "kitchen", "text": said}
+        "satellite": kitchen, "device": kitchen, "area": "kitchen", "text": said,
+        "language": "en"}
 
 
 async def test_a_camera_by_its_area_on_the_tv(
@@ -469,7 +471,7 @@ async def test_the_speaker_and_a_homeframe_tablet_go_along(
     assert body == {
         "action": "whats_on", "who": "me", "panel": "playroom",
         "esphome": "homeframe-playroom", "satellite": kitchen, "device": kitchen,
-        "area": "kitchen", "person": "person.alex"}
+        "area": "kitchen", "person": "person.alex", "language": "en"}
 
 
 async def test_homeframe_away_or_not_set_up_is_said_plainly(

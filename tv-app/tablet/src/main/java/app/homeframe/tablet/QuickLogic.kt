@@ -7,6 +7,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -542,4 +546,36 @@ object YouTubeShare {
 
     /** The page's path with the shared words, for [Urls.kiosk] to add the app's token to. */
     fun sendPath(text: String): String = "/send?text=" + java.net.URLEncoder.encode(text.take(2000), "UTF-8")
+
+    /** One way to play a shared link from the app's own sheet: on a screen now, or after what it plays. */
+    data class Choice(val screen: String, val name: String, val mode: Mode)
+    enum class Mode { PLAY, NEXT, LAST }
+
+    /**
+     * The app's own "Play on" sheet for a shared link (#241), from `GET /api/media/youtube`
+     * (api/youtube.py): each screen a video can go to, and on one already playing a video
+     * (not for a playlist, which always plays at once) "Play next" and "Add to its queue",
+     * as the server's /send page offers them. Empty when YouTube is off or no screen can
+     * take it: then the page itself is opened, and says why or offers the speakers.
+     */
+    fun choices(status: JsonObject?, link: String): List<Choice> {
+        if (status == null || status["on"]?.jsonPrimitive?.booleanOrNull != true) return emptyList()
+        val playlist = Regex("""[?&]list=""").containsMatchIn(link)
+        val screens = runCatching { status["screens"]?.jsonArray }.getOrNull() ?: return emptyList()
+        return screens.mapNotNull { runCatching { it.jsonObject }.getOrNull() }.flatMap { s ->
+            val id = s["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: return@flatMap emptyList()
+            val name = s["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: id
+            val playing = s["playing"]?.jsonPrimitive?.booleanOrNull == true
+            listOf(Choice(id, name, Mode.PLAY)) +
+                if (playing && !playlist) listOf(Choice(id, name, Mode.NEXT), Choice(id, name, Mode.LAST)) else emptyList()
+        }
+    }
+
+    /** What is sent for a choice: its path and body (`/play`, or `/queue` with `last`). */
+    fun request(choice: Choice, link: String): Pair<String, JsonObject> = when (choice.mode) {
+        Mode.PLAY -> "/api/media/youtube/play" to buildJsonObject { put("url", link); put("screen", choice.screen) }
+        else -> "/api/media/youtube/queue" to buildJsonObject {
+            put("url", link); put("screen", choice.screen); put("last", choice.mode == Mode.LAST)
+        }
+    }
 }

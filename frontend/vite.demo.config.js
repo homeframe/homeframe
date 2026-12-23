@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { languagesPlugin } from './tools/i18n-languages.js';
+import { JASSUB_ALIAS, jassubWorker } from './tools/jassub-build.js';
 
 /**
  * The in-browser demo (docs/DEMO.md, "In-browser demo"): the real screens and
@@ -89,7 +90,9 @@ export default defineConfig({
   publicDir: false,
   logLevel: 'warn',
   plugins: [languagesPlugin(), tailwindcss(), demoFiles()],
-  resolve: { alias: { '@': resolve(here, 'admin') } },
+  resolve: { alias: { '@': resolve(here, 'admin'), ...JASSUB_ALIAS } },
+  // The wall player's ASS renderer (#240, tools/jassub-build.js).
+  worker: jassubWorker(),
   esbuild: { jsx: 'automatic' },
   build: {
     outDir: process.env.DEMO_OUT ?? resolve(here, '../.demo-site'),

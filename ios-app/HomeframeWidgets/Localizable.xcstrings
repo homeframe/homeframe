@@ -5,6 +5,12 @@
       "comment": "The control was pressed and the server did not answer.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -17,6 +23,12 @@
       "comment": "The control was pressed with no scene chosen.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختر ما سيشغّله هذا في إعدادات تطبيق Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -29,6 +41,12 @@
       "comment": "The control's description in the controls gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يشغّل المشهد أو النص البرمجي الذي اخترته في تطبيق Homeframe، مثل «تصبح على خير»."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -41,6 +59,12 @@
       "comment": "The control's name in the controls gallery (iOS 18 and later).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مشهد Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -53,6 +77,12 @@
       "comment": "The control was pressed and the scene did not run, with no reason given.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يتم التشغيل."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -65,6 +95,12 @@
       "comment": "The control's name before a scene is chosen (Android's tile says the same).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تصبح على خير"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -77,6 +113,12 @@
       "comment": "The control was pressed on a device that is not someone's own app.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا لتطبيق Homeframe الشخصي. افتح Homeframe لإعداده."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -89,6 +131,12 @@
       "comment": "The Quick add control's description in the controls gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يفتح الإضافة السريعة: حدثًا أو مهمة أو عنصر قائمة أو وجبة."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -101,6 +149,12 @@
       "comment": "The Quick add control's name in the controls gallery (iOS 18 and later).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة سريعة في Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -113,6 +167,12 @@
       "comment": "The Quick add control's label.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة سريعة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -125,6 +185,12 @@
       "comment": "The hidden action behind a chore up for grabs on the chores widget.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تولّي مهمة منزلية"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -137,6 +203,12 @@
       "comment": "The hidden action behind a pet on the chores widget.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تحديد أن الحيوان الأليف قد أُطعم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -149,6 +221,12 @@
       "comment": "The pet the hidden feed action marks fed.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الحيوان الأليف"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -161,6 +239,12 @@
       "comment": "The Quick add control's action, as iOS names it (iOS 18 and later).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "فتح الإضافة السريعة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -173,6 +257,12 @@
       "comment": "The name of the action behind the control.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل مشهد Homeframe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -185,6 +275,12 @@
       "comment": "The name of the action behind a chore's tick on the widget.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "وضع علامة على مهمة منزلية"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -197,6 +293,12 @@
       "comment": "The tick action's first value: which chore.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المهمة المنزلية"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -209,6 +311,12 @@
       "comment": "The tick action's second value: done or not.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تمّت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -221,6 +329,12 @@
       "comment": "A next event with no time of day.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طوال اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -233,6 +347,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اكتمل كل شيء"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -245,6 +365,12 @@
       "comment": "The chores widget's description in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مهامك المنزلية اليوم. في iOS 17 والإصدارات الأحدث، ضع علامة عليها من هنا مباشرة."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -257,6 +383,12 @@
       "comment": "The chores widget, for VoiceOver: a chore up for grabs; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، متاحة لمن يتولاها. اضغط لتقول إنك أنجزتها"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -269,6 +401,12 @@
       "comment": "The chores widget's heading over chores for anyone, or of someone away (#136).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متاحة لمن يتولاها"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -281,6 +419,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متبقٍّ %lld"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -293,6 +437,12 @@
       "comment": "The chores widget: how many are still to do; %lld is the number.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متبقٍّ 1"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -305,6 +455,12 @@
       "comment": "The chores widget's name in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مهامك المنزلية"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -317,6 +473,12 @@
       "comment": "The chores widget: no chores today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا شيء في قائمتك اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -329,6 +491,12 @@
       "comment": "The chores widget: when a pet was fed; %@ is the time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أُطعم %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -341,6 +509,12 @@
       "comment": "The chores widget: when and by whom a pet was fed; %1$@ is the time, %2$@ the person.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أُطعم %1$@ · %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -353,6 +527,12 @@
       "comment": "The chores widget: a pet's next meal time; %@ is the time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوجبة التالية %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -365,6 +545,12 @@
       "comment": "The chores widget: a pet not fed for this meal.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يُطعم بعد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -377,6 +563,12 @@
       "comment": "The chores widget, for VoiceOver: a pet and how it stands; %1$@ is its name, %2$@ e.g. Not fed yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@، %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -389,6 +581,12 @@
       "comment": "The chores widget's heading over the pets (#136).",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الحيوانات الأليفة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -401,6 +599,12 @@
       "comment": "The chores widget, for VoiceOver: a chore that is done; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، تمّت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -413,6 +617,12 @@
       "comment": "The chores widget, for VoiceOver: a chore still to do; %@ is its name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@، لم تتمّ"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -425,6 +635,12 @@
       "comment": "The chores widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مهامك المنزلية اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -437,6 +653,12 @@
       "comment": "The household widget: nothing is open.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الأبواب والنوافذ مغلقة"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -449,6 +671,12 @@
       "comment": "The household widget's description in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "من في المنزل، وأي شيء مفتوح، وحدثك التالي."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -461,6 +689,12 @@
       "comment": "The household widget: who is home; %@ is their names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في المنزل: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -473,6 +707,12 @@
       "comment": "The household widget's name in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "البيت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -485,6 +725,12 @@
       "comment": "The household widget: the next event; %@ is its title and time.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التالي: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -497,6 +743,12 @@
       "comment": "The household widget: no event left today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا مزيد من الأحداث اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -509,6 +761,12 @@
       "comment": "The household widget: everyone is out.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا أحد في المنزل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -521,6 +779,12 @@
       "comment": "The household widget: what is open; %@ is the doors' and windows' names.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفتوح: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -533,6 +797,12 @@
       "comment": "The household widget: more open than fit; %1$@ is the names, %2$lld how many more.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفتوح: %1$@ و%2$lld أخرى"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -545,6 +815,12 @@
       "comment": "The household widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "البيت"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -557,6 +833,12 @@
       "comment": "The messages widget's description in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أحدث رسائلك في Homeframe. اضغط على إحداها لفتحها."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -569,6 +851,12 @@
       "comment": "Who a message is from; %@ is their name.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "من %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -581,6 +869,12 @@
       "comment": "The messages widget's name in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الرسائل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -593,6 +887,12 @@
       "comment": "The messages widget: none in the last week.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا رسائل هذا الأسبوع"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -605,6 +905,12 @@
       "comment": "The messages widget, for VoiceOver: one not seen yet; %1$@ is its words, %2$@ who and when.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جديدة: %1$@. %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -617,6 +923,12 @@
       "comment": "The messages widget's heading.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "رسائل لك"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -629,6 +941,12 @@
       "comment": "The messages widget: an urgent one.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عاجل"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -641,6 +959,12 @@
       "comment": "The messages widget: placed, and not asked yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ستظهر رسائلك هنا بعد التحقق التالي."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -653,6 +977,12 @@
       "comment": "The next event widget: the small word above the event.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التالي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -665,6 +995,12 @@
       "comment": "The next event widget's description in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حدثك التالي اليوم، من تقاويمك الخاصة في Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -677,6 +1013,12 @@
       "comment": "The next event widget's name in the widget gallery.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الحدث التالي"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -689,6 +1031,12 @@
       "comment": "The next event widget: nothing left today.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا شيء آخر اليوم"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
@@ -701,6 +1049,12 @@
       "comment": "A widget on a device that is not someone's own app yet.",
       "extractionState": "manual",
       "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "افتح Homeframe للإعداد"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",

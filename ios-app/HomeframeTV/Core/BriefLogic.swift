@@ -124,6 +124,11 @@ enum BriefLogic {
 
 /// Times and days as this TV's language writes them.
 enum TVFormat {
+    /// The house's clock (#303): true 12-hour, false 24-hour, nil the language's own.
+    /// TVHouse sets it from the server's config (`Units.hour12`), as the Android TV
+    /// app's Fmt reads it from the bundle (Dates.kt).
+    nonisolated(unsafe) static var hour12: Bool?
+
     private static func formatter(_ template: String, locale: Locale, timeZone: TimeZone) -> DateFormatter {
         let format = DateFormatter()
         format.locale = locale
@@ -132,22 +137,28 @@ enum TVFormat {
         return format
     }
 
-    /// "3:30 PM" (or "15:30" where the language writes it so).
-    static func time(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        formatter("jmm", locale: locale, timeZone: timeZone).string(from: date)
+    /// The hour field of a template: the locale's ("j"), or 12- or 24-hour as the house set it.
+    private static func hourField(_ hour12: Bool?) -> String {
+        switch hour12 { case true?: return "h"; case false?: return "H"; case nil: return "j" }
+    }
+
+    /// "3:30 PM" or "15:30": the house's clock, else the language's.
+    static func time(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current, hour12: Bool? = TVFormat.hour12) -> String {
+        formatter(hourField(hour12) + "mm", locale: locale, timeZone: timeZone).string(from: date)
     }
 
     /// The big clock: the time without AM or PM.
-    static func clock(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        let format = formatter("jmm", locale: locale, timeZone: timeZone)
+    static func clock(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current, hour12: Bool? = TVFormat.hour12) -> String {
+        let format = formatter(hourField(hour12) + "mm", locale: locale, timeZone: timeZone)
         format.amSymbol = ""
         format.pmSymbol = ""
         return format.string(from: date).trimmingCharacters(in: .whitespaces)
     }
 
-    /// "3 PM".
-    static func hour(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        formatter("j", locale: locale, timeZone: timeZone).string(from: date)
+    /// "3 PM", or "15:00" on a 24-hour clock (Dates.kt `hourPattern`).
+    static func hour(_ date: Date, locale: Locale = .current, timeZone: TimeZone = .current, hour12: Bool? = TVFormat.hour12) -> String {
+        hour12 == false ? time(date, locale: locale, timeZone: timeZone, hour12: false)
+            : formatter(hourField(hour12), locale: locale, timeZone: timeZone).string(from: date)
     }
 
     /// "Tuesday, December 1".

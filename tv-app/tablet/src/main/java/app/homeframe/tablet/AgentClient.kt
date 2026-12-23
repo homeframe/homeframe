@@ -216,6 +216,21 @@ class AgentClient(
         }.getOrNull()
     }
 
+    /** `GET /api/media/youtube`: whether YouTube is on and the screens a video can go to (#241). */
+    suspend fun youtubeStatus(): Pair<Int?, JsonObject?> = raw(request("/api/media/youtube").get().build())
+
+    /**
+     * `POST /api/media/youtube/play` or `/queue` ([YouTubeShare.request]): a shared link on a
+     * screen, from the app's own sheet. A double submit for the CSRF check, as [messageSeen].
+     */
+    suspend fun youtubeSend(path: String, body: JsonObject): Pair<Int?, JsonObject?> {
+        val nonce = java.util.UUID.randomUUID().toString().replace("-", "")
+        val b = request(path).post(body.toString().toRequestBody(JSON)).header("X-CSRF-Token", nonce)
+        val jar = b.build().header("Cookie")
+        b.header("Cookie", listOfNotNull(jar, "hadash_csrf=$nonce").joinToString("; "))
+        return raw(b.build())
+    }
+
     /** `POST /api/agent/use`: the status (409: nobody chosen for it yet) and the answer. */
     suspend fun setUse(use: String): Pair<Int?, JsonObject?> = raw(request("/api/agent/use")
         .post(buildJsonObject { put("use", use) }.toString().toRequestBody(JSON)).build())

@@ -815,3 +815,24 @@ def test_the_house_voice_is_not_held_to_a_kid_screen_elsewhere(admin_client, hou
     answer = ask(admin_client, house, "show_camera", camera="front_door", screen="playroom",
                  area="kitchen")
     assert answer["ok"] is True and cameras(house.playroom) == ["front_door"]
+
+
+# --- in Arabic (#241) -----------------------------------------------------------
+
+
+def test_an_answer_comes_back_in_the_language_it_was_asked_in(admin_client, house) -> None:
+    answer = ask(admin_client, house, "show_camera", camera="front_door",
+                 screen="the kitchen screen", area="living_room", language="ar")
+    assert answer["ok"] is True
+    assert answer["speech"] == "حسنًا، كاميرا front door على شاشة kitchen."
+    assert ask(admin_client, house, "clear", screen="tv", area="kitchen",
+               language="ar")["speech"] == "حسنًا، أُزيل ما كان على التلفاز."
+    assert ask(admin_client, house, "clear", language="ar-EG")["speech"] == "أي شاشة؟"
+    # English asked is English said, whatever the house speaks.
+    assert ask(admin_client, house, "clear", language="en-US")["speech"] == "Which screen?"
+
+
+def test_with_no_language_sent_the_house_language_is_used(admin_client, house) -> None:
+    saved = admin_client.get("/api/appearance").json()
+    assert admin_client.put("/api/appearance", json={**saved, "locale": "ar"}).status_code == 200
+    assert ask(admin_client, house, "clear")["speech"] == "أي شاشة؟"

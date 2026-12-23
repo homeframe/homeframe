@@ -113,7 +113,8 @@ async def push_found_changes() -> list[str]:
 async def push_camera_changes() -> list[str]:
     """Push the connected TVs whose cameras differ from the ones they were last sent (the
     TVs it reached): Frigate's client calls this when its camera list changes, so a camera
-    added to Frigate reaches the TVs that show all of them."""
+    added to Frigate reaches the TVs that show all of them (Home Assistant's:
+    `push_ha_camera_changes`)."""
     frigate = await defaults.house_cameras()
     reached = []
     for row in db.q("select id, config from tvs"):
@@ -125,6 +126,15 @@ async def push_camera_changes() -> list[str]:
         if await push_config(row["id"]):
             reached.append(row["id"])
     return reached
+
+
+async def push_ha_camera_changes() -> list[str]:
+    """`push_camera_changes` for a house without Frigate: Home Assistant's camera list
+    read again first. Runs on every registry change and Home Assistant connect, so a
+    camera added to Home Assistant (or removed) reaches the TVs that show all of them."""
+    if not await defaults.fresh_ha_cameras():
+        return []
+    return await push_camera_changes()
 
 
 def mark_camera_choices() -> list[str]:

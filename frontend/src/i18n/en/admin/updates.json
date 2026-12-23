@@ -6,7 +6,6 @@
   "admin.updates.saving": "Saving…",
   "admin.updates.checking": "Asking GitHub for the newest release…",
   "admin.updates.server.label": "This server",
-  "admin.updates.server.version": "runs version {version}.",
   "admin.updates.server.available": "Version {version} is available",
   "admin.updates.server.current": "Up to date",
   "admin.updates.server.unknown": "Not checked",
@@ -87,5 +86,6 @@
   "admin.updates.relay.help": "If a screen can't find Homeframe",
   "admin.updates.relay.saving": "Saving…",
   "admin.updates.relay.savedOn": "Saved. The screens announce Homeframe within a minute.",
-  "admin.updates.relay.savedOff": "Saved. The screens stop announcing Homeframe within a minute."
+  "admin.updates.relay.savedOff": "Saved. The screens stop announcing Homeframe within a minute.",
+  "admin.updates.server.line": "{server} runs version {version}. {status}"
 }

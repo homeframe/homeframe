@@ -29,42 +29,40 @@ import { BriefSensorNotes } from './BriefSensors';
 import { BriefCommutes } from './BriefCommutes';
 import { Advanced, Button, Check, Chip, EmptyState, Field, FieldGroup, Input, Note, SavedTick, Segmented, Select, Status, Switch, useSavedTick } from '../ui/ad';
 import { isolate } from '../../../src/core/format.js';
-import { formatLocale } from '../../../src/core/i18n.js';
+import { formatList, formatLocale, t } from '../../../src/core/i18n.js';
 
 type Feedback = { tone: 'busy' | 'ok' | 'error'; message: string } | null;
 
-export const SECTION_LABEL: Record<BriefSectionId, string> = {
-  weather: 'The weather',
-  events: 'Their first events',
-  leave_by: 'When to leave',
-  doors: 'Doors left open',
-  car: 'The car',
-  bins: 'Bins day',
-  reminders: 'Reminders',
-  sleep: 'How they slept',
+const SECTION_KEY: Record<BriefSectionId, string> = {
+  weather: 'admin.brief.section.weather',
+  events: 'admin.brief.section.events',
+  leave_by: 'admin.brief.section.leaveBy',
+  doors: 'admin.brief.section.doors',
+  car: 'admin.brief.section.car',
+  bins: 'admin.brief.section.bins',
+  reminders: 'admin.brief.section.reminders',
+  sleep: 'admin.brief.section.sleep',
 };
+/** What a section is called, in the admin's language. */
+export const sectionLabel = (id: BriefSectionId): string => t(SECTION_KEY[id]);
 /** Sections Homeframe does not read yet: they stay silent. */
 const NOT_YET = new Set<BriefSectionId>(['doors', 'car', 'bins']);
 
-const TRIGGER_LABEL: Record<BriefTriggerKind, string> = {
-  left_bedroom: 'Leaves the bedroom',
-  off_charger: 'Watch or phone charger',
-  awake: 'Sleep sensor says awake',
-  first_motion: 'First motion in a room',
-  time: 'At a time',
+const TRIGGER_KEY: Record<BriefTriggerKind, string> = {
+  left_bedroom: 'admin.brief.trigger.leftBedroom',
+  off_charger: 'admin.brief.trigger.offCharger',
+  awake: 'admin.brief.trigger.awake',
+  first_motion: 'admin.brief.trigger.firstMotion',
+  time: 'admin.brief.trigger.time',
 };
+const triggerLabel = (kind: BriefTriggerKind): string => t(TRIGGER_KEY[kind]);
 
-const GUARD_LABEL: Record<BriefGuardKind, { label: string; hint: string }> = {
-  away: { label: 'They are away', hint: 'Reads their presence, or the sensor you pick.' },
-  vacation: { label: 'The house is on vacation', hint: 'A switch that is on while you are away.' },
-  guests: { label: 'Guests are staying', hint: 'A switch that is on while guests stay.' },
-  asleep: { label: 'They are still asleep', hint: 'A sleep sensor that says asleep or in bed.' },
+const GUARD_KEY: Record<BriefGuardKind, { label: string; hint: string }> = {
+  away: { label: 'admin.brief.guard.away', hint: 'admin.brief.guard.awayHint' },
+  vacation: { label: 'admin.brief.guard.vacation', hint: 'admin.brief.guard.vacationHint' },
+  guests: { label: 'admin.brief.guard.guests', hint: 'admin.brief.guard.guestsHint' },
+  asleep: { label: 'admin.brief.guard.asleep', hint: 'admin.brief.guard.asleepHint' },
 };
-
-function windowLine(brief: Brief): string {
-  const days = brief.when.days === 'workdays' ? 'on workdays' : 'every day';
-  return `${brief.when.start}–${brief.when.end} ${days}`;
-}
 
 export function MorningBrief({ route, go }: { route: string[]; go: (path: string) => void }) {
   const id = route[0] === 'brief' ? route[1] : undefined;
@@ -92,8 +90,8 @@ export function MorningBrief({ route, go }: { route: string[]; go: (path: string
   const nameOf = useCallback((entity: string) => people.find((p) => p.entity_id === entity)?.name
     ?? entity.split('.')[1]?.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase()) ?? entity, [people]);
 
-  if (error && !briefs) return <Status status={{ tone: 'error', message: `The briefs could not be read: ${error}` }} />;
-  if (!briefs) return <Status status={{ tone: 'busy', message: 'Reading the briefs…' }} />;
+  if (error && !briefs) return <Status status={{ tone: 'error', message: t('admin.brief.unreadable', { error }) }} />;
+  if (!briefs) return <Status status={{ tone: 'busy', message: t('admin.brief.reading') }} />;
 
   const open = id ? briefs.find((b) => b.id === id) : undefined;
   if (id && open) {
@@ -113,7 +111,7 @@ export function MorningBrief({ route, go }: { route: string[]; go: (path: string
   }
   return (
     <>
-      {id ? <Note>That brief is not here any more. It may have been deleted.</Note> : null}
+      {id ? <Note>{t('admin.brief.gone')}</Note> : null}
       <BriefList briefs={briefs} people={people} onPersonSaved={personSaved} nameOf={nameOf} onOpen={(briefId) => go(`brief/${briefId}`)} onChanged={load} />
     </>
   );
@@ -122,8 +120,7 @@ export function MorningBrief({ route, go }: { route: string[]; go: (path: string
 function ShadowNote() {
   return (
     <Note tone="accent">
-      Shadow mode: Homeframe works out what it would do each morning and writes it down. Home Assistant keeps
-      speaking the brief until the two agree for a week.
+      {t('admin.brief.shadowNote')}
     </Note>
   );
 }
@@ -150,20 +147,20 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
 
   async function bringIn() {
     setImporting(true);
-    setFeedback({ tone: 'busy', message: 'Reading Home Assistant’s automations…' });
+    setFeedback({ tone: 'busy', message: t('admin.brief.import.reading') });
     try {
       const { added, kept, people: sensors = [] } = await api.importBriefs();
       await onChanged();
       const took = sensors.flatMap((p) => [
-        p.set.travel_time ? `${isolate(nameOf(p.person))}’s travel time` : null,
-        p.set.sleep_duration ? `${isolate(nameOf(p.person))}’s sleep sensor` : null,
-      ]).filter(Boolean);
-      const also = took.length ? ` Also picked ${took.join(' and ')} as Home Assistant’s brief uses.` : '';
+        p.set.travel_time ? t('admin.brief.import.travelTime', { name: isolate(nameOf(p.person)) }) : null,
+        p.set.sleep_duration ? t('admin.brief.import.sleepSensor', { name: isolate(nameOf(p.person)) }) : null,
+      ]).filter((x): x is string => !!x);
+      const also = took.length ? ` ${t('admin.brief.import.also', { sensors: formatList(took) })}` : '';
       setFeedback(added.length
-        ? { tone: 'ok', message: `Brought in ${added.length === 1 ? 'one brief' : `${added.length} briefs`} from Home Assistant. Home Assistant still speaks them.${also}` }
+        ? { tone: 'ok', message: `${t('admin.brief.import.added', { count: added.length })}${also}` }
         : kept.length
-          ? { tone: 'ok', message: `Those briefs are already here.${also}` }
-          : { tone: 'ok', message: 'No morning brief found in Home Assistant. Start one here instead.' });
+          ? { tone: 'ok', message: `${t('admin.brief.import.kept')}${also}` }
+          : { tone: 'ok', message: t('admin.brief.import.none') });
     } catch (cause) {
       setFeedback({ tone: 'error', message: (cause as ApiError).message });
     } finally {
@@ -172,7 +169,7 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
   }
 
   async function start() {
-    const name = await promptDialog({ title: 'Name the brief', body: 'For example, Weekday mornings.', action: 'Start the brief', initial: 'Weekday mornings' });
+    const name = await promptDialog({ title: t('admin.brief.start.title'), body: t('admin.brief.start.body'), action: t('admin.brief.start.action'), initial: t('admin.brief.start.initial') });
     if (!name?.trim()) return;
     try {
       const { brief } = await api.createBrief({ name: name.trim(), people: [] });
@@ -185,7 +182,7 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
 
   return (
     <section className="hda-section hda-brief" aria-labelledby="brief-list-title">
-      <h2 className="hda-h2" id="brief-list-title">Morning brief</h2>
+      <h2 className="hda-h2" id="brief-list-title">{t('admin.brief.title')}</h2>
       <DependencyBadge feature="morning_brief" />
       {briefs.length ? (
         <BriefSensorNotes
@@ -198,16 +195,15 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
       <Status status={feedback} />
       {briefs.length === 0 ? (
         <EmptyState
-          title="No morning brief yet"
+          title={t('admin.brief.empty.title')}
           action={(
             <>
-              <Button variant="primary" onClick={() => void bringIn()} state={importing ? 'loading' : 'idle'}>Bring in from Home Assistant</Button>
-              <Button variant="quiet" onClick={() => void start()}>Start a brief</Button>
+              <Button variant="primary" onClick={() => void bringIn()} state={importing ? 'loading' : 'idle'}>{t('admin.brief.bringIn')}</Button>
+              <Button variant="quiet" onClick={() => void start()}>{t('admin.brief.startOne')}</Button>
             </>
           )}
         >
-          Each person’s morning in a few lines: the weather, their first events, when to leave. Bring in the brief
-          Home Assistant already gives, or start one here.
+          {t('admin.brief.empty.body')}
         </EmptyState>
       ) : (
         <>
@@ -221,18 +217,23 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
                 >
                   <span className="hda-brief__name" dir="auto">{brief.name}</span>
                   <span className="hda-brief__facts">
-                    {brief.people.length ? `For ${brief.people.map(nameOf).join(' and ')}` : 'For whoever is up'}
-                    {' · '}{windowLine(brief)}
-                    {brief.speaks.on ? ' · Speaks' : ''}
+                    {t('admin.brief.list.facts', {
+                      who: brief.people.length ? 'some' : 'anyone',
+                      names: formatList(brief.people.map(nameOf)),
+                      start: brief.when.start,
+                      end: brief.when.end,
+                      days: brief.when.days === 'workdays' ? 'workdays' : 'every',
+                      speaks: brief.speaks.on ? 'yes' : 'no',
+                    })}
                   </span>
-                  <Chip tone={brief.on ? 'accent' : 'idle'}>{brief.on ? 'Shadow mode' : 'Off'}</Chip>
+                  <Chip tone={brief.on ? 'accent' : 'idle'}>{brief.on ? t('admin.brief.shadowMode') : t('admin.brief.off')}</Chip>
                 </a>
               </li>
             ))}
           </ul>
           <div className="hda-row">
-            <Button onClick={() => void start()}><Plus aria-hidden="true" />Start a brief</Button>
-            <Button variant="quiet" onClick={() => void bringIn()} state={importing ? 'loading' : 'idle'}>Bring in from Home Assistant</Button>
+            <Button onClick={() => void start()}><Plus aria-hidden="true" />{t('admin.brief.startOne')}</Button>
+            <Button variant="quiet" onClick={() => void bringIn()} state={importing ? 'loading' : 'idle'}>{t('admin.brief.bringIn')}</Button>
           </div>
         </>
       )}
@@ -259,7 +260,7 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
   const dirty = useMemo(() => !deleting && JSON.stringify(draft) !== JSON.stringify(saved), [draft, saved, deleting]);
   const missing = draft.when.triggers.some((t) => (t.kind === 'time' ? !t.at : !t.entity))
     || !draft.when.start || !draft.when.end;
-  const leave = useUnsavedGuard(dirty, `the brief “${isolate(saved.name)}”`);
+  const leave = useUnsavedGuard(dirty, t('admin.brief.unsavedWhat', { name: isolate(saved.name) }));
   const [version, setVersion] = useState(0);
 
   const edit = (patch: (brief: Brief) => Brief) => setDraft((current) => patch(structuredClone(current)));
@@ -279,17 +280,17 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
       if (failure.status === 409) {
         // Saved elsewhere since this was opened (another tab, another person).
         const reload = await confirmDialog({
-          title: 'This brief was changed somewhere else',
-          body: 'Load the latest version? Your changes here are dropped.',
-          action: 'Load the latest',
+          title: t('admin.brief.conflict.title'),
+          body: t('admin.brief.conflict.body'),
+          action: t('admin.brief.conflict.action'),
           tone: 'default',
         });
         if (reload) {
           const latest = (await api.listBriefs()).briefs.find((b) => b.id === saved.id);
           if (latest) { setSaved(latest); setDraft(latest); onSaved(latest); setVersion((v) => v + 1); }
-          setFeedback({ tone: 'ok', message: 'Loaded the latest version.' });
+          setFeedback({ tone: 'ok', message: t('admin.brief.conflict.loaded') });
         } else {
-          setFeedback({ tone: 'error', message: 'Not saved: this brief was changed somewhere else.' });
+          setFeedback({ tone: 'error', message: t('admin.brief.conflict.notSaved') });
         }
       } else {
         setFeedback({ tone: 'error', message: failure.message });
@@ -301,9 +302,9 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
 
   async function remove() {
     const ok = await confirmDialog({
-      title: `Delete the brief “${isolate(saved.name)}”?`,
-      body: 'Its shadow log goes with it. Home Assistant’s own brief is not touched.',
-      action: 'Delete brief',
+      title: t('admin.brief.delete.title', { name: isolate(saved.name) }),
+      body: t('admin.brief.delete.body'),
+      action: t('admin.brief.delete.action'),
     });
     if (!ok) return;
     try {
@@ -318,11 +319,11 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
   return (
     <div className="hda-object hda-brief">
       <a className="hda-back" href="#/household/brief" onClick={(event) => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); void leave(onBack); }}>
-        <ArrowLeft className="hda-flip-rtl" aria-hidden="true" />Morning brief
+        <ArrowLeft className="hda-flip-rtl" aria-hidden="true" />{t('admin.brief.title')}
       </a>
       <header className="hda-objhead">
         <h2 className="hda-h1 hda-objhead__name" dir="auto">{saved.name}</h2>
-        <span className="hda-objhead__status"><Chip tone={saved.on ? 'accent' : 'idle'}>{saved.on ? 'Shadow mode' : 'Off'}</Chip></span>
+        <span className="hda-objhead__status"><Chip tone={saved.on ? 'accent' : 'idle'}>{saved.on ? t('admin.brief.shadowMode') : t('admin.brief.off')}</Chip></span>
       </header>
       <DependencyBadge feature="morning_brief" />
       <BriefSensorNotes
@@ -334,14 +335,14 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
 
       <div className="hda-split">
         <form className="hda-split__main" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-          <FieldGroup legend="The brief">
-            <Field label="Name">
+          <FieldGroup legend={t('admin.brief.edit.legend')}>
+            <Field label={t('admin.brief.edit.name')}>
               <Input value={draft.name} maxLength={64} onChange={(event) => { const name = event.target.value; edit((b) => ({ ...b, name })); }} />
             </Field>
-            <Field label="Brief is on" inline as="div">
-              <Switch checked={draft.on} label="Brief is on" onChange={(on) => edit((b) => ({ ...b, on }))} />
+            <Field label={t('admin.brief.edit.on')} inline as="div">
+              <Switch checked={draft.on} label={t('admin.brief.edit.on')} onChange={(on) => edit((b) => ({ ...b, on }))} />
             </Field>
-            <Field label="Who it’s for" as="div" hint="Nobody ticked: whoever is up.">
+            <Field label={t('admin.brief.edit.who')} as="div" hint={t('admin.brief.edit.whoHint')}>
               <div className="flex flex-wrap gap-sm">
                 {people.map((person) => (
                   <Check
@@ -364,10 +365,10 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
           <When draft={draft} edit={edit} nameOf={nameOf} />
           <Where draft={draft} edit={edit} rooms={rooms} />
 
-          <Advanced summary="More">
+          <Advanced summary={t('admin.brief.edit.more')}>
             {draft.when.follow_entity !== null || draft.source ? (
               <EntityPicker
-                label="Also follows this switch in Home Assistant"
+                label={t('admin.brief.edit.follow')}
                 value={draft.when.follow_entity}
                 domains={['input_boolean', 'switch']}
                 onChange={(entity) => edit((b) => ({ ...b, when: { ...b.when, follow_entity: entity } }))}
@@ -375,22 +376,21 @@ function BriefEditor({ initial, people, rooms, nameOf, onPersonSaved, onBack, on
             ) : null}
             {saved.source ? (
               <p className="hda-dim hda-small">
-                Brought in from Home Assistant’s automation “<bdi>{saved.source.name ?? 'Morning brief'}</bdi>”. Home Assistant
-                still runs it; nothing there was changed.
+                {t('admin.brief.edit.source', { name: isolate(saved.source.name ?? t('admin.brief.title')) })}
               </p>
             ) : null}
-            <Button variant="danger" onClick={() => void remove()}>Delete brief</Button>
+            <Button variant="danger" onClick={() => void remove()}>{t('admin.brief.delete.action')}</Button>
           </Advanced>
 
           <div className="hda-row items-center gap-sm">
-            <Button type="submit" variant="primary" disabled={!dirty || missing} state={saving ? 'loading' : 'idle'}>{saving ? 'Saving…' : 'Save brief'}</Button>
+            <Button type="submit" variant="primary" disabled={!dirty || missing} state={saving ? 'loading' : 'idle'}>{saving ? t('admin.brief.edit.saving') : t('admin.brief.edit.save')}</Button>
             <SavedTick show={tick && !dirty} />
-            {dirty && missing ? <span className="hda-dim hda-small">Pick a sensor or a time for each start, then save.</span> : null}
+            {dirty && missing ? <span className="hda-dim hda-small">{t('admin.brief.edit.missing')}</span> : null}
             <Status status={feedback} />
           </div>
         </form>
 
-        <aside className="hda-split__aside" aria-label="Preview">
+        <aside className="hda-split__aside" aria-label={t('admin.brief.preview.label')}>
           <BriefPreviewPane brief={saved} version={version} nameOf={nameOf} />
         </aside>
       </div>
@@ -408,21 +408,21 @@ function Says({ draft, edit }: { draft: Brief; edit: Edit }) {
     return { ...b, sections };
   });
   return (
-    <FieldGroup legend="What it says" hint="In this order. A line is left out when there is nothing to say: rain only from a 40% chance.">
+    <FieldGroup legend={t('admin.brief.says.legend')} hint={t('admin.brief.says.hint')}>
       <ol className="hda-brief__sections">
         {draft.sections.map((section, index) => (
           <li key={section.id} className="hda-brief__section">
             <Switch
               checked={section.on}
-              label={SECTION_LABEL[section.id]}
+              label={sectionLabel(section.id)}
               onChange={(on) => edit((b) => ({ ...b, sections: b.sections.map((s) => (s.id === section.id ? { ...s, on } : s)) }))}
             />
             <span className="hda-brief__section-name">
-              {SECTION_LABEL[section.id]}
-              {NOT_YET.has(section.id) ? <span className="hda-dim hda-small"> Not read yet: says nothing for now.</span> : null}
+              {sectionLabel(section.id)}
+              {NOT_YET.has(section.id) ? <span className="hda-dim hda-small"> {t('admin.brief.says.notYet')}</span> : null}
             </span>
-            <Button size="sm" variant="quiet" icon disabled={index === 0} aria-label={`Move ${SECTION_LABEL[section.id]} up`} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></Button>
-            <Button size="sm" variant="quiet" icon disabled={index === draft.sections.length - 1} aria-label={`Move ${SECTION_LABEL[section.id]} down`} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" /></Button>
+            <Button size="sm" variant="quiet" icon disabled={index === 0} aria-label={t('admin.brief.says.up', { name: sectionLabel(section.id) })} onClick={() => move(index, -1)}><ArrowUp aria-hidden="true" /></Button>
+            <Button size="sm" variant="quiet" icon disabled={index === draft.sections.length - 1} aria-label={t('admin.brief.says.down', { name: sectionLabel(section.id) })} onClick={() => move(index, 1)}><ArrowDown aria-hidden="true" /></Button>
           </li>
         ))}
       </ol>
@@ -432,19 +432,19 @@ function Says({ draft, edit }: { draft: Brief; edit: Edit }) {
 
 function Speaks({ draft, edit }: { draft: Brief; edit: Edit }) {
   return (
-    <FieldGroup legend="Speaks" hint="Live, Homeframe speaks it. In shadow mode it only writes down where it would.">
-      <Field label="Speak it" inline as="div">
-        <Switch checked={draft.speaks.on} label="Speak it" onChange={(on) => edit((b) => ({ ...b, speaks: { ...b.speaks, on } }))} />
+    <FieldGroup legend={t('admin.brief.speaks.legend')} hint={t('admin.brief.speaks.hint')}>
+      <Field label={t('admin.brief.speaks.on')} inline as="div">
+        <Switch checked={draft.speaks.on} label={t('admin.brief.speaks.on')} onChange={(on) => edit((b) => ({ ...b, speaks: { ...b.speaks, on } }))} />
       </Field>
       <Field
-        label="Voice"
+        label={t('admin.brief.voice.label')}
         as="div"
-        hint={draft.speaks.voice === 'short' ? 'Two or three sentences, written by your assistant from the same facts.' : 'Every line, read as written.'}
+        hint={draft.speaks.voice === 'short' ? t('admin.brief.voice.shortHint') : t('admin.brief.voice.fullHint')}
       >
         <Segmented
-          label="Voice"
+          label={t('admin.brief.voice.label')}
           value={draft.speaks.voice}
-          options={[{ value: 'short', label: 'Short' }, { value: 'full', label: 'Full' }]}
+          options={[{ value: 'short', label: t('admin.brief.voice.short') }, { value: 'full', label: t('admin.brief.voice.full') }]}
           onChange={(voice) => edit((b) => ({ ...b, speaks: { ...b.speaks, voice } }))}
         />
       </Field>
@@ -454,10 +454,10 @@ function Speaks({ draft, edit }: { draft: Brief; edit: Edit }) {
 
 function triggerLine(trigger: BriefTrigger): string {
   const parts: string[] = [];
-  if (trigger.hold_s) parts.push(`after ${Math.round(trigger.hold_s / 60) || 1} min`);
-  if (trigger.on_days === 'workdays') parts.push('on workdays');
-  if (trigger.on_days === 'days_off') parts.push('on days off');
-  return parts.join(', ');
+  if (trigger.hold_s) parts.push(t('admin.brief.trigger.after', { minutes: Math.round(trigger.hold_s / 60) || 1 }));
+  if (trigger.on_days === 'workdays') parts.push(t('admin.brief.trigger.onWorkdays'));
+  if (trigger.on_days === 'days_off') parts.push(t('admin.brief.trigger.onDaysOff'));
+  return parts.join(t('admin.brief.trigger.join'));
 }
 
 function When({ draft, edit, nameOf }: { draft: Brief; edit: Edit; nameOf: (entity: string) => string }) {
@@ -467,52 +467,52 @@ function When({ draft, edit, nameOf }: { draft: Brief; edit: Edit; nameOf: (enti
     edit((b) => ({ ...b, when: { ...b.when, triggers: b.when.triggers.map((t, i) => (i === index ? { ...t, ...patch } : t)) } }));
   const guard = (kind: BriefGuardKind) => draft.when.never_when.find((g) => g.kind === kind);
   return (
-    <FieldGroup legend="When" hint="It starts on the first of these each morning, inside the window.">
+    <FieldGroup legend={t('admin.brief.when.legend')} hint={t('admin.brief.when.hint')}>
       <div className="hda-brief__window">
-        <Field label="From">
+        <Field label={t('admin.brief.when.from')}>
           <Input type="time" value={draft.when.start} onChange={(event) => { const start = event.target.value; setWhen({ start }); }} />
         </Field>
-        <Field label="Until">
+        <Field label={t('admin.brief.when.until')}>
           <Input type="time" value={draft.when.end} onChange={(event) => { const end = event.target.value; setWhen({ end }); }} />
         </Field>
       </div>
-      <Field label="Days" as="div">
+      <Field label={t('admin.brief.when.days')} as="div">
         <Segmented
-          label="Days"
+          label={t('admin.brief.when.days')}
           value={draft.when.days}
-          options={[{ value: 'workdays', label: 'Workdays' }, { value: 'every_day', label: 'Every day' }]}
+          options={[{ value: 'workdays', label: t('admin.brief.when.workdays') }, { value: 'every_day', label: t('admin.brief.when.everyDay') }]}
           onChange={(days) => setWhen({ days })}
         />
       </Field>
       <EntityPicker
-        label="Works today (none: Monday to Friday)"
+        label={t('admin.brief.when.workday')}
         value={draft.when.workday_entity}
         domains={['binary_sensor', 'sensor', 'input_boolean', 'calendar']}
         onChange={(workday_entity) => setWhen({ workday_entity })}
       />
-      <Check label="Once a day" checked={draft.when.once_a_day} onChange={(event) => setWhen({ once_a_day: event.target.checked })} />
+      <Check label={t('admin.brief.when.once')} checked={draft.when.once_a_day} onChange={(event) => setWhen({ once_a_day: event.target.checked })} />
 
-      <h3 className="hda-h3">Starts when</h3>
+      <h3 className="hda-h3">{t('admin.brief.when.starts')}</h3>
       <ul className="hda-brief__triggers">
         {draft.when.triggers.map((trigger, index) => (
           <li key={`${index}-${trigger.kind}-${trigger.entity ?? trigger.at ?? ''}`} className="hda-brief__trigger">
             <span className="hda-brief__trigger-kind">
-              {TRIGGER_LABEL[trigger.kind]}
-              {trigger.person && draft.people.length > 1 ? ` (${nameOf(trigger.person)})` : ''}
+              {triggerLabel(trigger.kind)}
+              {trigger.person && draft.people.length > 1 ? ` ${t('admin.brief.trigger.whose', { name: isolate(nameOf(trigger.person)) })}` : ''}
               {triggerLine(trigger) ? <span className="hda-dim hda-small"> {triggerLine(trigger)}</span> : null}
             </span>
             {trigger.kind === 'time' ? (
-              <Field label="At">
+              <Field label={t('admin.brief.when.at')}>
                 <Input type="time" value={trigger.at ?? ''} onChange={(event) => { const at = event.target.value; setTrigger(index, { at }); }} />
               </Field>
             ) : (
-              <EntityPicker label="Sensor" allowClear={false} value={trigger.entity} onChange={(entity) => setTrigger(index, { entity })} />
+              <EntityPicker label={t('admin.brief.when.sensor')} allowClear={false} value={trigger.entity} onChange={(entity) => setTrigger(index, { entity })} />
             )}
             <Button
               size="sm"
               variant="quiet"
               icon
-              aria-label={`Remove “${TRIGGER_LABEL[trigger.kind]}”`}
+              aria-label={t('admin.brief.trigger.remove', { name: triggerLabel(trigger.kind) })}
               onClick={() => edit((b) => ({ ...b, when: { ...b.when, triggers: b.when.triggers.filter((_, i) => i !== index) } }))}
             >
               <X aria-hidden="true" />
@@ -521,9 +521,9 @@ function When({ draft, edit, nameOf }: { draft: Brief; edit: Edit; nameOf: (enti
         ))}
       </ul>
       <div className="hda-brief__add">
-        <Field label="Add a start">
+        <Field label={t('admin.brief.when.addStart')}>
           <Select value={adding} onChange={(event) => setAdding(event.target.value as BriefTriggerKind)}>
-            {(Object.keys(TRIGGER_LABEL) as BriefTriggerKind[]).map((kind) => <option key={kind} value={kind}>{TRIGGER_LABEL[kind]}</option>)}
+            {(Object.keys(TRIGGER_KEY) as BriefTriggerKind[]).map((kind) => <option key={kind} value={kind}>{triggerLabel(kind)}</option>)}
           </Select>
         </Field>
         <Button
@@ -539,17 +539,17 @@ function When({ draft, edit, nameOf }: { draft: Brief; edit: Edit; nameOf: (enti
             },
           }))}
         >
-          <Plus aria-hidden="true" />Add
+          <Plus aria-hidden="true" />{t('admin.brief.when.add')}
         </Button>
       </div>
 
-      <h3 className="hda-h3">Never when</h3>
-      {(Object.keys(GUARD_LABEL) as BriefGuardKind[]).map((kind) => {
+      <h3 className="hda-h3">{t('admin.brief.when.never')}</h3>
+      {(Object.keys(GUARD_KEY) as BriefGuardKind[]).map((kind) => {
         const current = guard(kind);
         return (
           <div key={kind} className="hda-brief__guard">
             <Check
-              label={GUARD_LABEL[kind].label}
+              label={t(GUARD_KEY[kind].label)}
               checked={!!current}
               onChange={(event) => {
                 const on = event.target.checked;
@@ -558,7 +558,7 @@ function When({ draft, edit, nameOf }: { draft: Brief; edit: Edit; nameOf: (enti
             />
             {current ? (
               <EntityPicker
-                label={GUARD_LABEL[kind].hint}
+                label={t(GUARD_KEY[kind].hint)}
                 value={current.entity}
                 onChange={(entity) => setWhen({ never_when: draft.when.never_when.map((g) => (g.kind === kind ? { ...g, entity } : g)) })}
               />
@@ -610,12 +610,12 @@ function SpeaksFor({ draft, rooms, onChange }: { draft: Brief; rooms: RoomInfo[]
     onChange(next);
   };
   return (
-    <Field label="Rooms without a speaker" as="div" hint="Someone in one of these rooms hears it in the room you pick. No room picked: the next place they might be, then the “Otherwise in” room.">
+    <Field label={t('admin.brief.where.without')} as="div" hint={t('admin.brief.where.withoutHint')}>
       <div className="grid gap-sm sm:grid-cols-2">
         {without.map((room) => (
           <Field key={room} label={nameOf(room)}>
             <Select value={draft.where.speak_for[room] ?? ''} onChange={(event) => set(room, event.target.value)}>
-              <option value="">No room picked</option>
+              <option value="">{t('admin.brief.where.noRoom')}</option>
               {speakers.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
             </Select>
           </Field>
@@ -628,44 +628,44 @@ function SpeaksFor({ draft, rooms, onChange }: { draft: Brief; rooms: RoomInfo[]
 function Where({ draft, edit, rooms }: { draft: Brief; edit: Edit; rooms: RoomInfo[] }) {
   const setWhere = (patch: Partial<Brief['where']>) => edit((b) => ({ ...b, where: { ...b.where, ...patch } }));
   return (
-    <FieldGroup legend="Where">
-      <Check label="On the screens in their room" checked={draft.where.screens} onChange={(event) => setWhere({ screens: event.target.checked })} />
+    <FieldGroup legend={t('admin.brief.where.legend')}>
+      <Check label={t('admin.brief.where.screens')} checked={draft.where.screens} onChange={(event) => setWhere({ screens: event.target.checked })} />
       {draft.where.screens ? (
-        <Field label="Only in these rooms" as="div" hint="Nothing ticked: the room they are in.">
-          <RoomChecks rooms={rooms} label="Only in these rooms" value={draft.where.screen_rooms} onChange={(screen_rooms) => setWhere({ screen_rooms })} />
+        <Field label={t('admin.brief.where.onlyRooms')} as="div" hint={t('admin.brief.where.onlyRoomsHint')}>
+          <RoomChecks rooms={rooms} label={t('admin.brief.where.onlyRooms')} value={draft.where.screen_rooms} onChange={(screen_rooms) => setWhere({ screen_rooms })} />
         </Field>
       ) : null}
       <Check
-        label="Turn the TV on there"
+        label={t('admin.brief.where.tv')}
         checked={draft.where.tv_minutes !== null}
         onChange={(event) => setWhere({ tv_minutes: event.target.checked ? 120 : null })}
       />
       {draft.where.tv_minutes !== null ? (
-        <Field label="Keep it on for (minutes)" className="max-w-48">
+        <Field label={t('admin.brief.where.tvMinutes')} className="max-w-48">
           <Input type="number" min={5} max={480} value={draft.where.tv_minutes} onChange={(event) => setWhere({ tv_minutes: Number(event.target.value) || 5 })} />
         </Field>
       ) : null}
-      <Check label="Say it on a speaker" checked={draft.where.speakers} onChange={(event) => setWhere({ speakers: event.target.checked })} />
+      <Check label={t('admin.brief.where.speakers')} checked={draft.where.speakers} onChange={(event) => setWhere({ speakers: event.target.checked })} />
       {draft.where.speakers ? (
         <>
-          <Field label="Rooms with a speaker" as="div" hint="Their room when it is one of these. Nothing ticked: any room.">
-            <RoomChecks rooms={rooms} label="Rooms with a speaker" value={draft.where.speaker_rooms} onChange={(speaker_rooms) => setWhere({ speaker_rooms, speak_for: keepSpeakFor(draft.where.speak_for, speaker_rooms) })} />
+          <Field label={t('admin.brief.where.speakerRooms')} as="div" hint={t('admin.brief.where.speakerRoomsHint')}>
+            <RoomChecks rooms={rooms} label={t('admin.brief.where.speakerRooms')} value={draft.where.speaker_rooms} onChange={(speaker_rooms) => setWhere({ speaker_rooms, speak_for: keepSpeakFor(draft.where.speak_for, speaker_rooms) })} />
           </Field>
           <SpeaksFor draft={draft} rooms={rooms} onChange={(speak_for) => setWhere({ speak_for })} />
-          <Field label="Otherwise in">
+          <Field label={t('admin.brief.where.otherwise')}>
             <Select value={draft.where.default_room ?? ''} onChange={(event) => setWhere({ default_room: event.target.value || null })}>
-              <option value="">Nowhere</option>
+              <option value="">{t('admin.brief.where.nowhere')}</option>
               {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
             </Select>
           </Field>
           {draft.where.room_from.length ? (
             <p className="hda-fieldset__hint" title={draft.where.room_from.map((s) => s.entity).join(', ')}>
-              Where they are comes from the same {draft.where.room_from.length === 1 ? 'sensor' : `${draft.where.room_from.length} sensors`} as Home Assistant’s brief, in the same order.
+              {t('admin.brief.where.roomFrom', { count: draft.where.room_from.length })}
             </p>
           ) : null}
         </>
       ) : null}
-      <Check label="Send it to their phone" checked={draft.where.phones} onChange={(event) => setWhere({ phones: event.target.checked })} />
+      <Check label={t('admin.brief.where.phones')} checked={draft.where.phones} onChange={(event) => setWhere({ phones: event.target.checked })} />
     </FieldGroup>
   );
 }
@@ -719,7 +719,7 @@ function BriefPreviewPane({ brief, version, nameOf }: { brief: Brief; version: n
     <div className="hda-brief__preview">
       {choices.length ? (
         <>
-          <Field label="Show it on">
+          <Field label={t('admin.brief.preview.showOn')}>
             <Select value={shown?.id ?? ''} onChange={(event) => setScreenId(event.target.value)}>
               {choices.map((panel) => <option key={panel.id} value={panel.id}>{panel.name}</option>)}
             </Select>
@@ -728,43 +728,43 @@ function BriefPreviewPane({ brief, version, nameOf }: { brief: Brief; version: n
             key={version}
             boardId={board}
             kind={DEVICE_OF[kinds[shown?.id ?? ''] ?? 'wall'] ?? 'wall'}
-            title={`${shown ? isolate(shown.name) : 'A screen'}, showing ${person ? `${isolate(nameOf(person))}’s` : 'the house’s'} morning brief`}
+            title={t('admin.brief.preview.title', { screen: shown ? isolate(shown.name) : t('admin.brief.preview.aScreen'), whose: person ? 'person' : 'house', name: person ? isolate(nameOf(person)) : '' })}
             query={{ morning: '1', ...(person ? { person } : {}) }}
           />
-          <p className="hda-dim hda-small">The morning as this screen shows it today. What it says and in what order apply to the spoken words below.</p>
+          <p className="hda-dim hda-small">{t('admin.brief.preview.today')}</p>
         </>
       ) : (
-        <p className="hda-dim hda-small">Add a screen with a board to see the brief on it here.</p>
+        <p className="hda-dim hda-small">{t('admin.brief.preview.noScreen')}</p>
       )}
       {brief.people.length > 1 ? (
-        <Field label="Whose" as="div">
-          <Segmented label="Whose" value={person ?? ''} options={brief.people.map((p) => ({ value: p, label: nameOf(p) }))} onChange={(p) => setPerson(p)} />
+        <Field label={t('admin.brief.preview.whose')} as="div">
+          <Segmented label={t('admin.brief.preview.whose')} value={person ?? ''} options={brief.people.map((p) => ({ value: p, label: nameOf(p) }))} onChange={(p) => setPerson(p)} />
         </Field>
       ) : null}
 
-      <h3 className="hda-h3">What it would say now</h3>
-      <Segmented label="Voice" value={voice} options={[{ value: 'short', label: 'Short' }, { value: 'full', label: 'Full' }]} onChange={setVoice} />
+      <h3 className="hda-h3">{t('admin.brief.preview.now')}</h3>
+      <Segmented label={t('admin.brief.voice.label')} value={voice} options={[{ value: 'short', label: t('admin.brief.voice.short') }, { value: 'full', label: t('admin.brief.voice.full') }]} onChange={setVoice} />
       {problem ? <Status status={{ tone: 'error', message: problem }} /> : null}
       {preview ? (
         <>
           <blockquote className="hda-brief__words">{preview.words[voice]}</blockquote>
-          {voice === 'short' ? <p className="hda-dim hda-small">Live, your assistant writes these facts as two or three sentences.</p> : null}
+          {voice === 'short' ? <p className="hda-dim hda-small">{t('admin.brief.preview.shortLive')}</p> : null}
           <p className="hda-brief__now">{preview.now.sentence}</p>
         </>
-      ) : !problem ? <Status status={{ tone: 'busy', message: 'Reading the house…' }} /> : null}
+      ) : !problem ? <Status status={{ tone: 'busy', message: t('admin.brief.preview.reading') }} /> : null}
       <div className="hda-row">
-        <Button aria-disabled="true" aria-describedby="brief-run-why" onClick={() => undefined}>Run it now</Button>
+        <Button aria-disabled="true" aria-describedby="brief-run-why" onClick={() => undefined}>{t('admin.brief.preview.run')}</Button>
       </div>
-      <p className="hda-dim hda-small" id="brief-run-why">Run it now comes when Homeframe takes over speaking. For now Home Assistant speaks the brief.</p>
+      <p className="hda-dim hda-small" id="brief-run-why">{t('admin.brief.preview.runWhy')}</p>
 
-      <h3 className="hda-h3">Shadow log</h3>
+      <h3 className="hda-h3">{t('admin.brief.log.title')}</h3>
       {shadow ? (
         shadow.entries.length ? (
           <>
             <p className="hda-brief__summary">
               {shadow.summary.mornings
-                ? `Matched Home Assistant on ${shadow.summary.matched} of ${shadow.summary.mornings} ${shadow.summary.mornings === 1 ? 'morning' : 'mornings'}.`
-                : 'No briefs yet from either side.'}
+                ? t('admin.brief.log.matched', { matched: shadow.summary.matched, count: shadow.summary.mornings })
+                : t('admin.brief.log.none')}
             </p>
             <ol className="hda-brief__log">
               {shadow.entries.slice(0, 12).map((entry, index) => (
@@ -776,7 +776,7 @@ function BriefPreviewPane({ brief, version, nameOf }: { brief: Brief; version: n
             </ol>
           </>
         ) : (
-          <p className="hda-empty" data-nothing-to-do="">Nothing yet. A line appears the next time one of its mornings starts.</p>
+          <p className="hda-empty" data-nothing-to-do="">{t('admin.brief.log.empty')}</p>
         )
       ) : null}
     </div>

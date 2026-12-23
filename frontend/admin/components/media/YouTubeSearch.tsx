@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 
 import { api, type YouTubeConfig } from '../../api';
 import { t } from '../../../src/core/i18n.js';
+import { sentence } from '../../lib/sentence';
 import { useAction } from '../action';
 import { HelpLink } from '../help/HelpSheet';
 import { Section } from '../Shell';
@@ -67,12 +68,11 @@ export function YouTubeSearch() {
       </form>
       <p className="hda-small hda-dim">{t('admin.youtube.quota')}</p>
       <p className="hda-small hda-dim">
-        {t('admin.youtube.terms.before')}{' '}
-        <a className="hda-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{t('admin.youtube.terms.youtube')}</a>
-        {' · '}
-        <a className="hda-link" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{t('admin.youtube.terms.google')}</a>
-        {' · '}
-        <HelpLink article="youtube-on-wall-screens" className="hda-small">{t('admin.youtube.help')}</HelpLink>
+        {sentence('admin.youtube.terms.line', {
+          terms: <a className="hda-link" href="https://www.youtube.com/t/terms" target="_blank" rel="noreferrer">{t('admin.youtube.terms.youtube')}</a>,
+          privacy: <a className="hda-link" href="https://policies.google.com/privacy" target="_blank" rel="noreferrer">{t('admin.youtube.terms.google')}</a>,
+          help: <HelpLink article="youtube-on-wall-screens" className="hda-small">{t('admin.youtube.help')}</HelpLink>,
+        })}
       </p>
       {config.recent > 0 ? (
         <div className="hda-row flex-wrap gap-sm">

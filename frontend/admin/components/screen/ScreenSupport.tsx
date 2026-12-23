@@ -299,8 +299,9 @@ function Ssh({ panelId, view, can, alive, reload }: {
       {ssh.state === 'on' ? (
         <div className="grid gap-2xs">
           <p className="m-0">
-            {t('admin.support.ssh.command')}{' '}
-            <code className="font-mono" dir="ltr" data-support-command="">ssh {ssh.user}@{address}</code>
+            {sentence('admin.support.ssh.commandLine', {
+              command: <code className="font-mono" dir="ltr" data-support-command="">ssh {ssh.user}@{address}</code>,
+            })}
             {ssh.host ? (
               <> {sentence('admin.support.ssh.command.host', { command: <code className="font-mono" dir="ltr">ssh {ssh.user}@{ssh.host}.local</code> })}</>
             ) : null}

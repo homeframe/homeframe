@@ -92,6 +92,16 @@ async def test_a_camera_on_a_screen_in_arabic(
     [body] = _actions(aioclient_mock)
     assert _what(body) == {"action": "show_camera", **asked}
     assert body["device"] == kitchen and body["text"] == said
+    # Homeframe answers in the language it was asked in.
+    assert body["language"] == "ar"
+
+
+async def test_without_homeframe_the_answer_is_arabic_too(
+    hass: HomeAssistant, kitchen: str, aioclient_mock: AiohttpClientMocker,
+) -> None:
+    aioclient_mock.post(f"{API}/voice/action", status=500, json={"detail": "boom"})
+    assert await _say(hass, "اعرض كاميرا الباب الأمامي", kitchen) == (
+        "لم أستطع الوصول إلى Homeframe لفعل ذلك.")
 
 
 @pytest.mark.parametrize(("said", "asked"), [

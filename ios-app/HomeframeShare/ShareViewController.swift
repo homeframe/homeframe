@@ -3,8 +3,11 @@ import UniformTypeIdentifiers
 import WebKit
 
 /// Share to Homeframe: a YouTube or YouTube Music link from any app's share sheet,
-/// played on a wall screen or the house's speakers. The sheet is the server's own
-/// "Send to a screen" page (`/send`, backend api/send.py), opened with the app's key
+/// played on a wall screen or the house's speakers. Where a screen can take it the
+/// sheet offers its own buttons first (#241): each screen, and Play next / Add to its
+/// queue where one is playing, sent to the server's YouTube routes (api/youtube.py).
+/// "More ways to play", and a house where no screen can take it, open the server's own
+/// "Send to a screen" page (`/send`, backend api/send.py), with the app's key
 /// from the shared keychain (Shared/SharedStore.swift `SharedCredentials`), so the
 /// screens, the rooms, the music that is playing and every refusal (a Kid's hours, a
 /// guest's "queue only") are the server's, as in Safari and in the Android app.
@@ -14,6 +17,7 @@ import WebKit
 /// (not paired, a room's screen) the sheet says to open Homeframe first.
 final class ShareViewController: UIViewController, WKNavigationDelegate {
     private var web: WKWebView?
+    private var choicesView: UIView?
     private let note = UILabel()
 
     override func viewDidLoad() {
@@ -50,13 +54,130 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
         return ""
     }
 
-    @MainActor private func open(_ text: String) {
+    @MainActor private func open(_ text: String) async {
         let link = SharedFiles.group.link
-        guard YouTubeShare.link(in: text) != nil else { note.text = ShareWords.notALink; return }
+        guard let found = YouTubeShare.link(in: text) else { note.text = ShareWords.notALink; return }
         guard link.personal, let server = link.bases.first, let token = SharedCredentials.token(),
-              let url = YouTubeShare.sendURL(server: server, text: text, token: token) else {
+              YouTubeShare.sendURL(server: server, text: text, token: token) != nil else {
             note.text = ShareWords.openTheApp; return
         }
+        // The sheet's own buttons first (#241); the page where no screen can take it.
+        note.text = ShareWords.loading
+        let choices = YouTubeShare.choices(status: await status(server: server, token: token), link: found)
+        if choices.isEmpty { openPage(text, server: server, token: token) } else {
+            showChoices(choices, link: found, text: text, server: server, token: token)
+        }
+    }
+
+    /// `GET /api/media/youtube` with the app's key; nil when it does not answer.
+    private func status(server: String, token: String) async -> [String: Any]? {
+        guard let url = YouTubeShare.statusURL(server: server) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.setValue(token, forHTTPHeaderField: "X-Panel-Token")
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+    }
+
+    /// A button for each screen (and Play next / Add to its queue where one is playing),
+    /// then "More ways to play" for the page.
+    @MainActor private func showChoices(_ choices: [YouTubeShare.Choice], link: String, text: String,
+                                        server: String, token: String) {
+        note.text = nil
+        let stack = UIStackView()
+        stack.axis = .vertical
+        stack.spacing = 10
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        let heading = UILabel()
+        heading.text = ShareWords.whereToPlay
+        heading.textColor = .lightGray
+        heading.font = .preferredFont(forTextStyle: .subheadline)
+        heading.adjustsFontForContentSizeCategory = true
+        stack.addArrangedSubview(heading)
+        for choice in choices {
+            let label: String
+            switch choice.mode {
+            case .play: label = String(format: ShareWords.onScreen, choice.name)
+            case .next: label = String(format: ShareWords.nextOnScreen, choice.name)
+            case .last: label = String(format: ShareWords.queueOnScreen, choice.name)
+            }
+            var config: UIButton.Configuration = choice.mode == .play ? .filled() : .gray()
+            config.title = label
+            let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in
+                Task { await self?.send(choice, link: link, server: server, token: token) }
+            })
+            stack.addArrangedSubview(button)
+        }
+        var more = UIButton.Configuration.plain()
+        more.title = ShareWords.more
+        stack.addArrangedSubview(UIButton(configuration: more, primaryAction: UIAction { [weak self] _ in
+            stack.removeFromSuperview()
+            self?.openPage(text, server: server, token: token)
+        }))
+        let scroll = UIScrollView()
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(stack)
+        view.addSubview(scroll)
+        NSLayoutConstraint.activate([
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -16),
+            stack.leadingAnchor.constraint(equalTo: scroll.frameLayoutGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: scroll.frameLayoutGuide.trailingAnchor),
+        ])
+        choicesView = scroll
+    }
+
+    /// The choice, sent with the app's key; the CSRF check is a double submit the app
+    /// makes up itself (Shared/PersonalClient.swift). Says how it went, then closes.
+    private func send(_ choice: YouTubeShare.Choice, link: String, server: String, token: String) async {
+        let asked = YouTubeShare.request(choice, link: link)
+        var base = server
+        while base.hasSuffix("/") { base.removeLast() }
+        guard let url = URL(string: base + asked.path),
+              let body = try? JSONSerialization.data(withJSONObject: asked.body) else { return }
+        var request = URLRequest(url: url, timeoutInterval: 15)
+        request.httpMethod = "POST"
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue(token, forHTTPHeaderField: "X-Panel-Token")
+        let nonce = UUID().uuidString.replacingOccurrences(of: "-", with: "")
+        request.setValue(nonce, forHTTPHeaderField: "X-CSRF-Token")
+        request.setValue("hadash_csrf=\(nonce)", forHTTPHeaderField: "Cookie")
+        let answer = try? await URLSession.shared.data(for: request)
+        let code = (answer?.1 as? HTTPURLResponse)?.statusCode ?? 0
+        await MainActor.run {
+            choicesView?.removeFromSuperview()
+            if (200..<300).contains(code) {
+                switch choice.mode {
+                case .play: note.text = String(format: ShareWords.sentScreen, choice.name)
+                case .next: note.text = String(format: ShareWords.queuedNext, choice.name)
+                case .last: note.text = String(format: ShareWords.queuedLast, choice.name)
+                }
+            } else {
+                note.text = Self.refusal(answer?.0) ?? ShareWords.failed
+            }
+        }
+        if (200..<300).contains(code) {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            await MainActor.run { done() }
+        }
+    }
+
+    /// The server's words for a refusal: `detail`, or its `error`.
+    private static func refusal(_ data: Data?) -> String? {
+        guard let data, let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
+        if let detail = object["detail"] as? String { return detail }
+        return (object["detail"] as? [String: Any])?["error"] as? String
+    }
+
+    /// The server's own page in the sheet, for the speakers, search and the rest.
+    @MainActor private func openPage(_ text: String, server: String, token: String) {
+        guard let url = YouTubeShare.sendURL(server: server, text: text, token: token) else { return }
+        note.text = nil
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         let w = WKWebView(frame: view.bounds, configuration: config)
@@ -93,4 +214,14 @@ enum ShareWords {
     static let title = NSLocalizedString("share.title", value: "Send to a screen", comment: "The share sheet's title")
     static let notALink = NSLocalizedString("share.notALink", value: "Share a YouTube or YouTube Music link to play it on a screen or your speakers.", comment: "Shared something that is not a YouTube link")
     static let openTheApp = NSLocalizedString("share.openTheApp", value: "Open Homeframe on this phone and set it up as your own app first.", comment: "The app is not paired as someone's own")
+    static let loading = NSLocalizedString("share.loading", value: "Finding the screens…", comment: "While the screens are fetched")
+    static let whereToPlay = NSLocalizedString("share.where", value: "Where to play it", comment: "Above the screens to pick")
+    static let onScreen = NSLocalizedString("share.onScreen", value: "Play on %@", comment: "A screen's button: play it there now")
+    static let nextOnScreen = NSLocalizedString("share.nextOnScreen", value: "Play next on %@", comment: "A playing screen's button: after what it plays")
+    static let queueOnScreen = NSLocalizedString("share.queueOnScreen", value: "Add to %@’s queue", comment: "A playing screen's button: at the end of its queue")
+    static let more = NSLocalizedString("share.more", value: "More ways to play", comment: "Opens the server's page: the speakers and search")
+    static let sentScreen = NSLocalizedString("share.sentScreen", value: "Playing on %@.", comment: "Sent to a screen")
+    static let queuedNext = NSLocalizedString("share.queuedNext", value: "Up next on %@.", comment: "It plays after what is on now")
+    static let queuedLast = NSLocalizedString("share.queuedLast", value: "Added to %@’s queue.", comment: "It waits at the end of the queue")
+    static let failed = NSLocalizedString("share.failed", value: "That did not work. Try again.", comment: "Sending failed")
 }

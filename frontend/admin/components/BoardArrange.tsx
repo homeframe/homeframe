@@ -543,7 +543,7 @@ function TileRow({ row, index, count, canUp, canDown, context, ruleOpen, onRuleO
             {own.pinned ? ` · ${t('admin.arrange.pinned')}` : ''}
             {own.hidden ? ` · ${t('admin.arrange.hidden')}` : ''}
             {page && pages > 1 ? ` · ${t('admin.arrange.onPage', { page })}` : ''}
-            {summary ? ` · ${t('admin.arrange.onlyWhenShort')} ${summary}` : ''}
+            {summary ? ` · ${t('admin.arrange.onlyWhenRule', { rule: summary })}` : ''}
           </span>
         </div>
         <Segmented<TileSize>

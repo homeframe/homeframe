@@ -23,6 +23,9 @@ struct Weather: Equatable {
     var temp: Double?
     var today: ForecastPoint?
     var hours: [ForecastPoint] = []
+    /// The wind now and its unit as Home Assistant gives it ("mph", "km/h"); "" with none.
+    var wind: Double?
+    var windUnit = ""
 
     /// From the current hour on: a forecast fetched earlier still lists the hours gone by.
     func hoursAhead(now: Date = Date()) -> [ForecastPoint] {
@@ -112,7 +115,14 @@ enum HomeLogic {
         guard entity != nil || !daily.isEmpty else { return nil }
         return Weather(condition: entity?.state ?? daily.first?.condition ?? "",
                        temp: entity?.number("temperature"), today: daily.first,
-                       hours: Array(hourly.prefix(24)))
+                       hours: Array(hourly.prefix(24)), wind: entity?.number("wind_speed"),
+                       windUnit: entity?.attrs["wind_speed_unit"] as? String ?? "")
+    }
+
+    /// "Wind 12 mph" (WeatherUi.kt `weather_wind`); nil without a wind reading.
+    static func wind(_ w: Weather) -> String? {
+        guard let speed = w.wind, speed.isFinite else { return nil }
+        return TVL10n.weatherWind(String(Int(speed.rounded())), w.windUnit)
     }
 
     /// Home Assistant's condition word, as a person says it.

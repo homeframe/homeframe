@@ -215,6 +215,15 @@
     <string name="inbox_rejected">رُفض: %1$s</string>
     <string name="share_title">مشاركة إلى Homeframe</string>
     <string name="send_title">إرسال إلى شاشة</string>
+    <string name="send_where">أين يُشغَّل</string>
+    <string name="send_on_screen">تشغيل على %1$s</string>
+    <string name="send_next_on_screen">تشغيل التالي على %1$s</string>
+    <string name="send_queue_on_screen">إضافة إلى قائمة انتظار %1$s</string>
+    <string name="send_more">طرق تشغيل أخرى</string>
+    <string name="send_sent_screen">يعمل على %1$s.</string>
+    <string name="send_queued_next">التالي على %1$s.</string>
+    <string name="send_queued_last">أُضيف إلى قائمة انتظار %1$s.</string>
+    <string name="send_failed">لم ينجح ذلك. حاول مرة أخرى.</string>
     <string name="share_note_hint">أضف ملاحظة (اختياري)</string>
     <string name="share_inbox">صندوق البيت</string>
     <string name="share_inbox_detail">يُقرأ بحثًا عن أحداث وبنود قوائم ووجبات للموافقة عليها، أو ينتظر من يتصرف فيه.</string>

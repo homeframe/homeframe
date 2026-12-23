@@ -51,7 +51,6 @@
   "admin.support.ssh.undelivered": "The screen did not get the request. Check it is on and connected.",
   "admin.support.ssh.password.title": "One-time password",
   "admin.support.ssh.password.once": "Copy it now. It is shown only this once and is not kept anywhere.",
-  "admin.support.ssh.command": "Sign in with",
   "admin.support.ssh.command.host": "or, by name: {command}",
   "admin.support.ssh.noAddress": "the screen’s address",
   "admin.support.ssh.until": "Turns itself off at {time} ({left} left).",
@@ -79,5 +78,6 @@
   "admin.support.ssh.why.needs_restart": "this screen needs one restart to finish its last update. Restart it, then try again.",
   "admin.support.ssh.why.no_answer": "the screen did not answer. Check it is on and connected, then try again.",
   "admin.support.ssh.why.no_helper": "this screen was installed without the system helper this needs. Reinstall it from the admin.",
-  "admin.support.ssh.why.other": "the screen said “{why}”."
+  "admin.support.ssh.why.other": "the screen said “{why}”.",
+  "admin.support.ssh.commandLine": "Sign in with {command}"
 }

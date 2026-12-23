@@ -6,10 +6,6 @@
   "admin.feed.off": "Off. Turn it on to make links. While it is off, no link works.",
   "admin.feed.links": "Calendar links",
   "admin.feed.house": "Whole household",
-  "admin.feed.house.what": "What the screens show",
-  "admin.feed.person.what": "The household’s and their own calendars",
-  "admin.feed.has": "has a link",
-  "admin.feed.none": "no link",
   "admin.feed.make": "Make a link",
   "admin.feed.reset": "Reset link",
   "admin.feed.remove": "Remove",
@@ -32,5 +28,6 @@
   "admin.feed.calendars.gone": "{calendar} (no longer exists)",
   "admin.feed.calendars.gone.note": "A calendar on this link no longer exists, so the link leaves it out. Untick it to tidy up.",
   "admin.feed.said.calendars": "Saved. The household’s link has {count, plural, one {# calendar} other {# calendars}}.",
-  "admin.feed.said.calendars.reset": "The household’s link has what the screens show again."
+  "admin.feed.said.calendars.reset": "The household’s link has what the screens show again.",
+  "admin.feed.row": "{whose, select, house {What the screens show} other {The household’s and their own calendars}} · {link, select, yes {has a link} other {no link}}"
 }

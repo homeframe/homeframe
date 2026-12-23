@@ -78,7 +78,7 @@ export function TaskManagers({ state, onChange }: { state: StandaloneState; onCh
       </Note>
       {state.todoist ? (
         <div className="hda-actions">
-          <span>{t('admin.solo.tasks.todoistOn')}{state.todoist.error ? ` · ${state.todoist.error}` : ''}</span>
+          <span>{state.todoist.error ? t('admin.solo.tasks.todoistOnError', { error: state.todoist.error }) : t('admin.solo.tasks.todoistOn')}</span>
           <Button size="sm" variant="danger" onClick={() => run(t('admin.solo.saving'), async () => {
             onChange(await api.disconnectTodoist());
             return t('admin.solo.tasks.todoistOff');

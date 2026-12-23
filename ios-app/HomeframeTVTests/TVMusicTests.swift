@@ -175,6 +175,27 @@ final class BriefLogicTests: XCTestCase {
         XCTAssertEqual(TVFormat.weekday(at, locale: Fixed.locale, timeZone: Fixed.zone), "Tuesday")
         XCTAssertTrue(TVFormat.dayDate(at, locale: Fixed.locale, timeZone: Fixed.zone).contains("December 1"))
     }
+
+    func testTheClockFollowsTheHousesTwelveOrTwentyFourHours() {
+        let at = Fixed.date(2026, 12, 1, 19, 5)
+        func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{202F}", with: " ") }
+        XCTAssertEqual(TVFormat.clock(at, locale: Fixed.locale, timeZone: Fixed.zone, hour12: false), "19:05")
+        XCTAssertEqual(TVFormat.time(at, locale: Fixed.locale, timeZone: Fixed.zone, hour12: false), "19:05")
+        XCTAssertEqual(TVFormat.hour(at, locale: Fixed.locale, timeZone: Fixed.zone, hour12: false), "19:05")
+        let british = Locale(identifier: "en_GB")
+        XCTAssertEqual(TVFormat.clock(at, locale: british, timeZone: Fixed.zone, hour12: nil), "19:05")
+        XCTAssertEqual(plain(TVFormat.time(at, locale: british, timeZone: Fixed.zone, hour12: true)).lowercased(), "7:05 pm")
+        XCTAssertEqual(TVFormat.clock(at, locale: british, timeZone: Fixed.zone, hour12: true), "7:05")
+        // The house's choice from the config, as the screens read it.
+        var lang = ScreenLanguage()
+        lang.locale = "en-GB"
+        lang.hour12FollowsLanguage = false
+        lang.hour12 = true
+        XCTAssertTrue(UnitsLogic.units(lang, locale: UnitsLogic.locale(lang)).hour12)
+        lang.locale = "en-US"
+        lang.hour12 = false
+        XCTAssertFalse(UnitsLogic.units(lang, locale: UnitsLogic.locale(lang)).hour12)
+    }
 }
 
 final class TopShelfTests: XCTestCase {

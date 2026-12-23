@@ -121,9 +121,7 @@ export function CalendarFeed() {
                 <span className="min-w-0">
                   <span className="hda-rowitem__title" dir="auto">{row.name}</span>
                   <span className="hda-rowitem__meta">
-                    {row.id === null ? t('admin.feed.house.what') : t('admin.feed.person.what')}
-                    {' · '}
-                    {row.has ? t('admin.feed.has') : t('admin.feed.none')}
+                    {t('admin.feed.row', { whose: row.id === null ? 'house' : 'person', link: row.has ? 'yes' : 'no' })}
                   </span>
                 </span>
                 <span className="hda-rowitem__actions">
