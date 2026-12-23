@@ -6,6 +6,9 @@
 #   scripts/media-record.sh docs/media --only music        one scene's loop
 #   scripts/media-record.sh --stills [OUT]                 the docs' still pictures
 #                                                          (tools/media/stills.py), default docs/images
+#   scripts/media-record.sh --store OUT                    the app stores' screenshots, feature graphic
+#                                                          and TV banner (tools/media/store.py); OUT is
+#                                                          outside the repository (never committed)
 #
 # Builds the demo (frontend/vite.demo.config.js) in a node container, then films
 # it in the recorder's image (tools/media/Dockerfile: Playwright and ffmpeg),
@@ -25,9 +28,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
-PROMO=0; STILLS=0
+PROMO=0; STILLS=0; STORE=0
 if [ "${1:-}" = "--promo" ]; then PROMO=1; shift; fi
 if [ "${1:-}" = "--stills" ]; then STILLS=1; shift; fi
+if [ "${1:-}" = "--store" ]; then STORE=1; shift; [ -n "${1:-}" ] || { echo "media-record: --store needs OUT"; exit 2; }; fi
 DEFAULT_OUT="$ROOT/docs/media"; [ "$PROMO" = 1 ] && DEFAULT_OUT="$ROOT/.media-promo"; [ "$STILLS" = 1 ] && DEFAULT_OUT="$ROOT/docs/images"
 OUT="${1:-$DEFAULT_OUT}"; shift || true
 TTS=kokoro; VOICE_DIR=""; PASS=()
@@ -72,6 +76,16 @@ if [ "$PROMO" = 1 ]; then
     -v "$ROOT/tools:/tools:ro" -v "$WORK/site:/site:ro" -v "$VOICE_DIR:/voice:ro" -v "$OUT:/out" homeframe-media \
     python3 /tools/media/promo.py /site /voice "/tools/media/$MUSIC" /out "$@"
   ls -la "$OUT"
+  exit 0
+fi
+
+if [ "$STORE" = 1 ]; then
+  echo "media-record: making the store pictures"
+  docker run --rm --label homelab.ephemeral=true "${LIMITS[@]}" --ipc=host --network none \
+    --user "$(id -u):$(id -g)" -e HOME=/tmp \
+    -v "$ROOT/tools:/tools:ro" -v "$WORK/site:/site:ro" -v "$ROOT/docs/store/graphics/screenshots:/tvshots:ro" \
+    -v "$OUT:/out" homeframe-media \
+    python3 /tools/media/store.py /site /out --tv-shots /tvshots "$@"
   exit 0
 fi
 
