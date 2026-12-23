@@ -1,7 +1,20 @@
 # Store graphics
 
-All from the demo house (`homeframe-demo`: a made-up family, no real house's
-data), rendered by `make.py` (its docstring has the two commands).
+**The captioned store set** (App Store iPhone 6.9" and iPad 13", Play phone,
+7" and 10" tablets and TV, the feature graphic, the TV banner) is made by
+`tools/media/store.py` from the in-browser demo, in US English:
+
+```bash
+scripts/media-record.sh --store ~/store-art    # outside the repository: the PNGs are not committed
+```
+
+It writes `<store>/<size>/NN-<frame>.png` and a `contact.png` to review them
+on one sheet, and checks each file's size, that it has no alpha channel, and
+that it is under 8 MB. Apple TV pictures are not in it: that app draws its own
+screens, so they come from the tvOS simulator.
+
+The older files below are from the demo house (`homeframe-demo`: a made-up
+family, no real house's data), rendered by `make.py` (its docstring has the two commands).
 
 | File | Play asset | Size |
 | --- | --- | --- |
