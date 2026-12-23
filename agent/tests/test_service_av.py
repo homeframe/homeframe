@@ -92,11 +92,13 @@ def test_the_device_list_rides_one_report_and_goes_again_when_lost(tmp_path, sys
     agent.report()
     agent.report()
     assert agent.av.wanted is True
+    # ...and its satellite's state with it, unchanged or not.
+    assert agent.voice.lost == 1
     # A report that never arrived: what it carried is sent again.
     agent.av.fields = {"av": {"audio": {"ok": True}}}
     server.reachable = False
     agent.report()
-    assert agent.av.lost == 1 and agent.voice.lost == 1
+    assert agent.av.lost == 1 and agent.voice.lost == 2
 
 
 def test_the_admins_test_and_changes_are_directives(tmp_path, sysfs) -> None:
