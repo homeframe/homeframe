@@ -34,6 +34,9 @@ const boards = [...new Set([
 const SAMPLES = resolve(here, '../backend/homeframe/pictures/samples');
 const BRAND = resolve(here, '../docs/brand');
 const MEDIA = resolve(here, 'demo/media');
+/** The demo house's photographs (demo/art/README.md); films/ is the TV app's alone. */
+const ART = resolve(here, 'demo/art');
+const ART_HERE = ['', 'covers', 'dishes'];
 
 /** The sample pictures and the brand marks beside the demo, and a page per board. */
 function demoFiles() {
@@ -44,6 +47,12 @@ function demoFiles() {
     generateBundle(_options, bundle) {
       for (const name of readdirSync(SAMPLES).filter((f) => f.endsWith('.jpg'))) {
         this.emitFile({ type: 'asset', fileName: `demo/pictures/${name}`, source: readFileSync(resolve(SAMPLES, name)) });
+      }
+      for (const dir of ART_HERE) {
+        for (const name of readdirSync(resolve(ART, dir)).filter((f) => f.endsWith('.webp'))) {
+          const file = dir ? `${dir}/${name}` : name;
+          this.emitFile({ type: 'asset', fileName: `demo/art/${file}`, source: readFileSync(resolve(ART, file)) });
+        }
       }
       for (const name of ['mark-dark.svg', 'mark-light.svg', 'lockup-dark.svg', 'lockup-light.svg', 'favicon.svg']) {
         this.emitFile({ type: 'asset', fileName: `demo/brand/${name}`, source: readFileSync(resolve(BRAND, name)) });

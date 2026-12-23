@@ -16,41 +16,77 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * The demo house's posters, backdrops and covers, painted by the app from a title, two
- * colors and a motif (DemoHouse.Art): the demo ships no artwork of any real film or record.
- * PNG bytes, as the server's image routes would send; each is painted once per demo.
+ * The demo house's posters, backdrops and covers. Each is the demo's own photograph when the
+ * app has one (assets/demo/art, from frontend/demo/art: generated for the project, made up,
+ * its README says), found by the title ("Quiet Hours": `covers/quiet-hours.webp`); else it is
+ * painted by the app from a title, two colors and a motif (DemoHouse.Art). The demo ships no
+ * artwork of any real film or record. PNG bytes, as the server's image routes would send;
+ * each is made once per demo.
  */
 object DemoArt {
     private val made = ConcurrentHashMap<String, ByteArray>()
 
-    fun poster(a: DemoHouse.Art): ByteArray = made.getOrPut("p:" + a.title) { png(paint(a, 400, 600, titled = true)) }
-    fun backdrop(a: DemoHouse.Art): ByteArray = made.getOrPut("b:" + a.title) { png(paint(a, 1280, 720, titled = false)) }
-    fun cover(a: DemoHouse.Art): ByteArray = made.getOrPut("c:" + a.title) { png(paint(a, 400, 400, titled = true, small = true)) }
+    fun poster(a: DemoHouse.Art): ByteArray = made.getOrPut("p:" + a.title) {
+        png(paint(a, 400, 600, titled = true, photo = photo("films/${slug(a.title)}.webp")))
+    }
+    fun backdrop(a: DemoHouse.Art): ByteArray = made.getOrPut("b:" + a.title) {
+        png(paint(a, 1280, 720, titled = false, photo = photo("films/${slug(a.title)}-backdrop.webp")))
+    }
+    // a photographed cover has no lettering: the screens set the title beside it
+    fun cover(a: DemoHouse.Art): ByteArray = made.getOrPut("c:" + a.title) {
+        val photo = photo("covers/${slug(a.title)}.webp")
+        png(paint(a, 400, 400, titled = photo == null, small = true, photo = photo))
+    }
+
+    /** A title as the art folder spells its file: "Lanterns over Halden" is `lanterns-over-halden`. */
+    fun slug(title: String): String = title.lowercase().replace("&", " and ").replace(Regex("[^a-z0-9]+"), "-").trim('-')
+
+    /** The demo's photograph at assets/demo/art/[path], or null when this build has none. */
+    private fun photo(path: String): Bitmap? = runCatching {
+        Repo.appContext.assets.open("demo/art/$path").use { android.graphics.BitmapFactory.decodeStream(it) }
+    }.getOrNull()
 
     private fun color(s: String?, fallback: Int) = runCatching { Color.parseColor(s) }.getOrDefault(fallback)
 
-    private fun paint(a: DemoHouse.Art, w: Int, h: Int, titled: Boolean, small: Boolean = false): Bitmap {
+    private fun paint(a: DemoHouse.Art, w: Int, h: Int, titled: Boolean, small: Boolean = false, photo: Bitmap? = null): Bitmap {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val deep = color(a.colors.getOrNull(0), Color.rgb(0x1B, 0x26, 0x3B))
         val light = color(a.colors.getOrNull(1), Color.rgb(0xE9, 0xC4, 0x6A))
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), deep, blend(deep, Color.BLACK, .45f), Shader.TileMode.CLAMP)
-        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
-        p.shader = null
-        motif(c, a.motif, w.toFloat(), h.toFloat(), light, deep)
+        if (photo != null) {
+            // the photograph, filling the frame (cropped to its middle)
+            val s = maxOf(w / photo.width.toFloat(), h / photo.height.toFloat())
+            val dw = photo.width * s; val dh = photo.height * s
+            c.drawBitmap(photo, null, android.graphics.RectF((w - dw) / 2, (h - dh) / 2, (w + dw) / 2, (h + dh) / 2),
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+            photo.recycle()
+        } else {
+            p.shader = LinearGradient(0f, 0f, 0f, h.toFloat(), deep, blend(deep, Color.BLACK, .45f), Shader.TileMode.CLAMP)
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+            p.shader = null
+            motif(c, a.motif, w.toFloat(), h.toFloat(), light, deep)
+        }
         if (titled) {
-            // the title, set like a poster's: big, light, at the foot
+            // the title, set like a poster's: on a photograph, spaced capitals across the top, as a
+            // film's key art has it; on a painted one, big serif
             val tp = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
-                typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
-                textSize = w * (if (small) .1f else .115f)
+                if (photo != null) {
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    textSize = w * .085f; letterSpacing = .12f
+                } else {
+                    typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    textSize = w * (if (small) .1f else .115f)
+                }
                 setShadowLayer(w * .02f, 0f, w * .006f, Color.argb(160, 0, 0, 0))
             }
             // at the top: the row's badges (NEW, the episode, progress) sit on the foot
             val pad = w * .08f
-            val layout = StaticLayout.Builder.obtain(a.title, 0, a.title.length, tp, (w - 2 * pad).toInt())
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0f, .92f).setMaxLines(3).build()
+            val title = if (photo != null) a.title.uppercase() else a.title
+            val layout = StaticLayout.Builder.obtain(title, 0, title.length, tp, (w - 2 * pad).toInt())
+                .setAlignment(if (photo != null) Layout.Alignment.ALIGN_CENTER else Layout.Alignment.ALIGN_NORMAL)
+                .setLineSpacing(0f, if (photo != null) 1.05f else .92f).setMaxLines(3).build()
             val scrim = Paint().apply { shader = LinearGradient(0f, 0f, 0f, h * .45f, Color.argb(150, 0, 0, 0), Color.TRANSPARENT, Shader.TileMode.CLAMP) }
             c.drawRect(0f, 0f, w.toFloat(), h * .45f, scrim)
             c.save()

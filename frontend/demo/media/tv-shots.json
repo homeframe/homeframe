@@ -6,7 +6,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-music-mode.png",
-   "sha256": "184d8caa5f36f0b446d85d4d663ddff73aace3987c4ede1eeebe11d9e068a5c7"
+   "sha256": "75e71c1fba1a4d4aaa95b4441d5a14b134ce33dfa1c63c874fd1cbe9c5c00549"
   },
   {
    "id": "tv-weather",
@@ -14,7 +14,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-weather.png",
-   "sha256": "6a28e57bc6415c755e6848cdd3fe5ca5f6d15a43794c4f3ce9ce989c3f594093"
+   "sha256": "eb715ee6cbb6d09986327560e2e4b57a46452c2a14f9c395f194eb6e5b686c49"
   },
   {
    "id": "tv-music-playlists",
@@ -22,7 +22,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-music-playlists.png",
-   "sha256": "bdf9cc36217aec1b6f289de6968f2b0356d85dbd5aaae8fe7239ae093c93020f"
+   "sha256": "de8e3d5d53eda172b008699ee32ab4d9795b85d42bb8608208565391553162ac"
   },
   {
    "id": "tv-home",
@@ -30,7 +30,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-home.png",
-   "sha256": "edec995b16246110050cb956d7160110be0605f85f72691f0da4b25e4ee39feb"
+   "sha256": "70264851f3e0de48a06d7b1649c1e0923aee2ce9618a1e0f27160ce17af1ac88"
   },
   {
    "id": "tv-plex-preview",
@@ -38,7 +38,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-plex-preview.png",
-   "sha256": "d6e007630862dcd19f1b2dff2e99af031b91799e7fd2d86a3d9f1c6a8b1dce7c"
+   "sha256": "cc4799ac0b7bd6f82ce6b621f9292f77bb51ee57db9a1613b9f343cf728d6b3d"
   },
   {
    "id": "tv-morning-brief",
@@ -46,7 +46,7 @@
    "width": 1280,
    "height": 720,
    "source": "docs/store/graphics/screenshots/tv-morning-brief.png",
-   "sha256": "c85a0cf37b32756cde62bb73b77b8bf08af41f24ab609ac7b98aace6e5522843"
+   "sha256": "f77e127b2b460e0f2add1d0e02578536de1dbdbcc75947eccae9b6ba886c7f61"
   }
  ]
 }

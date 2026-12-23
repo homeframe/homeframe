@@ -13,8 +13,8 @@ import java.io.IOException
 /**
  * Every HTTP client in the app goes through this (Demo.kt). Outside the demo it does nothing.
  * In the demo it answers the demo's own address ([Demo.HUB]) from the app itself, the way the
- * server answers a TV: the album's pictures, the Plex rows and their artwork (painted by
- * [DemoArt]), music covers and music mode ([DemoMusic]). Any other request is refused here,
+ * server answers a TV: the album's pictures, the Plex rows and their artwork ([DemoArt]),
+ * music covers and music mode ([DemoMusic]), the front door camera's still. Any other request is refused here,
  * before a name is looked up or a connection made: the demo makes no network call.
  */
 object DemoNet : Interceptor {
@@ -62,6 +62,9 @@ object DemoNet : Interceptor {
                 val req = body?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: JsonObject(emptyMap())
                 json(DemoMusic.call(house, method, sub, req).toString())
             }
+            // the front door camera's still (CameraUrls.snapshot): the demo's own photograph
+            path.startsWith(CameraUrls.HUB_CAMERAS + "/camera.") && path.endsWith("/latest.webp") ->
+                200 to ("image/webp" to ctx.assets.open("demo/art/door.webp").use { it.readBytes() })
             // the voice search: the demo house has no voice assistant
             path.startsWith("/api/voice/") -> 503 to (JSON to """{"detail":"The demo house has no voice assistant"}""".toByteArray())
             else -> NOT_HERE

@@ -85,7 +85,15 @@ object CameraUrls {
      *  connection (tv/frigate_proxy.py); one Home Assistant cannot stream fails to start, and the
      *  TV shows its refreshing still ([Snapshot]) instead. */
     fun stream(base: String, camera: String, suffix: String = ""): String? =
-        if (fromHa(camera)) base(HUB_CAMERAS)?.let { "$it/$camera/live.m3u8" } else base(base)?.let { "$it/$camera$suffix" }
+        if (fromHa(camera) && Demo.active) DEMO_CLIP
+        else if (fromHa(camera)) base(HUB_CAMERAS)?.let { "$it/$camera/live.m3u8" } else base(base)?.let { "$it/$camera$suffix" }
+
+    /** The demo house's front door camera (Demo.kt): a few seconds of it in the app's own
+     *  assets (frontend/demo/art), played over and over; the demo makes no network call. */
+    const val DEMO_CLIP = "asset:///demo/art/door-live.mp4"
+
+    /** Whether [url] is a clip in the app's assets (the demo's camera), not a camera's stream. */
+    fun isClip(url: String) = url.startsWith("asset:")
 
     /** Whether [url] is HLS (a playlist), not RTSP: ExoPlayer's HLS source, with the TV's token. */
     fun isHls(url: String) = url.substringBefore('?').endsWith(".m3u8")
@@ -432,6 +440,7 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
     // A Home Assistant camera's HLS (through the hub, with this TV's token): one player for both
     // tracks, as Home Assistant packs them together; its sound is its volume.
     val hls = CameraUrls.isHls(url)
+    val clip = CameraUrls.isClip(url)
     // Tapo/go2rtc audio and video timestamps don't share a clock, so one player holding both
     // freezes the picture waiting for audio. Video and sound each get their own session.
     fun build(kind: Int?, onFirst: () -> Unit = {}) = ExoPlayer.Builder(ctx)
@@ -441,7 +450,10 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
                 .setTrackTypeDisabled(if (kind == C.TRACK_TYPE_VIDEO) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_VIDEO, true).build()
             setMediaSource(if (hls) HlsMediaSource.Factory(DefaultHttpDataSource.Factory()
                     .setDefaultRequestProperties(CameraUrls.hubHeaders(url))).createMediaSource(MediaItem.fromUri(url))
+                else if (clip) androidx.media3.exoplayer.source.ProgressiveMediaSource.Factory(androidx.media3.datasource.DefaultDataSource.Factory(ctx))
+                    .createMediaSource(MediaItem.fromUri(url))
                 else RtspMediaSource.Factory().setForceUseRtpTcp(true).createMediaSource(MediaItem.fromUri(url)))
+            if (clip) repeatMode = Player.REPEAT_MODE_ONE
             addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() { onFirst() }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) { failed = true; errors++; if (!ready) onFail() }
@@ -450,7 +462,7 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
             prepare()
         }
     val player = remember(url) { build(if (hls) null else C.TRACK_TYPE_VIDEO) { ready = true } }
-    val sound = remember(url, audio) { if (audio && !hls) build(C.TRACK_TYPE_AUDIO) else null }
+    val sound = remember(url, audio) { if (audio && !hls && !clip) build(C.TRACK_TYPE_AUDIO) else null }
     DisposableEffect(player, audio) {
         if (hls) {
             player.volume = if (audio) 1f else 0f

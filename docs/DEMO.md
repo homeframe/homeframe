@@ -65,7 +65,8 @@ Nothing is kept: every start is a new demo house.
   note ("Swimming bag is by the door") is on every screen, and two countdowns
   (Jamie's birthday, a beach trip).
 - **Screens:** the Bedside screen's board is made from the bedside template
-  (the night face), and the Hall tablet is on larger text.
+  (the night face), with a weekday alarm at 6:45 AM, and the Hall tablet is on
+  larger text.
 
 What the demo cannot show: real cameras, photos from your library, music from
 Music Assistant, and the TV app itself (the TV in the admin is a check-in with
@@ -293,7 +294,7 @@ in `frontend/src/i18n/en/demo.json`, through `t()` like the product's.
   (a `preview` directive), so the clock is the deep red one.
 - **Make something happen** (`shim/events.js`): the doorbell (a call from the
   door, with the front door's camera on its card and **I'll get it**; the
-  camera picture is painted, `pictures.js`), a timer running out (the
+  camera is a few seconds of a made-up porch, moving, `pictures.js`), a timer running out (the
   timer alert and its Stop), new music (music mode, opened from the screen's
   menu; its **Follow Alex** walks a made-up person to the next room every few
   seconds), the night (the bedside face), an OK-to-wake clock for a child's room (the
@@ -380,9 +381,13 @@ apps, and how Google Play's and the App Store's reviewers do
   address, a `.invalid` name nothing can resolve; any other request is refused
   before it leaves the app. Lights, blinds, the lock, the speakers and the
   thermostat answer the way Home Assistant would (`DemoHouse.kt`, the rules of
-  `demo/house.py`). The films and playlists are made up, and every poster and
-  cover is painted by the app (`DemoArt.kt`): no artwork of any real film or
-  record is in it.
+  `demo/house.py`). The films and playlists are made up; their posters,
+  backdrops and covers are the demo's own photographs (`frontend/demo/art`,
+  generated for the project; `DemoArt.kt` sets a poster's title, and paints
+  any it has no photograph for): no artwork of any real film or record is in
+  it. Over ADB, `--ez demo_ring true` on `ProvisionActivity` rings the demo
+  house's doorbell: its chip on Home with the front door's camera (a clip in
+  the app) and the quick replies, which the in-app hub answers.
 - **The tablet** (`tv-app/tablet`, `Demo.kt`) shows the in-browser demo's board
   (above) from its own assets, through `WebViewAssetLoader`; every request that
   is not the APK's own is refused.
@@ -418,8 +423,8 @@ apps, and how Google Play's and the App Store's reviewers do
   (`DemoHouse.kt` `usUnits`, `frontend/demo/shim/units.js`).
 - **Meals and recipes:** the demo house has no Mealie, so the board's Meals,
   Recipes and cook mode are answered by `frontend/demo/shim/meals.js`: eight
-  made-up recipes in US measures, a week planned from today, with painted
-  pictures, kept for the browser tab.
+  made-up recipes in US measures, a week planned from today, with their own
+  photographs (`frontend/demo/art/dishes`), kept for the browser tab.
 - **Labeled:** a "Demo house" badge over the app's screens (Home, Settings,
   weather, music, music mode, the morning brief); **Leave demo** is on the
   TV's Home (a button in the row under the clock) and at the top of its
