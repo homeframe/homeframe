@@ -38,6 +38,9 @@ export const DEVICES = {
 };
 
 /** The demo house's speakers, by room (demo/house.py). */
+/** An album's cover as Music Assistant names it: a picture elsewhere, which the demo answers itself (pictures.js). */
+const cover = (album) => `https://covers.example/${encodeURIComponent(album)}.jpg`;
+
 const SPEAKERS = [
   ['media_player.living_room_speaker', 'living_room', 'Living Room'],
   ['media_player.kitchen_speaker', 'kitchen', 'Kitchen'],
@@ -94,6 +97,43 @@ export function standaloneBoard(dashboard) {
     }
   }
   return board;
+}
+
+/**
+ * The bedside's alarm (demo/seed.py `_alarm`): weekdays at 6:45 on the bedroom's
+ * screen, in the shape the server keeps it (backend alarms/model.py).
+ */
+export const DEMO_ALARM = Object.freeze({
+  id: 'demo-weekdays', label: 'Work', time: '06:45', days: [0, 1, 2, 3, 4], date: null, enabled: true, person: null,
+  panels: ['bedroom'], snooze_minutes: 9, sound: 'gentle', sounds: [], rise_seconds: 60, volume: 80, speakers: [],
+  skip_when_away: true, skip_next: false, source: 'homeframe',
+  wake: { lights: [], brightness: 80, lead_minutes: 0, covers: [], screen: false },
+});
+
+/**
+ * The house's alarms as the server would send them at `now` (backend alarms/service.py
+ * `state`): the captured alarms (the demo's own when the capture has none), each one's
+ * next ring worked out on the visitor's clock. A captured ring time is the capture's
+ * morning moved by however long ago that was, which is no morning at all; and with no
+ * zone said, the screen keeps to its own, as the rest of the demo does (time.js).
+ */
+export function alarmsAt(captured, now) {
+  const alarms = captured?.alarms?.length ? captured.alarms : [DEMO_ALARM];
+  const upcoming = [];
+  for (const alarm of alarms) {
+    const [hh, mm] = String(alarm.time).split(':').map(Number);
+    if (!alarm.enabled || !alarm.days?.length) continue;
+    for (let offset = 0; offset < 8; offset += 1) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, hh, mm);
+      // 0 is Monday in the contract.
+      if (at > now && alarm.days.includes((at.getDay() + 6) % 7)) {
+        upcoming.push({ alarm_id: alarm.id, at: at.getTime(), panels: [...alarm.panels], sound: alarm.sound });
+        break;
+      }
+    }
+  }
+  return { ...(captured ?? {}), type: 'alarms', now: now.getTime(), revision: captured?.revision ?? 0, zone: '',
+    covered_ms: captured?.covered_ms || 172_800_000, alarms: copy(alarms), upcoming: upcoming.sort((a, b) => a.at - b.at), ringing: [] };
 }
 
 /** The household's countdowns (backend standalone/countdowns.py), from today. */
@@ -228,6 +268,12 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
   for (const [key, entry] of Object.entries(capture.http)) http[key] = { status: entry.status, body: shift(entry.body) };
   const sockets = {};
   for (const [key, frames] of Object.entries(capture.sockets)) sockets[key] = shift(frames);
+  // The alarms, from the capture's rules rather than its times (`alarmsAt`).
+  const rules = capture.http['/api/alarms']?.body;
+  http['/api/alarms'] = { status: 200, body: alarmsAt(rules, clock()) };
+  for (const frames of Object.values(sockets)) {
+    frames.forEach((frame, i) => { if (frame?.type === 'alarms') frames[i] = alarmsAt(rules, clock()); });
+  }
   const misses = [];
   // The living house's frames as the server sent them, moved to now like the rest.
   const capturedEvents = capture.events ? shift(capture.events) : null;
@@ -241,7 +287,10 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
   // The demo's speakers are Music Assistant's, so the Now Playing card has a queue to list.
   for (const [entity] of SPEAKERS) {
     const st = house.states[entity];
-    if (st) st.attributes = { ...(st.attributes ?? {}), mass_player_type: 'player' };
+    if (!st) continue;
+    st.attributes = { ...(st.attributes ?? {}), mass_player_type: 'player' };
+    // Its album's cover, as Music Assistant gives a playing speaker one (pictures.js finds the picture).
+    if (st.attributes.media_album_name && !st.attributes.entity_picture) st.attributes.entity_picture = cover(st.attributes.media_album_name);
   }
   // The house is kept as captured (metric); a screen in a °F language sees it in US units (units.js).
   const appearance = Object.values(sockets).flat().find((f) => f.type === 'hello')?.appearance;
@@ -455,7 +504,6 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
   ];
   // What is up next on each speaker (shim/queues.js, #241).
   const queues = createQueues({ tracks: TRACKS, stateOf: (entity) => house.states[entity], push: (m) => pushAll(m) });
-  const cover = (album) => `https://covers.example/${encodeURIComponent(album)}.jpg`;
   const library = () => ({ shelves: {
     recent: TRACKS.map(([name, artist, album], i) => ({ uri: `library://track/r${i}`, name, kind: 'track', artist, album, image: cover(album) })),
     playlists: ['Sunday Kitchen', 'Focus', 'Dinner Party', 'Rainy Day'].map((name, i) => ({ uri: `library://playlist/${i}`, name, kind: 'playlist', image: cover(name) })),
@@ -544,7 +592,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
       const speaker = house.states['media_player.living_room_speaker'];
       if (speaker) {
         Object.assign(speaker.attributes, { media_title: track[0], media_artist: track[1], media_album_name: track[2],
-          media_duration: 200, media_position: 0, entity_picture: null });
+          media_duration: 200, media_position: 0, entity_picture: cover(track[2]) });
         house.call('media_player', 'media_play', { entity_id: speaker.entity_id }, {});
       }
       return true;
@@ -822,7 +870,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
         if (!entity) continue;
         Object.assign(house.states[entity].attributes, {
           media_title: track[0], media_artist: track[1], media_album_name: track[2], media_duration: 200,
-          media_position: 0, entity_picture: null,
+          media_position: 0, entity_picture: cover(track[2]),
         });
         house.call('media_player', 'media_play', { entity_id: entity }, {});
       }

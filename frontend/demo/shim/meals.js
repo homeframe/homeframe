@@ -4,10 +4,10 @@
  * api/mealplan.py, api/cook.py). The demo house has no Mealie, so the capture's answers
  * said "Mealie is not configured"; these are made up here instead, in US measures, and
  * kept in memory for the tab (a meal planned or a step ticked lasts until it closes).
- * Every recipe's picture is painted (pictures.js `dishArt`), never a photo.
+ * Every recipe has its own photograph (frontend/demo/art/dishes, pictures.js `DISHES`).
  */
 
-const RECIPES = [
+export const RECIPES = [
   {
     slug: 'sheet-pan-lemon-chicken', name: 'Sheet-pan lemon chicken', description: 'Chicken thighs, potatoes and green beans on one pan.',
     time: '45 min', servings: '4', prep: '10 min', cook: '35 min',

@@ -24,6 +24,11 @@ class ProvisionActivity : Activity() {
         // The demo house over ADB (`--ez demo true`, `--ez demo_clean true` for the store's
         // screenshots: no label, no Leave demo; `--ez demo false` to end it). The TV's own
         // set-up is kept underneath and comes back as it was.
+        // `--ez demo_ring true`: somebody at the demo house's front door (DemoHub.ring)
+        if (intent.getBooleanExtra("demo_ring", false)) {
+            if (Demo.active) startForegroundService(Intent(this, HubService::class.java).setAction(HubService.DEMO_RING))
+            finish(); return
+        }
         if (intent.hasExtra("demo")) {
             // (real set-up extras in the same intent are not taken: one or the other)
             val on = intent.getBooleanExtra("demo", false) && Demo.available(this)

@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { eventsBetween, forecast, shifter, sunUp } from './time.js';
 import { nextState } from './house.js';
-import { requestKey } from './server.js';
+import { alarmsAt, DEMO_ALARM, requestKey } from './server.js';
+import { COVERS, DISHES, pictureFor, slug } from './pictures.js';
+import { RECIPES } from './meals.js';
 
 describe('shifter', () => {
   const shift = shifter('2026-01-01T00:00:00+00:00', Date.parse('2026-01-03T00:00:00Z'));
@@ -180,5 +182,48 @@ describe('look inside a screen in the demo (#235)', () => {
     // No screen to ask in a browser.
     expect(view.connected).toBe(false);
     expect(view.report).toBeNull();
+  });
+});
+
+describe('the demo house\'s photographs', () => {
+  const at = (path) => pictureFor(new URL(path, 'https://demo.example'), '/demo');
+
+  it('shows the front door camera as a still and, live, as a moving picture', () => {
+    expect(at('/demo/api/ha-camera/snapshot/camera.front_door')).toBe('/demo/art/door.webp');
+    expect(at('/demo/api/ha-camera/mjpeg/camera.front_door')).toBe('/demo/art/door-live.webp');
+    expect(at('/demo/api/frigate/snapshot/front_door')).toBe('/demo/art/door.webp');
+  });
+
+  it('finds a cover by its name and draws one it has no photograph for', () => {
+    expect(slug('Quiet Hours')).toBe('quiet-hours');
+    expect(at(`/demo/api/media/cover?url=${encodeURIComponent('https://covers.example/Quiet%20Hours.jpg')}`)).toBe('/demo/art/covers/quiet-hours.webp');
+    expect(at(`/demo/api/media/cover?url=${encodeURIComponent('https://covers.example/Unknown.jpg')}`)).toMatch(/^data:image\/svg/);
+    expect(COVERS).toEqual(COVERS.map(slug));
+  });
+
+  it('has a photograph for every recipe', () => {
+    expect(RECIPES.map((r) => r.slug).sort()).toEqual([...DISHES].sort());
+    expect(at('/demo/api/mealie/image/apple-crisp')).toBe('/demo/art/dishes/apple-crisp.webp');
+  });
+});
+
+describe('the bedside\'s alarm', () => {
+  it('rings next on the coming weekday morning, on the visitor\'s clock', () => {
+    // Friday evening: the next ring is Monday at 6:45
+    const body = alarmsAt({ alarms: [], upcoming: [{ alarm_id: 'x', at: 1 }], zone: 'America/New_York' }, new Date(2026, 11, 4, 22, 48));
+    expect(body.alarms[0]).toMatchObject({ time: DEMO_ALARM.time, panels: ['bedroom'] });
+    expect(body.zone).toBe('');
+    expect(body.upcoming).toHaveLength(1);
+    expect(new Date(body.upcoming[0].at)).toEqual(new Date(2026, 11, 7, 6, 45));
+    // a weekday night: the next morning
+    const tue = alarmsAt(null, new Date(2026, 11, 1, 22, 48));
+    expect(new Date(tue.upcoming[0].at)).toEqual(new Date(2026, 11, 2, 6, 45));
+  });
+
+  it('keeps the capture\'s own alarms when it has some', () => {
+    const own = { ...DEMO_ALARM, id: 'a1', time: '07:30', days: [5, 6] };
+    const body = alarmsAt({ alarms: [own] }, new Date(2026, 11, 1, 12, 0));
+    expect(body.alarms.map((a) => a.id)).toEqual(['a1']);
+    expect(new Date(body.upcoming[0].at)).toEqual(new Date(2026, 11, 5, 7, 30));
   });
 });
