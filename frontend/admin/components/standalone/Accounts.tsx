@@ -176,8 +176,9 @@ export function SignIn({ onDone, onCancel, again }: {
       {flow?.method === 'device' ? (
         <div className="hda-fields" aria-live="polite">
           <p className="m-0">
-            {t('admin.solo.acct.codeIntro')}{' '}
-            <a href={flow.verification_url} target="_blank" rel="noreferrer noopener">{flow.verification_url}</a>
+            {sentence('admin.solo.acct.codeIntroLine', {
+              address: <a href={flow.verification_url} target="_blank" rel="noreferrer noopener">{flow.verification_url}</a>,
+            })}
           </p>
           <p className="m-0">
             {sentence('admin.solo.acct.code', { code: <strong className="hda-solo-code">{flow.user_code}</strong> })}

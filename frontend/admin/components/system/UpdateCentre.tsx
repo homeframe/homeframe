@@ -16,6 +16,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { api, type DeviceApp, type ServerUpdateState, type UpdateCentre as Centre, type UpdatePolicy } from '../../api';
 import { t, formatLocale } from '../../../src/core/i18n.js';
+import { sentence } from '../../lib/sentence';
 import { isolate } from '../../../src/core/format.js';
 import { scrollBehavior } from '../../../src/core/motion.js';
 import { useAction } from '../action';
@@ -137,9 +138,11 @@ function ServerUpdate({ server, onChanged }: { server: ServerUpdateState; onChan
   return (
     <div className="grid gap-s" data-testid="server-update">
       <p className="m-0">
-        <strong>{t('admin.updates.server.label')}</strong>{' '}
-        {t('admin.updates.server.version', { version: server.version })}{' '}
-        <StatusWord tone={word.tone}>{word.text}</StatusWord>
+        {sentence('admin.updates.server.line', {
+          server: <strong>{t('admin.updates.server.label')}</strong>,
+          version: server.version,
+          status: <StatusWord tone={word.tone}>{word.text}</StatusWord>,
+        })}
       </p>
 
       {server.install === 'demo' ? <Empty nothingToDo>{t('admin.updates.demo')}</Empty> : null}

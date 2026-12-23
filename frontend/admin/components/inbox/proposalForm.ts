@@ -103,7 +103,7 @@ export function whenText(p: Proposal): string {
   if (!start) return '';
   if (p.all_day) {
     const last = end ? addDays(end.slice(0, 10), -1) : start;
-    return last > start ? `${day(start)} – ${day(last)} (${t('admin.inbox.allDay')})` : `${day(start)} (${t('admin.inbox.allDay')})`;
+    return last > start ? t('admin.inbox.allDayRange', { start: day(start), end: day(last) }) : t('admin.inbox.allDayOn', { day: day(start) });
   }
   const sameDay = end.slice(0, 10) === start.slice(0, 10);
   return sameDay || !end

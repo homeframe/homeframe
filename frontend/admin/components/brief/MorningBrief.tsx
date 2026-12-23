@@ -29,7 +29,7 @@ import { BriefSensorNotes } from './BriefSensors';
 import { BriefCommutes } from './BriefCommutes';
 import { Advanced, Button, Check, Chip, EmptyState, Field, FieldGroup, Input, Note, SavedTick, Segmented, Select, Status, Switch, useSavedTick } from '../ui/ad';
 import { isolate } from '../../../src/core/format.js';
-import { formatLocale } from '../../../src/core/i18n.js';
+import { formatList, formatLocale, t } from '../../../src/core/i18n.js';
 
 type Feedback = { tone: 'busy' | 'ok' | 'error'; message: string } | null;
 
@@ -60,11 +60,6 @@ const GUARD_LABEL: Record<BriefGuardKind, { label: string; hint: string }> = {
   guests: { label: 'Guests are staying', hint: 'A switch that is on while guests stay.' },
   asleep: { label: 'They are still asleep', hint: 'A sleep sensor that says asleep or in bed.' },
 };
-
-function windowLine(brief: Brief): string {
-  const days = brief.when.days === 'workdays' ? 'on workdays' : 'every day';
-  return `${brief.when.start}–${brief.when.end} ${days}`;
-}
 
 export function MorningBrief({ route, go }: { route: string[]; go: (path: string) => void }) {
   const id = route[0] === 'brief' ? route[1] : undefined;
@@ -221,9 +216,14 @@ function BriefList({ briefs, people, onPersonSaved, nameOf, onOpen, onChanged }:
                 >
                   <span className="hda-brief__name" dir="auto">{brief.name}</span>
                   <span className="hda-brief__facts">
-                    {brief.people.length ? `For ${brief.people.map(nameOf).join(' and ')}` : 'For whoever is up'}
-                    {' · '}{windowLine(brief)}
-                    {brief.speaks.on ? ' · Speaks' : ''}
+                    {t('admin.brief.list.facts', {
+                      who: brief.people.length ? 'some' : 'anyone',
+                      names: formatList(brief.people.map(nameOf)),
+                      start: brief.when.start,
+                      end: brief.when.end,
+                      days: brief.when.days === 'workdays' ? 'workdays' : 'every',
+                      speaks: brief.speaks.on ? 'yes' : 'no',
+                    })}
                   </span>
                   <Chip tone={brief.on ? 'accent' : 'idle'}>{brief.on ? 'Shadow mode' : 'Off'}</Chip>
                 </a>

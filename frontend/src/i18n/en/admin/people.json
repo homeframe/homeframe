@@ -1,5 +1,4 @@
 {
-  "admin.people.shift.title": "Shift rotation",
   "admin.people.shift.none": "none",
   "admin.people.shift.part": "{label} {days}",
   "admin.people.shift.summary": "{steps}, from {from}",
@@ -38,5 +37,6 @@
   "admin.people.wake.save": "Save",
   "admin.people.wake.clear": "Remove the clock",
   "admin.people.wake.saved": "The screens in {name}'s room show their clock.",
-  "admin.people.wake.cleared": "{name} has no OK-to-wake clock."
+  "admin.people.wake.cleared": "{name} has no OK-to-wake clock.",
+  "admin.people.shift.line": "Shift rotation: {rotation}"
 }

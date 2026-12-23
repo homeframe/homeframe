@@ -12,5 +12,6 @@
   "admin.brief.commutes.add": "Add a commute",
   "admin.brief.commutes.save": "Save commutes",
   "admin.brief.commutes.wrong": "Each commute needs a place and an entity id, like sensor.name",
-  "admin.brief.useSensor": "Use {name}"
+  "admin.brief.useSensor": "Use {name}",
+  "admin.brief.list.facts": "{who, select, some {For {names}} other {For whoever is up}} · {start}–{end} {days, select, workdays {on workdays} other {every day}}{speaks, select, yes { · Speaks} other {}}"
 }

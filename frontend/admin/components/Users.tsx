@@ -35,6 +35,7 @@ import { Section } from './Shell';
 import { EntityName, EntityPicker } from './EntityPicker';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
+import { sentence } from '../lib/sentence';
 
 type Feedback = { tone: 'ok' | 'error' | 'busy'; message: string } | null;
 
@@ -631,7 +632,7 @@ export function Users({ dashboards }: { dashboards: DashboardSummary[] }) {
                         cure — the chip says which rows still need it. */}
                     {apps.filter((device) => device.user_id === account.id).map((device) => (
                       <span key={device.id} className="hda-table__meta hda-personal-app">
-                        {t('admin.personal.account.app')} <bdi>{device.name}</bdi>{' '}
+                        {sentence('admin.personal.account.appNamed', { name: <bdi>{device.name}</bdi> })}{' '}
                         <Button size="tiny" variant="quiet" onClick={() => void toRoom(device)}>{t('admin.personal.account.toRoom')}</Button>{' '}
                         <Button size="tiny" variant="quiet" onClick={() => void unpair(device)}>{t('admin.personal.account.remove')}</Button>
                       </span>

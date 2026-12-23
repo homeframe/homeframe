@@ -12,7 +12,6 @@
   "admin.personal.namePlaceholder.phone": "Their phone",
   "admin.personal.namePlaceholder.tablet": "Their tablet",
   "admin.personal.paired": "{name} is paired. It opens {owner}’s own board now.",
-  "admin.personal.account.app": "Homeframe app:",
   "admin.personal.account.toRoom": "Make it a room screen",
   "admin.personal.account.remove": "Remove app",
   "admin.personal.account.toRoomDone": "{name} is a screen for a room now. Pick its room under Screens.",
@@ -26,5 +25,6 @@
   "admin.personal.screen.personalHint": "Their own board, home or away, opened when they want it. Messages for them come here as notifications.",
   "admin.personal.account.removeUser": "Their phone is signed out and cannot sign back in, and their Homeframe app is removed. Nothing else — boards and people photos are untouched.",
   "admin.personal.inviteTitle": "Invite {name} to their phone",
-  "admin.personal.signsInAs": "signs in as {id}"
+  "admin.personal.signsInAs": "signs in as {id}",
+  "admin.personal.account.appNamed": "Homeframe app: {name}"
 }

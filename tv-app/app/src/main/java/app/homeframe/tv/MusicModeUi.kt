@@ -198,9 +198,9 @@ fun MusicModeScreen(look: Look, activity: HomeActivity) {
             val cur = s
             if (cur == null || !cur.active) {
                 Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    T(if (cur == null) "Looking for music mode…" else "Music mode has ended", 40, look.text, FontWeight.Light)
+                    T(if (cur == null) stringResource(R.string.mm_looking) else stringResource(R.string.mm_ended), 40, look.text, FontWeight.Light)
                     Spacer(Modifier.height(16.dp))
-                    T("Back  home", 20, look.sub)
+                    T(stringResource(R.string.mm_back_home), 20, look.sub)
                 }
             } else {
                 val ctl = Ctl(look, panel == null, ::req, centers) { id, f ->
@@ -229,8 +229,8 @@ fun MusicModeScreen(look: Look, activity: HomeActivity) {
         val cur = s
         if (cur != null) MusicAmbient(cur, cover, look, pose)
     }
-    if (confirmEnd) TileMenu("End music mode? The music stops in every room.", look,
-        listOf(MenuItem("Keep playing") {}, MenuItem("End music mode") { panel = null; MusicMode.end() }), focus = 0) {
+    if (confirmEnd) TileMenu(stringResource(R.string.mm_end_confirm), look,
+        listOf(MenuItem(stringResource(R.string.mm_keep_playing)) {}, MenuItem(stringResource(R.string.mm_end)) { panel = null; MusicMode.end() }), focus = 0) {
         confirmEnd = false; returnTo = "end"
     }
 }
@@ -274,10 +274,10 @@ private fun MusicModeStage(s: MusicSession, look: Look, cover: String?, tvId: St
                 val playingIn = s.rooms.filter { it.inSession }.joinToString(" + ") { it.name }
                 // who the music follows, when it does: said where the rooms are
                 val following = s.follow?.takeIf { it.on }?.person?.name?.let { stringResource(R.string.music_follow_on, it) }
-                T("MUSIC MODE" + (if (playingIn.isNotEmpty()) "  ·  $playingIn" else "") + (following?.let { "  ·  $it" } ?: ""),
+                T(stringResource(R.string.mm_caps) + (if (playingIn.isNotEmpty()) "  ·  $playingIn" else "") + (following?.let { "  ·  $it" } ?: ""),
                     18, look.sub, FontWeight.Medium)
                 Spacer(Modifier.height(12.dp))
-                T(np.title.ifEmpty { if (np.state == "idle") "Nothing playing yet" else "" }, 56, look.text, FontWeight.Light, maxLines = 2)
+                T(np.title.ifEmpty { if (np.state == "idle") stringResource(R.string.music_nothing_yet) else "" }, 56, look.text, FontWeight.Light, maxLines = 2)
                 T(np.artist, 30, look.text.copy(alpha = .85f), modifier = Modifier.padding(top = 6.dp))
                 T(np.album, 22, look.sub, modifier = Modifier.padding(top = 4.dp))
                 Spacer(Modifier.height(28.dp))
@@ -294,18 +294,18 @@ private fun MusicModeStage(s: MusicSession, look: Look, cover: String?, tvId: St
                         }
                     }
                     Spacer(Modifier.width(10.dp))
-                    StageButton(if (s.shuffle) "Shuffle · On" else "Shuffle · Off", look, ctl.mod("shuffle"), on = s.shuffle) { MusicMode.shuffle(!s.shuffle) }
+                    StageButton(if (s.shuffle) stringResource(R.string.mm_shuffle_on) else stringResource(R.string.mm_shuffle_off), look, ctl.mod("shuffle"), on = s.shuffle) { MusicMode.shuffle(!s.shuffle) }
                     StageButton(MusicModeLogic.repeatLabel(s.repeat).replace("Repeat ", "Repeat · ").replace("· off", "· Off").replace("· all", "· All").replace("· one", "· One"),
                         look, ctl.mod("repeat"), on = s.repeat != "off") { MusicMode.repeat(MusicModeLogic.nextRepeat(s.repeat)) }
                     Spacer(Modifier.width(10.dp))
-                    VolumeControl("Volume", s.volume, MusicModeLogic.allMuted(s), adjusting, look, ctl.mod("volume"),
+                    VolumeControl(stringResource(R.string.mm_volume), s.volume, MusicModeLogic.allMuted(s), adjusting, look, ctl.mod("volume"),
                         onAdjust = onAdjust, onStep = { MusicMode.stepVolume(it) })
                 }
                 run {   // always laid out: a panel opening must not move anything behind it
                     val next = MusicModeLogic.upNext(s, 3)
                     if (next.isNotEmpty()) {
                         Spacer(Modifier.height(30.dp))
-                        T("UP NEXT", 15, look.sub, FontWeight.Medium)
+                        T(stringResource(R.string.mm_up_next), 15, look.sub, FontWeight.Medium)
                         Spacer(Modifier.height(8.dp))
                         for (item in next) QueueLine(item, size = 44, color = look.text)
                     }
@@ -315,32 +315,32 @@ private fun MusicModeStage(s: MusicSession, look: Look, cover: String?, tvId: St
         Spacer(Modifier.height(20.dp))
         // row 1: this room, the panels, end; a guest's TV: the queue and Add songs (#106)
         if (!access.full) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            StageButton("Queue", look, ctl.mod("queue")) { onPanel("queue") }
-            if (access.canAdd) StageButton("Add songs", look, ctl.mod("search")) { onPanel("search") }
+            StageButton(stringResource(R.string.mm_queue), look, ctl.mod("queue")) { onPanel("queue") }
+            if (access.canAdd) StageButton(stringResource(R.string.music_tab_add), look, ctl.mod("search")) { onPanel("search") }
         } else Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
             val mine = MusicModeLogic.myRoom(s, tvId)
             MusicModeLogic.thisRoomLabel(s, tvId)?.let { label ->
                 StageButton(label, look, ctl.mod("this_room"), on = mine?.inSession == true) { mine?.takeIf { it.available }?.let { MusicMode.toggleRoom(it) } }
             }
-            StageButton("Rooms & volume", look, ctl.mod("rooms")) { onPanel("rooms") }
+            StageButton(stringResource(R.string.mm_rooms_volume), look, ctl.mod("rooms")) { onPanel("rooms") }
             if (MusicModeLogic.showsFollow(s, access)) {
                 val f = s.follow!!
                 StageButton(if (f.on) stringResource(R.string.music_follow_on, f.person?.name.orEmpty()) else stringResource(R.string.music_follow_open),
                     look, ctl.mod("follow"), on = f.on) { onPanel("follow") }
             }
-            StageButton("Queue", look, ctl.mod("queue")) { onPanel("queue") }
-            StageButton("Search", look, ctl.mod("search")) { onPanel("search") }
-            StageButton("End music mode", look, ctl.mod("end")) { onEnd() }
+            StageButton(stringResource(R.string.mm_queue), look, ctl.mod("queue")) { onPanel("queue") }
+            StageButton(stringResource(R.string.music_tab_search), look, ctl.mod("search")) { onPanel("search") }
+            StageButton(stringResource(R.string.mm_end), look, ctl.mod("end")) { onEnd() }
         }
         Spacer(Modifier.height(14.dp))
         // what the keys do right now, in one fixed line
         T(when {
             panelOpen -> ""
-            focused == "volume" && adjusting -> "◀ ▶  change the volume   ·   OK or Back  done"
-            focused == "volume" -> "OK  change the volume   ·   the volume keys work too"
-            access.canAdd -> "Guest · you can add songs   ·   OK  select   ·   Back  home"
-            !access.full -> "OK  see the queue   ·   Back  home"
-            else -> "OK  select   ·   Back  home (the music keeps playing)   ·   media keys work anywhere"
+            focused == "volume" && adjusting -> stringResource(R.string.mm_keys_adjusting)
+            focused == "volume" -> stringResource(R.string.mm_keys_volume)
+            access.canAdd -> stringResource(R.string.mm_keys_guest_add)
+            !access.full -> stringResource(R.string.mm_keys_guest)
+            else -> stringResource(R.string.mm_keys_full)
         }, 16, look.sub)
     }
 }
@@ -467,7 +467,7 @@ private fun VolumeControl(label: String, level: Int?, muted: Boolean, adjusting:
                 Box(Modifier.fillMaxSize().graphicsLayer { scaleX = f; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (rtl) 1f else 0f, .5f) }
                     .background(Color(0xFF4F7BD9)))
                 Column(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.Center) {
-                    Text("Adjusting  ·  OK to finish", style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                    Text(stringResource(R.string.mm_adjusting), style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 13.sp, fontWeight = FontWeight.Medium),
                         maxLines = 1, overflow = TextOverflow.Ellipsis, color = Color.White.copy(alpha = .85f))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(startArrow, style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 18.sp, fontWeight = FontWeight.Medium), maxLines = 1)
@@ -523,18 +523,18 @@ private fun RoomsPanel(s: MusicSession, tvId: String, look: Look) {
     val first = remember { FocusRequester() }
     var adjusting by remember { mutableStateOf<String?>(null) }
     val rooms = s.rooms.sortedByDescending { it.tv != null && it.tv == tvId }
-    PanelFrame("Rooms & volume", look, if (adjusting != null) "◀ ▶  volume  ·  OK / Back  done" else "OK  select  ·  Back  close") {
+    PanelFrame(stringResource(R.string.mm_rooms_volume), look, if (adjusting != null) stringResource(R.string.mm_rooms_keys_adjusting) else stringResource(R.string.mm_keys_select_close)) {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 8.dp, horizontal = 8.dp)) {
             item(key = "_all") {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     // 290 (was 330): the row ran past the panel and "Mute all" was squeezed to "Mute…"
                     Column(Modifier.width(290.dp)) {
-                        T("Every room", 22, look.text, FontWeight.Medium); T("Moves them together", 15, look.sub)
+                        T(stringResource(R.string.mm_every_room), 22, look.text, FontWeight.Medium); T(stringResource(R.string.mm_moves_together), 15, look.sub)
                     }
-                    VolumeControl("All", s.volume, MusicModeLogic.allMuted(s), adjusting == "_all", look, Modifier.focusRequester(first),
+                    VolumeControl(stringResource(R.string.mm_all), s.volume, MusicModeLogic.allMuted(s), adjusting == "_all", look, Modifier.focusRequester(first),
                         onAdjust = { adjusting = if (it) "_all" else null }, onStep = { MusicMode.stepVolume(it) })
                     val muted = MusicModeLogic.allMuted(s)
-                    StageButton(if (muted) "Unmute all" else "Mute all", look, Modifier.width(150.dp), on = muted) { MusicMode.mute(!muted) }
+                    StageButton(if (muted) stringResource(R.string.mm_unmute_all) else stringResource(R.string.mm_mute_all), look, Modifier.width(150.dp), on = muted) { MusicMode.mute(!muted) }
                 }
             }
             items(rooms.size, key = { rooms[it].id }) { i ->
@@ -543,9 +543,9 @@ private fun RoomsPanel(s: MusicSession, tvId: String, look: Look) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     RoomChip(r, mine, look, Modifier.width(290.dp)) { MusicMode.toggleRoom(r) }
                     if (r.inSession) {
-                        VolumeControl("Volume", r.volume, r.muted, adjusting == r.id, look,
+                        VolumeControl(stringResource(R.string.mm_volume), r.volume, r.muted, adjusting == r.id, look,
                             onAdjust = { adjusting = if (it) r.id else null }, onStep = { MusicMode.stepRoomVolume(r.id, it) })
-                        StageButton(if (r.muted) "Unmute" else "Mute", look, Modifier.width(150.dp), on = r.muted) { MusicMode.mute(!r.muted, r.id) }
+                        StageButton(if (r.muted) stringResource(R.string.mm_unmute) else stringResource(R.string.mm_mute), look, Modifier.width(150.dp), on = r.muted) { MusicMode.mute(!r.muted, r.id) }
                     }
                 }
             }
@@ -567,12 +567,12 @@ private fun RoomChip(r: MusicRoom, mine: Boolean, look: Look, modifier: Modifier
             focusedBorder = Border(BorderStroke(look.ring(3.dp), look.accent))),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f, pressedScale = 1.04f * PRESSED)) {
         Column(Modifier.padding(20.dp, 10.dp)) {
-            Text((if (r.inSession) "♪  " else "") + r.name + if (mine) "  (this TV)" else "", style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 21.sp, fontWeight = FontWeight.Medium),
+            Text((if (r.inSession) "♪  " else "") + r.name + if (mine) stringResource(R.string.mm_this_tv) else "", style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 21.sp, fontWeight = FontWeight.Medium),
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(when {
-                !r.available -> "Unavailable"
-                r.inSession -> "Playing  ·  OK to remove" + if (r.audio == "tv") "  ·  TV sound" else ""
-                else -> "Not in  ·  OK to add" + if (r.audio == "tv") "  ·  TV sound" else ""
+                !r.available -> stringResource(R.string.mm_unavailable)
+                r.inSession -> stringResource(R.string.mm_room_playing) + if (r.audio == "tv") stringResource(R.string.mm_room_tv_sound) else ""
+                else -> stringResource(R.string.mm_room_not_in) + if (r.audio == "tv") stringResource(R.string.mm_room_tv_sound) else ""
             }, style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 15.sp), maxLines = 1)
         }
     }
@@ -654,7 +654,7 @@ private fun QueuePanel(s: MusicSession, look: Look, access: MusicAccess = MusicA
     var refocus by remember { mutableStateOf<String?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
     val clearReq = remember { FocusRequester() }
-    PanelFrame("Queue", look, if (access.full) "OK  options  ·  Back  close" else "Back  close") {
+    PanelFrame(stringResource(R.string.mm_queue), look, if (access.full) stringResource(R.string.mm_keys_options_close) else stringResource(R.string.mm_keys_close)) {
         if (s.queue.total > items.size) T("Showing ${items.size} of ${s.queue.total}", 15, look.sub, modifier = Modifier.padding(bottom = 8.dp))
         LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(8.dp), modifier = Modifier.weight(1f)) {
             itemsIndexed(items, key = { _, it -> it.id }) { i, item ->
@@ -669,16 +669,16 @@ private fun QueuePanel(s: MusicSession, look: Look, access: MusicAccess = MusicA
                     border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(look.ring(3.dp), look.accent))),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f, pressedScale = 1.02f * PRESSED)) {
                     Box(Modifier.padding(horizontal = 12.dp)) {
-                        QueueLine(item, size = 52, color = LocalContentColor.current, note = if (now) "Playing now" else if (i < cur) "Played" else null)
+                        QueueLine(item, size = 52, color = LocalContentColor.current, note = if (now) stringResource(R.string.mm_playing_now) else if (i < cur) stringResource(R.string.mm_played) else null)
                     }
                 }
             }
             if (access.full) item(key = "_clear") {
                 Spacer(Modifier.height(10.dp))
-                StageButton("Clear the queue", look, Modifier.focusRequester(clearReq)) { confirmClear = true }
+                StageButton(stringResource(R.string.mm_clear_queue), look, Modifier.focusRequester(clearReq)) { confirmClear = true }
             }
             else if (items.isEmpty()) item(key = "_empty") {
-                T(if (access.canAdd) "Nothing queued yet. Add songs to start one." else "Nothing queued yet.", 20, look.sub)
+                T(if (access.canAdd) stringResource(R.string.mm_queue_empty_add) else stringResource(R.string.mm_queue_empty), 20, look.sub)
             }
         }
     }
@@ -692,7 +692,7 @@ private fun QueuePanel(s: MusicSession, look: Look, access: MusicAccess = MusicA
         val item = items.getOrNull(i)
         val acts = MusicModeLogic.queueActions(s, i, access)
         if (item == null) { menu = null; return@let }
-        val list = if (acts.isEmpty()) listOf(MenuItem("Keep playing") {})
+        val list = if (acts.isEmpty()) listOf(MenuItem(stringResource(R.string.mm_keep_playing)) {})
         else acts.map { a ->
             MenuItem(MusicModeLogic.queueActionLabel(a)) {
                 when (a) {
@@ -709,15 +709,15 @@ private fun QueuePanel(s: MusicSession, look: Look, access: MusicAccess = MusicA
             menu = null; if (refocus == null) refocus = item.id
         }
     }
-    if (confirmClear) TileMenu("Clear the queue? The song playing now stays.", look,
-        listOf(MenuItem("Keep the queue") {}, MenuItem("Clear the queue") { MusicMode.queue("clear") }), focus = 0) { confirmClear = false }
+    if (confirmClear) TileMenu(stringResource(R.string.mm_clear_confirm), look,
+        listOf(MenuItem(stringResource(R.string.mm_keep_queue)) {}, MenuItem(stringResource(R.string.mm_clear_queue)) { MusicMode.queue("clear") }), focus = 0) { confirmClear = false }
 }
 
 /** Search into the session: OK on a result for play now / next / add to the queue. */
 @Composable
 private fun SearchPanel(look: Look, access: MusicAccess = MusicAccess()) {
     val start = remember { FocusRequester() }
-    PanelFrame(if (access.full) "Search" else "Add songs", look, if (access.full) "OK  type / options  ·  Back  close" else "OK  type / add  ·  Back  close") {
+    PanelFrame(if (access.full) stringResource(R.string.music_tab_search) else stringResource(R.string.music_tab_add), look, if (access.full) stringResource(R.string.mm_keys_search_full) else stringResource(R.string.mm_keys_search_guest)) {
         SearchPane(look, musicMode = true, start = start)
     }
     LaunchedEffect(Unit) { delay(120); runCatching { start.requestFocus() } }
@@ -785,7 +785,7 @@ private fun MusicAmbient(s: MusicSession, cover: String?, look: Look, pose: Int)
                     val text: @Composable () -> Unit = {
                         Column(Modifier.width(720.dp), horizontalAlignment = if (p.artLeft) Alignment.Start else Alignment.End) {
                             val align = if (p.artLeft) TextAlign.Start else TextAlign.End
-                            Text(f.np.title.ifEmpty { "Music mode" }, style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 52.sp,
+                            Text(f.np.title.ifEmpty { stringResource(R.string.mm_title) }, style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 52.sp,
                                 fontWeight = FontWeight.Light, color = Color.White.copy(alpha = .72f), textAlign = align),
                                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(f.np.artist, Modifier.padding(top = 8.dp), style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 28.sp,
