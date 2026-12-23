@@ -272,6 +272,71 @@ def test_midnight_marks_the_missed_and_starts_a_fresh_day(house) -> None:
     assert sam["points"] == 1
 
 
+def test_no_day_is_closed_before_home_assistant_names_the_zone(house, monkeypatch) -> None:
+    """A restart in the evening west of UTC is already tomorrow in UTC: until Home
+    Assistant has said the house's zone, the date is not the house's, so the day
+    that is still going is not closed (and the real midnight then closes it)."""
+    from homeframe.core import timezone
+
+    setup(house.service, chores=[chore("dishes"), chore("homework")])
+    house.service.set_done("dishes", True, WALL)
+    store = house.service.store
+    days = store.days()
+    days["rolled"] = "2026-11-04"
+    store.save_days(days)
+    monkeypatch.setattr(timezone, "_set_by_env", False)
+    monkeypatch.setattr(timezone, "_ha_zone", "")
+    monkeypatch.delenv("TZ", raising=False)
+    house.ctx.ha_config = SimpleNamespace(is_configured=True)
+    house.service._own_clock = True  # noqa: SLF001 - the clock below stands for the real one
+    house.clock.at += timedelta(hours=9)  # the next date, as UTC's would already read
+    house.service.today()
+    assert house.service.store.days()["rolled"] == "2026-11-04"
+    assert house.service.store.days()["days"]["2026-11-04"]["missed"] == []
+    monkeypatch.setattr(timezone, "_ha_zone", "America/New_York")
+    house.service.today()
+    assert house.service.store.days()["rolled"] == "2026-11-05"
+    assert house.service.store.days()["days"]["2026-11-04"]["missed"] == ["homework"]
+
+
+def test_a_roll_written_on_utcs_date_is_taken_back_to_the_houses_day(house) -> None:
+    """The first load of a new install can run before the zone is known and write
+    tomorrow's date; the house's own midnight must still close its day, once."""
+    setup(house.service, chores=[chore("dishes"), chore("homework")])
+    house.service.set_done("dishes", True, WALL)
+    store = house.service.store
+    days = store.days()
+    days["rolled"] = "2026-11-05"  # the 4th, as UTC already reads it
+    store.save_days(days)
+    house.service.today()
+    assert house.service.store.days()["rolled"] == "2026-11-04"
+    house.clock.at += timedelta(hours=9)  # the house's midnight has passed
+    house.service.today()
+    house.service.today()
+    days = house.service.store.days()
+    assert days["rolled"] == "2026-11-05"
+    assert days["days"]["2026-11-04"]["missed"] == ["homework"]
+
+
+def test_a_home_assistant_that_never_answers_does_not_hold_the_rollover(house, monkeypatch) -> None:
+    from homeframe.core import timezone
+
+    setup(house.service, chores=[chore("homework")])
+    store = house.service.store
+    days = store.days()
+    days["rolled"] = "2026-11-04"
+    store.save_days(days)
+    monkeypatch.setattr(timezone, "_set_by_env", False)
+    monkeypatch.setattr(timezone, "_ha_zone", "")
+    monkeypatch.delenv("TZ", raising=False)
+    house.ctx.ha_config = SimpleNamespace(is_configured=True)
+    house.service._own_clock = True  # noqa: SLF001
+    house.clock.at += timedelta(hours=9)
+    house.service._born -= 600  # noqa: SLF001 - the server has been up ten minutes
+    house.service.today()
+    assert house.service.store.days()["rolled"] == "2026-11-05"
+
+
 def test_a_server_that_was_off_marks_every_day_it_missed(house) -> None:
     setup(house.service, chores=[chore("homework", schedule=Schedule(kind="weekdays"))])
     house.service.today()

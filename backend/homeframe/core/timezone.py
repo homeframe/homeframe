@@ -42,6 +42,13 @@ def adopt(zone: str | None) -> bool:
     return True
 
 
+def settled() -> bool:
+    """Whether the server knows its local time: `TZ` was chosen, or Home Assistant's
+    zone (or the weather town's) has been adopted. Until then a server with no `TZ`
+    is on UTC, whose date can be a day ahead of the house's in the evening."""
+    return _set_by_env or bool(_ha_zone) or os.environ.get("TZ", "").lstrip(":") not in UNCHOSEN
+
+
 def house_zone_name() -> str | None:
     """The house's zone by its tz-database name (`America/Chicago`), for a
     screen to set its own clock by (api/agent.py `timezone`); None when nobody
