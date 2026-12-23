@@ -22,6 +22,8 @@ from homeframe.esp.text import (
     LRM,
     ScreenWords,
     extra_glyphs,
+    indic_name,
+    ligatured,
     lv_order,
     lv_shape,
     screen_text,
@@ -145,7 +147,8 @@ def test_an_arabic_house_is_right_to_left_in_arabic() -> None:
     assert date["text_align"] == "RIGHT"
     # The whole alphabet (an alert may be in any Arabic words), nothing of CJK.
     assert set(extras(config)) == {"Noto Sans Arabic"}
-    assert set(extras(config)["Noto Sans Arabic"]) == ARABIC_ALPHABET
+    # (and the word Allah's ligature, for a name with it)
+    assert set(extras(config)["Noto Sans Arabic"]) == ARABIC_ALPHABET | {"\uFDF2"}
     # "2:05 م" in a house with Western digits (ar-MA): the marks are Arabic,
     # and a left-to-right mark keeps the time in order.
     western = replace(ARABIC_WORDS, indic=False)
@@ -229,6 +232,9 @@ def test_marks_lvgl_cannot_place_are_stripped() -> None:
 def test_names_with_no_drawable_letters_fall_back_to_the_houses_words() -> None:
     thai = Controls(lights=(Light("light.a", "ไฟ"), Light("light.b", "ไฟสอง")))
     texts = [w["text"] for w in widgets(page(load(thai, ARABIC_WORDS)), "label")]
+    assert "ضوء ١" in texts and "ضوء ٢" in texts
+    western = replace(ARABIC_WORDS, indic=False)
+    texts = [w["text"] for w in widgets(page(load(thai, western)), "label")]
     assert "ضوء 1" in texts and "ضوء 2" in texts
     texts = [w["text"] for w in widgets(page(load(thai)), "label")]
     assert "Light 1" in texts and "Light 2" in texts
@@ -276,3 +282,54 @@ def test_an_english_house_is_as_it_was() -> None:
     assert "extras" not in font(config, "font_body") and "extras" not in font(config, "font_clock")
     show = next(s for s in config["script"] if s["id"] == "show_clock")
     assert show["then"][0]["if"]["then"][0]["lvgl.label.update"]["text"]["format"] == "%d:%02d %s"
+
+
+def test_numbers_on_buttons_follow_the_house() -> None:
+    """An Arabic house that writes Arabic-Indic digits gets them on its buttons
+    too: the light and scene numbers, the names' own numbers and the
+    thermostat's setpoint (#270)."""
+    room = Controls(lights=(Light("light.a", "إضاءة الرف 2"), Light("light.b", "Office 2"),
+                            Light("light.c", "غرفة ١٢")))
+    config = load(room, ARABIC_WORDS, room="المجلس")
+    texts = [w["text"] for w in widgets(page(config), "label")]
+    # Sent back to front, as the date is: LVGL's bidi turns them round.
+    assert "إضاءة الرف ٢" in texts
+    assert indic_name("غرفة ١٢") == "غرفة ٢١" and "غرفة ٢١" in texts
+    assert lvgl_draws(indic_name("غرفة ١٢")).startswith("١٢ ")
+    # A name in Latin letters keeps its Western digits.
+    assert "Office 2" in texts
+    # A house with Western digits (ar-MA) keeps them everywhere.
+    western = [w["text"] for w in widgets(page(load(room, replace(ARABIC_WORDS, indic=False))),
+                                          "label")]
+    assert "إضاءة الرف 2" in western and "غرفة 12" in western
+    # The setpoint: a lambda in Arabic-Indic digits with the Arabic decimal
+    # sign, and their glyphs in the big font.
+    config = load(ARABIC, ARABIC_WORDS, room="المجلس")
+    show = next(s for s in config["script"] if s["id"] == "show_climate")
+    text = show["then"][0]["if"]["then"][0]["lvgl.label.update"]["text"]
+    assert isinstance(text, str) and '"%.1f"' in text and '"٫"' in text
+    assert extras(config, "font_big") == {"Noto Sans Arabic": ARABIC_DIGITS[:11] + "°"}
+    # Drawn wholly in Noto Sans Arabic, which ESPHome sets lower: lifted back.
+    climate = next(w for w in widgets(page(config), "label") if w.get("id") == "climate_label")
+    assert climate["pad_top"] < 0
+    english = load(ARABIC, ScreenWords())
+    show = next(s for s in english["script"] if s["id"] == "show_climate")
+    assert show["then"][0]["if"]["then"][0]["lvgl.label.update"]["text"]["format"] == "%.1f°"
+    assert "extras" not in font(english, "font_big")
+
+
+def test_the_word_allah_is_its_ligature() -> None:
+    """Besides lam + alef, the one ligature a name can be given ahead of LVGL:
+    only where no letter joins it, since LVGL's joining does not know it."""
+    assert ligatured("الله") == "\uFDF2"
+    assert ligatured("غرفة عبدالله") == "غرفة عبد\uFDF2"  # dal never joins forward
+    assert ligatured("والله") == "و\uFDF2"
+    # A letter that would join it, before or after: left to LVGL.
+    assert ligatured("بالله") == "بالله"
+    assert ligatured("اللهم") == "اللهم"
+    config = load(ARABIC, ARABIC_WORDS, room="المجلس")
+    texts = [w["text"] for w in widgets(page(config), "label")]
+    assert "غرفة عبد\uFDF2" in texts
+    assert "\uFDF2" in extras(config)["Noto Sans Arabic"]
+    # LVGL passes it through as it is, with the letters around it joined as before.
+    assert lv_shape("عبد\uFDF2") == lv_shape("عبد") + "\uFDF2"

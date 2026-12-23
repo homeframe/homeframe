@@ -1,0 +1,3 @@
+- **Small touchscreens:** in an Arabic house that writes Arabic-Indic digits, the buttons use them too: the numbers in Arabic names, "ضوء ١" for a light whose name can't be drawn, and the thermostat's setpoint (٢١٫٥°). Names with the word Allah get its ligature (عبدﷲ).
+- **Small touchscreens:** the clock and the thermostat's number were drawn in dark gray on the dark background; they're in the theme's text color now. A one-word name that's a bit too wide for its button is cut with "…" instead of broken mid-word.
+- **Docs:** ESP32-SCREENS.md lists the screen's known text limits (Thai and the Indian scripts can't be drawn by LVGL, and why), and what the cheap yellow display was checked for without a board.

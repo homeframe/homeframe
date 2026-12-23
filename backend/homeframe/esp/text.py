@@ -24,12 +24,16 @@ What LVGL cannot do, and so the screen does not try:
 - Its bidi is simpler than Unicode's: a run of Western digits keeps its
   order, but Arabic-Indic digits count as Arabic letters and a number written
   in them would come out backwards. A house that writes them (ar-EG, ar-SA)
-  gets them anyway: `lv_order` writes each number back to front, so LVGL's
-  reversal puts it right. Everything else gets Western digits.
+  gets them anyway, on the buttons too (`indic_name`): `lv_order` writes each
+  number back to front, so LVGL's reversal puts it right. Everything else
+  gets Western digits.
 - Its joining has no marks: vowel signs (harakat), Quranic marks and Hebrew
   points are stripped before the text reaches the screen (`unmarked`), with
-  their isolated presentation forms, and there are no ligatures other than
-  lam + alef.
+  their isolated presentation forms, and its only ligature is lam + alef.
+  A room's names get one more, the word Allah as its ligature (U+FDF2), which
+  this module writes in before the text reaches LVGL (`ligatured`). Other
+  presentation-form ligatures cannot be written in ahead: LVGL's joining
+  does not know them, so the letters beside one would stop joining it.
 - Scripts that need real shaping (Thai, the Indian scripts, and others) and
   emoji are dropped, as before.
 """
@@ -256,6 +260,44 @@ def lv_order(text: str) -> str:
     the right way round, with its separators (٢١:٣٠, ١٢٫٥). Apply it once, to
     the text as it is sent: it is its own inverse."""
     return _INDIC_NUMBER.sub(lambda m: m.group(0)[::-1], text)
+
+
+#: Arabic letters that never join the letter after them (alef, dal, reh, waw...).
+_NO_JOIN_AFTER = frozenset("ءآأؤإاةدذرزوٱ")
+
+
+def ligatured(text: str) -> str:
+    """`text` with the word Allah as its ligature, ﷲ (U+FDF2), the one
+    ligature besides lam + alef that a name can be given ahead of LVGL.
+
+    LVGL's joining leaves a code point it does not know as it is and treats
+    it as a letter that joins nothing. So the ligature is written only where
+    nothing would join it anyway: at the start of a word or after a letter
+    that never joins forward (عبدالله), and at the end of a word."""
+    out = []
+    last = 0
+    for m in re.finditer("الله", text):
+        before = text[m.start() - 1] if m.start() else " "
+        after = text[m.end()] if m.end() < len(text) else " "
+        starts = not _arabic_letter(before) or before in _NO_JOIN_AFTER
+        if starts and not _arabic_letter(after):
+            out.append(text[last:m.start()] + "\uFDF2")
+            last = m.end()
+    out.append(text[last:])
+    return "".join(out)
+
+
+def _arabic_letter(ch: str) -> bool:
+    return bool(ch) and (0x0620 <= ord(ch) <= 0x064A or 0x066E <= ord(ch) <= 0x06D3)
+
+
+def indic_name(text: str) -> str:
+    """A name in an Arabic house that writes Arabic-Indic digits: its numbers
+    in them, sent back to front for LVGL (`lv_order`). A name in Latin letters
+    keeps Western digits ("Office 2")."""
+    if not any(within(ch, LATIN) and ch.isalpha() for ch in text):
+        text = text.translate(_TO_ARABIC_DIGITS)
+    return lv_order(text)
 
 
 def screen_text(text: str, limit: int = 0, scripts: Scripts = NAMES, *,

@@ -403,6 +403,15 @@ def test_a_name_that_wraps_is_cut_after_two_lines(board: str) -> None:
     assert "height" not in _tile_label(config, "Lights")
 
 
+def test_one_word_that_nearly_fits_is_cut_not_broken() -> None:
+    # Rendered headless on a CYD's 320x240 (#270): "Ceiling" came out as
+    # "Ceilin" over "g". One line high, LVGL's DOT cuts it: "Ceil…".
+    config = load(spec(model="cyd_2432s028r"))
+    lay = layout_for(320, 240, controls=True)
+    assert _tile_label(config, "Ceiling")["height"] == lay.line_h
+    assert "height" not in _tile_label(config, "Lamp")
+
+
 def test_the_backlight_is_a_setting_not_one_of_the_rooms_lights() -> None:
     for board in BOARDS:
         assert load(spec(model=board))["light"][0]["entity_category"] == "config", board
@@ -517,3 +526,47 @@ def test_a_quarter_turn_is_not_offered_and_a_bad_rotation_is_refused() -> None:
     with pytest.raises(ValueError):
         EspScreen(id="a", name="A", model="guition_4848s040", rotation=90)
     assert EspScreen(id="a", name="A", model="guition_4848s040", rotation=180).rotation == 180
+
+
+def _esphome_touch(touch: dict, raw_x: int, raw_y: int, width: int, height: int) -> tuple:
+    """Where ESPHome's touchscreen (touchscreen.cpp, 2026.12) puts a raw reading:
+    the axes swapped first, then each scaled between its calibration and
+    mirrored, then onto the display's width and height."""
+    transform, cal = touch["transform"], touch["calibration"]
+    if transform["swap_xy"]:
+        raw_x, raw_y = raw_y, raw_x
+
+    def normalize(value: int, low: int, high: int, inverted: bool) -> int:
+        out = (0 if value <= low else 0xFFF if value >= high
+               else 0xFFF * (value - low) // (high - low))
+        return 0xFFF - out if inverted else out
+
+    x = normalize(raw_x, cal["x_min"], cal["x_max"], transform["mirror_x"])
+    y = normalize(raw_y, cal["y_min"], cal["y_max"], transform["mirror_y"])
+    return x * width // 0x1000, y * height // 0x1000
+
+
+@pytest.mark.parametrize("board_id", ["cyd_2432s028r", "cyd_2432s028r_st7789",
+                                      "cyd_2432s028r_ili9342"])
+def test_the_cyds_touch_calibration_is_applied_at_both_mounts(board_id: str) -> None:
+    """No CYD has been on our desk (#270): what a config can prove is that the
+    calibration reaches ESPHome at both mounts, and that with ESPHome's own
+    arithmetic its corners land on the screen's corners, the other way round
+    when the screen is upside down."""
+    for rotation, corner in ((0, (0, 0)), (180, (319, 239))):
+        config = load(spec(model=board_id, rotation=rotation))
+        (touch,) = config["touchscreen"]
+        assert touch["calibration"] == {"x_min": 280, "x_max": 3860, "y_min": 340, "y_max": 3860}
+        assert touch["transform"]["swap_xy"] is True
+        assert touch["threshold"] == 400 and touch["display"] == "panel"
+        # The raw reading of every touch is logged, to calibrate by.
+        assert touch["on_touch"][0]["logger.log"]["args"] == ["touch.x_raw", "touch.y_raw"]
+        assert config["lvgl"]["touchscreens"] == ["touch"]
+        # The chip's axes are swapped: its raw y is the screen's x.
+        low = _esphome_touch(touch, 340, 280, 320, 240)
+        high = _esphome_touch(touch, 3860, 3860, 320, 240)
+        assert low == corner
+        assert high == (319 - corner[0], 239 - corner[1])
+        # Halfway is the middle, at either mount.
+        middle = _esphome_touch(touch, 2100, 2070, 320, 240)
+        assert abs(middle[0] - 160) <= 1 and abs(middle[1] - 120) <= 1

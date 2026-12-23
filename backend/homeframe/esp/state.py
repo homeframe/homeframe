@@ -68,8 +68,9 @@ def sent(text: str, limit: int, tag: str) -> str:
 
 def screen_words(tag: str) -> ScreenWords:
     """The words the config writes onto the screen, from the product's words
-    (eink/words.py), in `tag`'s language. The names and these words keep
-    Western digits ("ضوء 1"); the clock follows the house (`indic`)."""
+    (eink/words.py), in `tag`'s language, said with Western digits; where the
+    house writes Arabic-Indic ones (`indic`), the config turns the clock, the
+    setpoint and the numbers on the buttons into them ("ضوء ١", esp/config.py)."""
     said = western_digits(tag)
     english = language(said) == "en"
     return ScreenWords(
