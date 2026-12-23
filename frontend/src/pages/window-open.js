@@ -25,7 +25,13 @@ import { createKeep, currentTier, keepCap, parking, prebuilds } from './window-k
 import { createParking, detachOverlay } from './window-park.js';
 import { section as partSection, sheetFrame } from './window-parts.js';
 import { cameraSheet, locksSheet, sheetFor } from './window-sheets.js';
-import { energySheet } from './window-device-sheets.js';
+import { lazyPart } from '../core/lazy.js';
+
+/* A robot vacuum's controls, the alarm's keypad and the energy tile's sheet
+ * (window-device-sheets.js): opened by a tap only, so not in the start-up
+ * bundle (NFR-2). Fetched ahead in idle time like the other parts. */
+export const deviceSheetsPart = lazyPart('device sheets', () => import('./window-device-sheets.js'));
+const DEVICE_DOMAINS = new Set(['vacuum', 'alarm_control_panel']);
 import { createWindowNav } from './window-nav.js';
 import { needsHouse } from '../core/health.js';
 import { sheetGate, sheetNotice } from './window-away.js';
@@ -136,7 +142,7 @@ export function installOpen(w) {
     }
     if (tile.kind === 'appliance' && w.seeAppliance?.(tile)) return;
     if (tile.kind === 'energy') {
-      openBuilt(energySheet(() => w.energy), { route: 'energy' });
+      withDeviceSheets(({ energySheet }) => openBuilt(energySheet(() => w.energy), { route: 'energy' }));
       return;
     }
     if (tile.kind === 'scene' && tile.entity) {
@@ -180,7 +186,22 @@ export function installOpen(w) {
   }
 
   function openEntity(id, { back = null, room = null, reading = [] } = {}) {
-    openBuilt(sheetFor(w.live, id, { room, reading }), { back, route: `entity:${id}`, house: needsHouse([id]) });
+    const open = (device) => openBuilt(sheetFor(w.live, id, { room, reading, device }), { back, route: `entity:${id}`, house: needsHouse([id]) });
+    if (DEVICE_DOMAINS.has(String(id).split('.')[0])) withDeviceSheets(open);
+    else open(null);
+  }
+
+  /** `open(module)` with the device sheets' code: at once when it is in, else once it
+   *  lands, unless the glass went elsewhere meanwhile. */
+  function withDeviceSheets(open) {
+    if (deviceSheetsPart.loaded) {
+      open(deviceSheetsPart.loaded);
+      return;
+    }
+    const at = nav.path();
+    deviceSheetsPart.load().then((loaded) => {
+      if (nav.path() === at) open(loaded);
+    }, (error) => console.error('homeframe: the device sheets could not be loaded', error));
   }
 
   // A garage opener's remote lockout: a switch of the door's, not a door to unlock.

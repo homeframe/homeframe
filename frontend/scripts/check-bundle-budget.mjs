@@ -35,6 +35,9 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // widgets/on-demand.js), the ambient and photo resting faces, the bedside's
 // Alarms and Sleep sounds sheets, the menu's Timers and Wi-Fi sheets. About
 // 262 KB at start, 30 KB of headroom; the number stays where it was.
+// The window's robot vacuum, alarm keypad and energy sheets (opened by a tap)
+// then left too, for a board's named pages (#305): their rail and tabs load
+// on demand as well, so start-up gained only the sorting of tiles onto pages.
 const BUDGET_BYTES = 292 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a

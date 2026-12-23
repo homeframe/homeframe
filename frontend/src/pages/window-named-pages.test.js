@@ -101,10 +101,10 @@ describe('a board with named pages', () => {
   it('opens on Home with its own tiles, and a tab for each page', async () => {
     const root = await mount(many(10));
     expect(labels(root)).toEqual(['S1']);
-    expect(tabs(root).map((tab) => tab.textContent)).toEqual(['Home', 'Kids', 'More']);
+    expect(tabs(root).map((tab) => tab.querySelector('.hd-win__nav-name').textContent)).toEqual(['Home', 'Kids', 'More']);
     expect(root.querySelector('.hd-win__nav').classList.contains('hd-win__nav--tabs')).toBe(true);
     expect(root.querySelector('[role="tablist"]').getAttribute('aria-orientation')).toBe('horizontal');
-    expect(root.classList.contains('has-page-tabs')).toBe(true);
+    expect(root.querySelector('.hd-win').classList.contains('has-page-tabs')).toBe(true);
     expect(current(root)).toBe(0);
     // A page without an icon of its own wears its first letter.
     expect(tabs(root)[2].querySelector('.hd-win__nav-letter').textContent).toBe('M');
@@ -145,7 +145,7 @@ describe('a board with named pages', () => {
   it('a rail when the board says so, its arrows up and down', async () => {
     const root = await mount(many(10), { ...NAMED, nav: 'rail' });
     expect(root.querySelector('.hd-win__nav').classList.contains('hd-win__nav--rail')).toBe(true);
-    expect(root.classList.contains('has-page-rail')).toBe(true);
+    expect(root.querySelector('.hd-win').classList.contains('has-page-rail')).toBe(true);
     tabs(root)[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     expect(current(root)).toBe(1);
   });
@@ -178,5 +178,22 @@ describe('a board with named pages', () => {
     expect(root.querySelector('.hd-win__nav')).toBe(null);
     expect(root.querySelector('.hd-win__pages')).toBe(null);
     expect(labels(root)).toEqual(['S1', 'S2', 'S3']);
+  });
+});
+
+describe('a device sheet, loaded on a tap', () => {
+  it('a vacuum tile opens its sheet once its code is in', async () => {
+    const { default: widget } = await import('./window.js');
+    const root = widget.render({
+      states: { 'vacuum.r': { entity_id: 'vacuum.r', state: 'docked', attributes: { friendly_name: 'Robot' } } },
+      config: { tiles: [{ kind: 'vacuum', entity: 'vacuum.r', label: 'Robot' }] },
+      dashboard: { id: 'kitchen' },
+      callService: () => {},
+    });
+    document.body.append(root);
+    mounted.push(root);
+    root.querySelector('.hd-win__tile').click();
+    await vi.waitFor(() => { if (!document.querySelector('.hd-win__sheet')) throw new Error('no sheet yet'); });
+    expect(document.querySelector('.hd-win__sheet').textContent).toContain('Start');
   });
 });

@@ -47,7 +47,7 @@ def _publish(admin: AdminClient, board_id: str = "kitchen") -> int:
 
 def test_a_board_has_no_named_pages_and_stores_none(admin_client: AdminClient, app) -> None:
     saved = _save(admin_client)
-    assert saved["named_pages"] is None
+    assert saved.get("named_pages") is None
     # Stored as it was before there were named pages: no field at all.
     assert "named_pages" not in app.state.ctx.dashboards.get_draft("kitchen").to_record()
 
