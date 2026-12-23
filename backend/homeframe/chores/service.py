@@ -46,6 +46,7 @@ from __future__ import annotations
 import asyncio
 import secrets
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -65,6 +66,7 @@ from homeframe.chores.model import (
     clock_time,
 )
 from homeframe.chores.store import DAYS_KEEP, ChoreStore
+from homeframe.core import timezone
 from homeframe.core.locale import currency as house_currency
 from homeframe.core.logging import get_logger
 from homeframe.ha.config import CONFIG_COLLECTION, HA_SCHEMA_VERSION
@@ -74,6 +76,10 @@ from homeframe.mqtt.bridge import AGENT_VERSION
 log = get_logger(__name__)
 
 TICK_SECONDS = 60
+#: How long after the server starts a day is not rolled while Home Assistant has not
+#: yet said which time zone the house is in (a restart at 8 PM in New York is already
+#: tomorrow in UTC). Past it the server goes on with what it has.
+ZONE_WAIT_SECONDS = 300
 #: A chore with no deadline is offered to the others from this hour.
 OFFER_FROM_HOUR = 17
 #: A chore with a deadline is offered this long before it.
@@ -120,6 +126,8 @@ class ChoreService:
             ctx.store.collection(CONFIG_COLLECTION, current_version=HA_SCHEMA_VERSION)
         )
         self._clock = clock or (lambda: datetime.now().astimezone())
+        self._own_clock = clock is None
+        self._born = time.monotonic()
         self._lock = threading.RLock()
         self._task: asyncio.Task | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -185,9 +193,19 @@ class ChoreService:
         if setup.pets:
             self._adopt_pets(setup)
         days = self._store.days()
-        if self._roll(days, setup, now.date()):
+        if not self._zone_pending() and self._roll(days, setup, now.date()):
             self._store.save_days(days)
         return setup, days, now
+
+    def _zone_pending(self) -> bool:
+        """Home Assistant is set up but has not told its time zone yet, just after
+        the server started: today's date is UTC's, so no day is closed on it. A day
+        rolled then closed the evening's chores before the house's midnight, and the
+        real midnight after it found nothing to close."""
+        if not self._own_clock or timezone.settled():
+            return False
+        configured = getattr(getattr(self._ctx, "ha_config", None), "is_configured", False)
+        return bool(configured) and time.monotonic() - self._born < ZONE_WAIT_SECONDS
 
     @staticmethod
     def _today(days: dict[str, Any], now: datetime) -> dict[str, Any]:
