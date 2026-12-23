@@ -50,6 +50,11 @@ def test_a_leagues_teams_are_listed_by_name() -> None:
         t["id"] == SOUND and t["name"] == "Cascadia Sound FC" for t in espn.teams(load("mls-teams"))
     )
     assert any(t["id"] == KRAKEN and t["short"] == "Kraken" for t in espn.teams(load("nhl-teams")))
+    # A soccer club by its own name, not its city's.
+    mls = {t["id"]: t["short"] for t in espn.teams(load("mls-teams"))}
+    assert mls[SOUND] == "Sound"
+    atlanta = {"displayName": "Atlanta United FC", "shortDisplayName": "Atlanta"}
+    assert espn.team_of(atlanta)["short"] == "Atlanta United"
 
 
 def test_a_schedule_reads_into_games_by_start() -> None:

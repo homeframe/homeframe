@@ -30,6 +30,7 @@ TV" step that follows (#306).
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 
@@ -103,15 +104,22 @@ def _text(value: Any) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+_CLUB_SUFFIX = re.compile(r"\s+(?:FC|SC|CF)$")
+
+
 def team_of(raw: Any) -> dict[str, str]:
     """A team as the picker and the tile name it."""
     t = raw if isinstance(raw, dict) else {}
+    name = _text(t.get("displayName")) or _text(t.get("name"))
+    short = _text(t.get("shortDisplayName"))
+    if not short or (name != short and name.startswith(short + " ")):
+        # A soccer club's short name is its city ("Atlanta" for Atlanta United
+        # FC): the club's own name says which team, as the other leagues' do.
+        short = _text(t.get("nickname")) or _CLUB_SUFFIX.sub("", name) or short
     return {
         "id": _text(str(t.get("id") or "")),
-        "name": _text(t.get("displayName")) or _text(t.get("name")),
-        "short": _text(t.get("shortDisplayName"))
-        or _text(t.get("nickname"))
-        or _text(t.get("name")),
+        "name": name,
+        "short": short or _text(t.get("name")),
         "abbr": _text(t.get("abbreviation")),
     }
 
