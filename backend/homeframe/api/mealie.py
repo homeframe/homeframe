@@ -62,7 +62,11 @@ def write_config(
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_admin),
 ) -> dict:
+    before = ctx.mealie_config.is_configured
     ctx.mealie_config.save(body.base_url, token=body.token)
+    if ctx.mealie_config.is_configured and not before:
+        # The screens' menus offer Recipes and Meals from now on (mealie/boards.py).
+        ctx.directives.reload_all()
     return ctx.mealie_config.to_public()
 
 

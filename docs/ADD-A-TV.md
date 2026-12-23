@@ -24,9 +24,12 @@ screen (no doorbell over what you are watching). See
 
 1. **The TV port.** TVs talk to the server on port 8520, which the standard
    install opens already (`HOMEFRAME_TV_PORT` to change it).
-2. **Upload the TV app.** Homeframe for TV is an `.apk` file built from
-   `tv-app/` in this repository ([tv-app/README.md](../tv-app/README.md)). Under **Screens → TV app**, press
-   **Upload APK** and choose it. Installing always uses the newest one uploaded.
+2. **The TV app.** The add-on and the published Docker image have it inside:
+   there is nothing to upload. Only a server you built from source has none:
+   download the TV app's `.apk` from the
+   [release page](https://github.com/homeframe/homeframe/releases/latest), then
+   under **Screens → TV app** press **Upload APK** and choose it. (To build it
+   yourself, see [tv-app/README.md](../tv-app/README.md).)
 3. **Check the address the TVs are given.** Under **Settings → Network & sign-in**, the
    **TVs** section shows *This server, as the TVs reach it* — normally
    `http://<server's IP>:8520`. Save it if it is not saved yet. (The guide
@@ -66,7 +69,8 @@ Each TV then has its own page under **Screens** (layout, apps, the remote, and
 
 ## Updating the app
 
-Upload the new `.apk` under **Screens → TV app**, then **Update when idle**
+A Homeframe update brings the TV app it was released with (on a server built
+from source, upload the new `.apk` under **Screens → TV app**). Then press **Update when idle**
 (each TV updates when nobody is watching and it is not on its morning screen)
 or **Update all now**.
 
@@ -237,7 +241,7 @@ is under **Settings → My Fire TV → About → Network**. Then either:
 
 | The guide says | Do this |
 | --- | --- |
-| The TV app has not been uploaded | Upload the `.apk` under **Screens → TV app**. |
+| The TV app has not been uploaded | The server was built from source: upload the `.apk` ([Before you start](#before-you-start), step 2). |
 | The TV is not letting this computer in | Go back to *Connect* and accept on the TV. |
 | The TV did not accept that code | Pair again on the TV for a new code. |
 | The TV stopped answering | Check it is on and on a network the server can reach (the same one, or another the router passes between); try again. |

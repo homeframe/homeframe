@@ -27,7 +27,12 @@ export const HAVE_IDS = ['cameras', 'plex', 'music', 'calendars', 'photos', 'tvs
 /** `saver`: the guide's Next saves the answers through it (null when it could not). */
 export type HaveSaver = MutableRefObject<(() => Promise<string[] | null>) | null>;
 
-export function WhatYouHave({ saver, onSaved }: { saver?: HaveSaver; onSaved?: (steps: string[]) => void }) {
+export function WhatYouHave({ saver, onSaved, standalone = false }: {
+  saver?: HaveSaver;
+  onSaved?: (steps: string[]) => void;
+  /** No Home Assistant (docs/STANDALONE.md): nothing is said about what was found there. */
+  standalone?: boolean;
+}) {
   const [list, setList] = useState<HaveChecklist | null>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<Feedback>(null);
@@ -91,7 +96,7 @@ export function WhatYouHave({ saver, onSaved }: { saver?: HaveSaver; onSaved?: (
   return (
     <div className="grid gap-md">
       <p className="m-0">{t('admin.have.intro')}</p>
-      <div className="grid gap-2xs">
+      {standalone ? null : <div className="grid gap-2xs">
         <h4 className="m-0 text-sm font-semibold">{t('admin.have.found')}</h4>
         {list.basics.length ? (
           <ul className="m-0 flex list-none flex-wrap gap-xs p-0">
@@ -100,7 +105,7 @@ export function WhatYouHave({ saver, onSaved }: { saver?: HaveSaver; onSaved?: (
             ))}
           </ul>
         ) : <p className="m-0 text-sm">{t('admin.have.found.none')}</p>}
-      </div>
+      </div>}
       <fieldset className="m-0 grid gap-xs border-0 p-0">
         <legend className="mb-2xs text-sm font-semibold">{t('admin.have.question')}</legend>
         {list.items.map((item) => (
@@ -119,7 +124,8 @@ export function WhatYouHave({ saver, onSaved }: { saver?: HaveSaver; onSaved?: (
           </div>
         ))}
       </fieldset>
-      <Note>{list.items.some((item) => item.detected) ? t('admin.have.recommended') : t('admin.have.recommended.none')}</Note>
+      <Note>{t(list.items.some((item) => item.detected) ? 'admin.have.recommended'
+        : standalone ? 'admin.have.recommended.solo' : 'admin.have.recommended.none')}</Note>
       {saver ? null : (
         <div>
           <Button variant="primary" disabled={busy} state={busy ? 'loading' : 'idle'} onClick={() => void save()}>

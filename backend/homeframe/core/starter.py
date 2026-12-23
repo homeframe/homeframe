@@ -227,15 +227,15 @@ def _starter_pick(
     return tiles[: board_templates.MAX_TILES], scenes[: board_templates.MAX_SCENES]
 
 
-def _extras(ctx: AppContext, kind: str | None, config: dict[str, Any]) -> dict[str, Any]:
-    """The room's kind's own settings, over the window's, and the doors read-only."""
+def _extras(kind: str | None, config: dict[str, Any]) -> dict[str, Any]:
+    """The room's kind's own settings, over the window's, and the doors read-only.
+    Recipes and Meals are not written off here in a house without Mealie:
+    every board is served without them until it is connected (mealie/boards.py),
+    and written on this one they would stay off for good."""
     out = dict(config)
     locks = dict(out.get("locks") or {})
     locks["read_only"] = True
     out["locks"] = locks
-    if kind == "kitchen" and not _configured(ctx, "mealie"):
-        hidden = set(out.get("menu_hide") or [])
-        out["menu_hide"] = sorted(hidden | {"recipes", "meals"})
     if kind == "bedroom":
         # The bedside clock: the time large, this screen's next alarm, deep red at night.
         out["face"] = "bedside"
@@ -258,6 +258,8 @@ def _notes(
     config: dict[str, Any],
     plan: dict[str, Any],
     doors: set[str] = frozenset(),  # type: ignore[assignment]
+    *,
+    mealie: bool = False,
 ) -> list[str]:
     """What the board does beyond its tiles, as ids the admin words (admin/starter.json
     `admin.starter.note.*`)."""
@@ -266,7 +268,7 @@ def _notes(
     if any(t.get("kind") == "timer" for t in tiles):
         notes.append("timers")
     if kind == "kitchen":
-        notes.append("recipes_off" if "recipes" in (config.get("menu_hide") or []) else "recipes")
+        notes.append("recipes" if mealie else "recipes_off")
     if config.get("glance") == "full":
         notes.append("calendar_full")
     if config.get("face") == "bedside":
@@ -398,7 +400,7 @@ async def _build(
     )
     if scope == HOUSE and choice == "starter":
         config = {**config, "rest": "photo", "glance": "full"}
-    config = _extras(ctx, kind if choice == "starter" else None, config)
+    config = _extras(kind if choice == "starter" else None, config)
     sparse = (
         choice == "starter"
         and scope != HOUSE
@@ -419,7 +421,13 @@ async def _build(
         "template": template.id if template else None,
         "tiles": [{"kind": t.get("kind"), "label": t.get("label")} for t in config["tiles"]],
         "scenes": [s.get("label") for s in config.get("scenes") or []],
-        "notes": _notes(kind if choice == "starter" else None, config, plan, doors),
+        "notes": _notes(
+            kind if choice == "starter" else None,
+            config,
+            plan,
+            doors,
+            mealie=_configured(ctx, "mealie"),
+        ),
         "house": _house_facts(config),
     }
     if sparse and config.get("rest") == "photo":

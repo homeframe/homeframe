@@ -45,7 +45,7 @@ Repeats keep their time across daylight saving: a 9:00 AM event stays at 9:00 AM
 
 ## How Homeframe finds it
 
-Every `calendar` entity in Home Assistant. Editing is offered only where Home Assistant can change that calendar: Google, CalDAV and Local can; iCal links cannot. Calendars Homeframe reads itself sit beside them: an iCloud, Nextcloud or other CalDAV account's calendars can be changed from Homeframe too ([Apple iCloud calendars](icloud-calendar.md), [Nextcloud](nextcloud.md), [CalDAV accounts](caldav.md)); calendars from a link or a Google or Microsoft sign-in are read-only. Walls edit only when the board allows it (Boards → Allow calendar edits).
+Every `calendar` entity in Home Assistant. Editing is offered only where Home Assistant can change that calendar: Google, CalDAV and Local can; iCal links cannot. Calendars Homeframe reads itself sit beside them: an iCloud, Nextcloud or other CalDAV account's calendars can be changed from Homeframe too ([Apple iCloud calendars](icloud-calendar.md), [Nextcloud](nextcloud.md), [CalDAV accounts](caldav.md)); a Google or Microsoft sign-in is read-only until you allow changes ([Changes from Homeframe](calendar-sign-in.md#changes-from-homeframe)); calendars from a link are always read-only. Walls edit only when the board allows it (Boards → Allow calendar edits).
 
 ## Common problems with repeats
 
