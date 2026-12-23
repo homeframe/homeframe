@@ -1,0 +1,1 @@
+- **Code scanning #106:** the camera list answers a failed Home Assistant with a short code only.
