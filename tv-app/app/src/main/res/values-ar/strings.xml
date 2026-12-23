@@ -515,6 +515,11 @@
     <string name="info_leaving_in">المغادرة بعد %1$d دقيقة · %2$s</string>
     <string name="info_leaving_in_named">يغادر %1$s بعد %2$d دقيقة · %3$s</string>
     <string name="info_leave_by">غادر قبل %1$s</string>
+    <string name="brief_slept">نمت %1$s</string>
+    <string name="brief_slept_named">نام %1$s %2$s</string>
+    <string name="brief_dur_h">%1$d س</string>
+    <string name="brief_dur_m">%1$d د</string>
+    <string name="brief_dur_hm">%1$d س %2$d د</string>
     <string name="info_leave_by_named">يغادر %1$s قبل %2$s</string>
     <string name="info_person_where">%1$s · %2$s</string>
     <string name="info_home">في البيت</string>

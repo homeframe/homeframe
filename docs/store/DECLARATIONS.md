@@ -6,6 +6,10 @@ need only these; everything else that would need a form was left out of them
 
 ## App access (both apps)
 
+The same goes for the iOS and Apple TV apps' App Store review (App access:
+no sign-in needed): their first screen has **Try a demo house** too, with the
+same made-up house, so reviewers need no server.
+
 Choose **All functionality is available without special access**. Both apps
 have **Try a demo house** on their first screen (docs/DEMO.md, "In the apps"):
 the whole app on a made-up house, with no Homeframe server, no account, no
