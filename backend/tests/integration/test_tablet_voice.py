@@ -53,7 +53,8 @@ def _config(admin: AdminClient, token: str) -> dict:
 def test_off_by_default_and_served_to_the_tablet(admin_client: AdminClient) -> None:
     token = _tablet(admin_client)
     assert admin_client.get("/api/panels/hall").json()["tablet_voice"] == DEFAULTS
-    assert _config(admin_client, token)["voice"] == SERVED
+    # `realtime` (#241): off until the house picks this tablet for realtime voice.
+    assert _config(admin_client, token)["voice"] == {**SERVED, "realtime": False}
     # Only the config: a heartbeat reply says nothing of it.
     assert "voice" not in _report(admin_client, token, **ANDROID)
 
@@ -74,7 +75,8 @@ def test_a_change_is_kept_merged_and_pushed(app, admin_client: AdminClient) -> N
     again = admin_client.put(URL, json={"name": "kitchen-voice", "wake_word": None})
     expected = {**DEFAULTS, "enabled": True, "wake_word": "alexa", "name": "kitchen-voice"}
     assert again.json() == {**expected, "device_name": "kitchen-voice"}
-    assert _config(admin_client, token)["voice"] == {**expected, "device_name": "kitchen-voice"}
+    assert _config(admin_client, token)["voice"] == {**expected, "device_name": "kitchen-voice",
+                                                     "realtime": False}
     assert admin_client.get("/api/panels/hall").json()["tablet_voice"] == expected
     assert sent == [{"type": "agent_config"}, {"type": "agent_config"}]
     actions = [row.get("action") for row in app.state.ctx.audit.tail()]
