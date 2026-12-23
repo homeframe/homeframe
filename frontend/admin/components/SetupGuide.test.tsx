@@ -51,6 +51,7 @@ vi.mock('../api', () => {
       forgetMqtt: vi.fn(),
       getMealie: vi.fn(),
       listRooms: vi.fn(),
+      listPanels: vi.fn(),
       listPeople: vi.fn(),
       listUsers: vi.fn(),
       me: vi.fn(),
@@ -64,6 +65,7 @@ vi.mock('../api', () => {
 vi.mock('../tvhub', () => ({
   tvHub: {
     listAlbums: vi.fn(async () => []),
+    listTvs: vi.fn(async () => []),
     immichStatus: vi.fn(async () => ({ configured: false })),
     immichAlbums: vi.fn(async () => []),
     getSeasons: vi.fn(async () => ({ plex: { configured: false, has_token: false, base_url: '' }, library: { items: 0, movies: 0, scanned_at: null, error: null } })),
@@ -126,6 +128,7 @@ beforeEach(() => {
   mocked.getMqtt.mockResolvedValue({ configured: false, connected: false, connection: null });
   mocked.getMealie.mockResolvedValue({ configured: false, base_url: '', has_token: false });
   mocked.listRooms.mockResolvedValue({ rooms: [] });
+  mocked.listPanels.mockResolvedValue({ panels: [] });
 });
 
 afterEach(() => {
@@ -403,6 +406,30 @@ describe('the summary', () => {
     expect(row('Immich').textContent).toMatch(/Not set up/);
     expect(row('Rooms').textContent).toMatch(/Done/);
   });
+
+  it('First screen is done once there is a screen, not when its step was passed over', async () => {
+    mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'done', steps: { screen: { state: 'done', at: 'x' } } }));
+    const first = render(<SetupGuide />);
+    const row = async () => within(await screen.findByRole('list', { name: 'Setup summary' })).getByText('First screen').closest('li')!;
+    expect((await row()).textContent).toMatch(/Not set up/);
+    expect(within(await row()).getByRole('link', { name: 'Add a screen' }).getAttribute('href')).toBe('#/screens/add');
+    first.unmount();
+    mocked.listPanels.mockResolvedValue({ panels: [{ id: 'hall', name: 'Hall' }] });
+    render(<SetupGuide />);
+    expect((await row()).textContent).toMatch(/Done/);
+  });
+
+  it('without Home Assistant it lists the steps that house was asked, not rooms and people', async () => {
+    mocked.standalone.mockResolvedValue(SOLO('standalone'));
+    mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'done', steps: { sources: { state: 'done', at: 'x' } } }));
+    render(<SetupGuide />);
+    await waitFor(() => {
+      const summary = screen.getByRole('list', { name: 'Setup summary' });
+      expect(within(summary).getByText('Calendars & weather').closest('li')!.textContent).toMatch(/Done/);
+      expect(within(summary).queryByText('Rooms')).toBeNull();
+      expect(within(summary).queryByText('People and accounts')).toBeNull();
+    });
+  });
 });
 
 describe('plain errors', () => {
@@ -421,6 +448,9 @@ describe('without Home Assistant', () => {
   beforeEach(() => {
     mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'ha' }));
     mocked.listPeople.mockResolvedValue({ people: [] });
+    mocked.getHave.mockResolvedValue({
+      ...HAVE, basics: [], steps: [], items: HAVE.items.map((item) => ({ ...item, detected: false, chosen: false })),
+    });
   });
 
   it('No says what is lost, needs no connection, and asks for calendars and weather instead of rooms', async () => {
@@ -435,6 +465,9 @@ describe('without Home Assistant', () => {
     fireEvent.click(button('Next'));
     // Rooms and People come from Home Assistant: passed over.
     await waitFor(() => expect(heading().textContent).toMatch(/What do you have/));
+    // Nothing about what Home Assistant has, to somebody who said there is none.
+    await screen.findByText(/turn anything on later/);
+    expect(screen.queryByText(/found in Home Assistant/i)).toBeNull();
     fireEvent.click(button('Next'));
     await waitFor(() => expect(heading().textContent).toMatch(/^Calendars & weather/));
     expect(await screen.findByRole('textbox', { name: 'Your town' })).toBeTruthy();

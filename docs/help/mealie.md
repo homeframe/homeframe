@@ -38,5 +38,5 @@ Homeframe checks Mealie's version endpoint.
 
 ## Common problems
 
-- **"Mealie is not configured"**: connect it under Settings → Connections.
+- **No Recipes or Meals in a screen's menu**, or **"Mealie is not configured"**: connect Mealie under Settings → Connections. The screens reload and offer both.
 - **Ingredients fail to send**: the chosen shopping list does not exist in Home Assistant. Pick a list that does.

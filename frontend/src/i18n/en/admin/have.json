@@ -30,11 +30,12 @@
   "admin.have.walls.hint": "A Raspberry Pi behind a screen, set up from here.",
   "admin.have.recipes.label": "Recipes with Mealie",
   "admin.have.recipes.hint": "Search your recipes and cook from the kitchen screen.",
+  "admin.have.recommended.solo": "Tick what you have, or press Next: you can turn anything on later under Features.",
   "admin.have.recommended": "What’s ticked is the starting set we recommend. Change anything later under Features.",
   "admin.have.save": "Save my answers",
   "admin.have.saving": "Saving…",
   "admin.have.saved": "Saved. {count, plural, =0 {Nothing new to turn on.} one {Turned on # feature.} other {Turned on # features.}}",
   "admin.have.loading": "Looking at what Home Assistant has…",
   "admin.have.error": "Couldn’t read what Home Assistant has. You can still tick what you have.",
-  "admin.have.recommended.none": "Nothing here was found in Home Assistant. Tick what you have, or press Next: you can turn anything on later under Features."
+  "admin.have.recommended.none": "None of these were found in Home Assistant. Tick what you have, or press Next: you can turn anything on later under Features."
 }

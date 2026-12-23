@@ -56,12 +56,40 @@ def test_making_it_publishes_the_rooms_board_with_the_doors_read_only(
     config = _config(connected, board_id)
     assert config["locks"]["read_only"] is True
     assert "lock.front_door" in config["locks"]["entities"]
-    assert sorted(config["menu_hide"]) == ["meals", "recipes"], "no Mealie: no recipes"
+    # No Mealie: the board is served without Recipes and Meals until there is
+    # one (mealie/boards.py). Written on it, they would stay out for good.
+    assert not config.get("menu_hide")
     published = connected.raw.app.state.ctx.dashboards.get_published(board_id)
     allowed, _pin = control_scope(published)
     assert "lock.front_door" not in allowed, "the server refuses the lock from this board"
     assert "light.kitchen" in allowed
     assert connected.get("/api/starter/rooms/kitchen").json()["state"] == "starter"
+
+
+def test_recipes_and_meals_are_in_the_menu_once_mealie_is_connected(
+    connected: AdminClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx = connected.raw.app.state.ctx
+    for room in ("kitchen", "living_room"):
+        connected.post(f"/api/starter/rooms/{room}", json={"choice": "starter"})
+    boards = {r["id"]: r["board_id"] for r in connected.get("/api/rooms").json()["rooms"]}
+
+    def menu_hide(room: str) -> set[str]:
+        """What the board leaves out of its menu, as a screen is served it."""
+        with connected.raw.websocket_connect(f"/ws/panel?dashboard_id={boards[room]}") as ws:
+            hello = ws.receive_json()
+        config = hello["dashboard"]["pages"][0]["widgets"][0]["config"]
+        return set(config.get("menu_hide") or [])
+
+    for room in ("kitchen", "living_room"):
+        assert menu_hide(room) >= {"recipes", "meals"}, room
+    reloads: list[bool] = []
+    monkeypatch.setattr(ctx.directives, "reload_all", lambda **_: reloads.append(True))
+    mealie = {"base_url": "http://mealie.local:9000", "token": "tok"}
+    for _ in range(2):
+        assert connected.put("/api/mealie/config", json=mealie).status_code == 200
+    assert reloads == [True], "the screens are told once, when it is first connected"
+    assert not menu_hide("kitchen") & {"recipes", "meals"}
 
 
 def test_asking_twice_changes_nothing(connected: AdminClient) -> None:

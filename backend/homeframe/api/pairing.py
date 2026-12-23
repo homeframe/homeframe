@@ -55,6 +55,9 @@ log = get_logger(__name__)
 
 router = APIRouter(tags=["pairing"])
 
+#: How long a new screen's key waits for the board it opens on (`claim`).
+BOARD_FIRST_SECONDS = 8.0
+
 
 class SetupOffer(BaseModel):
     """A screen from an image: its setup key's nonce and commitment (hex)."""
@@ -334,7 +337,34 @@ async def claim(
         # Nothing was bound: the code stays live for another try.
         ctx.pairing.abandon_claim(pending)
         raise
-    ctx.pairing.complete(pending, delivery=delivery, bound=bound)
+    # What it shows before its key: the device opens the moment its key arrives,
+    # and a board made after that met it with "This screen doesn't have a board
+    # yet" for the page's next half minute, the first thing a new house saw.
+    made = None
+    try:
+        if pending.kind != "tv" and body.frame:
+            from homeframe.core import frames
+
+            frames.make(ctx, bound["id"])
+            bound["frame"] = True
+        elif pending.kind != "tv" and bound.get("new") and not bound.get("personal"):
+            # A screen that would show nothing gets its room's starter board, or
+            # the house board when it is in no room (core/starter.py).
+            from homeframe.core import starter
+
+            making = asyncio.ensure_future(
+                starter.ensure_for_panel(ctx, bound["id"], admin=admin, request=request, house=True)
+            )
+            await asyncio.wait({making}, timeout=BOARD_FIRST_SECONDS)
+            if not making.done():
+                # A slow Home Assistant never holds the pairing: the key goes
+                # now, and the board reaches the screen when it is made.
+                log.info("pair_board_slow", panel=bound["id"])
+                ctx.pairing.complete(pending, delivery=delivery, bound=bound)
+            made = await making
+    finally:
+        if not pending.claimed:
+            ctx.pairing.complete(pending, delivery=delivery, bound=bound)
     ctx.audit.record(
         actor=admin.id,
         action="pair.claim",
@@ -347,20 +377,6 @@ async def claim(
         },
         request=request,
     )
-    made = None
-    if pending.kind != "tv" and body.frame:
-        from homeframe.core import frames
-
-        frames.make(ctx, bound["id"])
-        bound["frame"] = True
-    elif pending.kind != "tv" and bound.get("new") and not bound.get("personal"):
-        # A screen that would show nothing gets its room's starter board, or the
-        # house board when it is in no room (core/starter.py).
-        from homeframe.core import starter
-
-        made = await starter.ensure_for_panel(
-            ctx, bound["id"], admin=admin, request=request, house=True
-        )
     return {"ok": True, "kind": pending.kind, **bound, **({"starter": made} if made else {})}
 
 

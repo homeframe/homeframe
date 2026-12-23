@@ -1,6 +1,9 @@
 {
   "admin.guide.step.have": "What do you have?",
   "admin.guide.screen.boards": "When you put a screen in a room, Homeframe shows you a starter board for it, made from what Home Assistant has there, before anything is saved.",
+  "admin.guide.screen.boards.solo": "Homeframe makes the screen’s first board for you, from your calendars, weather and lists, and shows you what it will hold before anything is saved.",
+  "admin.guide.screen.add": "Add a screen",
+  "admin.guide.welcome.ha": "most of what the screens show comes from it. No Home Assistant? Say so on that step.",
   "admin.guide.rooms.none.title": "Home Assistant has no areas yet",
   "admin.guide.rooms.none.why": "Areas are how a screen knows it’s “the kitchen one”. Add them in Home Assistant (Settings → Areas, labels & zones), then come back. You can skip this for now.",
   "admin.guide.rooms.none.action": "How to add areas",
