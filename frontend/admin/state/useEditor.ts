@@ -109,6 +109,7 @@ export function useEditor(initial: Dashboard) {
         | 'dock_players'
         | 'presence_rules'
         | 'arrange'
+        | 'named_pages'
       >
     >) => {
       commit((draft) => Object.assign(draft, patch));

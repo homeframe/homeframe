@@ -18,40 +18,54 @@ import { onRest } from '../core/rest.js';
 export const SWIPE_PX = 48;
 /** How long a page past the first stays without a touch before the board goes back to the first. */
 export const PAGE_RETURN_MS = 60_000;
+/** How long a named page past Home (#305) stays without a touch, on a screen that never rests,
+ *  before the board goes back to Home. A screen that rests goes back as it rests. */
+export const NAMED_RETURN_MS = 5 * 60_000;
+
+/** The rail or the tabs (#305), fetched only by a board with named pages (NFR-2). */
+const loadNav = () => import('./window-page-nav.js');
 
 const rtl = (node) => (node.ownerDocument?.documentElement?.dir ?? node.ownerDocument?.dir) === 'rtl'
   || globalThis.getComputedStyle?.(node)?.direction === 'rtl';
 
-/** `w`: the face's shared state (pages/window.js), with `w.pages` from installTiles. */
+/** `w`: the face's shared state (pages/window.js), with `w.pages` and `w.sections` from installTiles. */
 export function installPages(w) {
   const { root, tilesNode } = w;
   w.page = 0;
+  w.section ??= 0;
+  const sections = w.sections ?? [{ pages: w.pages }];
   const count = () => w.pages.length;
+  const named = sections.length > 1;
   w.justSwiped = () => false;
-  if (count() < 2) {
+  w.goSection = () => {};
+  if (count() < 2 && !named) {
     w.goPage = () => {};
     w.stopPages = () => {};
     return;
   }
   const doc = root.ownerDocument;
-  tilesNode.classList.add('has-pages');
-  const dots = Array.from({ length: count() }, () => el('span', { class: 'hd-win__page-dot' }));
   // Said to a screen reader as the page changes; the dots are for the eye.
   const said = el('span', { class: 'hd-win__pages-said', attrs: { 'aria-live': 'polite' } });
-  const indicator = el('div', {
-    class: 'hd-win__pages',
-    children: [el('span', { class: 'hd-win__page-dots', attrs: { 'aria-hidden': 'true' }, children: dots }), said],
-  });
+  const dotsNode = el('span', { class: 'hd-win__page-dots', attrs: { 'aria-hidden': 'true' } });
+  const indicator = el('div', { class: 'hd-win__pages', children: [dotsNode, said] });
   root.insertBefore(indicator, tilesNode.nextSibling);
+  let dots = [];
+  /** The dots for the section shown: none while it is one page. */
+  function makeDots() {
+    dots = count() < 2 ? [] : Array.from({ length: count() }, () => el('span', { class: 'hd-win__page-dot' }));
+    dotsNode.replaceChildren(...dots);
+    tilesNode.classList.toggle('has-pages', count() > 1);
+  }
 
   let back = null;
   const settle = () => {
     clearTimeout(back);
-    back = w.page === 0 ? null : setTimeout(() => goPage(0), PAGE_RETURN_MS);
+    back = w.section !== 0 ? setTimeout(() => goSection(0), NAMED_RETURN_MS)
+      : w.page === 0 ? null : setTimeout(() => goPage(0), PAGE_RETURN_MS);
   };
   function paintDots() {
     dots.forEach((dot, index) => dot.classList.toggle('is-current', index === w.page));
-    setText(said, tr('tiles.pages.label', { page: w.page + 1, count: count() }));
+    if (count() > 1) setText(said, tr('tiles.pages.label', { page: w.page + 1, count: count() }));
   }
   /** To page `n` (0 is the first); `focus`: 'first' or 'last' tile of it, for a key. */
   function goPage(n, { focus = null } = {}) {
@@ -67,14 +81,42 @@ export function installPages(w) {
       (focus === 'last' ? shown.at(-1) : shown[0])?.node.focus?.();
     }
   }
+  /** To named page `n` (#305; 0 is Home), at its first row. */
+  function goSection(n) {
+    const next = Math.max(0, Math.min(sections.length - 1, n));
+    if (next !== w.section) {
+      w.section = next;
+      w.pages = sections[next].pages;
+      w.page = 0;
+      makeDots();
+      paintDots();
+      w.paintTiles(w.live.states);
+      if (named) setText(said, sections[next].name ?? '');
+      w.pageNav?.paint?.(next);
+    } else if (w.page !== 0) goPage(0);
+    settle();
+  }
+  makeDots();
   paintDots();
+
+  /* The rail or the tabs, fetched for a board with named pages only. A phone's
+   * face draws the board's tiles its own way, and has none. Until it lands the
+   * board shows Home, as it will when it is there. */
+  let gone = false;
+  if (named) {
+    loadNav().then(async ({ installPageNav, styles }) => {
+      await styles();
+      if (gone || w.phone) return;
+      w.pageNav = installPageNav(w, { sections, nav: w.named?.nav, go: goSection });
+    }, () => {});
+  }
 
   /* A swipe: sideways more than down, far enough. The tap a swipe ends with
    * is not a press on the tile under the finger. */
   let start = null;
   let swipedAt = 0;
-  const gone = new AbortController();
-  const { signal } = gone;
+  const listening = new AbortController();
+  const { signal } = listening;
   tilesNode.addEventListener('pointerdown', (event) => {
     if (event.isPrimary === false) return;
     start = { x: event.clientX, y: event.clientY, id: event.pointerId };
@@ -83,7 +125,7 @@ export function installPages(w) {
     const from = start;
     start = null;
     // Off the dock the house remote's own tiles are on the glass, one page of them.
-    if (!from || from.id !== event.pointerId || w.tiles === w.handTiles || w.phone) return;
+    if (!from || from.id !== event.pointerId || w.tiles === w.handTiles || w.phone || count() < 2) return;
     const dx = event.clientX - from.x;
     const dy = event.clientY - from.y;
     if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
@@ -138,12 +180,16 @@ export function installPages(w) {
   root.addEventListener('pointerdown', settle, { passive: true, signal });
   root.addEventListener('keydown', settle, { signal });
 
-  const stopRest = onRest(() => goPage(0));
+  // At rest, back to the first page, and to Home (#305): the board's idle time.
+  const stopRest = onRest(() => goSection(0));
   w.goPage = goPage;
+  w.goSection = goSection;
   w.justSwiped = () => Date.now() - swipedAt < 400;
   w.stopPages = () => {
-    gone.abort();
+    gone = true;
+    listening.abort();
     stopRest();
     clearTimeout(back);
+    w.pageNav?.stop?.();
   };
 }

@@ -26,6 +26,7 @@ import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';
 import { installPages } from './window-pages.js';
+import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
 import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, keepMemory, keptMemory, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
 
 const TILE_ICON = {
@@ -344,12 +345,22 @@ export function installTiles(w) {
     return built;
   };
   // A tile whose feature the house switched off is not drawn (core/features.js).
-  const built = (config.tiles ?? []).filter(tileAllowed).slice(0, BOARD_TILES).map((tile) => buildTile(tile));
+  const allowed = (config.tiles ?? []).filter(tileAllowed);
   /* A row a page (core/arrange.js paginate): the tiles past the first row go to
    * a second page, reached by a swipe or the arrow keys (window-pages.js). A
    * board of six tiles or fewer is one page, drawn as it always was. */
-  w.pages = paginate(built.map((t) => ({ page: t.tile.page, t }))).map((page) => page.map((item) => item.t));
-  w.roomTiles = w.pages.flat();
+  const rowPages = (list) => paginate(list.slice(0, BOARD_TILES).map((tile) => buildTile(tile)).map((t) => ({ page: t.tile.page, t })))
+    .map((page) => page.map((item) => item.t));
+  /* Named pages (#305, core/named-pages.js): Home, Cameras, Kids, each with its
+   * own tiles and each paged a row at a time like a board. None: one section,
+   * the board's tiles, as before. A phone's face draws the tiles its own way. */
+  w.named = namedPagesOf(w.live?.dashboard?.named_pages);
+  w.sections = w.named
+    ? sortOntoPages(allowed, w.named).map((list, index) => ({ ...w.named.pages[index], pages: rowPages(list) }))
+    : [{ pages: rowPages(allowed) }];
+  w.section = 0;
+  w.pages = w.sections[0].pages;
+  w.roomTiles = w.sections.flatMap((section) => section.pages.flat());
   w.handTiles = (config.handheld?.tiles ?? []).filter((tile) => tileAllowed(tile) && tile.kind !== 'custom').slice(0, 8).map((tile) => buildTile(tile));
   w.tiles = w.roomTiles;
   w.page = 0;
@@ -406,7 +417,7 @@ export function installTiles(w) {
     for (const t of list) t.node.classList.toggle('is-odd-out', t === alone);
   }
   applyRules([...w.roomTiles, ...w.handTiles], w.live?.states ?? {});
-  for (const page of w.pages) markOdd(page);
+  for (const section of w.sections) for (const page of section.pages) markOdd(page);
   markOdd(w.handTiles);
 
 
@@ -534,7 +545,7 @@ export function installTiles(w) {
       w.tileTick = setTimeout(() => paintTiles(w.live.states), 1000 - (Date.now() % 1000) + 20);
     }
     // The set only changes on and off the dock and with the page; never re-insert the same nodes.
-    if (w.changed('tiles', w.tiles === w.handTiles ? 'hand' : `room:${w.page}`)) {
+    if (w.changed('tiles', w.tiles === w.handTiles ? 'hand' : `room:${w.section}:${w.page}`)) {
       tilesNode.replaceChildren(...shown.map((t) => t.node));
       tilesNode.classList.toggle('is-sized', sized());
     }

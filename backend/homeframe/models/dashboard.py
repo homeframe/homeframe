@@ -651,6 +651,71 @@ class CustomTilePlacement(BaseModel):
         return value
 
 
+#: How many named pages a board may have (#305): Home and a few more. A rail or
+#: a row of tabs past six is a menu, and an 800x480 glass has room for six.
+MAX_NAMED_PAGES = 6
+#: The pictures a named page can wear on its tab (frontend/src/pages/window-page-nav.js
+#: draws them). Picked from a list in the board editor, never typed.
+NamedPageIcon = Literal[
+    "home", "camera", "kids", "sports", "music", "lights", "climate", "star", "food", "bed"
+]
+#: How a board with named pages moves between them: a rail down the side (on
+#: the right in Arabic) or a row of tabs along the foot. A phone-sized glass
+#: always draws tabs.
+PageNav = Literal["rail", "tabs"]
+
+
+class NamedPage(BaseModel):
+    """One named page of a board's tiles (#305): Home, Cameras, Kids. Holds the
+    tiles named here by key (core/arrange.py `tile_keys`); the first page also
+    holds every tile no page names, so a new tile in the room shows on Home."""
+
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,31}$")
+    name: str = Field(min_length=1, max_length=24)
+    icon: NamedPageIcon | None = None
+    tiles: list[str] = Field(default_factory=list, max_length=64)
+
+    @field_validator("name")
+    @classmethod
+    def _name(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("A page needs a name")
+        return value
+
+    @field_validator("tiles")
+    @classmethod
+    def _tiles(cls, value: list[str]) -> list[str]:
+        out: list[str] = []
+        for key in value:
+            if not re.fullmatch(TILE_KEY_PATTERN, key):
+                raise ValueError(f"Not a tile key: {key!r}")
+            if key not in out:
+                out.append(key)
+        return out
+
+
+class NamedPages(BaseModel):
+    """A board's named pages and how a screen moves between them (#305). Off
+    (None on the board, or fewer than two pages) the board is one page of
+    tiles, drawn as before. Kept beside the generated tiles like the
+    arrangement, so regenerating them keeps the pages; a tile key a page names
+    that the board no longer has is kept and applies again when it comes back."""
+
+    nav: PageNav = "tabs"
+    pages: list[NamedPage] = Field(default_factory=list, max_length=MAX_NAMED_PAGES)
+
+    @field_validator("pages")
+    @classmethod
+    def _unique(cls, value: list[NamedPage]) -> list[NamedPage]:
+        seen: set[str] = set()
+        for page in value:
+            if page.id in seen:
+                raise ValueError(f"Two pages are called {page.id!r}")
+            seen.add(page.id)
+        return value
+
+
 class Dashboard(BaseModel):
     id: str = Field(pattern=ID_PATTERN)
     name: str = Field(min_length=1, max_length=128)
@@ -803,6 +868,9 @@ class Dashboard(BaseModel):
     custom_tiles: list[CustomTilePlacement] = Field(
         default_factory=list, max_length=MAX_CUSTOM_TILES
     )
+    # Named pages of tiles (#305): Home, Cameras, Kids, with a rail or tabs.
+    # Off by default (None): left out of the record, which is stored as it was.
+    named_pages: NamedPages | None = None
     pages: list[Page] = Field(default_factory=list, max_length=MAX_PAGES)
     version: int = Field(default=1, ge=1)
     # Increments on every write, where `version` increments only on publish.
@@ -863,6 +931,8 @@ class Dashboard(BaseModel):
                 layer.pop("shapes", None)
         if not record.get("custom_tiles"):
             record.pop("custom_tiles", None)
+        if record.get("named_pages") is None:
+            record.pop("named_pages", None)
         return record
 
     @property
