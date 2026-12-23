@@ -33,4 +33,48 @@ enum YouTubeShare {
         parts.percentEncodedQuery = parts.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return parts.url
     }
+
+    /// One way to play a shared link from the share sheet's own buttons (#241): on a
+    /// screen now, or after what it is playing.
+    struct Choice: Equatable {
+        enum Mode: Equatable { case play, next, last }
+        let screen: String
+        let name: String
+        let mode: Mode
+    }
+
+    /// `<server>/api/media/youtube`: whether YouTube is on and the screens a video can go to.
+    static func statusURL(server: String) -> URL? {
+        var base = server
+        while base.hasSuffix("/") { base.removeLast() }
+        return URL(string: base + "/api/media/youtube")
+    }
+
+    /// The sheet's own "Play on" buttons, from `GET /api/media/youtube` (api/youtube.py):
+    /// each screen, and on one already playing a video (not for a playlist, which always
+    /// plays at once) "Play next" and "Add to its queue", as the /send page offers them.
+    /// Empty when YouTube is off or no screen can take it: then the page itself opens and
+    /// says why, or offers the speakers. As the Android app's `YouTubeShare.choices`.
+    static func choices(status: [String: Any]?, link: String) -> [Choice] {
+        guard let status, status["on"] as? Bool == true, let screens = status["screens"] as? [[String: Any]] else { return [] }
+        let playlist = link.range(of: #"[?&]list="#, options: .regularExpression) != nil
+        return screens.flatMap { screen -> [Choice] in
+            guard let id = screen["id"] as? String, !id.isEmpty else { return [] }
+            let name = (screen["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? id
+            var out = [Choice(screen: id, name: name, mode: .play)]
+            if screen["playing"] as? Bool == true && !playlist {
+                out += [Choice(screen: id, name: name, mode: .next), Choice(screen: id, name: name, mode: .last)]
+            }
+            return out
+        }
+    }
+
+    /// What a choice sends: its path and body (`/play`, or `/queue` with `last`).
+    static func request(_ choice: Choice, link: String) -> (path: String, body: [String: Any]) {
+        switch choice.mode {
+        case .play: return ("/api/media/youtube/play", ["url": link, "screen": choice.screen])
+        case .next: return ("/api/media/youtube/queue", ["url": link, "screen": choice.screen, "last": false])
+        case .last: return ("/api/media/youtube/queue", ["url": link, "screen": choice.screen, "last": true])
+        }
+    }
 }
