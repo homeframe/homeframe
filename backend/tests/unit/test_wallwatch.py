@@ -321,6 +321,28 @@ def test_a_films_subtitle_tracks_are_listed_by_how_they_reach_the_glass() -> Non
     ]
     assert subtitle_tracks({}) == []
 
+def _sub(ident: str, language: str, title: str = "", *, forced: bool = False) -> dict:
+    return {"streamType": 3, "id": ident, "codec": "srt", "key": f"/library/streams/{ident}",
+            "language": language, "languageTag": "pt-BR" if language.startswith("Port") else "tr",
+            "title": title, "forced": forced}
+
+
+def test_a_title_that_says_forced_counts_as_forced_and_is_not_numbered_apart() -> None:
+    tracks = subtitle_tracks({"Stream": [
+        _sub("1", "T\u00fcrk\u00e7e"),
+        _sub("2", "T\u00fcrk\u00e7e", "[Forced]"),
+        _sub("3", "Portugu\u00eas", "Portugu\u00eas (Brasil)[Forced]"),
+        _sub("4", "Portugu\u00eas", "Portugu\u00eas (Brasil)"),
+        _sub("5", "English", "Reinforced"),
+        _sub("6", "English", "English (forced)"),
+    ]})
+    assert [(t["label"], t["forced"]) for t in tracks] == [
+        ("T\u00fcrk\u00e7e", False), ("T\u00fcrk\u00e7e", True),
+        ("Portugu\u00eas \u00b7 Brasil", True), ("Portugu\u00eas \u00b7 Brasil", False),
+        ("English \u00b7 Reinforced", False), ("English", True),
+    ]
+
+
 
 def test_subrip_becomes_webvtt_and_webvtt_is_left_alone() -> None:
     srt = (

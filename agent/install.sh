@@ -336,9 +336,10 @@ else
   fi
   # chromium on Pi OS is the VA-API build. fonts-droid-fallback (about 4 MB) is
   # the kiosk's Chinese and Japanese glyphs: a Lite image has none, and the
-  # screens would draw boxes in those languages.
+  # screens would draw boxes in those languages. fonts-noto-color-emoji (about
+  # 10 MB) draws emoji in titles; without it they are boxes.
   "${APT[@]}" install -y --no-upgrade --no-install-recommends \
-    python3 python3-venv python3-pip chromium cage seatd fonts-droid-fallback
+    python3 python3-venv python3-pip chromium cage seatd fonts-droid-fallback fonts-noto-color-emoji
   # seatd, at boot and now. Unmasked first: a masked unit enables without a
   # word and never starts. Checked again once the units are in (seatd_check).
   systemctl unmask seatd.service >/dev/null 2>&1 || true

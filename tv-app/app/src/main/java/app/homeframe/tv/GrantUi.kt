@@ -48,15 +48,16 @@ fun GrantChips(look: Look, modifier: Modifier = Modifier) {
     val granted = Repo.bundle.collectAsState().value.access.granted
     if (granted.isEmpty()) return
     val nowMs = rememberNow().toInstant().toEpochMilli()
-    val live = GrantLogic.live(granted, nowMs).take(3)
+    // Same words twice would be the same chip twice: merged, the latest end kept.
+    val live = GrantLogic.onePerLabel(GrantLogic.live(granted, nowMs).map { grantWhat(it) to it }).take(3)
     if (live.isEmpty()) return
     Row(modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        for (grant in live) {
+        for ((what, grant) in live) {
             val left = GrantLogic.left(grant, nowMs) ?: continue
             Row(Modifier.glass(look, 50).padding(14.dp, 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(look.accent))
                 Spacer(Modifier.width(8.dp))
-                T(stringResource(R.string.grant_chip, grantWhat(grant), grantLeftWords(left)), 16, look.sub,
+                T(stringResource(R.string.grant_chip, what, grantLeftWords(left)), 16, look.sub,
                     modifier = Modifier.widthIn(max = 420.dp))
             }
         }

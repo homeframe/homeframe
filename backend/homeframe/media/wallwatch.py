@@ -269,13 +269,29 @@ _NUMBER = re.compile(r"\d+(?:\.\d+)?")
 _TAG_NOTE = re.compile(r"[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,4})?--[A-Za-z]*--")
 
 
+#: A title that ends in the word "forced" ("Português (Brasil)[Forced]"): Plex
+#: files often say it in the title and leave the flag off.
+_FORCED_SUFFIX = re.compile(
+    r"[\s\-\u2013\u00b7,:]*[\[(]?\s*(?<!\w)forced\s*[\])]?\s*$", re.IGNORECASE)
+
+
+def _is_forced(stream: dict[str, Any]) -> bool:
+    """Flagged forced, or titled so (a trailing "[Forced]", "(forced)", "Forced",
+    or a muxing tag like "tr--forced--")."""
+    if stream.get("forced"):
+        return True
+    title = str(stream.get("title") or "").strip()
+    return bool(_FORCED_SUFFIX.search(title)) or (
+        bool(_TAG_NOTE.fullmatch(title)) and "forced" in title.casefold())
+
+
 def _note(stream: dict[str, Any], language: str) -> str:
     """What a track's own title adds to its language, or nothing: not the
     language again in another tongue or as a code ("German", "tr"), not the
     format ("DTS-MA 2.0") and not "forced", which the picker says itself.
     A note that leads with the language keeps what follows it ("Spanish
     (Latin America)" is "Latin America", "English [CC]" is "CC")."""
-    note = str(stream.get("title") or "").strip()
+    note = _FORCED_SUFFIX.sub("", str(stream.get("title") or "").strip()).strip()
     if not note or _TAG_NOTE.fullmatch(note):
         return ""
     tag = str(stream.get("languageTag") or "").lower().split("-")[0]
@@ -364,18 +380,20 @@ def subtitle_tracks(part: dict[str, Any]) -> list[dict[str, Any]]:
             "codec": codec,
             "label": _track_label(stream),
             "lang": str(stream.get("languageTag") or stream.get("languageCode") or "")[:16],
-            "forced": bool(stream.get("forced")),
+            "forced": _is_forced(stream),
             "on": bool(stream.get("selected")),
         })
         if len(found) >= SUBTITLE_LIMIT:
             break
-    # Two tracks a viewer could not tell apart are numbered.
-    seen: dict[str, int] = {}
+    # Two tracks a viewer could not tell apart are numbered; the picker says
+    # "forced" itself, so a forced track and a full one are already apart.
+    seen: dict[tuple[str, bool], int] = {}
     for track in found:
         label = track["label"]
-        seen[label] = seen.get(label, 0) + 1
-        if label and seen[label] > 1:
-            track["label"] = f"{label} {seen[label]}"
+        key = (label, track["forced"])
+        seen[key] = seen.get(key, 0) + 1
+        if label and seen[key] > 1:
+            track["label"] = f"{label} {seen[key]}"
     return found
 
 
