@@ -145,3 +145,37 @@ def test_a_voice_heard_in_another_room_is_nobody(app, admin_client, house, peopl
     # A voice ID that doesn't say where: as before.
     people.value = f"alex@{time.time():.0f}@0.91@"
     assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is True
+
+
+@pytest.mark.adversarial
+def test_a_voice_heard_at_another_microphone_is_nobody(app, admin_client, house, people) -> None:
+    """#240: the voice ID may name the microphone instead of the room (two
+    screens in one room are told apart so): the asking screen's own id or
+    ESPHome name counts, any other microphone is somebody else."""
+    put(admin_client, screens={"panel:playroom": {"profile": "adult", "unknown_voice": "guest"}},
+        voice_speaker_entity=SPEAKER)
+    people.value = f"alex@{time.time():.0f}@0.91@homeframe-hall"
+    assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is False
+    for here in ("homeframe-playroom", "playroom"):
+        people.value = f"alex@{time.time():.0f}@0.91@{here}"
+        assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is True
+
+
+@pytest.mark.adversarial
+def test_a_match_below_the_houses_lowest_score_is_nobody(app, admin_client, house, people) -> None:
+    """#240: with a lowest score set, a weak match is the cautious profile; a
+    voice ID that gives no score is taken at its word."""
+    put(admin_client, screens={"panel:playroom": {"profile": "adult", "unknown_voice": "guest"}},
+        voice_speaker_entity=SPEAKER, voice_speaker_min_score=0.8)
+    people.value = f"alex@{time.time():.0f}@0.62@playroom"
+    assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is False
+    people.value = f"alex@{time.time():.0f}@0.91@playroom"
+    assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is True
+    people.value = f"alex@{time.time():.0f}"
+    assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is True
+    people.value = f"alex@{time.time():.0f}@sure@playroom"
+    assert check(admin_client, house, "HassTurnOff", "lock.front_door")["allow"] is False
+    # Out of range is refused, not stored.
+    current = admin_client.get("/api/permissions").json()["config"]
+    too_high = {**current, "voice_speaker_min_score": 101}
+    assert admin_client.put("/api/permissions", json=too_high).status_code == 422

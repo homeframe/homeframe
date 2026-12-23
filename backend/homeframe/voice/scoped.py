@@ -33,6 +33,7 @@ This module is Homeframe's half:
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from datetime import datetime
@@ -241,7 +242,7 @@ class ScopedVoice:
         if permissions is None or policy.ended:
             return policy, None
         candidates = [str(body["person"])] if body.get("person") else []
-        heard = self._voice_id(permissions.get().voice_speaker_entity, policy.room)
+        heard = self._heard(permissions.get(), policy.room, body)
         if heard:
             candidates.append(heard)
         for candidate in candidates:
@@ -287,7 +288,7 @@ class ScopedVoice:
             return None
         try:
             room = self._asking_room(body) if body is not None else None
-            return self._voice_id(permissions.get().voice_speaker_entity, room)
+            return self._heard(permissions.get(), room, body)
         except Exception:  # noqa: BLE001 - no voice ID is nobody known
             return None
 
@@ -361,7 +362,7 @@ class ScopedVoice:
         candidates = []
         if body.get("person"):
             candidates.append(str(body["person"]))
-        heard = self._voice_id(config.voice_speaker_entity, policy.room)
+        heard = self._heard(config, policy.room, body)
         if heard:
             candidates.append(heard)
         for candidate in candidates:
@@ -375,13 +376,38 @@ class ScopedVoice:
         except Exception:  # noqa: BLE001 - an unplaced request
             return None
 
-    def _voice_id(self, entity_id: str, room: str | None = None) -> str | None:
+    def _heard(self, config: Any, room: str | None, body: dict[str, Any] | None) -> str | None:
+        """The house's voice ID (`config`), for the request `body` asked in `room`."""
+        body = body or {}
+        # The asking microphone, by every name a voice ID could give it: the
+        # screen, its ESPHome name, the Home Assistant satellite and device.
+        keys = ("panel", "esphome", "satellite", "device")
+        mics = {str(body.get(key) or "").strip() for key in keys}
+        with contextlib.suppress(Exception):  # an unplaced request: its own names only
+            mics.add(self._panel_for(body) or "")
+        return self._voice_id(
+            config.voice_speaker_entity, room, mics=mics - {""},
+            min_score=float(getattr(config, "voice_speaker_min_score", 0) or 0),
+        )
+
+    def _voice_id(
+        self, entity_id: str, room: str | None = None, *,
+        mics: set[str] | frozenset[str] = frozenset(), min_score: float = 0.0,
+    ) -> str | None:
         """Who the house's voice ID heard last, if it was just now.
 
-        The value is `name@epoch`, optionally `@score@room` after it (#240):
-        when both the voice's room and the asking `room` are known and differ,
-        it was somebody else's command in another room, so nobody is known.
-        The score is the voice ID's own; it decides who before writing a name."""
+        The value is `name@epoch`, optionally `@score@where` after it (#240):
+
+        - `where` is the room (area) the voice was heard in, or the
+          microphone that heard it: a screen's id, or a Home Assistant voice
+          satellite (its entity or device id). When it names neither the
+          asking `room` nor one of the asking request's own `mics`, it was
+          somebody else's command at another microphone, so nobody is known.
+          A house with two screens in one room tells them apart by naming the
+          microphone.
+        - `score` is how sure the voice ID was. With a `min_score` set (the
+          house's lowest score that counts), a voice matched below it is
+          nobody; a voice ID that gives no score is taken at its word."""
         if not entity_id:
             return None
         states = getattr(self._ctx, "states", None)
@@ -394,9 +420,17 @@ class ScopedVoice:
         parts = value.split("@")
         name = parts[0]
         epoch = parts[1] if len(parts) > 1 else ""
+        score = parts[2].strip() if len(parts) > 2 else ""
         heard_in = parts[3].strip() if len(parts) > 3 else ""
-        if room and heard_in and heard_in != room:
+        asking = ({room} if room else set()) | set(mics)
+        if heard_in and asking and heard_in not in asking:
             return None
+        if min_score > 0 and score:
+            try:
+                if float(score) < min_score:
+                    return None
+            except ValueError:
+                return None  # a score that is no number: not a match to count on
         now = self._clock()
         if epoch:
             try:

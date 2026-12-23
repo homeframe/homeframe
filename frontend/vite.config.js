@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { legacyStylesheet } from './scripts/legacy-css.mjs';
 import { languagesPlugin } from './tools/i18n-languages.js';
+import { JASSUB_ALIAS, jassubWorker } from './tools/jassub-build.js';
 
 /**
  * Runtime build — NFR-2.
@@ -24,6 +25,13 @@ export default defineConfig({
   // A copy of the stylesheet for a browser without color-mix() (an iPad on
   // iOS 15): beside the modern one, never named in index.html.
   plugins: [languagesPlugin(), legacyStylesheet()],
+  // The ASS renderer's build (#240, tools/jassub-build.js).
+  resolve: { alias: JASSUB_ALIAS },
+  worker: jassubWorker({
+    entryFileNames: 'assets/runtime-[hash].js',
+    chunkFileNames: 'assets/runtime-[hash].js',
+    assetFileNames: 'assets/runtime-[hash][extname]',
+  }),
   build: {
     outDir: resolve(import.meta.dirname, '../backend/homeframe/web/runtime'),
     emptyOutDir: true,

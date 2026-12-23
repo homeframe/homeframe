@@ -37,9 +37,13 @@ screen hands playback to a TV (media/watch.py). This is the server's half:
   choosing it in a Plex app does: that is where the next play, here or on a
   TV, reads it from (`on`), and it is how Plex's converter is told which
   track to burn. An ASS/SSA track keeps its fonts, sizes, colors, outlines,
-  exact positions and karaoke as styled WebVTT (media/subtitle_ass.py);
-  animation, rotation and drawn shapes need a renderer a browser's own
-  subtitles do not have.
+  exact positions, animation and karaoke as styled WebVTT
+  (media/subtitle_ass.py); rotation, drawn shapes and the film's own fonts
+  need a renderer a browser's own subtitles do not have, so the page is also
+  given the script itself (`script`, `subtitle_script`) and the fonts the
+  film carries (`fonts`, `film_fonts`), for the ASS renderer it starts where
+  its browser can run one (pages/wall-watch/ass-render.js, #240). The
+  styled WebVTT is the fallback, and what shows while a script is read.
 - **Audio tracks (#242).** The page is given the film's audio tracks for the
   same picker (`audio_tracks`). A browser plays one track of a file and has
   no way to be told another (Chromium: the first it can decode, in an MP4
@@ -128,6 +132,9 @@ SUBTITLE_LIMIT = 40
 SUBTITLE_BYTES = 2_000_000
 #: Tracks read out of films, kept for the next ask (a replay, a second screen).
 EXTRACTS_KEPT = 8
+#: Films whose fonts (for their ASS tracks, #240) are kept in memory: a few
+#: megabytes each.
+FONTS_KEPT = 2
 #: Until a track is read out whole, the page is given the part of it around
 #: where the film is: from `WINDOW_LEAD_S` before that moment (the line being
 #: said now), `WINDOW_S` long. Reading a part is a read of that part of the
@@ -544,6 +551,7 @@ class WallWatchService:
         clock: Callable[[], float] = time.monotonic,
         extract: Callable[..., Any] = subtitle_extract.from_film,
         shelf: SubtitleCache | None = None,
+        fonts_read: Callable[..., Any] = subtitle_extract.fonts_of_film,
     ) -> None:
         self._panels = panels
         self._directives = directives
@@ -554,6 +562,13 @@ class WallWatchService:
         self._tickets: dict[str, Ticket] = {}
         self._sessions: dict[str, dict[str, Any]] = {}
         self._extract = extract
+        self._fonts_read = fonts_read
+        #: ASS/SSA scripts as the films have them (#240), by (file, stream),
+        #: for the page's ASS renderer: the newest `EXTRACTS_KEPT`.
+        self._scripts: OrderedDict[tuple[str, str], str] = OrderedDict()
+        #: The fonts each film's file carries, by its file: the newest few.
+        self._fonts: OrderedDict[str, list[tuple[str, bytes]]] = OrderedDict()
+        self._fonts_reading: dict[str, asyncio.Task[list[tuple[str, bytes]]]] = {}
         #: Whether a screen's sound may be played in rooms (#265), bound by
         #: core/context.py: off until the household turns the feature on.
         self.sound_rooms: Callable[[Any], bool] = lambda panel: False
@@ -722,12 +737,22 @@ class WallWatchService:
                     "lang": track["lang"],
                     "forced": track["forced"],
                     "on": track["on"],
+                    # An ASS/SSA track: the script itself too, for a page
+                    # that runs the ASS renderer (#240); the WebVTT above is
+                    # its fallback.
+                    **({"script": f"{base}/subtitles/{track['id']}.ass"}
+                       if track["codec"] in subtitle_extract.STYLED
+                       and track["kind"] != "picture" else {}),
                     # Still to be read out of the film: the page asks for the
                     # part around where the film is, then for the whole.
                     **({"slow": True} if self._slow(ticket, track) else {}),
                 }
                 for track in ticket.subtitles
             ],
+            # The fonts the film's file carries, for that renderer (#240).
+            **({"fonts": f"{base}/fonts"}
+               if any(track["codec"] in subtitle_extract.STYLED for track in ticket.subtitles)
+               else {}),
             # The film's audio tracks, for the same picker. `on` is the one
             # Plex would play; `direct` is the one the file itself gives a
             # browser. Any other is asked for with `choose_audio`.
@@ -1054,10 +1079,13 @@ class WallWatchService:
         self, ticket: Ticket, track: dict[str, Any], key: tuple[str, str]
     ) -> str:
         started = self._clock()
+        scripts: list[str] = []
+        # An ASS/SSA track: the script as the film has it is kept too (#240).
+        styled = {"script": scripts.append} if track["codec"] in subtitle_extract.STYLED else {}
         try:
             text = await self._extract(
                 subtitle_extract.plex_fetch(self._plex(), ticket.part_key), track["index"],
-                codec=track["codec"],
+                codec=track["codec"], **styled,
             )
         except subtitle_extract.ExtractFailed:
             self._unreadable.add(key)
@@ -1073,7 +1101,82 @@ class WallWatchService:
         # A small file, written off the loop: the next play, and the next
         # start of this server, find it.
         await asyncio.to_thread(self._shelf.put, (*key, track["codec"]), text)
+        if scripts:
+            self._keep_script(key, scripts[0])
+            await asyncio.to_thread(self._shelf.put, (*key, track["codec"], "script"), scripts[0])
         return text
+
+    # --- the ASS renderer's script and fonts (#240) -----------------------------
+
+    def _keep_script(self, key: tuple[str, str], script: str) -> None:
+        with self._lock:
+            self._scripts[key] = script
+            self._scripts.move_to_end(key)
+            while len(self._scripts) > EXTRACTS_KEPT:
+                self._scripts.popitem(last=False)
+
+    async def subtitle_script(self, ticket: Ticket, track: dict[str, Any]) -> str:
+        """An ASS/SSA track inside the film's file as the script it is, for
+        the page's ASS renderer: kept from the whole read of the track (which
+        keeps its WebVTT too), else that read, shared with any page waiting
+        for the track's WebVTT. A track read before scripts were kept is read
+        once more."""
+        if track["codec"] not in subtitle_extract.STYLED:
+            raise subtitle_extract.ExtractFailed("unreadable")
+        key = self._track_key(ticket, track)
+        with self._lock:
+            kept = self._scripts.get(key)
+        if kept is None:
+            kept = self._shelf.get((*key, track["codec"], "script"))
+            if kept is not None:
+                self._keep_script(key, kept)
+        if kept is not None:
+            return kept
+        task = self._reading(ticket, track, key)
+        try:
+            await asyncio.shield(task)
+        except asyncio.CancelledError:
+            if not task.cancelled():
+                raise
+            raise subtitle_extract.ExtractFailed("dropped") from None
+        with self._lock:
+            kept = self._scripts.get(key)
+        if kept is None:
+            raise subtitle_extract.ExtractFailed("unreadable")
+        return kept
+
+    async def film_fonts(self, ticket: Ticket) -> list[tuple[str, bytes]]:
+        """The fonts the film's file carries for its ASS tracks (Matroska
+        attachments), read once per file and kept for the last few films; a
+        file that cannot be read for them has none."""
+        part = ticket.part_key
+        with self._lock:
+            kept = self._fonts.get(part)
+            if kept is not None:
+                self._fonts.move_to_end(part)
+                return kept
+            task = self._fonts_reading.get(part)
+            if task is None:
+                task = asyncio.ensure_future(
+                    self._fonts_read(subtitle_extract.plex_fetch(self._plex(), part))
+                )
+                task.add_done_callback(_heard)
+                self._fonts_reading[part] = task
+        try:
+            fonts = await asyncio.shield(task)
+        except Exception as exc:  # noqa: BLE001 - no fonts is the film's own look
+            log.info("wall_watch_fonts_failed", code=getattr(exc, "code", type(exc).__name__))
+            fonts = []
+        finally:
+            with self._lock:
+                if self._fonts_reading.get(part) is task and task.done():
+                    self._fonts_reading.pop(part, None)
+        with self._lock:
+            self._fonts[part] = fonts
+            self._fonts.move_to_end(part)
+            while len(self._fonts) > FONTS_KEPT:
+                self._fonts.popitem(last=False)
+        return fonts
 
     def ticket(self, token: str, panel_id: str) -> Ticket:
         """The ticket, for the screen it was made for and nobody else."""

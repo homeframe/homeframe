@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import { languagesPlugin } from './tools/i18n-languages.js';
+import { JASSUB_ALIAS, jassubWorker } from './tools/jassub-build.js';
 
 /** The UI crawl gate's page (crawl/index.html), built on its own: never shipped. */
 export default defineConfig({
@@ -8,6 +9,9 @@ export default defineConfig({
   publicDir: false,
   logLevel: 'warn',
   plugins: [languagesPlugin()],
+  // The wall player's ASS renderer (#240, tools/jassub-build.js).
+  resolve: { alias: JASSUB_ALIAS },
+  worker: jassubWorker(),
   build: {
     outDir: process.env.CRAWL_OUT ?? resolve(import.meta.dirname, '../.crawl-harness'),
     emptyOutDir: true,
