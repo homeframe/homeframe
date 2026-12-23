@@ -1044,6 +1044,15 @@ class ScreenAgent:
     def _av_fields(self) -> dict:
         try:
             wanted, self._av_wanted = self._av_wanted, False
+            if wanted:
+                # A restarted server keeps none of it (ctx.av is memory): the
+                # satellite's state and the rest go again too, or a steady
+                # wall stays unheard (its realtime hand-over among it) until
+                # something changes.
+                self.voice.not_heard()
+                self.looking.not_heard()
+                self.house_camera.not_heard()
+                self.screen_sound.not_heard()
             return {**self.av.report_fields(wanted), **self.voice.report_fields(),
                     **self.looking.report_fields(), **self.house_camera.report_fields(),
                     **self.screen_sound.report_fields()}
