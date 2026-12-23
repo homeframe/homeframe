@@ -276,4 +276,31 @@ class QuickTest {
         assertNull(YouTubeShare.link(null))
         assertEquals("/send?text=Look+https%3A%2F%2Fyoutu.be%2Fx", YouTubeShare.sendPath("Look https://youtu.be/x"))
     }
+
+    @Test fun `the app's own Play on sheet offers each screen, and waiting in line where one plays`() {
+        val status = kotlinx.serialization.json.Json.parseToJsonElement("""{"on": true, "screens": [
+            {"id": "kitchen", "name": "Kitchen"}, {"id": "den", "name": "Den", "playing": true}, {"name": "no id"}]}""")
+            .let { it as kotlinx.serialization.json.JsonObject }
+        val video = "https://youtu.be/dQw4w9WgXcQ"
+        assertEquals(listOf(
+            YouTubeShare.Choice("kitchen", "Kitchen", YouTubeShare.Mode.PLAY),
+            YouTubeShare.Choice("den", "Den", YouTubeShare.Mode.PLAY),
+            YouTubeShare.Choice("den", "Den", YouTubeShare.Mode.NEXT),
+            YouTubeShare.Choice("den", "Den", YouTubeShare.Mode.LAST),
+        ), YouTubeShare.choices(status, video))
+        // A playlist always plays at once.
+        assertEquals(2, YouTubeShare.choices(status, "https://youtube.com/playlist?list=PLx").size)
+        // Off, unreadable or no screens: the server's page instead.
+        assertEquals(emptyList<YouTubeShare.Choice>(), YouTubeShare.choices(null, video))
+        val off = kotlinx.serialization.json.Json.parseToJsonElement("""{"on": false, "screens": [{"id": "a"}]}""")
+            .let { it as kotlinx.serialization.json.JsonObject }
+        assertEquals(emptyList<YouTubeShare.Choice>(), YouTubeShare.choices(off, video))
+
+        val (play, body) = YouTubeShare.request(YouTubeShare.Choice("den", "Den", YouTubeShare.Mode.PLAY), video)
+        assertEquals("/api/media/youtube/play", play)
+        assertEquals("""{"url":"$video","screen":"den"}""", body.toString())
+        val (queue, last) = YouTubeShare.request(YouTubeShare.Choice("den", "Den", YouTubeShare.Mode.LAST), video)
+        assertEquals("/api/media/youtube/queue", queue)
+        assertEquals("""{"url":"$video","screen":"den","last":true}""", last.toString())
+    }
 }

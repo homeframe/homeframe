@@ -23,7 +23,7 @@ Any YouTube link works: a video, a Short, a live stream, a playlist, a `youtu.be
 
 ## With the Homeframe app
 
-If the phone has the [Homeframe app](phone-app.md) set up as your own, you don't need the page or a sign-in: in YouTube or YouTube Music, tap **Share**, then **Share to Homeframe** (Android) or **Homeframe** (iPhone). A sheet opens with the same choices. Music mode's **YouTube** filter is in the app's music screen too.
+If the phone has the [Homeframe app](phone-app.md) set up as your own, you don't need the page or a sign-in: in YouTube or YouTube Music, tap **Share**, then **Share to Homeframe** (Android) or **Homeframe** (iPhone). A sheet opens with a button for each screen (and **Play next** and **Add to its queue** on one that is already playing). **More ways to play** opens the page itself, for the speakers and search; the page also opens on its own when no screen can play YouTube. Music mode's **YouTube** filter is in the app's music screen too.
 
 On iPhone the share sheet entry needs a signed build of the app (a TestFlight or App Store install).
 

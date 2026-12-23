@@ -13,12 +13,12 @@
   "admin.youtube.key.removing": "Removing…",
   "admin.youtube.key.removed": "Removed. Search is off.",
   "admin.youtube.quota": "A key is free from the Google Cloud console (enable “YouTube Data API v3”). Google allows it about 100 searches a day; Homeframe remembers each search for 10 minutes and stops at 90 a day. Only your server uses the key: it is never sent to a screen.",
-  "admin.youtube.terms.before": "Search results come from YouTube’s API, under the",
   "admin.youtube.terms.youtube": "YouTube Terms of Service",
   "admin.youtube.terms.google": "Google Privacy Policy",
   "admin.youtube.help": "How this works",
   "admin.youtube.recent.count": "Recently played: {n}",
   "admin.youtube.recent.clear": "Clear recently played",
   "admin.youtube.recent.clearing": "Clearing…",
-  "admin.youtube.recent.cleared": "Cleared."
+  "admin.youtube.recent.cleared": "Cleared.",
+  "admin.youtube.terms.line": "Search results come from YouTube’s API, under the {terms} · {privacy} · {help}"
 }

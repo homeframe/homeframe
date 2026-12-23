@@ -18,7 +18,6 @@
   "admin.arrange.pinned": "Pinned",
   "admin.arrange.hidden": "Hidden",
   "admin.arrange.onlyWhen": "Only show when…",
-  "admin.arrange.onlyWhenShort": "only",
   "admin.arrange.size": "Size of {label}",
   "admin.arrange.sizeS": "Small",
   "admin.arrange.sizeM": "Medium",
@@ -149,5 +148,6 @@
   "admin.arrange.pageAny": "Next free page",
   "admin.arrange.pageN": "Page {page}",
   "admin.arrange.onPage": "page {page}",
-  "admin.arrange.pageSaid": "{label} is on page {page} now."
+  "admin.arrange.pageSaid": "{label} is on page {page} now.",
+  "admin.arrange.onlyWhenRule": "only {rule}"
 }

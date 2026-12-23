@@ -10,6 +10,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Brief } from '../../api';
+import { registerCatalog } from '../../../src/core/i18n.js';
+import adminWords from '../../../src/i18n/en/admin';
+
+registerCatalog('en', adminWords);
 
 vi.mock('../../api', () => {
   class MockApiError extends Error {

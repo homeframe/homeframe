@@ -52,6 +52,7 @@ from homeframe.automation import targets as screen_targets
 from homeframe.automation.core import ActionError, Caller
 from homeframe.automation.core import run as run_action
 from homeframe.core.logging import get_logger
+from homeframe.voice.action_words import in_language, language_of
 
 log = get_logger(__name__)
 
@@ -413,6 +414,9 @@ class VoiceActions:
         }[action]
         who, policy = self._policy(body)
         answer = await handler(body, caller, who, policy)
+        if answer.get("speech"):
+            # Said in the language it was asked in (#241, voice/action_words.py).
+            answer["speech"] = in_language(answer["speech"], self._language(body))
         log.info("voice_action", action=action, ok=bool(answer.get("ok")),
                  handled=bool(answer.get("handled")), scoped=policy is not None,
                  why=answer.get("why"))
@@ -644,6 +648,23 @@ class VoiceActions:
             )
         return {"handled": True, "ok": True, "screens": reached,
                 "speech": f"Okay, {target.name} is clear."}
+
+    def _language(self, body: dict[str, Any]) -> str:
+        """The language to answer in: the voice pipeline's, when the
+        integration sent it; else the screen that heard it, else the house's."""
+        said = language_of(body.get("language"))
+        if said:
+            return said
+        try:
+            from homeframe.core.locale import house_locale
+
+            heard = self._heard_by(body)
+            panels = self._ctx.panels.list() if heard else []
+            panel = next((p for p in panels if p.id == heard), None)
+            return language_of(house_locale(self._ctx.appearance.get(),
+                                            screen=getattr(panel, "locale", None)))
+        except Exception:  # noqa: BLE001 - an answer is never lost for want of a language
+            return ""
 
     def _heard_by(self, body: dict[str, Any]) -> str | None:
         """The wall screen or tablet that heard it, when the satellite is one."""

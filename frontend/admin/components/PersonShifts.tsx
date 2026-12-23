@@ -79,7 +79,7 @@ export function PersonShifts({
   return (
     <div className="flex flex-col gap-sm">
       <div className="flex flex-wrap items-center gap-sm text-xs">
-        <span>{t('admin.people.shift.title')}: {rotationWords(kept)}</span>
+        <span>{t('admin.people.shift.line', { rotation: rotationWords(kept) })}</span>
         <Button size="tiny" aria-expanded={open} onClick={() => setOpen((now) => !now)}>
           {kept ? t('admin.people.shift.change') : t('admin.people.shift.setUp')}
         </Button>
