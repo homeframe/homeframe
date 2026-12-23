@@ -123,11 +123,6 @@ export function installOpen(w) {
       void w.feedPets?.();
       return;
     }
-    if (tile.kind === 'sports') {
-      // The next of the house's teams (#306, window-sports.js).
-      w.nextSports?.();
-      return;
-    }
     if (tile.kind === 'switch' && tile.entity) {
       // A switch is its own button: one tap, as Home Assistant's toggle.
       const domain = tile.entity.split('.')[0];

@@ -32,7 +32,7 @@ const TILE_ICON = {
   light: 'light', cover: 'cover', media: 'music', climate: 'climate', fan: 'fan', scene: 'tune',
   camera: 'camera', page: 'list', timer: 'timer', entity: 'sensor', pets: 'food',
   sensor: 'sensor', switch: 'switch', lock: 'lock', appliance: 'autorenew', power: 'power', vacuum: 'vacuum',
-  alarm: 'shieldHome', energy: 'flash', sports: 'trophy',
+  alarm: 'shieldHome', energy: 'flash',
 };
 
 /** A binary sensor's two states in words, by its class (tiles for any device). */
@@ -99,20 +99,6 @@ const ENERGY_REFRESH_MS = 5 * 60_000;
 const PETS_REFRESH_MS = 3 * 60_000;
 /** A feeding inside this long of the last one is asked for twice (the server's rule too). */
 const FED_RECENTLY_MS = 2 * 3600_000;
-
-/** The Sports tile's part (#306, ./window-sports.js), its words and stylesheet
- *  with it: fetched only by a board that has the tile, never ahead of time. */
-let sportsChunk = null;
-export function loadSports() {
-  sportsChunk ??= import('./window-sports.js').then(async (module) => {
-    await module.ready();
-    return module;
-  }, (error) => {
-    sportsChunk = null;
-    throw error;
-  });
-  return sportsChunk;
-}
 
 /** What a tile says, from live state. */
 export function tileValue(tile, states, ctx = {}) {
@@ -259,9 +245,6 @@ export function tileValue(tile, states, ctx = {}) {
       if (!s) return { value: '—' };
       return { value: stateWords(s), on: String(s.state).startsWith('armed'), attention: ALARM_LOUD.has(s.state) };
     }
-    case 'sports':
-      // The house's teams (#306): worded by the tile's part once it is in (./window-sports.js).
-      return ctx.sports?.(tile, ctx.now ?? Date.now()) ?? { value: '—' };
     case 'energy': {
       // Today's use (Home Assistant's energy dashboard), as the face last read it.
       const summary = ctx.energy;
@@ -455,7 +438,7 @@ export function installTiles(w) {
       // An appliance's memory (it ran, it finished, somebody tapped "Done") outlives a reload.
       const appliance = t.tile.kind === 'appliance' ? t.tile.entity : null;
       t.memory ??= appliance ? keptMemory(appliance) : {};
-      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, sports: w.sportsValue, memory: t.memory }));
+      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, memory: t.memory }));
       if (appliance) keepMemory(appliance, t.memory);
       // Quiet until it matters: a washer that finished, a door left unlocked, the alarm going off.
       t.node.classList.toggle('is-attention', Boolean(v.attention));
@@ -467,7 +450,8 @@ export function installTiles(w) {
       }
       t.node.classList.toggle('is-on', Boolean(v.on));
       if (t.tile.kind === 'pets') paintTileFaces(t.label, v.faces);
-      if (t.tile.kind === 'sports') w.paintSports?.(t, v);
+      // The Sports tile (#306) words itself, once its part is in (./window-sports.js).
+      w.paintSports?.(t);
       const width = v.bar ? `${v.bar}%` : '0';
       if (t.bar.style.width !== width) {
         t.bar.style.width = width;
@@ -682,15 +666,10 @@ export function installTiles(w) {
     void refreshEnergy();
   }
 
-  /* Sports (#306): a board with the tile loads its part, which reads the
-   * house's teams and draws them (./window-sports.js). A board without asks nothing. */
-  const hasSportsTile = [...w.roomTiles, ...w.handTiles].some((t) => t.tile.kind === 'sports')
-    || (Array.isArray(config.phone?.quick) && config.phone.quick.some((tile) => tile?.kind === 'sports'));
-  if (hasSportsTile) {
-    loadSports().then((module) => {
-      if (!w.sportsGone) module.installSports(w, repaintPets);
-    }, (error) => console.error('homeframe: the Sports tile could not be loaded', error));
-  }
+  /* Sports (#306): only a board with the tile, in any room, hand or the
+   * phone's row, loads its part, which reads the house's teams and draws the
+   * tile. The start-up bundle is full, so this is the shortest check there is. */
+  if (JSON.stringify(config).includes('"kind":"sports"')) import('./window-sports.js').then((part) => part.installSports(w));
 
   /** A press on an appliance tile that says "Done": seen, so it is quiet again. */
   function seeAppliance(tile) {
@@ -719,8 +698,6 @@ export function installTiles(w) {
     clearTimeout(w.ruleTimer);
     clearInterval(w.petsTimer);
     clearInterval(w.energyTimer);
-    w.sportsGone = true;
-    w.stopSports?.();
     w.stopPages?.();
     clearTimeout(armedTimer);
     globalThis.removeEventListener?.(POWER_EVENT, onPower);

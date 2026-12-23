@@ -2,7 +2,8 @@
 
   GET    /api/sports                        any screen: per team, what the tile
                                             shows now (sports/service.py `view`),
-                                            and when to ask again
+                                            when to ask again, and the house's
+                                            time zone
   GET    /api/sports/leagues                the admin: the leagues a team is picked from
   GET    /api/sports/leagues/{league}/teams the admin: that league's teams, ESPN's list
                                             and the ones TeamTracker follows in
@@ -44,9 +45,13 @@ async def games(
     ctx: AppContext = Depends(get_context),
     _viewer: Any = Depends(require_viewer),
 ) -> dict[str, Any]:
+    from homeframe.core.timezone import house_zone_name
+
+    # The house's zone, for the tile's "Today" and its times on the house's clock.
+    zone = house_zone_name()
     if not _on(ctx):
-        return {"teams": [], "live": False, "ask_again": 300}
-    return await sports_of(ctx).view()
+        return {"teams": [], "live": False, "ask_again": 300, "zone": zone, "on": False}
+    return {**await sports_of(ctx).view(), "zone": zone, "on": True}
 
 
 @router.get("/leagues")

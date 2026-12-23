@@ -105,7 +105,8 @@ def test_teams_are_picked_from_the_list_and_switch_the_feature(house) -> None:
     leagues = client.get("/api/sports/leagues").json()["leagues"]
     assert {"id": "mls", "name": "MLS", "sport": "soccer"} in leagues
     assert client.get("/api/sports/teams").json() == {"teams": [], "on": False}
-    assert client.get("/api/sports").json()["teams"] == []
+    off = client.get("/api/sports").json()
+    assert off["teams"] == [] and off["on"] is False and "zone" in off
 
     nhl = client.get("/api/sports/leagues/nhl/teams").json()
     kraken = next(t for t in nhl["teams"] if t["id"] == "124292")
@@ -128,7 +129,7 @@ def test_teams_are_picked_from_the_list_and_switch_the_feature(house) -> None:
     assert typed.status_code == 422
 
     screens = client.get("/api/sports").json()
-    assert screens["live"] is True and screens["ask_again"] == 30
+    assert screens["live"] is True and screens["ask_again"] == 30 and screens["on"] is True
     kraken_now = screens["teams"][0]
     assert kraken_now["game"]["score"] == {"team": "2", "opponent": "1"}
     assert kraken_now["game"]["network"] == "KONG"

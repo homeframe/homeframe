@@ -62,7 +62,7 @@ describe('Household → Sports', () => {
     const list = await screen.findByRole('list', { name: 'Sports' });
     expect(within(list).getByText('New England Patriots')).toBeTruthy();
     expect(list.textContent).toContain("NFL · From ESPN's public scores (unofficial)");
-    expect(list.textContent).toMatch(/Next: Sun, Dec 27, \d+:00\s?[AP]M on CBS, at Jets/);
+    expect(list.textContent).toMatch(/Next: \w+, \w+ \d+, \d+:\d\d\s?[AP]M on CBS, at Jets/);
     expect(screen.getByText(/ESPN's public scores: free and with no account, but unofficial/)).toBeTruthy();
   });
 
