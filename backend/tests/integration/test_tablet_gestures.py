@@ -118,6 +118,9 @@ class _Ha:
     async def send_command(self, kind, **data):
         self.commands.append((kind, data))
 
+    async def stop(self) -> None:  # the app's shutdown stops its client
+        return None
+
 
 class _Services:
     def __init__(self) -> None:
