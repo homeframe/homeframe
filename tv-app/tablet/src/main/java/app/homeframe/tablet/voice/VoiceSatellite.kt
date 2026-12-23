@@ -96,6 +96,7 @@ object VoiceSatellite {
     private enum class Mode { VOICE, MEDIA, PROXY }
     private var runningMode: Mode? = null
     private var runningProxy = false
+    private var runningConnections = false
     private var proxy: BluetoothProxy? = null
 
     /** Whether the microphone should be open now (on, not muted, allowed to record). */
@@ -138,13 +139,13 @@ object VoiceSatellite {
      * (the served `speaker`), so the device runs for its media player even with the
      * voice off.
      */
-    fun follow(ctx: Context, cfg: VoiceConfig, speaker: Boolean = false, bluetoothProxy: Boolean = false) {
+    fun follow(ctx: Context, cfg: VoiceConfig, speaker: Boolean = false, bluetoothProxy: Boolean = false, bluetoothConnections: Boolean = false) {
         app = ctx.applicationContext
         pageScope = cfg.scoped
         realtime = cfg.enabled && cfg.realtime
         // Read by the detector on every window: a change applies to the next one (#275).
         WakeSensitivity.level = cfg.sensitivity
-        scope.launch { apply(ctx.applicationContext, cfg, speaker, bluetoothProxy) }
+        scope.launch { apply(ctx.applicationContext, cfg, speaker, bluetoothProxy, bluetoothProxy && bluetoothConnections) }
     }
 
     fun stop() { scope.launch { shutdown() } }
@@ -152,7 +153,7 @@ object VoiceSatellite {
     /** The served levels changed (MediaVolume.follow): a playing announcement takes its new gain. */
     fun levelsChanged() { scope.launch { output?.levelsChanged() } }
 
-    private suspend fun apply(ctx: Context, cfg: VoiceConfig, speaker: Boolean, bluetoothProxy: Boolean) {
+    private suspend fun apply(ctx: Context, cfg: VoiceConfig, speaker: Boolean, bluetoothProxy: Boolean, bluetoothConnections: Boolean) {
         val mode = when {
             cfg.enabled -> Mode.VOICE
             speaker -> Mode.MEDIA
@@ -161,8 +162,9 @@ object VoiceSatellite {
         }
         val name = cfg.deviceName ?: VoiceConfig.defaultName(Prefs.panelId)
         // Home Assistant reads what a device offers when it connects: a new mode is a new start.
-        if (device != null && (name != runningName || mode != runningMode || bluetoothProxy != runningProxy)) shutdown()
-        if (device == null) start(ctx, name, mode, bluetoothProxy)
+        if (device != null && (name != runningName || mode != runningMode || bluetoothProxy != runningProxy ||
+            bluetoothConnections != runningConnections)) shutdown()
+        if (device == null) start(ctx, name, mode, bluetoothProxy, bluetoothConnections)
         if (mode != Mode.VOICE) return
         // The server's wake words, unless Home Assistant chose since the server last did.
         val words = activeWakeWords ?: return
@@ -178,7 +180,7 @@ object VoiceSatellite {
     private fun wakeWords(ctx: Context) = wakeProvider ?: AssetWakeWordProvider(ctx.assets, AssetWakeWordProvider.WAKE_WORDS).also { wakeProvider = it }
     private fun stopWords(ctx: Context) = stopProvider ?: AssetWakeWordProvider(ctx.assets, AssetWakeWordProvider.STOP_WORDS).also { stopProvider = it }
 
-    private fun start(ctx: Context, name: String, mode: Mode, bluetoothProxy: Boolean) {
+    private fun start(ctx: Context, name: String, mode: Mode, bluetoothProxy: Boolean, bluetoothConnections: Boolean) {
         val voice = mode == Mode.VOICE
         val bt = if (bluetoothProxy) BluetoothProxy(AndroidBleScanner(ctx)) else null
         proxy = bt
@@ -243,12 +245,13 @@ object VoiceSatellite {
                 // Bluetooth adapter; the scanner's address is the device's own (no real
                 // adapter address is readable on Android).
                 if (bt != null) {
-                    bluetoothProxyFeatureFlags = BluetoothProxyCodec.FEATURES
+                    bluetoothProxyFeatureFlags = if (bluetoothConnections) BluetoothProxyCodec.FEATURES_WITH_CONNECTIONS else BluetoothProxyCodec.FEATURES
                     bluetoothMacAddress = mac
                 }
             },
             voiceAssistant = assistant,
             bluetoothProxy = bt,
+            gattConnector = if (bt != null && bluetoothConnections) AndroidGatt(ctx) else null,
             entities = if (mode == Mode.PROXY) emptyList() else listOf(
                 MediaPlayerEntity(
                     key = 0, name = "Media Player", objectId = "media_player", mediaPlayer = output,
@@ -267,6 +270,7 @@ object VoiceSatellite {
         runningName = name
         runningMode = mode
         runningProxy = bluetoothProxy
+        runningConnections = bluetoothConnections
         d.start()
         deviceJob = scope.launch {
             launch { d.state.collect { connected = it == Connected } }
@@ -305,6 +309,7 @@ object VoiceSatellite {
         runningName = null
         runningMode = null
         runningProxy = false
+        runningConnections = false
         proxy = null
         SpeakerFocus.hold(SpeakerFocus.Hold.VOICE, false)
         SpeakerFocus.hold(SpeakerFocus.Hold.MEDIA, false)

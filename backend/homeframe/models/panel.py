@@ -760,9 +760,16 @@ class TabletBluetoothProxy(BaseModel):
     /api/panels/{id}/android/bluetooth-proxy`). Off by default: on, the
     tablet scans only while Home Assistant is connected and asks for
     advertisements, in Android's low power mode.
+
+    `connections` (off by default, and only with `enabled`): active
+    connections too, as an ESP32 proxy offers them, at most three at once:
+    Home Assistant connects to a device through the tablet and reads,
+    writes and subscribes to it (locks, thermometers, plant sensors that
+    need a connection).
     """
 
     enabled: bool = False
+    connections: bool = False
 # --- end Tablet as a Bluetooth proxy ---
 
 

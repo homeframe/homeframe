@@ -126,6 +126,7 @@ class BluetoothProxyBody(BaseModel):
     """The tablet as a Bluetooth proxy (models/panel.py `TabletBluetoothProxy`)."""
 
     enabled: bool | None = None
+    connections: bool | None = None
 
 
 class ExitPin(BaseModel):
@@ -326,7 +327,7 @@ def put_bluetooth_proxy(
     ctx: AppContext = Depends(get_context), admin: User = Depends(require_admin),
 ) -> dict[str, Any]:
     """The tablet as a Home Assistant Bluetooth proxy: passive scanning on
-    its ESPHome device."""
+    its ESPHome device, and active connections when `connections` is on."""
     sent = {key: getattr(body, key) for key in body.model_fields_set}
     return android.set_bluetooth_proxy(ctx, panel_id, sent, actor=admin.id, request=request)
 

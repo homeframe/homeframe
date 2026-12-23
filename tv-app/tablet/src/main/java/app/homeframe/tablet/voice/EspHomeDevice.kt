@@ -3,10 +3,11 @@
  * licensed under the Apache License, Version 2.0 (tv-app/third_party/ava/LICENSE).
  * Modified for Homeframe: no log forwarding to Home Assistant; both state
  * subscriptions start entity updates; messages are logged by type only (never the
- * audio or a URL's query); the Bluetooth proxy (#241).
+ * audio or a URL's query); the Bluetooth proxy and its connections (#241).
  */
 package app.homeframe.tablet.voice
 
+import app.homeframe.esphomeproto.api.BluetoothGATTNotifyDataResponse
 import app.homeframe.esphomeproto.api.BluetoothLERawAdvertisementsResponse
 import app.homeframe.esphomeproto.api.BluetoothProxySubscriptionFlag
 import app.homeframe.esphomeproto.api.DeviceInfoRequest
@@ -69,6 +70,8 @@ class EspHomeDevice(
     entities: Iterable<Entity> = emptyList(),
     /** The Bluetooth proxy, when it is on: the device info's feature flags say so too. */
     private val bluetoothProxy: BluetoothProxy? = null,
+    /** Its active connections, when they are on too (#241): made with the device's sender. */
+    gattConnector: GattConnector? = null,
 ) : AutoCloseable {
     private val entities = entities.toList()
     private val _state = MutableStateFlow<EspHomeState>(Disconnected)
@@ -78,6 +81,7 @@ class EspHomeDevice(
     private val isSubscribedToBluetooth = MutableStateFlow(false)
 
     private val scope = CoroutineScope(coroutineContext + Job(coroutineContext.job))
+    private val gatt: GattProxy? = gattConnector?.let { GattProxy(it, scope, ::sendMessage) }
 
     fun start() {
         startServer()
@@ -112,6 +116,8 @@ class EspHomeDevice(
 
     internal suspend fun handleMessage(message: MessageLite) {
         if (message !is VoiceAssistantAudio) VLog.d("received ${message.javaClass.simpleName}")
+        // Connections (GattProxy): only when the feature flags offer them.
+        if (gatt != null && gatt.handles(message)) return gatt.handle(message)
         when (message) {
             is HelloRequest -> sendMessage(helloResponse {
                 name = deviceInfo.name
@@ -158,7 +164,8 @@ class EspHomeDevice(
 
     private suspend fun sendMessage(message: MessageLite) {
         // Neither the audio nor the advertisements: several a second.
-        if (message !is VoiceAssistantAudio && message !is BluetoothLERawAdvertisementsResponse) VLog.d("sending ${message.javaClass.simpleName}")
+        if (message !is VoiceAssistantAudio && message !is BluetoothLERawAdvertisementsResponse &&
+            message !is BluetoothGATTNotifyDataResponse) VLog.d("sending ${message.javaClass.simpleName}")
         server.sendMessage(message)
     }
 
@@ -171,6 +178,8 @@ class EspHomeDevice(
         isSubscribedToEntityState.value = false
         isSubscribedToVoiceAssistant.value = false
         isSubscribedToBluetooth.value = false
+        // ESPHome's too: Home Assistant gone, its connections end.
+        gatt?.dropAll()
         _state.value = Disconnected
         voiceAssistant.onDisconnected()
     }

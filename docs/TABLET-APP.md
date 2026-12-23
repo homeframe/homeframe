@@ -1207,8 +1207,9 @@ room (`players.room`), and the card follows the tablet first.
 Home Assistant can take the tablet as one more Bluetooth adapter, the way it
 takes an ESP32 flashed as an ESPHome Bluetooth proxy: what sensors, tags, plant
 monitors and phones nearby advertise reaches Home Assistant, and Bermuda can
-place them in the tablet's room ([help](help/bluetooth-proxies.md)). Passive
-only: the tablet never connects to a device. Off until the admin turns it on.
+place them in the tablet's room ([help](help/bluetooth-proxies.md)). With
+active connections on too, Home Assistant connects to devices through the
+tablet (below). Off until the admin turns it on.
 **Not yet seen on a real tablet**: built and unit-tested, and checked against
 aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
 
@@ -1227,8 +1228,32 @@ aioesphomeapi (Home Assistant's own ESPHome client) with a fake scanner.
   most 100 ms apart, each its address as a uint64, RSSI, address type (random
   where Android 15 and later says so, else public) and the advertising data
   without Android's zero padding (62 bytes at most). Parsed advertisements
-  (flags 0, from very old clients) are not sent. No GATT connections, pairing or
-  scanner modes (feature bits 2, 4, 8, 16 and 64 stay clear).
+  (flags 0, from very old clients) are not sent. No pairing, cache clearing or
+  scanner modes (feature bits 8, 16 and 64 stay clear).
+- **Active connections** (`connections`, its own switch, off by default; only
+  with `enabled`; `voice/GattProxy.kt`, `voice/AndroidGatt.kt`): the flags
+  become 39, adding active connections (2) and remote caching (4), which
+  aioesphomeapi requires. Home Assistant subscribes to
+  `BluetoothConnectionsFreeResponse` (limit 3, as ESPHome's default; the
+  addresses in use), then sends `BluetoothDeviceRequest` connect (v3, with or
+  without cache, with the address type). The tablet connects over Android's
+  GATT client (LE transport, MTU 517 asked for), finds the services, and only
+  then answers `BluetoothDeviceConnectionResponse` connected with the MTU, even
+  "with cache": Android needs its own objects for every operation. Services go
+  one per `BluetoothGATTGetServicesResponse` (128-bit UUIDs), then done.
+  Handles are Android's: a service's first handle, a characteristic's value
+  handle; a descriptor's handle is not public on Android, so it is its
+  characteristic's value handle plus its place after it, where GATT puts them.
+  Read, write (with or without response), descriptor read and write, and
+  notify go one at a time per connection (Android's rule, queued); notify only
+  registers on the tablet, and Home Assistant writes the CCCD itself, as with an
+  ESP32. A fourth connection, or any operation on a device not connected, is
+  answered not connected (`-1`); pairing and cache clearing answer that they did
+  not. Home Assistant disconnecting ends every connection. Permission:
+  `BLUETOOTH_CONNECT` on Android 12 and later (granted at install with the scan
+  permission); before 12 the install-time `BLUETOOTH`. Tested against a scripted
+  Home Assistant session and a fake GATT link (`GattProxyTest.kt`); **not yet
+  seen against a real device**.
 - **Scanning** (`voice/AndroidBleScanner.kt`) runs only while Home Assistant is
   connected and subscribed: unsubscribed, disconnected or off, the scan stops.
   `SCAN_MODE_LOW_POWER`, no filters, no report delay (the app batches). A scan

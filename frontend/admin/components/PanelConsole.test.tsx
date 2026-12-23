@@ -694,11 +694,19 @@ describe('the panel console', () => {
     const proxy = screen.getByRole('region', { name: 'Bluetooth proxy' });
     expect(proxy.textContent).toContain('homeframe-living-room');
     expect(proxy.textContent).toContain('not yet tried on a real tablet');
+    expect(within(proxy).queryByLabelText('Let Home Assistant connect to devices through it')).toBeNull();
     const on = within(proxy).getByLabelText('Use as a Bluetooth proxy') as HTMLInputElement;
     expect(on.checked).toBe(false);
     fireEvent.click(on);
     await waitFor(() => expect(mocks.tabletBluetoothProxy).toHaveBeenCalledWith('living_room', { enabled: true }));
     await within(proxy).findByText(/Home Assistant sees it when it reconnects/);
+    // Active connections: their own switch, shown once the proxy is on, off by default.
+    const connect = within(proxy).getByLabelText('Let Home Assistant connect to devices through it') as HTMLInputElement;
+    expect(connect.checked).toBe(false);
+    mocks.tabletBluetoothProxy.mockResolvedValue({ enabled: true, connections: true });
+    fireEvent.click(connect);
+    await waitFor(() => expect(mocks.tabletBluetoothProxy).toHaveBeenCalledWith('living_room', { connections: true }));
+    await within(proxy).findByText(/up to three devices at once/);
     view.unmount();
     const cases: Array<[PanelInfo['bluetooth_proxy_status'], string]> = [
       [null, 'Nothing from the tablet yet.'],

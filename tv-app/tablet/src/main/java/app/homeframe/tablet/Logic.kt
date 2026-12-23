@@ -431,6 +431,8 @@ data class AgentConfig(
     val speaker: app.homeframe.tablet.speaker.SpeakerConfig? = null,
     /** The tablet as a Home Assistant Bluetooth proxy (#241, `bluetooth_proxy.enabled`); off until the server says. */
     val bluetoothProxy: Boolean = false,
+    /** Its active connections too (#241, `bluetooth_proxy.connections`): off until the server says. */
+    val bluetoothConnections: Boolean = false,
 ) {
     fun merge(o: JsonObject): AgentConfig = copy(
         kioskPath = o.str("kiosk_path")?.takeIf { it.startsWith("/") } ?: kioskPath,
@@ -446,11 +448,12 @@ data class AgentConfig(
         use = UsePolicy.parse(o.str("use")) ?: use,
         speaker = o.obj("speaker")?.let { app.homeframe.tablet.speaker.SpeakerConfig.from(it) } ?: speaker,
         bluetoothProxy = o.obj("bluetooth_proxy")?.let { it.bool("enabled") ?: false } ?: bluetoothProxy,
+        bluetoothConnections = o.obj("bluetooth_proxy")?.let { it.bool("enabled") == true && it.bool("connections") == true } ?: bluetoothConnections,
     )
 
     /** Never the exit PIN or the camera's URL. */
     override fun toString(): String =
-        "AgentConfig(kioskPath=$kioskPath, heartbeatSeconds=$heartbeatSeconds, exitPin=${if (exitPin == null) "none" else "set"}, camera=$camera, display=$display, alarms=$alarms, presence=$presence, voice=$voice, volume=$volume, speaker=${speaker?.enabled}, bluetoothProxy=$bluetoothProxy)"
+        "AgentConfig(kioskPath=$kioskPath, heartbeatSeconds=$heartbeatSeconds, exitPin=${if (exitPin == null) "none" else "set"}, camera=$camera, display=$display, alarms=$alarms, presence=$presence, voice=$voice, volume=$volume, speaker=${speaker?.enabled}, bluetoothProxy=$bluetoothProxy, bluetoothConnections=$bluetoothConnections)"
 }
 
 /** A crash's stack trace, cut to what a heartbeat carries. */

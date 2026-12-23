@@ -318,7 +318,7 @@ class AgentService : LifecycleService() {
         heardRinging(Panel.config.alarms?.ringing)
         val speaker = SpeakerConfig.effective(Panel.config.speaker, Prefs.speakerTrial)
         VoiceSatellite.follow(this, VoiceConfig.effective(Panel.config.voice, Prefs.voiceTrial), speaker = speaker?.enabled == true,
-            bluetoothProxy = Panel.config.bluetoothProxy)
+            bluetoothProxy = Panel.config.bluetoothProxy, bluetoothConnections = Panel.config.bluetoothConnections)
         Speaker.follow(this, speaker)
         cfg.obj("camera")?.takeIf { it.containsKey("house_empty") }?.let { presence.heard(it.bool("house_empty"), SystemClock.elapsedRealtime()) }
         cameraWake.trySend(Unit)

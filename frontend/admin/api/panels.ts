@@ -418,7 +418,7 @@ export const tabletApi = {
    */
   tabletSpeaker: (id: string, body: Partial<TabletSpeaker>) =>
     request<TabletSpeaker & { player_name?: string }>('PUT', `${panelPath(id)}/speaker`, body),
-  /** The tablet as a Home Assistant Bluetooth proxy (#241): passive scanning on its ESPHome device. */
+  /** The tablet as a Home Assistant Bluetooth proxy (#241): passive scanning on its ESPHome device, connections optional. */
   tabletBluetoothProxy: (id: string, body: Partial<TabletBluetoothProxy>) =>
     request<TabletBluetoothProxy>('PUT', `${panelPath(id)}/bluetooth-proxy`, body),
   /**
@@ -772,6 +772,8 @@ export interface VoiceStatus {
 /** A tablet as a Bluetooth proxy (backend models/panel.py `TabletBluetoothProxy`, #241). */
 export interface TabletBluetoothProxy {
   enabled: boolean;
+  /** Active connections too: Home Assistant connects to devices through the tablet, three at most (off by default). */
+  connections?: boolean;
 }
 
 /** What a tablet's Bluetooth proxy is doing (backend panels/android.py `bluetooth_proxy_status`). */

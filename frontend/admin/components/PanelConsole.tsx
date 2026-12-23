@@ -439,10 +439,12 @@ const BLUETOOTH_STATUS: Record<BluetoothProxyStatus['state'], string> = {
 /**
  * The tablet as a Home Assistant Bluetooth proxy (backend models/panel.py
  * `TabletBluetoothProxy`, #241): passive scanning on its ESPHome device, raw
- * advertisements to Home Assistant as an ESP32 proxy sends them. Off unless turned on here.
+ * advertisements to Home Assistant as an ESP32 proxy sends them, and active connections
+ * on their own switch. Off unless turned on here.
  */
 export function BluetoothProxyEditor({ panel }: { panel: PanelInfo }) {
   const [enabled, setEnabled] = useState(panel.tablet_bluetooth_proxy?.enabled === true);
+  const [connections, setConnections] = useState(panel.tablet_bluetooth_proxy?.connections === true);
   const { status, run } = useAction();
   const device = panel.tablet_voice?.name || defaultDeviceName(panel.id);
   const said = panel.bluetooth_proxy_status;
@@ -469,6 +471,20 @@ export function BluetoothProxyEditor({ panel }: { panel: PanelInfo }) {
             });
           }}
         />
+        {enabled && (
+          <Check
+            label={t('admin.bluetoothProxy.connections')}
+            checked={connections}
+            onChange={(event) => {
+              const wanted = event.target.checked;
+              run(t('admin.bluetoothProxy.saving'), async () => {
+                await api.tabletBluetoothProxy(panel.id, { connections: wanted });
+                setConnections(wanted);
+                return wanted ? t('admin.bluetoothProxy.connectionsOn') : t('admin.bluetoothProxy.connectionsOff');
+              });
+            }}
+          />
+        )}
         <Status status={status} />
       </div>
     </section>

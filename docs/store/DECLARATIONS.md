@@ -73,7 +73,10 @@ show the feature, show the notification.
 The optional Bluetooth proxy for Home Assistant (#241, off until the user turns
 it on in the admin) scans for Bluetooth LE advertisements and passes them to the
 user's own Home Assistant on the home network. Android 12 and later:
-`BLUETOOTH_SCAN` declared `neverForLocation`, no location. Android 9 to 11:
+`BLUETOOTH_SCAN` declared `neverForLocation`, no location, and
+`BLUETOOTH_CONNECT` for the proxy's optional active connections (also off until
+turned on: Home Assistant then connects to the user's own devices through the
+tablet). Android 9 to 11:
 `ACCESS_FINE_LOCATION`, which those versions require for any Bluetooth scan
 (`maxSdkVersion` 30, so it is not requested on 12 and later), and no
 `ACCESS_BACKGROUND_LOCATION`: no location declaration form. The app never reads
