@@ -98,4 +98,13 @@ class BriefTest {
         assertNull(BriefText.trip(null, Brief()))
         assertNull(json.decodeFromString<Bundle>("{}").trip)
     }
+
+    @Test fun theSleepLineIsTheTvsLanguage() {
+        val b = Brief(sleep = BriefSleep(440))
+        Words.say = ResWords("ar")
+        try {
+            assertEquals("نمت 7 س 20 د", BriefText.sleep(b))
+            assertEquals("نام Alex 7 س 20 د", BriefText.sleep(b, "Alex"))
+        } finally { Words.say = ResWords() }
+    }
 }

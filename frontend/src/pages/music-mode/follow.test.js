@@ -10,6 +10,9 @@ import { createMusicModeView } from './view.js';
 beforeAll(() => musicModeScreen.load());
 
 const wait = (ms = 15) => new Promise((resolve) => setTimeout(resolve, ms));
+// Poll for a condition instead of sleeping a fixed time: a loaded CI runner delays the mock's
+// timers, so a fixed wait raced the scripted move.
+const until = (check) => vi.waitFor(check, { timeout: 3000, interval: 5 });
 const WIDE = { tier: 'high', held: '', width: 1280, height: 800 };
 const ALEX = { id: 'person_alex', name: 'Alex' };
 
@@ -146,16 +149,14 @@ describe('following, against the stand-in server', () => {
     // drawn at once, before the server answers
     expect(part.querySelector('.hd-mm__followstate').textContent).toBe('Following Alex');
     expect(followedName(getMusicMode())).toBe('Alex');
-    await wait(120);
+    await until(() => expect(getMusicMode().follow.moves.length).toBeGreaterThan(0));
     const session = getMusicMode();
-    expect(session.follow.moves.length).toBeGreaterThan(0);
     expect(session.follow.moves[0]).toMatchObject({ who: 'Alex', from: 'Kitchen', to: 'Office' });
     expect(part.querySelector('.hd-mm__followlog li')).not.toBeNull();
     // the room following brought is in; the one it left is out
     expect(session.rooms.filter((room) => room.in)).toHaveLength(1);
     part.querySelector('.hd-mm__followstop').click();
-    await wait();
-    expect(getMusicMode().follow.on).toBe(false);
+    await until(() => expect(getMusicMode().follow.on).toBe(false));
     expect(followedName(getMusicMode())).toBe('');
     expect(part.querySelector('.hd-mm__followstate').hidden).toBe(true);
   });
@@ -164,7 +165,7 @@ describe('following, against the stand-in server', () => {
     await server.api.musicModeRooms({ add: ['office'] });
     const controller = createMusicModeController({ api: server.api });
     await controller.setFollow(true, ALEX);
-    await wait(120);
+    await until(() => expect(getMusicMode().follow.moves.length).toBeGreaterThan(0));
     const rooms = getMusicMode().rooms.filter((room) => room.in).map((room) => room.id);
     expect(rooms).toContain('office');
     await controller.end();

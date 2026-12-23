@@ -582,6 +582,11 @@
     <string name="info_leaving_in">Leaving in %1$d min · %2$s</string>
     <string name="info_leaving_in_named">%1$s leaves in %2$d min · %3$s</string>
     <string name="info_leave_by">Leave by %1$s</string>
+    <string name="brief_slept">Slept %1$s</string>
+    <string name="brief_slept_named">%1$s slept %2$s</string>
+    <string name="brief_dur_h">%1$dh</string>
+    <string name="brief_dur_m">%1$dm</string>
+    <string name="brief_dur_hm">%1$dh %2$dm</string>
     <string name="info_leave_by_named">%1$s leaves by %2$s</string>
     <string name="info_person_where">%1$s · %2$s</string>
     <string name="info_home">home</string>
