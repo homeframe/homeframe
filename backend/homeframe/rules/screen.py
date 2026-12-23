@@ -106,6 +106,9 @@ class ScreenScheduler:
         self._panels = panels
         self._states = states
         self._directives = directives
+        #: The shortest rest timer kept (`MIN_IDLE_SECONDS`); a test of the
+        #: loop itself may shorten it.
+        self.min_idle_seconds: float = MIN_IDLE_SECONDS
         self._services = service_caller
         self._clock = clock
         # Last time each panel saw a human. Seeded at construction so a panel
@@ -758,7 +761,7 @@ class ScreenScheduler:
                 self._last_activity[panel.id] = now
                 self._guessed.add(panel.id)
                 return self._decide(panel, AWAKE, "first_tick")
-            if (now - last).total_seconds() >= max(policy.idle_seconds, MIN_IDLE_SECONDS):
+            if (now - last).total_seconds() >= max(policy.idle_seconds, self.min_idle_seconds):
                 return self._decide(panel, policy.idle_mode, "idle")
 
         return self._decide(panel, AWAKE, "activity")

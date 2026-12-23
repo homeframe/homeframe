@@ -494,6 +494,7 @@ async def test_an_idle_panel_reaches_its_idle_mode(settings) -> None:
 
     # A fast tick so the test is a second rather than a minute; the interval is
     # the only thing being shortened, not the logic.
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     try:
         await asyncio.sleep(1.4)
@@ -510,6 +511,7 @@ async def test_stopping_the_scheduler_ends_its_loop(settings) -> None:
     ctx = app.state.ctx
     ctx.panels.save(Panel(id="hall", name="Hall", screen=ScreenPolicy(idle_seconds=1)))
 
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     await ctx.screens.stop()
 
@@ -544,6 +546,7 @@ async def test_a_wake_entity_moving_wakes_the_panel_through_the_state_stream(
     received: list[dict] = []
     ctx.directives.subscribe("hall", received.append)
 
+    ctx.screens.min_idle_seconds = 0  # the loop is under test, not the 30 s floor
     await ctx.screens.start(interval=0.05)
     try:
         await asyncio.sleep(1.4)
