@@ -20,6 +20,7 @@ from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import Path as PathParam
 from pydantic import BaseModel, Field, field_validator
 from starlette.background import BackgroundTask
 from starlette.responses import StreamingResponse
@@ -270,24 +271,7 @@ async def subtitles(
             headers={"Cache-Control": "private, no-store",
                      "X-Homeframe-Subtitles": "whole" if whole else "part"},
         )
-    try:
-        async with ctx.seasons.library.client() as client:
-            answer = await client.get(track["key"], headers={"Accept": "*/*"})
-    except PlexError as exc:
-        raise _plex_failed(exc) from exc
-    except httpx.HTTPError as exc:
-        raise _plex_failed(PlexError("unreachable", code="unreachable")) from exc
-    if answer.status_code >= 400:
-        code = "invalid_token" if answer.status_code in (401, 403) else "upstream"
-        raise _plex_failed(PlexError("refused", code=code))
-    raw = answer.content
-    if len(raw) > SUBTITLE_BYTES:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such subtitles")
-    try:
-        text = raw.decode("utf-8")
-    except UnicodeDecodeError:
-        # An old SubRip file in a Western code page: every byte has a letter.
-        text = raw.decode("cp1252", errors="replace")
+    text = await _plex_text(ctx, track)
     if track["codec"] in SUBTITLE_CODECS:
         vtt = to_webvtt(text, track["codec"])
     else:
@@ -305,6 +289,106 @@ async def subtitles(
         vtt,
         media_type="text/vtt; charset=utf-8",
         headers={"Cache-Control": "private, no-store"},
+    )
+
+
+async def _plex_text(ctx: AppContext, track: dict) -> str:
+    """A subtitle file Plex keeps beside the film, as text."""
+    try:
+        async with ctx.seasons.library.client() as client:
+            answer = await client.get(track["key"], headers={"Accept": "*/*"})
+    except PlexError as exc:
+        raise _plex_failed(exc) from exc
+    except httpx.HTTPError as exc:
+        raise _plex_failed(PlexError("unreachable", code="unreachable")) from exc
+    if answer.status_code >= 400:
+        code = "invalid_token" if answer.status_code in (401, 403) else "upstream"
+        raise _plex_failed(PlexError("refused", code=code))
+    raw = answer.content
+    if len(raw) > SUBTITLE_BYTES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such subtitles")
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        # An old SubRip file in a Western code page: every byte has a letter.
+        return raw.decode("cp1252", errors="replace")
+
+
+@router.get("/api/media/here/{token}/subtitles/{stream_id}.ass")
+async def subtitle_script(
+    token: str,
+    stream_id: str,
+    ctx: AppContext = Depends(get_context),
+    panel: Any = Depends(the_screen),
+) -> Response:
+    """An ASS/SSA track as the script it is, for the page's ASS renderer
+    (#240, pages/wall-watch/ass-render.js), which draws what WebVTT cannot:
+    rotation, drawn shapes, the film's own fonts. Only a track the ticket
+    listed with a `script`. A track inside the film waits for the whole read
+    of it, which its WebVTT shares; the page shows that WebVTT meanwhile."""
+    ticket = _ticket(ctx, token, panel)
+    track = ticket.subtitle(stream_id)
+    if track is None or track["kind"] == "picture" or track["codec"] not in subtitle_extract.STYLED:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such subtitles")
+    if track["kind"] == "inside":
+        try:
+            text = await ctx.wall_watch.subtitle_script(ticket, track)
+        except (subtitle_extract.ExtractFailed, PlexError, httpx.HTTPError) as exc:
+            log.info("wall_watch_subtitles_failed", code=getattr(exc, "code", "unreachable"))
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                {"error": "These subtitles could not be read", "code": "subtitles_failed"},
+            ) from exc
+    else:
+        text = await _plex_text(ctx, track)
+        if "[script info]" not in text[:4096].lower():
+            raise HTTPException(
+                status.HTTP_502_BAD_GATEWAY,
+                {"error": "These subtitles could not be read", "code": "subtitles_failed"},
+            )
+    return Response(
+        text,
+        media_type="text/plain; charset=utf-8",
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+@router.get("/api/media/here/{token}/fonts")
+async def film_fonts(
+    token: str,
+    ctx: AppContext = Depends(get_context),
+    panel: Any = Depends(the_screen),
+) -> dict:
+    """The fonts the film's file carries for its ASS tracks (Matroska
+    attachments, #240): each one's name and address, for the page's ASS
+    renderer. None where the film carries none or has no ASS track."""
+    ticket = _ticket(ctx, token, panel)
+    if not any(track["codec"] in subtitle_extract.STYLED for track in ticket.subtitles):
+        return {"fonts": []}
+    fonts = await ctx.wall_watch.film_fonts(ticket)
+    base = f"/api/media/here/{ticket.token}/fonts"
+    return {"fonts": [{"name": name[:120], "src": f"{base}/{at}"}
+                      for at, (name, _) in enumerate(fonts)]}
+
+
+@router.get("/api/media/here/{token}/fonts/{at}")
+async def film_font(
+    token: str,
+    at: int = PathParam(ge=0, le=1000),
+    ctx: AppContext = Depends(get_context),
+    panel: Any = Depends(the_screen),
+) -> Response:
+    """One of those fonts, as the film carries it."""
+    ticket = _ticket(ctx, token, panel)
+    if not any(track["codec"] in subtitle_extract.STYLED for track in ticket.subtitles):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such font")
+    fonts = await ctx.wall_watch.film_fonts(ticket)
+    if at >= len(fonts):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No such font")
+    return Response(
+        fonts[at][1],
+        media_type="application/octet-stream",
+        headers={"Cache-Control": "private, max-age=3600"},
     )
 
 

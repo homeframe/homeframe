@@ -14,7 +14,8 @@ restart of the server too, which the copies kept in memory did not survive.
   new one is written. Nothing here is a secret and nothing is lost with it:
   a missing copy is read out of the film again.
 - **Never in the way:** a folder that cannot be written, a copy that cannot be
-  read or is not WebVTT is the same as no copy.
+  read or is not WebVTT (or, for an ASS track, its script: #240) is the same
+  as no copy.
 """
 
 from __future__ import annotations
@@ -65,7 +66,9 @@ class SubtitleCache:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return None
-        if not text.lstrip("﻿").lstrip().startswith("WEBVTT"):
+        # WebVTT, or an ASS/SSA script as the film has it (#240, the page's
+        # ASS renderer's: its key ends in "script").
+        if not text.lstrip("﻿").lstrip().startswith(("WEBVTT", "[Script Info]")):
             return None
         with contextlib.suppress(OSError):
             os.utime(path)

@@ -308,6 +308,56 @@ def test_a_page_that_says_where_the_film_is_gets_that_part_at_once(
         assert raw.get(f"{base}/12.vtt", params={"at": "soon"}, headers=me).status_code == 422
 
 
+def test_an_ass_track_gives_its_script_and_the_film_its_fonts(
+    admin_client: AdminClient, kitchen: str, plex: list
+) -> None:
+    """#240: an ASS track's script, for the page's ASS renderer, and the fonts
+    the film carries, each only under the ticket and only for what it listed."""
+    script = "[Script Info]\nScriptType: v4.00+\n\n[Events]\n"
+    asked: list[str] = []
+
+    async def subtitle_script(ticket, track):
+        asked.append(track["id"])
+        return script
+
+    async def film_fonts(ticket):
+        return [("Typeset.ttf", b"\x00\x01\x00\x00font")]
+
+    watch = admin_client.raw.app.state.ctx.wall_watch
+    watch.subtitle_script = subtitle_script  # ffmpeg itself is the unit tests'
+    watch.film_fonts = film_fonts
+    hall = screen(admin_client, "hall", performance_tier="max")
+    with without_session(admin_client) as raw:
+        me = as_panel(raw, kitchen)
+        play = raw.post("/api/media/here/play", headers=me,
+                        json={"media_type": "movie", "title": "A Film", "year": 2020}).json()
+        base = f"/api/media/here/{play['ticket']}"
+        # A film with no ASS track: no script, no fonts.
+        assert "fonts" not in play and all("script" not in t for t in play["subtitles"])
+        assert raw.get(f"{base}/subtitles/12.ass", headers=me).status_code == 404
+        assert raw.get(f"{base}/fonts", headers=me).json() == {"fonts": []}
+        assert raw.get(f"{base}/fonts/0", headers=me).status_code == 404
+
+        ticket = watch.ticket(play["ticket"], "kitchen")
+        ticket.subtitle("12")["codec"] = "ass"
+        got = raw.get(f"{base}/subtitles/12.ass", headers=me)
+        assert got.status_code == 200 and got.text == script
+        assert got.headers["content-type"].startswith("text/plain")
+        assert got.headers["cache-control"] == "private, no-store"
+        assert asked == ["12"]
+        # A picture track, a made-up one and another screen get nothing.
+        assert raw.get(f"{base}/subtitles/13.ass", headers=me).status_code == 404
+        assert raw.get(f"{base}/subtitles/999.ass", headers=me).status_code == 404
+        assert raw.get(f"{base}/subtitles/12.ass", headers=as_panel(raw, hall)).status_code == 404
+
+        fonts = raw.get(f"{base}/fonts", headers=me).json()
+        assert fonts == {"fonts": [{"name": "Typeset.ttf", "src": f"{base}/fonts/0"}]}
+        font = raw.get(fonts["fonts"][0]["src"], headers=me)
+        assert font.status_code == 200 and font.content == b"\x00\x01\x00\x00font"
+        assert raw.get(f"{base}/fonts/1", headers=me).status_code == 404
+        assert raw.get(f"{base}/fonts/0", headers=as_panel(raw, hall)).status_code == 404
+
+
 def test_a_track_inside_the_file_is_read_out_by_the_server(
     admin_client: AdminClient, kitchen: str, plex: list
 ) -> None:

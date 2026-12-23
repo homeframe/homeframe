@@ -66,3 +66,13 @@ reason = "A separate program installed from Debian's archive and started as its 
 ecosystem = "image"
 name = "Debian packages for a wall screen's sound (pipewire, pipewire-pulse, wireplumber, pulseaudio-utils, v4l-utils, alsa-utils, libmpv2)"
 reason = "Separate programs installed from Debian's archive, aggregated on the device: they do not affect Homeframe's licence. In a Homeframe device image they fall under that image's source offer (docs/LICENSING.md, H2), with the rest of Debian."
+
+[[exception]]
+ecosystem = "npm"
+name = "jassub"
+reason = "The wall player's ASS subtitle renderer (#240). Its JavaScript is MIT; its WebAssembly build carries libass (ISC), FreeType (taken under FTL), HarfBuzz (MIT) and FriBidi (LGPL-2.1-or-later). The WebAssembly file is served unmodified as its own file, fetched only when an ASS track plays, so a user can replace it, as the LGPL requires; the source is JASSUB's at the locked version (docs/LICENSING.md)."
+
+[[exception]]
+ecosystem = "npm"
+name = "rvfc-polyfill"
+reason = "GPL-3.0, a dependency of jassub that is NOT shipped: every build resolves it to an empty stub (frontend/tools/jassub-build.js), the renderer starts only where the browser has requestVideoFrameCallback itself, and frontend/scripts/check-bundle-budget.mjs fails a build whose JavaScript contains it (docs/LICENSING.md)."

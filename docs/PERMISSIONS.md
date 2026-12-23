@@ -765,8 +765,15 @@ house's full assistant for that request. Off by default; to use it:
    entity whose state names who spoke last: a `person.*`, a person's name, or
    `name@<unix time>` (the form some voice-ID speech-to-text add-ons write to an
    `input_text`). The word counts for 45 seconds. A helper may add the match
-   score and the room it heard the voice in, `name@<unix time>@<score>@<area>`:
-   a voice heard in another room than the one asking then counts as nobody.
+   score and where it heard the voice, `name@<unix time>@<score>@<where>`.
+   `<where>` is a room (its area id) or the microphone that heard it: a
+   screen's id or ESPHome name, or a Home Assistant voice satellite's entity
+   or device id. A voice heard anywhere but the room or microphone asking
+   then counts as nobody, so two screens in one room are told apart by
+   naming the microphone. **Lowest match score that counts** (shown once a
+   voice ID is set) makes a match below it count as nobody; use your voice
+   ID's own scale. 0, the default, counts every match, and a helper that
+   writes no score is taken at its word.
 2. Under the Kid profile's Voice section, turn on **A grown-up's voice gets full
    access**.
 
