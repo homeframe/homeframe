@@ -188,6 +188,10 @@ def npm_shipped_roots(frontend: Path, declared: set[str]) -> set[str]:
     # Tailwind's generated CSS (its preflight) ends up in the admin's stylesheet.
     if "tailwindcss" in declared:
         roots.add("tailwindcss")
+    # MediaPipe's recognizer is copied beside the screen runtime as it is
+    # (frontend/scripts/mediapipe-files.mjs) and fetched by URL, not imported.
+    if "@mediapipe/tasks-vision" in declared:
+        roots.add("@mediapipe/tasks-vision")
     return roots
 
 

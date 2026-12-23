@@ -16,6 +16,10 @@ Two things live here:
   who's-looking watch) asks for a *moment* and is told who has it when it
   cannot. The highest-ranked claim holds the camera and the others stand
   down until it lets go.
+- **`GestureCamera`, the camera lent to the page for hand gestures** (#241):
+  while they are on and the screen is awake, a claim below every other; the
+  page is told when it may look (`homeframe-gesture-camera`) and when it must
+  let go, the moment anything else wants the camera.
 - **`CameraHold`, the camera kept for this screen's own page.** A call that
   shows this screen's camera (#242) opens it in the browser. The server says
   so (`camera_hold`, for some seconds, again while the call goes on); the
@@ -89,8 +93,12 @@ HOLD_MAX = 120.0
 #: the stream gives it up for the one still and starts again after (av.py
 #: `_still_past_stream`). A call is not interrupted for a test.
 CAMERA_TEST = "camera_test"
+#: Hand gestures (#241): the page's browser looks for a hand while the
+#: screen is awake (frontend runtime/gestures.js). Below everything else: the
+#: house camera, a test or a call takes the camera and the page lets it go.
+GESTURES = "gestures"
 #: Who wins when two want to keep the camera: the higher number.
-RANK = {HOUSE_CAMERA: 1, CAMERA_TEST: 2, INTERCOM: 3}
+RANK = {GESTURES: 0, HOUSE_CAMERA: 1, CAMERA_TEST: 2, INTERCOM: 3}
 
 
 class CameraUse:
@@ -216,6 +224,100 @@ class CameraHold:
         if had:
             log.info("camera_hold_over")
         self._use.release(INTERCOM)
+
+
+# --- hand gestures in the page ------------------------------------------------------------
+
+#: What the page is told, and how often again while nothing changes (a page
+#: that reloaded hears it within this long).
+GESTURE_EVENT = "homeframe-gesture-camera"
+GESTURE_AGAIN = 15.0
+#: Looks a second: low, a hand held up for a moment is seen in two or three.
+GESTURE_FPS = 4
+
+
+def gesture_script(look: bool, fps: int = GESTURE_FPS) -> str:
+    """The script that tells the page whether it may look for hands now:
+    the event, and `__hfGestureCamera` for a page that loads in between."""
+    detail = json.dumps({"look": bool(look), "fps": int(fps)})
+    return (
+        f"(()=>{{const d={detail};window.__hfGestureCamera=d;"
+        f"window.dispatchEvent(new CustomEvent({GESTURE_EVENT!r},{{detail:d}}));return 'ok'}})()"
+    )
+
+
+class GestureCamera:
+    """The camera lent to this screen's page for hand gestures (#241).
+
+    On (`gestures.enabled` in the served config) and with the screen awake,
+    gestures claim the camera at the lowest rank; the page may look only
+    while that claim is the holder. Anything that ranks higher (the house
+    camera's stream, the admin's test, a call) takes it: the page is told at
+    once to let go, and told again when it is back. A screen with no camera
+    (`camera()` gives none) claims nothing."""
+
+    def __init__(self, use: CameraUse, *, emit: Callable[[str], Any] | None,
+                 camera: Callable[[], dict | None] = lambda: None,
+                 clock: Callable[[], float] = time.monotonic) -> None:
+        self._use = use
+        self._emit = emit
+        self._camera = camera
+        self._clock = clock
+        self.enabled = False
+        self._awake = False
+        # What the page was last told; a page never told to look is told nothing.
+        self._told = False
+        self._told_at = 0.0
+        self._lock = threading.Lock()
+
+    def apply_settings(self, settings: Any) -> None:
+        """`gestures` in the served config. Absent (an older server): unchanged."""
+        if not isinstance(settings, dict):
+            return
+        enabled = settings.get("enabled") is True
+        if enabled != self.enabled:
+            log.info("gestures", enabled=enabled)
+        self.enabled = enabled
+        self.ensure()
+
+    def set_awake(self, awake: bool) -> None:
+        if bool(awake) != self._awake:
+            self._awake = bool(awake)
+            self.ensure()
+
+    @property
+    def looking(self) -> bool:
+        """Whether the page may have the camera now."""
+        return self._use.holder() == GESTURES
+
+    def ensure(self) -> None:
+        """Hold the claim as the setting and the screen say, and tell the page
+        when what it may do changed (or again, now and then). Also the
+        camera's listener: a higher claim tells the page to let go at once."""
+        want = self.enabled and self._awake and self._camera() is not None
+        if want:
+            self._use.claim(GESTURES)
+        else:
+            self._use.release(GESTURES)
+        look = want and self.looking
+        with self._lock:
+            now = self._clock()
+            if look == self._told and (not look or now - self._told_at < GESTURE_AGAIN):
+                return
+            if self._emit is None:
+                return
+            try:
+                self._emit(gesture_script(look))
+            except Exception:  # noqa: BLE001 - no page up: told at the next look
+                log.debug("gesture_tell_failed")
+                return
+            if look != self._told:
+                log.info("gesture_camera", look=look)
+            self._told, self._told_at = look, now
+
+    def stop(self) -> None:
+        self.enabled = False
+        self.ensure()
 
 
 # --- the dot on the glass -----------------------------------------------------------------

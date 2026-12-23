@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { legacyStylesheet } from './scripts/legacy-css.mjs';
 import { languagesPlugin } from './tools/i18n-languages.js';
+import { mediapipeFiles } from './scripts/mediapipe-files.mjs';
 import { JASSUB_ALIAS, jassubWorker } from './tools/jassub-build.js';
 
 /**
@@ -24,7 +25,9 @@ export default defineConfig({
   publicDir: false,
   // A copy of the stylesheet for a browser without color-mix() (an iPad on
   // iOS 15): beside the modern one, never named in index.html.
-  plugins: [languagesPlugin(), legacyStylesheet()],
+  // MediaPipe's recognizer and model for a wall's hand gestures (#241), copied
+  // beside the bundle and fetched only when gestures are on.
+  plugins: [languagesPlugin(), legacyStylesheet(), mediapipeFiles()],
   // The ASS renderer's build (#240, tools/jassub-build.js).
   resolve: { alias: JASSUB_ALIAS },
   worker: jassubWorker({

@@ -297,7 +297,7 @@ kind = "model"
 licence = "Apache-2.0"
 copyright = "The MediaPipe Authors"
 url = "https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer"
-where = "tablet app (hand gestures, seen on the tablet)"
+where = "tablet app (hand gestures, seen on the tablet); screen runtime (a wall screen's hand gestures, seen in its browser; served beside the runtime, fetched only when on)"
 paths = ["tv-app/tablet/src/main/assets/gesture_recognizer.task"]
 
 # --- operating system and tools inside our images ---------------------------

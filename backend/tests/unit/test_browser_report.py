@@ -54,6 +54,23 @@ def test_the_service_worker_is_stamped_and_safe():
     assert "/ws/" not in source
 
 
+def test_the_hand_gestures_recognizer_cache_is_named_for_its_version(tmp_path):
+    """#241: the recognizer's own cache, keyed by the build's version.json;
+    no file, or a bad one, is a key that matches nothing kept."""
+    from homeframe.api.service_worker import MEDIAPIPE_VERSION, mediapipe_key, service_worker_source
+
+    source = service_worker_source("b", "1.5.0-abc")
+    assert "const MEDIAPIPE = MEDIAPIPE_PREFIX + '1.5.0-abc'" in source
+    assert "MEDIAPIPE_PREFIX + 'none'" in service_worker_source("b")
+    assert "x'; alert(1)" not in service_worker_source("b", "x'; alert(1)")
+    assert mediapipe_key(tmp_path) == ""
+    (tmp_path / MEDIAPIPE_VERSION).parent.mkdir(parents=True)
+    (tmp_path / MEDIAPIPE_VERSION).write_text("not json")
+    assert mediapipe_key(tmp_path) == ""
+    (tmp_path / MEDIAPIPE_VERSION).write_text('{"key": "1.5.0-aaaa"}')
+    assert mediapipe_key(tmp_path) == "1.5.0-aaaa"
+
+
 def test_the_offline_page_is_kept_with_the_shell():
     """A cold boot with the server away shows the waiting page, from the cache
     the worker filled at install — its stylesheet and script with it."""

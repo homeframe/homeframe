@@ -16,7 +16,7 @@ generated, checked by CI, copied into the server image as
 
 | What | Where it ships | Count | Licenses |
 | --- | --- | --- | --- |
-| npm, shipped | the admin and the screen runtime (bundled JavaScript and CSS) | 110 | MIT 101, ISC 8, 0BSD 1; since #240 also abslink (Apache-2.0) and **jassub**, **rvfc-polyfill (not shipped)** below |
+| npm, shipped | the admin and the screen runtime (bundled JavaScript and CSS) | 112 | MIT 101, ISC 8, 0BSD 1, Apache-2.0 1 (@mediapipe/tasks-vision: its JavaScript and WebAssembly copied beside the screen runtime as they are, with its LICENSE and NOTICE, fetched by a wall screen only while its hand gestures are on); since #240 also abslink (Apache-2.0) and **jassub**, **rvfc-polyfill (not shipped)** below |
 | npm, build and test only | nowhere (build tools) | 271 | MIT, Apache-2.0, ISC, BSD, BlueOak-1.0.0, MPL-2.0 (axe-core, lightningcss), Python-2.0 |
 | pip | the server image (and the add-on and demo images) | 42 | MIT 15, BSD-3-Clause 10, Apache-2.0, PSF-2.0, MPL-2.0 (certifi), MIT-CMU (Pillow), dual-licensed packages; **EPL-2.0 (asyncssh)**, **LGPL-2.1+ (zeroconf)** and **LGPL-3.0+ (recurring-ical-events, x-wr-timezone)** below |
 | pip, test only | nowhere (the backend's test environment) | | pytest and its plugins, aiohttp, httpx; `mcp` 1.30.0 (MIT, the official MCP SDK, used only as the client in the MCP server's protocol test) and what it pulls in: httpx-sse (MIT), sse-starlette (BSD-3-Clause), jsonschema (MIT), PyJWT (MIT). The server itself speaks MCP without it. |
@@ -25,7 +25,7 @@ generated, checked by CI, copied into the server image as
 | Fonts | screen runtime, TV app, e-ink renderer; design comps | 7 families | all SIL OFL-1.1 |
 | Sounds | server image, TV app, tablet app, iPhone and iPad app (AAC copies of the 22 alarm sounds) | 37 + 3 + 2 | CC0-1.0 (alarm sounds: synthesized, or recorded from Freesound), **CC-BY-4.0** (Voice PE sounds), **unconfirmed** (TV chime, tick) |
 | Icons | admin (lucide-react, ISC, via npm), TV app (Meteocons, MIT), integration icon (ours) | | |
-| Models | tablet app | 7 | Apache-2.0 (microWakeWord models, MediaPipe EfficientDet-Lite0, MediaPipe Gesture Recognizer) |
+| Models | tablet app; the screen runtime (the Gesture Recognizer, for a wall's hand gestures) | 7 | Apache-2.0 (microWakeWord models, MediaPipe EfficientDet-Lite0, MediaPipe Gesture Recognizer) |
 | Server image OS | server, add-on and demo images | | Debian packages (GPL, LGPL and permissive: bash, coreutils, glibc, ffmpeg, curl, CPython); **Google's adb prebuilt** on x86-64 |
 | Updater helper image OS (optional) | the updater helper image | | Alpine packages (BusyBox and apk-tools GPL-2.0, musl MIT, the Docker CLI and Compose Apache-2.0), CPython (PSF-2.0), cosign (Apache-2.0) |
 | Device images | Raspberry Pi image, mini PC image (the setup stick) and its text installer | | Raspberry Pi OS / Debian: GPL and LGPL, Chromium (BSD-3-Clause and others), plus redistributable firmware and processor microcode (Debian's `non-free-firmware`) |

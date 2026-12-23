@@ -65,11 +65,11 @@ def _csp(nonce: str, path: str, ingress: bool = False) -> str:
     # in Home Assistant's own frame, on Home Assistant's origin: 'self' again.
     framed = ingress or path.startswith("/dashboards/")
     frame_ancestors = "'self'" if framed else "'none'"
+    # 'wasm-unsafe-eval': a page may compile WebAssembly from this origin
+    # (a wall's hand gestures, frontend runtime/gestures.js, #241; the wall
+    # player's ASS renderer, pages/wall-watch/ass-render.js, #240); it admits
+    # no JavaScript eval.
     return (
-        # 'wasm-unsafe-eval': the wall player's ASS renderer is WebAssembly
-        # (#240, frontend pages/wall-watch/ass-render.js). It lets a page
-        # compile WebAssembly from its own files, nothing more: JavaScript's
-        # eval() stays refused.
         f"script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval'; "
         "object-src 'none'; "
         "base-uri 'self'; "

@@ -1,17 +1,25 @@
-"""Hand gestures in front of a tablet (#241; models/panel.py `TabletGestures`).
+"""Hand gestures in front of a screen (#241; models/panel.py `TabletGestures`).
 
-The app looks for a hand on its front camera, on the tablet only, and says
-which gesture it saw (`POST /api/agent/gesture`). Here that becomes what the
-admin mapped it to on the picked media player, and always a
+A tablet's app looks for a hand on its front camera, on the tablet only, and
+says which gesture it saw (`POST /api/agent/gesture`). A wall screen (a Pi or
+a PC with a camera) does the same in its page's browser while its agent gives
+the page the camera (agent camera.py `GestureCamera`, frontend
+runtime/gestures.js), and says it with the page's token
+(`POST /api/screen/gestures/heard`, api/screen_gestures.py). Here that becomes
+what the admin mapped it to on the picked media player, and always a
 `homeframe_gesture` event in Home Assistant, so people can automate on it:
 
     event_type: homeframe_gesture
     event_data: {panel, panel_name, gesture, action, media_player, server}
 
-The tablet already holds a gesture back until it counts and cools down
-(its Gestures.kt `GestureTracker`); this side drops one that comes again too
-soon after the last ([REPEAT_SECONDS]), and any from a tablet with gestures
+The screen already holds a gesture back until it counts and cools down
+(Gestures.kt `GestureTracker`, runtime/gesture-tracker.js); this side drops one that comes again too
+soon after the last ([REPEAT_SECONDS]), and any from a screen with gestures
 off. The last one heard is kept in memory for the admin (`gesture_status`).
+
+A wall's page measures what each look costs its processor and, when that is
+too much for the screen, stops and says so (`too_slow`): gestures are turned
+off for that screen, with the reason kept for the admin (`stopped`).
 """
 
 from __future__ import annotations
@@ -45,6 +53,14 @@ SERVICES = {
 _last: dict[str, tuple[str, float]] = {}
 
 
+def can_see(panel: Panel) -> bool:
+    """A tablet running the app, or a wall screen (a Pi or a PC) whose page
+    can open its camera."""
+    from homeframe.panels.av import is_wall
+
+    return panel.platform == "android" or is_wall(panel)
+
+
 def settings(panel: Panel) -> TabletGestures:
     current = getattr(panel, "tablet_gestures", None) or {}
     if isinstance(current, TabletGestures):
@@ -53,15 +69,15 @@ def settings(panel: Panel) -> TabletGestures:
 
 
 def agent_settings(panel: Panel) -> dict[str, Any]:
-    """`gestures` in the tablet's agent config: on or off. What each one does
-    stays here; the tablet only tells."""
+    """`gestures` in the screen's agent config: on or off. What each one does
+    stays here; the screen only tells."""
     return {"enabled": settings(panel).enabled}
 
 
 def status(ctx: Any, panel: Panel) -> dict[str, Any] | None:
     """The last gesture heard, for the admin: `{gesture, action, at}`, or
     `None` while off or before the first."""
-    if panel.platform != "android" or not settings(panel).enabled:
+    if not can_see(panel) or not settings(panel).enabled:
         return None
     return (getattr(ctx, "av", None) or {}).get(panel.id, {}).get("tablet_gesture")
 
@@ -70,19 +86,23 @@ def set_gestures(
     ctx: AppContext, panel_id: str, sent: dict[str, Any], *, actor: str = "admin",
     request: Any = None,
 ) -> dict[str, Any]:
-    """Change a tablet's gestures: on or off, the media player, the actions
-    (whole: a gesture left out does nothing but the event)."""
+    """Change a screen's gestures: on or off, the media player, the actions
+    (whole: a gesture left out does nothing but the event). Turned on, a
+    stop the screen made by itself (`stopped`) is forgotten."""
     panel = ctx.panels.get(panel_id)
     if panel is None:
         raise NotFound("Panel not found")
-    if panel.platform != "android":
-        raise Invalid("Only a tablet running the Homeframe app can see hand gestures")
+    if not can_see(panel):
+        raise Invalid("Only a tablet running the Homeframe app or a wall screen with a camera"
+                      " can see hand gestures")
     merged = settings(panel).model_dump(mode="json")
     for key in ("enabled", "media_player", "actions"):
         if key in sent:
             merged[key] = sent[key]
     if merged.get("enabled") is None:
         merged["enabled"] = False
+    if sent.get("enabled") is True:
+        merged["stopped"] = None
     try:
         updated = TabletGestures.model_validate(merged)
     except ValueError as exc:
@@ -113,7 +133,7 @@ async def heard(
     applies) and tell Home Assistant.
     Answers what was done (`action`), or why not (`ignored`)."""
     cfg = settings(panel)
-    if panel.platform != "android" or not cfg.enabled:
+    if not can_see(panel) or not cfg.enabled:
         return {"ignored": "off"}
     if gesture not in GESTURES:
         return {"ignored": "unknown"}
@@ -155,3 +175,24 @@ async def heard(
     except Exception as exc:  # noqa: BLE001 - advisory
         log.info("tablet_gesture_event_not_sent", panel=panel.id, error=str(exc))
     return {"action": action, "home_assistant": True}
+
+
+def too_slow(ctx: AppContext, panel: Panel, ms: int) -> dict[str, Any]:
+    """A wall's page found one look takes too much of its processor (#241,
+    runtime/gestures.js): gestures go off for that screen, and the admin
+    says why. Already off: nothing changes."""
+    cfg = settings(panel)
+    if not can_see(panel) or not cfg.enabled:
+        return {"ignored": "off"}
+    stop = {"why": "too_slow", "ms": max(0, min(int(ms), 60_000)), "at": utcnow_iso()}
+    updated = cfg.model_copy(update={"enabled": False}).model_dump(mode="json")
+    updated["stopped"] = stop
+    try:
+        ctx.panels.update(panel.id, {"tablet_gestures": updated})
+    except RecordNotFound as exc:
+        raise NotFound("Panel not found") from exc
+    ctx.audit.record(actor=f"panel:{panel.id}", action="panel.gestures.too_slow",
+                     target=panel.id, detail=stop, request=None)
+    log.info("gestures_too_slow", panel=panel.id, ms=stop["ms"])
+    ctx.directives.send(panel.id, {"type": "agent_config"})
+    return {"stopped": stop}

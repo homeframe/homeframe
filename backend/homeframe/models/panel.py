@@ -793,9 +793,21 @@ def _default_gesture_actions() -> dict[str, str]:
     }
 
 
+class GestureStop(BaseModel):
+    """Why a wall screen turned its gestures off by itself (`TabletGestures.stopped`)."""
+
+    why: Literal["too_slow"] = "too_slow"
+    #: How long one look took there, on average, in milliseconds.
+    ms: int = Field(default=0, ge=0, le=60_000)
+    at: str = ""
+
+
 class TabletGestures(BaseModel):
-    """Hand gestures in front of a tablet's camera, per tablet, off by
-    default. On, the app looks for a hand a few times a second while its
+    """Hand gestures in front of a screen's camera, per screen, off by
+    default: a tablet (its app, Gestures.kt) or a wall screen (the page's
+    browser, frontend runtime/gestures.js, while its agent gives it the
+    camera: agent camera.py `GestureCamera`). The name is the tablet's, from
+    before walls had them. On, the app looks for a hand a few times a second while its
     screen is awake, on the tablet only (no frame leaves it), and says which
     gesture it saw (`POST /api/agent/gesture`). The server then does what
     `actions` maps it to on `media_player`, and always fires
@@ -809,6 +821,11 @@ class TabletGestures(BaseModel):
     #: in the admin; none: the actions are events only.
     media_player: str | None = None
     actions: dict[str, str] = Field(default_factory=_default_gesture_actions)
+    #: On a wall screen (a Pi or a PC), where the page's browser looks for the
+    #: hand: why it turned gestures off by itself, `{why: "too_slow", ms, at}`
+    #: when one look took too much of the processor (frontend
+    #: runtime/gestures.js). Turning them on again clears it.
+    stopped: GestureStop | None = None
 
     @field_validator("media_player")
     @classmethod

@@ -2,6 +2,13 @@ const BUILD = '__BUILD__';
 const SHELL = 'hd-shell-' + BUILD;
 const ASSETS = 'hd-assets';
 const PICTURES = 'hd-pictures';
+// MediaPipe's recognizer for a wall's hand gestures (about 22 MB, #241): its
+// own cache, named for the pinned package version and the model's hash
+// (api/service_worker.py). A deploy that changes neither keeps it; a new
+// recognizer gets a new cache and the old one is dropped.
+const MEDIAPIPE_PREFIX = 'hd-mediapipe-';
+const MEDIAPIPE = MEDIAPIPE_PREFIX + '__MEDIAPIPE__';
+const MEDIAPIPE_PATH = '/assets/vendor/mediapipe/';
 const NETWORK_WAIT_MS = 6000;
 
 self.addEventListener('install', (event) => {
@@ -14,6 +21,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
       if (key.startsWith('hd-shell-') && key !== SHELL) await caches.delete(key);
+      if (key.startsWith(MEDIAPIPE_PREFIX) && key !== MEDIAPIPE) await caches.delete(key);
     }
     await self.clients.claim();
   })());
@@ -60,11 +68,13 @@ async function page(request, url) {
   }
 }
 
-async function cacheFirst(request) {
-  const cache = await caches.open(ASSETS);
+async function cacheFirst(request, name = ASSETS) {
+  const cache = await caches.open(name);
   const hit = await cache.match(request);
   if (hit) return hit;
-  const response = await fetch(request);
+  // The recognizer's files keep their names across versions: past the
+  // browser's own cache, so a new one is never an old copy.
+  const response = await fetch(name === ASSETS ? request : new Request(request, { cache: 'no-cache' }));
   if (response.ok) await cache.put(request, response.clone());
   return response;
 }
@@ -116,6 +126,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate' && url.pathname.startsWith('/dashboards/')) {
     event.respondWith(shell(request, url));
+  } else if (url.pathname.startsWith(MEDIAPIPE_PATH)) {
+    event.respondWith(cacheFirst(request, MEDIAPIPE));
   } else if (url.pathname.startsWith('/assets/') || url.pathname.startsWith('/fonts/')) {
     event.respondWith(cacheFirst(request));
   } else if (OFFLINE.includes(url.pathname)) {

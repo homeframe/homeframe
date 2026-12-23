@@ -73,7 +73,9 @@ class LookingReport(BaseModel):
 
     state: Literal["off", "watching", "dark", "no_camera", "busy", "no_tools", "failed",
                    # The house camera's stream has the camera (agent camera.py).
-                   "house_camera"] = "off"
+                   "house_camera",
+                   # The page's hand gestures have it (agent camera.py `GestureCamera`).
+                   "gestures"] = "off"
 
 
 def is_wall(panel: Panel) -> bool:
