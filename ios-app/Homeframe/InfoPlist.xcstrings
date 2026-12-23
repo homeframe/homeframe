@@ -5,6 +5,12 @@
       "comment" : "The app's name under its icon. Homeframe is not translated.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Homeframe"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -17,6 +23,12 @@
       "comment" : "Why iOS asks for the camera: Scan a code on the setup screen, and a room screen's camera in a live intercom call.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يستخدم Homeframe الكاميرا أثناء مسح رمز الإعداد المعروض في إدارة Homeframe، وعلى شاشة غرفة أثناء مكالمة اتصال داخلي مباشرة، إذا فعّل أهل بيتك الكاميرا في المكالمات."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -29,6 +41,12 @@
       "comment" : "Why iOS asks to let the app find devices on the local network.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يعثر Homeframe على خادم Homeframe الخاص بك في شبكة بيتك ويعرض شاشاته. كما تعثر عليه Home Assistant هناك إذا كانت شاشة الغرفة مساعدًا صوتيًا، وتعثر عليه Music Assistant إذا كانت مكبّر صوت."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
@@ -41,6 +59,12 @@
       "comment" : "Why iOS asks for the microphone: intercom calls between rooms and the voice assistant, on a screen for a room.",
       "extractionState" : "manual",
       "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يستخدم Homeframe الميكروفون لمكالمات الاتصال الداخلي بين الغرف، ولتسجيل رسالة، وللمساعد الصوتي: تستمع شاشة الغرفة إلى كلمة التنشيط على هذا الجهاز أثناء فتح التطبيق، ولا ترسل شيئًا حتى تسمعها."
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",

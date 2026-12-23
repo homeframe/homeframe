@@ -20,8 +20,10 @@ from homeframe.esp.config import (
     Media,
     Scene,
     Spec,
+    _text_width,
     config_yaml,
     device_name,
+    fitted,
     label,
     layout_for,
     needs,
@@ -31,7 +33,7 @@ from homeframe.esp.config import (
     tiles_of,
     valid_server,
 )
-from homeframe.esp.samples import CASES, FULL, LONG, samples
+from homeframe.esp.samples import ARABIC_WORDS, CASES, FULL, LONG, samples
 
 
 class _Tagged(str):
@@ -395,12 +397,22 @@ def test_a_name_that_wraps_is_cut_after_two_lines(board: str) -> None:
     config = load(spec(long, model=board))
     size = BOARDS[board]
     lay = layout_for(size.width, size.height, controls=True)
-    wrapped = _tile_label(config, "BBL X2D Chamber light")
+    inner = lay.tile_w - 2 * lay.gap
+    wrapped = _tile_label(config, fitted("BBL X2D Chamber light", inner, lay.body_font, 2))
     assert wrapped["long_mode"] == "DOT"
     assert wrapped["height"] == 2 * lay.line_h <= lay.row_h
     # A short one keeps its own height, so it stays in the middle of the button.
     assert "height" not in _tile_label(config, "Lamp")
     assert "height" not in _tile_label(config, "Lights")
+
+
+def test_one_word_that_nearly_fits_is_cut_not_broken() -> None:
+    # Rendered headless on a CYD's 320x240 (#270): "Ceiling" came out as
+    # "Ceilin" over "g". One line high, LVGL's DOT cuts it: "Ceil…".
+    config = load(spec(model="cyd_2432s028r"))
+    lay = layout_for(320, 240, controls=True)
+    assert _tile_label(config, "Ceiling")["height"] == lay.line_h
+    assert "height" not in _tile_label(config, "Lamp")
 
 
 def test_the_backlight_is_a_setting_not_one_of_the_rooms_lights() -> None:
@@ -517,3 +529,102 @@ def test_a_quarter_turn_is_not_offered_and_a_bad_rotation_is_refused() -> None:
     with pytest.raises(ValueError):
         EspScreen(id="a", name="A", model="guition_4848s040", rotation=90)
     assert EspScreen(id="a", name="A", model="guition_4848s040", rotation=180).rotation == 180
+
+
+def _esphome_touch(touch: dict, raw_x: int, raw_y: int, width: int, height: int) -> tuple:
+    """Where ESPHome's touchscreen (touchscreen.cpp, 2026.12) puts a raw reading:
+    the axes swapped first, then each scaled between its calibration and
+    mirrored, then onto the display's width and height."""
+    transform, cal = touch["transform"], touch["calibration"]
+    if transform["swap_xy"]:
+        raw_x, raw_y = raw_y, raw_x
+
+    def normalize(value: int, low: int, high: int, inverted: bool) -> int:
+        out = (0 if value <= low else 0xFFF if value >= high
+               else 0xFFF * (value - low) // (high - low))
+        return 0xFFF - out if inverted else out
+
+    x = normalize(raw_x, cal["x_min"], cal["x_max"], transform["mirror_x"])
+    y = normalize(raw_y, cal["y_min"], cal["y_max"], transform["mirror_y"])
+    return x * width // 0x1000, y * height // 0x1000
+
+
+@pytest.mark.parametrize("board_id", ["cyd_2432s028r", "cyd_2432s028r_st7789",
+                                      "cyd_2432s028r_ili9342"])
+def test_the_cyds_touch_calibration_is_applied_at_both_mounts(board_id: str) -> None:
+    """No CYD has been on our desk (#270): what a config can prove is that the
+    calibration reaches ESPHome at both mounts, and that with ESPHome's own
+    arithmetic its corners land on the screen's corners, the other way round
+    when the screen is upside down."""
+    for rotation, corner in ((0, (0, 0)), (180, (319, 239))):
+        config = load(spec(model=board_id, rotation=rotation))
+        (touch,) = config["touchscreen"]
+        assert touch["calibration"] == {"x_min": 280, "x_max": 3860, "y_min": 340, "y_max": 3860}
+        assert touch["transform"]["swap_xy"] is True
+        assert touch["threshold"] == 400 and touch["display"] == "panel"
+        # The raw reading of every touch is logged, to calibrate by.
+        assert touch["on_touch"][0]["logger.log"]["args"] == ["touch.x_raw", "touch.y_raw"]
+        assert config["lvgl"]["touchscreens"] == ["touch"]
+        # The chip's axes are swapped: its raw y is the screen's x.
+        low = _esphome_touch(touch, 340, 280, 320, 240)
+        high = _esphome_touch(touch, 3860, 3860, 320, 240)
+        assert low == corner
+        assert high == (319 - corner[0], 239 - corner[1])
+        # Halfway is the middle, at either mount.
+        middle = _esphome_touch(touch, 2100, 2070, 320, 240)
+        assert abs(middle[0] - 160) <= 1 and abs(middle[1] - 120) <= 1
+
+
+# A CYD's tile (#270): 58 px wide, 50 inside, a 16 px font, two lines.
+TILE, FONT = 50, 16
+
+
+@pytest.mark.parametrize("name", [
+    "Übergroße Deckenleuchte", "Крепкий кофе и работа", "استقبال الضيوف الكرام",
+    "Bedside reading lamp", "Wunderschönes Wohnzimmer", "Desk lamp 2",
+])
+def test_a_name_with_spaces_wraps_only_at_spaces_and_says_when_it_is_cut(name: str) -> None:
+    text = fitted(name, TILE, FONT, 2)
+    # No word is wider than the line, so LVGL has no word to break.
+    assert all(_text_width(w, FONT) <= TILE for w in text.split()), text
+    if text != name:
+        assert text.endswith("…")
+        assert name.startswith(text[:-1])
+
+
+def test_names_that_fit_are_left_alone() -> None:
+    assert fitted("Movie night", TILE, FONT, 2) == "Movie night"
+    assert fitted("Lamp", TILE, FONT, 2) == "Lamp"
+    # A wide tile keeps a name its words all fit (the Guition's "Chamber light").
+    assert fitted("BBL X2D Chamber light", 128, 20, 2) == "BBL X2D Chamber light"
+    assert fitted("إضاءة الرف ٢", TILE, FONT, 2) == "إضاءة الرف ٢"
+    assert fitted("客厅 吊灯 很长很长很长很长", TILE, FONT, 2) == "客厅 吊灯 很长很长很长很长"
+
+
+def test_the_tile_shows_the_cut_name_and_its_font_holds_the_cut_letters() -> None:
+    names = Controls(lights=(Light("light.a", "Übergroße Deckenleuchte"), Light("light.b", "Lamp")),
+                     scenes=(Scene("scene.a", "استقبال الضيوف الكرام"),))
+    config = load(spec(names, model="cyd_2432s028r"))
+    texts = {w["text"] for w in widgets(page(config), "label")}
+    assert "Über…" in texts and "است…" in texts
+    body = next(f for f in config["font"] if f["id"] == "font_body")
+    arabic = "".join(next(e for e in body["extras"])["glyphs"])
+    # ت followed by "…" is its final form, not the medial one in the whole name.
+    assert "\uFE96" in arabic
+
+
+def test_a_latin_name_in_an_arabic_house_takes_its_digits_from_inter() -> None:
+    # Digits in the house's body font come from Noto Sans Arabic, which sits
+    # about 0.4 em low in a Latin label (#270): those names use Inter alone.
+    names = Controls(lights=(Light("light.a", "Desk 2"), Light("light.b", "مصباح 2")))
+    config = load(spec(names, model="cyd_2432s028r", words=ARABIC_WORDS))
+    latin = next(f for f in config["font"] if f["id"] == "font_body_latin")
+    assert "extras" not in latin
+    assert _tile_label(config, "Desk 2")["text_font"] == "font_body_latin"
+    arabic = next(w for w in widgets(page(config), "label") if "مص" in w["text"])
+    assert arabic["text_font"] == "font_body"
+    # No Latin names, no second font; and an English house never has one.
+    plain = load(spec(Controls(lights=(Light("light.a", "مصباح"),)), words=ARABIC_WORDS))
+    assert all(f["id"] != "font_body_latin" for f in plain["font"])
+    english = load(spec(names, model="cyd_2432s028r"))
+    assert all(f["id"] != "font_body_latin" for f in english["font"])

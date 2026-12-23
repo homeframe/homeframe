@@ -18,7 +18,12 @@
   font-size: calc(18px * var(--hd-scale, 1));
   touch-action: manipulation;
 }
-.hd-watch__stage { grid-area: 1 / 1; min-height: 0; display: grid; }
+/* Positioned, as the title and the bar after it are: the ASS renderer's
+   canvas (#240, ass-render.js, placed by it over the picture) then stays
+   inside the stage, under the controls, as the browser's own cues are. */
+.hd-watch__stage { grid-area: 1 / 1; min-height: 0; display: grid; position: relative; z-index: 0; }
+.hd-watch__stage > canvas.JASSUB { pointer-events: none; }
+.hd-watch__title, .hd-watch__bar { position: relative; }
 .hd-watch__stage[hidden] { display: none; }
 .hd-watch__video, .hd-watch__frame {
   grid-area: 1 / 1;

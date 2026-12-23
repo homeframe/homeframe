@@ -21,13 +21,19 @@ const CAMERA_CACHE_TTL_MS = 60000;
 export const isHaCamera = (name) => typeof name === 'string' && /^camera\.[a-z0-9_]+$/.test(name);
 
 /**
- * The player's API for a Home Assistant camera: its stills, its video as MSE
- * and its refreshing stills, all through our server. No WebRTC: the ladder
- * moves straight on to MSE (core/player.js).
+ * The player's API for a Home Assistant camera: its WebRTC (a call through our
+ * server, runtime/ha-webrtc.js) where Home Assistant offers it, then its video
+ * as MSE, then refreshing stills, all through our server. `webrtc` false (Home
+ * Assistant streams the camera only as HLS) skips WebRTC without asking.
  */
-export function haPlayerApi() {
+export function haPlayerApi({ webrtc = false } = {}) {
   return {
     negotiateWebRTC: () => Promise.reject(new Error('ha_camera_no_webrtc')),
+    // Its own code, fetched with the first call: most screens never make one.
+    ...(webrtc ? { openWebRTC: (entityId) => import('./ha-webrtc.js').then((m) => m.openHaWebRTC(entityId)) } : {}),
+    // Home Assistant starts the camera's stream for either: WebRTC goes alone
+    // this long before MSE (HLS, a few seconds more) starts beside it.
+    raceHeadStartMs: 4000,
     // Home Assistant starts a camera's stream when it is asked for: its first
     // part comes some seconds later (measured on Home Assistant 2026.12 with an
     // RTSP camera: 4 to 9 s). The poster shows meanwhile.
@@ -147,6 +153,9 @@ export function createFrigateApi() {
             default_stream: c.entity_id,
             substream: c.entity_id,
             can_stream: c.stream === true,
+            // Home Assistant offers it over WebRTC, and takes sound back over that.
+            webrtc: c.webrtc === true,
+            two_way_audio: c.webrtc === true && c.two_way_audio === true,
             enabled: true,
           }));
           haFetchedAt = Date.now();
@@ -160,6 +169,7 @@ export function createFrigateApi() {
   }
 
   const ha = haPlayerApi();
+  const haWebRTC = haPlayerApi({ webrtc: true });
 
   return {
     getCameras,
@@ -167,7 +177,9 @@ export function createFrigateApi() {
     isHaCamera,
     /** The player's API for this camera: Home Assistant's, or this (Frigate's). */
     playerApi(name) {
-      return isHaCamera(name) ? ha : this;
+      if (!isHaCamera(name)) return this;
+      const known = haCameras?.find((camera) => camera.name === name);
+      return known?.webrtc ? haWebRTC : ha;
     },
 
     /**

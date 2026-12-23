@@ -1,8 +1,12 @@
 # iPhone and iPad
 
-There is no iOS app. Two ways to cover Apple devices:
+The iPhone, iPad and Apple TV apps are in a closed TestFlight beta; App Store
+review is pending. There is no public link yet: ask in the project's GitHub
+issue for an invite (see [IPAD-APP.md](../IPAD-APP.md) and
+[APPLE-TV.md](../APPLE-TV.md)). Before the app, and for devices it does not
+cover, there are two ways to cover Apple devices:
 
-## A. The web app, added to the Home Screen (today)
+## A. The web app, added to the Home Screen
 
 Open the panel in Safari, **Share → Add to Home Screen**. It runs full screen
 as a web app; Homeframe's panel is already a web page, and pairing by code
@@ -17,7 +21,7 @@ as a web app; Homeframe's panel is already a web page, and pairing by code
   the voice satellite, alarms that ring with the app closed, battery care.
 - **Cost:** nothing; no review, no account fees, no build.
 
-## B. A thin iPad kiosk app (later)
+## B. A thin iPad kiosk app (the native app, history)
 
 A SwiftUI shell around `WKWebView` on `/panel`, with the native parts the
 web cannot do: pairing by code, local-network permission, screen brightness,
@@ -34,13 +38,10 @@ notifications).
 - **Cost:** a Swift codebase to keep, an Apple review on every update,
   TestFlight for betas; about two to three weeks for a first version.
 
-## Recommendation
+## Status
 
-**A now, B only when there is demand.** The web app already gives an iPad
-everything a wall panel shows; what it cannot do (background wake, camera,
-voice) is what the Android app and the Pi exist for, and the docs can say so
-plainly ("For a wall panel that wakes itself, use an Android tablet or a Pi;
-an iPad works as a panel you open"). Revisit B after the Android apps are on
-Play, if GitHub discussions show iPad owners asking for wake-on-approach or
-alarms. Nothing to build now; the one useful step is a help article for A
-(Add to Home Screen + Guided Access).
+B is built: the native app is in TestFlight beta (App Store review pending),
+and its demo house is what App Review uses. The web app (A) stays the way to
+use an Apple device that cannot run the app, or to try Homeframe without
+installing anything. For a wall panel that wakes itself, an Android tablet or
+a Pi is still the better fit.

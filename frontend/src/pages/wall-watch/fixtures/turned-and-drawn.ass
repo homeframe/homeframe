@@ -1,0 +1,22 @@
+[Script Info]
+; A sample for ass-render.test.js (#240), written for it.
+Title: Turned and drawn
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Typeset Sans,48,&H00FFFFFF,&H000000FF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,2,1,2,40,40,40,1
+Style: Sign,Typeset Sans,36,&H0000FFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,15,1,1,0,8,40,40,40,1
+
+[Fonts]
+fontname: TypesetSans_0.ttf
+!!%!!%ZP>#"B)(*F97QA:G^O>$IA>'BF)'*Z>'6T)'%A>'6T>#"D97YA9WBF9WMM)'RP<G=A:7ZP>7>I
+)(2P)(>S98!A93"M;7ZF)'^S)(2X<SY
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:04.00,Default,,0,0,0,,Plain words at the foot.
+Dialogue: 1,0:00:02.00,0:00:06.00,Sign,,0,0,0,,{\pos(640,120)\frz12}A turned sign
+Dialogue: 2,0:00:03.00,0:00:05.00,Sign,,0,0,0,,{\p1}m 0 0 l 100 0 100 100 0 100{\p0}

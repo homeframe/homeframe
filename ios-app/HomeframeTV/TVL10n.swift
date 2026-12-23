@@ -570,6 +570,11 @@ enum TVL10n {
         String(localized: "settings.limit.admin", defaultValue: "What this TV shows (its room, calendars, lights and cameras) is set in the Homeframe admin, under Screens.")
     }
     /// A weather condition.
+    /// The weather card: the wind now; the first %@ is the speed, the second its unit ("mph", "km/h").
+    static func weatherWind(_ speed: String, _ unit: String) -> String {
+        String(format: String(localized: "weather.wind", defaultValue: "Wind %1$@ %2$@"), speed, unit)
+            .trimmingCharacters(in: .whitespaces)
+    }
     static var weatherSunny: String {
         String(localized: "weather.sunny", defaultValue: "Sunny")
     }

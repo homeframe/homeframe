@@ -195,6 +195,11 @@ class EinkDisplay(BaseModel):
     # Larger type for the lists, notes and footer (eink/render.py): for a display
     # read from across a room or by someone who reads large print.
     large_text: bool = False
+    # A house list longer than the face has room for is drawn a page at a
+    # time (eink/pages.py): the page turns on its own at the first wake this
+    # many minutes after it was shown, 0 never; a display with a button turns
+    # it with that too.
+    page_minutes: int = Field(default=30, ge=0, le=1440)
 
     # TRMNL: the device's MAC (its `ID` header) and the code it shows.
     mac: str | None = Field(default=None, pattern=MAC_PATTERN)

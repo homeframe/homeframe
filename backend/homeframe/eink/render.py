@@ -33,7 +33,7 @@ import math
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -80,6 +80,9 @@ _LOCALE: ContextVar[str] = ContextVar("eink_locale", default="en-US")
 # are already large and keep their place, and a list that no longer fits shows
 # fewer rows, as it does when there are too many events.
 _TEXT: ContextVar[float] = ContextVar("eink_text_scale", default=1.0)
+#: How many house lines the last face drew (`render_paged` reads it): a list
+#: the drawing appends to, so a nested call cannot lose it.
+_HOUSE_ROWS: ContextVar[list[int] | None] = ContextVar("eink_house_rows", default=None)
 LARGE_TEXT = 1.25
 
 
@@ -652,16 +655,26 @@ def _events(c: Canvas, face: Face, x: int, y: int, w: int, bottom: int, s: float
 
 
 def _house(c: Canvas, face: Face, x: int, y: int, w: int, bottom: int, s: float) -> None:
+    heading_y = y
     y += _heading(c, say("home"), x, y, s)
+    if face.page is not None and face.page[1] > 1:
+        # Which page of the list this is, on the heading's line: "2/3".
+        c.text((x + w, heading_y), f"{face.page[0] + 1}/{face.page[1]}",
+               font("bold", round(14 * s * ts())), fill=c.tone(DARK), anchor="ra")
     y += _people_line(c, face, x, y, w, s)
     if face.people:
         y += round(6 * s)
     label_f = font("regular", round(19 * s * ts()))
     value_f = font("bold", round(19 * s * ts()))
     row_h = round(31 * s * ts())
+    rows = _HOUSE_ROWS.get()
+    drawn_rows = 0
     for state in face.states:
         if y + row_h > bottom:
             break
+        drawn_rows += 1
+        if rows is not None:
+            rows.append(drawn_rows)
         mid = y + row_h / 2
         value = fit(state.value, value_f, w // 2)
         value_w = round(length(value, value_f))
@@ -928,6 +941,28 @@ def render(face: Face, spec: Spec, theme: Style | None = None, *,
         _TEXT.reset(scale)
         _LOCALE.reset(lang)
         _STYLE.reset(token)
+
+
+def render_paged(face: Face, spec: Spec, theme: Style | None = None, *,
+                 large_text: bool = False, page: int = 0) -> tuple[Image.Image, int]:
+    """The face with its house list a page at a time (eink/pages.py): page
+    `page` of however many the list needs here, and that count. A list that
+    fits, a strip (it shows one line) or a face with no room for the list is
+    one page, drawn as `render` draws it. A page past the last is the first."""
+    rows: list[int] = []
+    token = _HOUSE_ROWS.set(rows)
+    try:
+        image = render(face, spec, theme, large_text=large_text)
+    finally:
+        _HOUSE_ROWS.reset(token)
+    fits = max(rows, default=0)
+    if spec.layout == "strip" or fits == 0 or len(face.states) <= fits:
+        return image, 1
+    count = math.ceil(len(face.states) / fits)
+    page = page if 0 <= page < count else 0
+    paged = replace(face, states=face.states[page * fits:(page + 1) * fits],
+                    page=(page, count))
+    return render(paged, spec, theme, large_text=large_text), count
 
 
 def render_pairing(code: str, spec: Spec, *, hint: str = "") -> Image.Image:

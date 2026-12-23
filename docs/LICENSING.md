@@ -16,7 +16,7 @@ generated, checked by CI, copied into the server image as
 
 | What | Where it ships | Count | Licenses |
 | --- | --- | --- | --- |
-| npm, shipped | the admin and the screen runtime (bundled JavaScript and CSS) | 111 | MIT 101, ISC 8, 0BSD 1, Apache-2.0 1 (@mediapipe/tasks-vision: its JavaScript and WebAssembly copied beside the screen runtime as they are, with its LICENSE and NOTICE, fetched by a wall screen only while its hand gestures are on) |
+| npm, shipped | the admin and the screen runtime (bundled JavaScript and CSS) | 112 | MIT 101, ISC 8, 0BSD 1, Apache-2.0 1 (@mediapipe/tasks-vision: its JavaScript and WebAssembly copied beside the screen runtime as they are, with its LICENSE and NOTICE, fetched by a wall screen only while its hand gestures are on); since #240 also abslink (Apache-2.0) and **jassub**, **rvfc-polyfill (not shipped)** below |
 | npm, build and test only | nowhere (build tools) | 271 | MIT, Apache-2.0, ISC, BSD, BlueOak-1.0.0, MPL-2.0 (axe-core, lightningcss), Python-2.0 |
 | pip | the server image (and the add-on and demo images) | 42 | MIT 15, BSD-3-Clause 10, Apache-2.0, PSF-2.0, MPL-2.0 (certifi), MIT-CMU (Pillow), dual-licensed packages; **EPL-2.0 (asyncssh)**, **LGPL-2.1+ (zeroconf)** and **LGPL-3.0+ (recurring-ical-events, x-wr-timezone)** below |
 | pip, test only | nowhere (the backend's test environment) | | pytest and its plugins, aiohttp, httpx; `mcp` 1.30.0 (MIT, the official MCP SDK, used only as the client in the MCP server's protocol test) and what it pulls in: httpx-sse (MIT), sse-starlette (BSD-3-Clause), jsonschema (MIT), PyJWT (MIT). The server itself speaks MCP without it. |
@@ -113,6 +113,22 @@ license, apart from the items flagged below.
   LGPL-3.0-or-later, imported unmodified for calendars by link without Home
   Assistant (`homeframe/standalone/ics.py`). As with zeroconf, the source is in
   the image and a user can swap the package.
+- **jassub** (npm, #240) is the wall player's ASS subtitle renderer: its
+  JavaScript is MIT, and its WebAssembly build carries libass (ISC), FreeType
+  (taken under the FTL, which asks for the credit THIRD_PARTY_NOTICES.md
+  gives), HarfBuzz (MIT), FriBidi (LGPL-2.1-or-later) and a few permissive
+  helpers, which is where the package's long license expression comes from,
+  plus its default font, Liberation Sans (OFL-1.1). The LGPL is satisfied: the
+  WebAssembly file is served unmodified as a file of its own, fetched only
+  when an ASS track plays, so a user can replace it, and its source is
+  JASSUB's at the version in `frontend/package-lock.json`.
+- **rvfc-polyfill** (npm, GPL-3.0) is a dependency of jassub that is **not
+  shipped**: every build resolves it to an empty stub
+  (`frontend/tools/jassub-build.js`), the renderer starts only in a browser
+  that has `requestVideoFrameCallback` of its own, and the bundle budget
+  check fails a build whose JavaScript contains it. jassub's remote font
+  lookup (lfa-ponyfill, MIT) is stubbed the same way: a screen never asks
+  Google for fonts.
 - **certifi** (MPL-2.0, pip) and the MPL-2.0 build tools (axe-core,
   lightningcss): file-level copyleft, used unmodified.
 - **CC-BY-4.0 sounds** in the tablet app need their credit, which the tablet's

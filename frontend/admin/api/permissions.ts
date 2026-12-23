@@ -87,6 +87,8 @@ export interface PermissionsConfig {
   guest_badges: boolean;
   /** The house's voice ID: an entity whose state names who spoke last (#68). */
   voice_speaker_entity?: string;
+  /** The lowest match score from the voice ID that counts (#240); 0: every match. */
+  voice_speaker_min_score?: number;
   /** One person's overrides (#150): person id, then capability, then allow or deny. Absent from an older server. */
   overrides?: Record<string, Partial<Record<OverrideCapability, OverrideEffect>>>;
   revision: number;

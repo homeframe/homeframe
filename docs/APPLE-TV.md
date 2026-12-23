@@ -1,9 +1,8 @@
 # The Homeframe app for Apple TV
 
-> **In development, not released.** There is no Apple TV app to install:
-> nothing is on the App Store or TestFlight, and so far it has only run in
-> Xcode's Apple TV simulator, never on a real Apple TV. This page describes
-> the first version, for people who want to follow along or build it from the
+> **In TestFlight beta; App Store review is pending.** The app is in a closed
+> TestFlight beta. There is no public link yet: ask in the project's GitHub
+> issue for the Apple TV app to get an invite. You can also build it from the
 > source (`ios-app/`). The TV app you can use today is the one for Android TV
 > and Google TV: see [Add a TV](ADD-A-TV.md).
 

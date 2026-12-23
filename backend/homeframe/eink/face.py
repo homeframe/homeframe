@@ -93,6 +93,9 @@ class Face:
     battery: int | None = None
     # Why the face is thin: "Home Assistant is not reachable".
     problem: str | None = None
+    # Which page of the house list this is, and of how many (eink/pages.py):
+    # "2/3" on the list's heading. None: the list is one page.
+    page: tuple[int, int] | None = None
 
 
 def note_of_the_day(notes: Sequence[str], override: str | None, day: date) -> str | None:

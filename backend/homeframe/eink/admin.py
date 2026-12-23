@@ -207,6 +207,8 @@ class DisplayPatch(Placement):
     # Its own language; "" goes back to the house's.
     locale: str | None = Field(default=None, max_length=35)
     large_text: bool | None = None
+    # How often its pages turn on their own, in minutes; 0: never (EinkDisplay.page_minutes).
+    page_minutes: int | None = Field(default=None, ge=0, le=1440)
     # Explicit nulls clear these.
     clear_room: bool = False
     clear_board: bool = False

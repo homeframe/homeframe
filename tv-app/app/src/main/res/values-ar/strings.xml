@@ -506,4 +506,78 @@
     <string name="room_lights_on">الأضواء مضاءة</string>
     <string name="room_lights_off">الأضواء مطفأة</string>
     <string name="room_goodnight_toast">تصبح على خير بعد دقيقتين. اضغط مرة أخرى للإلغاء.</string>
+    <!-- The home screen's "at home" lines (InfoPanel.kt, HomeUi.kt AtHome) -->
+    <string name="info_ago_minutes">قبل %1$d د</string>
+    <string name="info_ago_hours">قبل %1$d س</string>
+    <string name="info_ago_days">قبل %1$d ي</string>
+    <string name="info_was_leaving">كان موعد المغادرة %1$s</string>
+    <string name="info_was_leaving_named">كان موعد مغادرة %1$s %2$s</string>
+    <string name="info_leaving_in">المغادرة بعد %1$d دقيقة · %2$s</string>
+    <string name="info_leaving_in_named">يغادر %1$s بعد %2$d دقيقة · %3$s</string>
+    <string name="info_leave_by">غادر قبل %1$s</string>
+    <string name="brief_slept">نمت %1$s</string>
+    <string name="brief_slept_named">نام %1$s %2$s</string>
+    <string name="brief_dur_h">%1$d س</string>
+    <string name="brief_dur_m">%1$d د</string>
+    <string name="brief_dur_hm">%1$d س %2$d د</string>
+    <string name="info_leave_by_named">يغادر %1$s قبل %2$s</string>
+    <string name="info_person_where">%1$s · %2$s</string>
+    <string name="info_home">في البيت</string>
+    <string name="info_away">خارج البيت</string>
+    <string name="info_front_door">الباب الأمامي</string>
+    <string name="info_garage">المرآب</string>
+    <string name="info_unlocked">%1$s غير مقفل</string>
+    <string name="info_open">%1$s مفتوح</string>
+    <string name="info_locked_up">البيت مقفل</string>
+    <string name="info_pets">الحيوانات الأليفة</string>
+    <string name="info_breakfast_due">%1$s: حان وقت الفطور</string>
+    <string name="info_dinner_due">%1$s: حان وقت العشاء</string>
+    <string name="info_fed">أُطعم %1$s %2$s</string>
+    <string name="info_fed_by">أطعم %3$s %1$s %2$s</string>
+    <plurals name="info_packages">
+        <item quantity="zero">لا طرود عند الباب</item>
+        <item quantity="one">طرد عند الباب</item>
+        <item quantity="two">طردان عند الباب</item>
+        <item quantity="few">%1$d طرود عند الباب</item>
+        <item quantity="many">%1$d طردًا عند الباب</item>
+        <item quantity="other">%1$d طرد عند الباب</item>
+    </plurals>
+    <string name="info_washer_done">انتهت الغسالة</string>
+    <string name="info_dryer_done">انتهى المجفف</string>
+    <string name="info_timer">مؤقت %1$s</string>
+    <string name="info_timer_left">مؤقت %1$s · بقي %2$d د</string>
+    <string name="info_sleep_timer_left">مؤقت نوم التلفزيون · بقي %1$d د</string>
+    <string name="info_severe_weather">تحذير من طقس شديد</string>
+    <string name="info_alarm">منبّه %1$s</string>
+    <string name="info_alarm_who">"منبّه %1$s  ·  %2$s"</string>
+    <string name="info_sunrise">الشروق %1$s</string>
+    <string name="info_sunrise_tomorrow">الشروق غدًا %1$s</string>
+    <string name="info_sunset">الغروب %1$s</string>
+    <string name="info_tomorrow">"غدًا %1$s° / %2$s°  %3$s"</string>
+    <string name="info_tomorrow_rain">"غدًا %1$s° / %2$s°  %3$s، احتمال المطر %4$d%%"</string>
+    <string name="info_rain_around">مطر محتمل نحو %1$s</string>
+    <string name="info_rain_soon">مطر محتمل قريبًا</string>
+    <!-- The morning and night boards' own rotating notes ({pets} names the pets; MorningUi.kt, NightUi.kt) -->
+    <string-array name="morning_notes">
+        <item>أتمنى لك يومًا رائعًا.</item>
+        <item>أنت من تجعل هذا البيت بيتًا.</item>
+        <item>القهوة أولًا، ثم انطلق لتنجز يومك.</item>
+        <item>{pets} يحبونك كثيرًا.</item>
+        <item>سيكون اليوم يومًا جميلًا.</item>
+        <item>فخورون بك. انطلق!</item>
+        <item>لا تنسوا أن تعانقوا بعضكم قبل الخروج.</item>
+        <item>الخطوات الصغيرة تقدّمك أيضًا.</item>
+        <item>أنت محبوب أكثر مما تعرف.</item>
+        <item>اجعل اليوم أجمل قليلًا لشخص ما.</item>
+    </string-array>
+    <string-array name="night_notes">
+        <item>نومًا هنيئًا.</item>
+        <item>كان اليوم يومًا جميلًا.</item>
+        <item>{pets} في أسرّتهم.</item>
+        <item>استرح، فالغد لك.</item>
+        <item>محظوظون بأن نتشارك هذا البيت معك.</item>
+        <item>تصبح على خير.</item>
+        <item>ما تبقّى يمكنه الانتظار حتى الصباح.</item>
+        <item>أحلامًا سعيدة.</item>
+    </string-array>
 </resources>

@@ -51,7 +51,7 @@ class Reads:
         self.part_fails = part_fails
         self.whole_fails = whole_fails
 
-    async def __call__(self, fetch, index, codec="", start=None, length=None, timeout=None):
+    async def __call__(self, fetch, index, codec="", start=None, length=None, timeout=None, **_):
         self.asked.append((index, start, length))
         if start is not None:
             if self.part_fails:

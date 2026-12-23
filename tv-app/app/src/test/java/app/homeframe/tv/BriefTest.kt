@@ -6,6 +6,8 @@ import org.junit.Test
 import java.time.ZoneOffset
 
 class BriefTest {
+    init { Words.say = ResWords() }   // the TV's English words, read from strings.xml
+
     private val zone = ZoneOffset.UTC
     // 2026-11-01 07:00 UTC
     private val now = 1_793_516_400_000L
@@ -95,5 +97,14 @@ class BriefTest {
         assertEquals("Las Vegas tomorrow", BriefText.trip(null, Brief(trip = "Las Vegas tomorrow")))
         assertNull(BriefText.trip(null, Brief()))
         assertNull(json.decodeFromString<Bundle>("{}").trip)
+    }
+
+    @Test fun theSleepLineIsTheTvsLanguage() {
+        val b = Brief(sleep = BriefSleep(440))
+        Words.say = ResWords("ar")
+        try {
+            assertEquals("نمت ٧ س ٢٠ د", BriefText.sleep(b))
+            assertEquals("نام Alex ٧ س ٢٠ د", BriefText.sleep(b, "Alex"))
+        } finally { Words.say = ResWords() }
     }
 }

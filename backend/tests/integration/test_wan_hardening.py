@@ -294,6 +294,8 @@ def test_the_login_page_runs_no_inline_script(app: FastAPI) -> None:
     csp = response.headers["content-security-policy"]
     assert "script-src 'self'" in csp
     assert "'unsafe-inline'" not in csp
+    # WebAssembly may compile (the wall player's ASS renderer, #240); eval() may not.
+    assert "'wasm-unsafe-eval'" in csp and "'unsafe-eval'" not in csp
     assert "frame-ancestors 'none'" in csp
     assert response.headers["referrer-policy"] == "same-origin"
 

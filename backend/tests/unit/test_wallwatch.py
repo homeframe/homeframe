@@ -352,14 +352,17 @@ async def test_play_here_offers_the_films_subtitle_tracks_under_the_ticket() -> 
         {"id": "11", "kind": "text", "src": f"{base}/11.vtt", "label": "English", "lang": "en",
          "forced": False, "on": True},
         # Inside the film's file, and not read out of it yet (`slow`).
+        # ASS: its script too, for the page's ASS renderer (#240).
         {"id": "12", "kind": "text", "src": f"{base}/12.vtt", "label": "French · Signs",
-         "lang": "fr", "forced": True, "on": False, "slow": True},
+         "lang": "fr", "forced": True, "on": False, "slow": True, "script": f"{base}/12.ass"},
         # A picture track has no file: it is asked for, and Plex draws it in.
         {"id": "13", "kind": "picture", "src": None, "label": "English 2", "lang": "en",
          "forced": False, "on": False},
         {"id": "15", "kind": "text", "src": f"{base}/15.vtt", "label": "Unknown", "lang": "",
          "forced": False, "on": False},
     ]
+    # And the fonts the film carries, for that renderer.
+    assert answer["fonts"] == f"/api/media/here/{ticket}/fonts"
     assert "/library/" not in str(answer)
     kept = made.ticket(ticket, "kitchen")
     assert kept.subtitle("11")["key"] == "/library/streams/11"
@@ -429,7 +432,7 @@ async def test_a_track_inside_the_file_is_read_out_once_and_kept() -> None:
     reads: list[int] = []
     gate = asyncio.Event()
 
-    async def extract(fetch, index, codec=""):
+    async def extract(fetch, index, codec="", **_):
         reads.append(index)
         await gate.wait()
         return f"WEBVTT\n\nstream {index}\n"
@@ -457,7 +460,7 @@ async def test_a_read_nobody_waits_for_is_dropped() -> None:
     started = asyncio.Event()
     dropped: list[bool] = []
 
-    async def extract(fetch, index, codec=""):
+    async def extract(fetch, index, codec="", **_):
         started.set()
         try:
             await asyncio.Event().wait()

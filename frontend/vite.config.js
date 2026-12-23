@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { legacyStylesheet } from './scripts/legacy-css.mjs';
 import { languagesPlugin } from './tools/i18n-languages.js';
 import { mediapipeFiles } from './scripts/mediapipe-files.mjs';
+import { JASSUB_ALIAS, jassubWorker } from './tools/jassub-build.js';
 
 /**
  * Runtime build — NFR-2.
@@ -27,6 +28,13 @@ export default defineConfig({
   // MediaPipe's recognizer and model for a wall's hand gestures (#241), copied
   // beside the bundle and fetched only when gestures are on.
   plugins: [languagesPlugin(), legacyStylesheet(), mediapipeFiles()],
+  // The ASS renderer's build (#240, tools/jassub-build.js).
+  resolve: { alias: JASSUB_ALIAS },
+  worker: jassubWorker({
+    entryFileNames: 'assets/runtime-[hash].js',
+    chunkFileNames: 'assets/runtime-[hash].js',
+    assetFileNames: 'assets/runtime-[hash][extname]',
+  }),
   build: {
     outDir: resolve(import.meta.dirname, '../backend/homeframe/web/runtime'),
     emptyOutDir: true,

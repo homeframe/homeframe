@@ -1,9 +1,9 @@
 # The Homeframe app for iPhone and iPad
 
-> **In development, not yet released.** There is no iPhone or iPad app to
-> install yet: nothing is on the App Store or TestFlight. This page describes
-> what is being built, for people who want to follow along or build it
-> themselves from the source (`ios-app/`). Today an iPhone or iPad is a
+> **In TestFlight beta; App Store review is pending.** The app is in a closed
+> TestFlight beta. There is no public link yet: ask in the project's GitHub
+> issue for the iPhone and iPad app to get an invite. You can also build it
+> yourself from the source (`ios-app/`). Until then an iPhone or iPad is a
 > Homeframe screen through Safari: see [Add a screen](ADD-A-SCREEN.md).
 
 One app for iPhone and iPad, made first of all for **the old device in a

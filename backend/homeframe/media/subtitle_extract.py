@@ -12,12 +12,17 @@ Plex burns those into a converted picture):
   where any process on the machine could read it.
 - `from_text`: a subtitle file of its own in a format a browser does not
   read (ASS/SSA).
+- `fonts_of_film`: the fonts a Matroska file carries for its ASS tracks
+  (attachments), for the page's ASS renderer (#240).
 
 ASS and SSA carry styling that ffmpeg's own WebVTT writer flattens badly (it
 loses the placement and writes drawn shapes out as text), so those are read
 out as ASS and turned into styled WebVTT here (media/subtitle_ass.py):
 fonts, sizes, colors, outlines, exact positions and karaoke are kept;
-animation, rotation and drawn shapes are dropped.
+rotation and drawn shapes are dropped. A screen whose browser runs the ASS
+renderer (libass, pages/wall-watch/ass-render.js, #240) is given the script
+itself as well (`from_film`'s `script`), with the film's fonts, and draws
+all of it.
 
 Reading a track out of a Matroska file means reading the file from end to
 end (its subtitles lie between the picture's packets), at the speed of the
@@ -32,9 +37,12 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import secrets
 import shutil
+import tempfile
 from collections.abc import AsyncIterator, Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from homeframe.core.logging import get_logger
@@ -181,6 +189,7 @@ def _styled(script: str) -> str:
 async def from_film(
     fetch: Fetch, index: int, *, codec: str = "", timeout: float = EXTRACT_TIMEOUT_S,
     start: float | None = None, length: float | None = None,
+    script: Callable[[str], None] | None = None,
 ) -> str:
     """Stream `index` of the film (ffmpeg's numbering, which is Plex's), as
     WebVTT. `codec` is Plex's name for the track's format: an ASS/SSA track is
@@ -190,7 +199,10 @@ async def from_film(
     `start` and `length` (seconds) read only that part of the film: ffmpeg
     goes to `start` by the file's own index and stops `length` later, so a
     few minutes of a two-hour film are a few seconds' read, not the whole
-    file's. Its cues carry the film's times, as the whole track's do."""
+    file's. Its cues carry the film's times, as the whole track's do.
+
+    `script`, for an ASS/SSA track: given the script as the film has it,
+    before it is turned into WebVTT, for the page's ASS renderer (#240)."""
     styled = codec in STYLED
     fmt = "ass" if styled else "webvtt"
     # ffmpeg goes to `start` by the file's index (`-ss` before the input)
@@ -211,6 +223,8 @@ async def from_film(
              "pipe:1"],
             stdin=None, timeout=timeout, starts="[Script Info]" if styled else "WEBVTT",
         )
+    if styled and script is not None:
+        script(text)
     return _styled(text) if styled else text
 
 
@@ -220,6 +234,105 @@ async def from_text(raw: bytes, codec: str) -> str:
     if codec not in STYLED:
         raise ExtractFailed("unreadable")
     return _styled(raw.decode("utf-8", errors="replace"))
+
+
+#: A film's fonts for its ASS tracks (#240): at most this many, this large in
+#: all. A typesetter's film carries a dozen or two; more is not fonts.
+FONTS_MAX = 64
+FONTS_MAX_BYTES = 48_000_000
+FONTS_TIMEOUT_S = 120.0
+#: What a Matroska file calls a font attachment (mkvmerge's and ffmpeg's
+#: names), or failing a type, the file's own ending.
+_FONT_TYPES = frozenset({
+    "font/ttf", "font/otf", "font/sfnt", "font/collection", "font/woff", "font/woff2",
+    "application/x-truetype-font", "application/x-font-ttf", "application/x-font-otf",
+    "application/x-font-opentype", "application/vnd.ms-opentype", "application/font-sfnt",
+    "application/x-font", "application/font-woff",
+})
+_FONT_ENDINGS = (".ttf", ".otf", ".ttc", ".otc", ".woff", ".woff2")
+
+
+def _is_font(tags: dict[str, Any]) -> bool:
+    kind = str(tags.get("mimetype") or "").strip().lower()
+    name = str(tags.get("filename") or "").strip().lower()
+    return kind in _FONT_TYPES or name.endswith(_FONT_ENDINGS)
+
+
+async def _run(args: list[str], *, timeout: float) -> bytes:
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *args, stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+    except OSError as exc:
+        raise ExtractFailed("no_ffmpeg") from exc
+    try:
+        out, _ = await asyncio.wait_for(process.communicate(), timeout)
+    except TimeoutError as exc:
+        raise ExtractFailed("too_slow") from exc
+    finally:
+        if process.returncode is None:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+            with contextlib.suppress(Exception):
+                await process.wait()
+    if process.returncode != 0:
+        raise ExtractFailed("unreadable")
+    return out
+
+
+async def fonts_of_film(
+    fetch: Fetch, *, timeout: float = FONTS_TIMEOUT_S
+) -> list[tuple[str, bytes]]:
+    """The fonts the film's file carries (Matroska attachments), each as its
+    file name and bytes, for the page's ASS renderer (#240). A film with none,
+    or a file that is not Matroska: none.
+
+    ffprobe lists the attachments, then one ffmpeg writes each font to a file
+    of its own in a folder made for this read, named by its number: the name
+    the film gives it is never a path here. Attachments sit in the file's
+    header, so this is a read of the file's start (and its index), not the
+    whole film."""
+    async with _Door(fetch) as door:
+        listed = await _run(
+            ["ffprobe", "-v", "error", "-show_entries", "stream=index,codec_type:stream_tags",
+             "-of", "json", door.url],
+            timeout=timeout,
+        )
+        try:
+            streams = json.loads(listed.decode("utf-8", errors="replace")).get("streams") or []
+        except ValueError as exc:
+            raise ExtractFailed("unreadable") from exc
+        wanted = [
+            (int(stream["index"]), str((stream.get("tags") or {}).get("filename") or ""))
+            for stream in streams
+            if isinstance(stream, dict) and stream.get("codec_type") == "attachment"
+            and isinstance(stream.get("index"), int) and _is_font(stream.get("tags") or {})
+        ][:FONTS_MAX]
+        if not wanted:
+            return []
+        with tempfile.TemporaryDirectory(prefix="homeframe-fonts-") as folder:
+            dumps: list[str] = []
+            for index, _ in wanted:
+                dumps += [f"-dump_attachment:{index}", str(Path(folder) / f"{index}.font")]
+            await _run(
+                ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *dumps,
+                 "-i", door.url, "-t", "0", "-f", "null", "-"],
+                timeout=timeout,
+            )
+            found: list[tuple[str, bytes]] = []
+            total = 0
+            for index, name in wanted:
+                path = Path(folder) / f"{index}.font"
+                try:
+                    data = path.read_bytes()
+                except OSError:
+                    continue
+                total += len(data)
+                if not data or total > FONTS_MAX_BYTES:
+                    break
+                found.append((name or f"font-{index}", data))
+    return found
 
 
 def plex_fetch(plex: Any, part_key: str) -> Fetch:

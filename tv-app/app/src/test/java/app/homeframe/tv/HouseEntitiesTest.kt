@@ -7,6 +7,8 @@ import org.junit.Test
 
 /** The house's entity ids come from the hub (config.entities): set roles show, unset ones hide. */
 class HouseEntitiesTest {
+    init { Words.say = ResWords() }   // the TV's English words, read from strings.xml
+
     private val raw = """{"config":{"weather_entity":"weather.home","music_players":[],"entities":{
         "people":["person.ann","person.bo"],"person_rooms":{"person.ann":"sensor.ann_room"},
         "alarms":["input_datetime.alarm_ann"],
@@ -90,6 +92,20 @@ class HouseEntitiesTest {
         assertEquals(listOf("ann · Kitchen", "Bo · away", "Front door unlocked", "Garage open", "Gate open", "2 packages at the door"), text)
         // guests don't see who's where
         assertTrue(InfoPanel.lines(listOf("people"), s, guest = true, cfg = cfg).isEmpty())
+    }
+
+    @Test fun theLinesAreInTheTvsLanguage() {
+        val cfg = json.decodeFromString<Bundle>(raw).config
+        val s = mapOf(st("person.bo", "not_home", mapOf("friendly_name" to "Bo")), st("cover.big_door", "open"), st("input_number.parcels", "2"))
+        Words.say = ResWords("ar")
+        try {
+            val text = InfoPanel.lines(listOf("people", "doors", "packages"), s, guest = false, cfg = cfg).map { it.text }
+            assertEquals(listOf("Bo · خارج البيت", "المرآب مفتوح", "طردان عند الباب"), text)
+            assertEquals("يغادر Sam قبل 8:10", InfoPanel.leaveText(InfoPanel.Leave("Sam", "8:10", 90)))
+        } finally { Words.say = ResWords() }
+        assertEquals("Package at the door", ResWords().n(R.plurals.info_packages, 1, 1))
+        assertEquals("Sam leaves in 20 min · 8:10 AM", InfoPanel.leaveText(InfoPanel.Leave("Sam", "8:10 AM", 20)))
+        assertEquals("Was leaving at 8:10 AM", InfoPanel.leaveText(InfoPanel.Leave("", "8:10 AM", -5)))
     }
 
     @Test fun buttonsWithoutTheirEntityDoNotShow() {

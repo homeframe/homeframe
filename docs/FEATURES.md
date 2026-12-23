@@ -39,7 +39,7 @@ Everything Homeframe can use, where it lives, and how Homeframe reaches it.
 | Home Assistant app (`mobile_app`) | Home Assistant `notify.*` actions | Phone alerts, home/away | — |
 | MQTT broker (Mosquitto) | Homeframe connects directly (paho) | Screens in Home Assistant (discovery), Frigate events, presence/sleep/alarm/chore sensors, TV screen state, intercom voice commands | MQTT 3.1.1 |
 | Frigate | HTTP API directly; events over MQTT | Cameras, popups, faces | Face recognition: Frigate 0.16 |
-| Home Assistant cameras | Home Assistant's `camera_proxy`, `camera_proxy_stream` and `camera/stream` (HLS), with the server's token | Cameras and the doorbell's camera without Frigate | — |
+| Home Assistant cameras | Home Assistant's `camera_proxy`, `camera_proxy_stream` and `camera/stream` (HLS), `camera/capabilities` and `camera/webrtc/offer` (WebRTC signaling relayed; media from Home Assistant's go2rtc to the screen), with the server's token | Cameras and the doorbell's camera without Frigate | — |
 | go2rtc (in Frigate) | Through Frigate's API (WebRTC, MSE); RTSP on port 8554 for TVs | Live video, tablet camera publish | — |
 | Frigate face recognition | Frigate config, faces API, MQTT `tracked_object_update` | Greeting by name, skip known faces, presence lane | Frigate 0.16 |
 | Frigate+ | Frigate's labels | Better detection, packages | — |

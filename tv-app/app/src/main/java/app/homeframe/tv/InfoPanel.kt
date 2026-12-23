@@ -23,7 +23,8 @@ object InfoPanel {
     private fun ts(e: EntityState?): Long? = (e?.attrs?.get("timestamp") as? Number)?.toLong()?.takeIf { it > 0 }
     private fun ago(epoch: Long): String {
         val m = Duration.between(Instant.ofEpochSecond(epoch), Instant.now()).toMinutes()
-        return when { m < 60 -> "${m}m ago"; m < 24 * 60 -> "${m / 60}h ago"; else -> "${m / 1440}d ago" }
+        val w = Words.say
+        return when { m < 60 -> w.s(R.string.info_ago_minutes, m); m < 24 * 60 -> w.s(R.string.info_ago_hours, m / 60); else -> w.s(R.string.info_ago_days, m / 1440) }
     }
     private fun known(v: String?) = v?.takeIf { it !in listOf("unknown", "unavailable", "") }
 
@@ -45,10 +46,10 @@ object InfoPanel {
     }
 
     /** "Sam leaves by 8:10 AM", or without a name "Leave by 8:10 AM". */
-    fun leaveText(l: Leave): String = when {
-        l.mins < 0 -> if (l.name.isEmpty()) "Was leaving at ${l.time}" else "${l.name} was leaving at ${l.time}"
-        l.mins <= 45 -> (if (l.name.isEmpty()) "Leaving in ${l.mins} min" else "${l.name} leaves in ${l.mins} min") + " · ${l.time}"
-        else -> if (l.name.isEmpty()) "Leave by ${l.time}" else "${l.name} leaves by ${l.time}"
+    fun leaveText(l: Leave, w: Say = Words.say): String = when {
+        l.mins < 0 -> if (l.name.isEmpty()) w.s(R.string.info_was_leaving, l.time) else w.s(R.string.info_was_leaving_named, l.name, l.time)
+        l.mins <= 45 -> if (l.name.isEmpty()) w.s(R.string.info_leaving_in, l.mins, l.time) else w.s(R.string.info_leaving_in_named, l.name, l.mins, l.time)
+        else -> if (l.name.isEmpty()) w.s(R.string.info_leave_by, l.time) else w.s(R.string.info_leave_by_named, l.name, l.time)
     }
 
     /** An alarm's owner: its short name, else its friendly name without the word "alarm". */
@@ -65,22 +66,23 @@ object InfoPanel {
 
     fun lines(items: List<String>, s: Map<String, EntityState>, guest: Boolean, cfg: TvConfig, room: String = ""): List<Line> {
         val e = cfg.entities
+        val w = Words.say
         val hour = java.time.LocalTime.now().hour
         val out = mutableListOf<Line>()
         for (item in items) when (item) {
             "people" -> if (!guest) for (p in e.people) {
                 val st = s[p]?.state ?: continue
                 val where = e.person_rooms[p]?.let { known(s[it]?.state) }
-                out += Line(e.label(p, s) + if (st == "home") " · ${where ?: "home"}" else " · away")
+                out += Line(w.s(R.string.info_person_where, e.label(p, s), if (st == "home") where ?: w.s(R.string.info_home) else w.s(R.string.info_away)))
             }
             "doors" -> {
                 val open = buildList {
-                    if (e.front_lock.isNotBlank() && s[e.front_lock]?.state == "unlocked") add("${e.names[e.front_lock] ?: "Front door"} unlocked")
-                    if (e.garage_door.isNotBlank() && s[e.garage_door]?.state == "open") add("${e.names[e.garage_door] ?: "Garage"} open")
-                    for (d in e.door_sensors) if (s[d]?.state == "on") add("${e.label(d, s)} open")
+                    if (e.front_lock.isNotBlank() && s[e.front_lock]?.state == "unlocked") add(w.s(R.string.info_unlocked, e.names[e.front_lock] ?: w.s(R.string.info_front_door)))
+                    if (e.garage_door.isNotBlank() && s[e.garage_door]?.state == "open") add(w.s(R.string.info_open, e.names[e.garage_door] ?: w.s(R.string.info_garage)))
+                    for (d in e.door_sensors) if (s[d]?.state == "on") add(w.s(R.string.info_open, e.label(d, s)))
                 }
                 // all secure: only worth saying in the evening and overnight; open/unlocked always shows
-                if (open.isEmpty()) { if (e.front_lock.isNotBlank() && s.containsKey(e.front_lock) && (hour >= 20 || hour < 6)) out += Line("House locked up", icon = "✓") }
+                if (open.isEmpty()) { if (e.front_lock.isNotBlank() && s.containsKey(e.front_lock) && (hour >= 20 || hour < 6)) out += Line(w.s(R.string.info_locked_up), icon = "✓") }
                 else open.forEach { out += Line(it, alert = true, icon = "!") }
             }
             "dogs" -> if (e.pets_fed.isNotBlank()) {
@@ -89,28 +91,32 @@ object InfoPanel {
                 when {
                     // a meal is due and they haven't had it
                     meal != null && fed < meal.second -> out += Line(icon = "🐾", alert = hour >= (if (meal.first == "breakfast") 8 else 18),
-                        text = "${e.pet_names.ifBlank { "Pets" }}: ${meal.first} due")
+                        text = w.s(if (meal.first == "breakfast") R.string.info_breakfast_due else R.string.info_dinner_due, e.pet_names.ifBlank { w.s(R.string.info_pets) }))
                     // recently fed: say so (and by whom) for a few hours, then drop it
-                    fed > 0 && Instant.now().epochSecond - fed < 3 * 3600 -> out += Line(icon = "🐾", text = "${e.pet_names.ifBlank { "Pets" }} fed ${ago(fed)}" +
-                        (s[e.pets_fed_by]?.state?.takeIf { it.isNotBlank() && it != "unknown" }?.let { " by $it" } ?: ""))
+                    fed > 0 && Instant.now().epochSecond - fed < 3 * 3600 -> {
+                        val pets = e.pet_names.ifBlank { w.s(R.string.info_pets) }
+                        val by = s[e.pets_fed_by]?.state?.takeIf { it.isNotBlank() && it != "unknown" }
+                        out += Line(icon = "🐾", text = if (by == null) w.s(R.string.info_fed, pets, ago(fed)) else w.s(R.string.info_fed_by, pets, ago(fed), by))
+                    }
                 }
             }
             "packages" -> (s[e.packages]?.state?.toDoubleOrNull() ?: 0.0).let {
-                if (it >= 1) out += Line(icon = "▣", alert = true, text = if (it >= 2) "${it.toInt()} packages at the door" else "Package at the door")
+                if (it >= 1) out += Line(icon = "▣", alert = true, text = w.n(R.plurals.info_packages, it.toInt(), it.toInt()))
             }
             "laundry" -> {
                 val done = e.laundry.filter { s[it]?.state == "on" }
-                if (done.any { "dryer" !in it }) out += Line("Washer is done", icon = "◎")
-                if (done.any { "dryer" in it }) out += Line("Dryer is done", icon = "◎")
+                if (done.any { "dryer" !in it }) out += Line(w.s(R.string.info_washer_done), icon = "◎")
+                if (done.any { "dryer" in it }) out += Line(w.s(R.string.info_dryer_done), icon = "◎")
             }
             "timers" -> {
                 e.timers.mapNotNull { s[it] }.filter { it.state == "active" }.forEach { t ->
                     val ends = (t.attrs["finishes_at"] as? String)?.let { OffsetDateTime.parse(it) }
                     val mins = ends?.let { Duration.between(OffsetDateTime.now(), it).toMinutes() }
-                    out += Line("${t.name.removeSuffix(" Timer")} timer" + (mins?.let { " · ${it}m left" } ?: ""), icon = "◷")
+                    val name = t.name.removeSuffix(" Timer")
+                    out += Line(if (mins == null) w.s(R.string.info_timer, name) else w.s(R.string.info_timer_left, name, mins), icon = "◷")
                 }
                 // this TV's own sleep timer, kept by the server (TvActions "sleep")
-                sleepLeft(Repo.sleepEnds.value, System.currentTimeMillis())?.let { out += Line("TV sleep timer · ${it / 60}m left", icon = "◷") }
+                sleepLeft(Repo.sleepEnds.value, System.currentTimeMillis())?.let { out += Line(w.s(R.string.info_sleep_timer_left, it / 60), icon = "◷") }
             }
             "now_playing" -> cfg.music_players.mapNotNull { s[it] }.filter { it.state == "playing" && !isTvAudio(it) }
                 .distinctBy { it.attrs["media_title"] }.forEach { p ->           // a speaker group plays one song
@@ -119,7 +125,7 @@ object InfoPanel {
                 out += Line("$title" + (artist?.let { " · $it" } ?: "") + " · ${p.name.removeSuffix(" Speaker")}", icon = "♪")
             }
             "alerts" -> ts(s[e.severe_weather])?.let {
-                if (Instant.now().epochSecond - it < 3 * 3600) out += Line("Severe weather warning", alert = true, icon = "!")
+                if (Instant.now().epochSecond - it < 3 * 3600) out += Line(w.s(R.string.info_severe_weather), alert = true, icon = "!")
             }
             "leave_by" -> if (!guest) leaveBys(e, s).forEach { l ->
                 out += Line(leaveText(l), alert = l.mins <= 10, icon = "→")
@@ -127,8 +133,8 @@ object InfoPanel {
             "alarms" -> e.alarms.mapNotNull { id -> ts(s[id])?.let { it to alarmWho(e, id, s) } }
                 .filter { (t, _) -> t > Instant.now().epochSecond && t - Instant.now().epochSecond < 24 * 3600 }
                 .sortedBy { it.first }.forEach { (t, who) ->
-                    out += Line("Alarm ${OffsetDateTime.ofInstant(Instant.ofEpochSecond(t), ZoneId.systemDefault()).let(Fmt::time)}" +
-                        (if (who.isNotEmpty()) "  ·  $who" else ""), icon = "⏰")
+                    val at = OffsetDateTime.ofInstant(Instant.ofEpochSecond(t), ZoneId.systemDefault()).let(Fmt::time)
+                    out += Line(if (who.isNotEmpty()) w.s(R.string.info_alarm_who, at, who) else w.s(R.string.info_alarm, at), icon = "⏰")
                 }
             // Sunrise from sunset until it happens (tomorrow's, in the evening); hidden through the day
             // except the last 90 minutes before sunset.
@@ -138,9 +144,9 @@ object InfoPanel {
                 val local = { t: OffsetDateTime -> t.atZoneSameInstant(ZoneId.systemDefault()) }
                 if (sun.state == "below_horizon" && rise != null) {
                     val tomorrow = local(rise).toLocalDate() != java.time.LocalDate.now()
-                    out += Line("Sunrise ${if (tomorrow) "tomorrow " else ""}${Fmt.time(local(rise))}", icon = "◑")
+                    out += Line(w.s(if (tomorrow) R.string.info_sunrise_tomorrow else R.string.info_sunrise, Fmt.time(local(rise))), icon = "◑")
                 } else if (set != null && Duration.between(OffsetDateTime.now(), set).toMinutes() in 0..90) {
-                    out += Line("Sunset ${Fmt.time(local(set))}", icon = "◐")
+                    out += Line(w.s(R.string.info_sunset, Fmt.time(local(set))), icon = "◐")
                 }
             }
         }

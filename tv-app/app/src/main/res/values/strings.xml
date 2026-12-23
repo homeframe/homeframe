@@ -573,4 +573,74 @@
     <string name="room_lights_on">Lights on</string>
     <string name="room_lights_off">Lights off</string>
     <string name="room_goodnight_toast">Goodnight in 2 minutes. Press again to cancel.</string>
+    <!-- The home screen's "at home" lines (InfoPanel.kt, HomeUi.kt AtHome) -->
+    <string name="info_ago_minutes">%1$dm ago</string>
+    <string name="info_ago_hours">%1$dh ago</string>
+    <string name="info_ago_days">%1$dd ago</string>
+    <string name="info_was_leaving">Was leaving at %1$s</string>
+    <string name="info_was_leaving_named">%1$s was leaving at %2$s</string>
+    <string name="info_leaving_in">Leaving in %1$d min · %2$s</string>
+    <string name="info_leaving_in_named">%1$s leaves in %2$d min · %3$s</string>
+    <string name="info_leave_by">Leave by %1$s</string>
+    <string name="brief_slept">Slept %1$s</string>
+    <string name="brief_slept_named">%1$s slept %2$s</string>
+    <string name="brief_dur_h">%1$dh</string>
+    <string name="brief_dur_m">%1$dm</string>
+    <string name="brief_dur_hm">%1$dh %2$dm</string>
+    <string name="info_leave_by_named">%1$s leaves by %2$s</string>
+    <string name="info_person_where">%1$s · %2$s</string>
+    <string name="info_home">home</string>
+    <string name="info_away">away</string>
+    <string name="info_front_door">Front door</string>
+    <string name="info_garage">Garage</string>
+    <string name="info_unlocked">%1$s unlocked</string>
+    <string name="info_open">%1$s open</string>
+    <string name="info_locked_up">House locked up</string>
+    <string name="info_pets">Pets</string>
+    <string name="info_breakfast_due">%1$s: breakfast due</string>
+    <string name="info_dinner_due">%1$s: dinner due</string>
+    <string name="info_fed">%1$s fed %2$s</string>
+    <string name="info_fed_by">%1$s fed %2$s by %3$s</string>
+    <plurals name="info_packages">
+        <item quantity="one">Package at the door</item>
+        <item quantity="other">%1$d packages at the door</item>
+    </plurals>
+    <string name="info_washer_done">Washer is done</string>
+    <string name="info_dryer_done">Dryer is done</string>
+    <string name="info_timer">%1$s timer</string>
+    <string name="info_timer_left">%1$s timer · %2$dm left</string>
+    <string name="info_sleep_timer_left">TV sleep timer · %1$dm left</string>
+    <string name="info_severe_weather">Severe weather warning</string>
+    <string name="info_alarm">Alarm %1$s</string>
+    <string name="info_alarm_who">"Alarm %1$s  ·  %2$s"</string>
+    <string name="info_sunrise">Sunrise %1$s</string>
+    <string name="info_sunrise_tomorrow">Sunrise tomorrow %1$s</string>
+    <string name="info_sunset">Sunset %1$s</string>
+    <string name="info_tomorrow">"Tomorrow %1$s° / %2$s°  %3$s"</string>
+    <string name="info_tomorrow_rain">"Tomorrow %1$s° / %2$s°  %3$s, %4$d%% rain"</string>
+    <string name="info_rain_around">Rain likely around %1$s</string>
+    <string name="info_rain_soon">Rain likely soon</string>
+    <!-- The morning and night boards' own rotating notes ({pets} names the pets; MorningUi.kt, NightUi.kt) -->
+    <string-array name="morning_notes">
+        <item>Have a wonderful day.</item>
+        <item>You make this house a home.</item>
+        <item>Coffee first, then conquer the day.</item>
+        <item>{pets} love you very much.</item>
+        <item>Today\'s going to be a good one.</item>
+        <item>Proud of you. Go get \'em.</item>
+        <item>Don\'t forget to hug each other before you go.</item>
+        <item>Small steps still move you forward.</item>
+        <item>You are loved more than you know.</item>
+        <item>Make today a little brighter for someone.</item>
+    </string-array>
+    <string-array name="night_notes">
+        <item>Sleep well.</item>
+        <item>Today was a good one.</item>
+        <item>{pets} are tucked in.</item>
+        <item>Rest up — tomorrow\'s yours.</item>
+        <item>Lucky to share this house with you.</item>
+        <item>Goodnight.</item>
+        <item>Whatever\'s left can wait until morning.</item>
+        <item>Sweet dreams.</item>
+    </string-array>
 </resources>

@@ -57,6 +57,10 @@ const FORBIDDEN = [
   { needle: 'jsxRuntime', label: 'React JSX runtime' },
   { needle: 'gridstack', label: 'Gridstack (builder-only)' },
   { needle: 'flowbite-react', label: 'Flowbite React (builder-only)' },
+  // The ASS renderer's helpers that are stubbed out (tools/jassub-build.js, #240):
+  // a GPL-3.0 polyfill, and Google font lookups a screen never makes.
+  { needle: '_rvfcpolyfillmap', label: 'rvfc-polyfill (GPL-3.0, stubbed for JASSUB)' },
+  { needle: 'fonts.google.com/metadata', label: 'lfa-ponyfill (remote font lookups, stubbed for JASSUB)' },
 ];
 
 function walk(dir) {

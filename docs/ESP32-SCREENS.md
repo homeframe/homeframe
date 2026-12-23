@@ -140,7 +140,8 @@ and keeps **−**, the setpoint and **+**.
   - the thermostat's setpoint, with **−** and **+**.
 
   A lit button means the light is on, as Home Assistant says it. Names longer
-  than 24 characters are cut with "…".
+  than 24 characters are cut with "…", and so is one long word that does not
+  fit its button (it is not broken in the middle).
 - **The theme.** The screen wears its room's theme (or the house's): the
   background, the buttons, the text and the accent color, and the corners.
   They are the `substitutions` at the top of the config, so they are easy to
@@ -206,29 +207,75 @@ The boards added on 2026-12-13 (ESPHome 2026.11.3, compiled that day):
 The CYD's 4 MB of flash gives each of its two app partitions 1.75 MB, so the
 Arabic config uses about 66% of one; the Tab5 has 7.75 MB, about 17% used.
 The CYD has no PSRAM: LVGL's draw buffer (a quarter of the screen, 38 KB) and
-everything else live in its 320 KB of internal RAM. It compiles, but whether
-it runs smoothly with Wi-Fi, the Home Assistant API and HTTP at once is
-something only a real board can say.
+everything else live in its internal RAM.
 
-What the screen's graphics library (LVGL 9.6 in that ESPHome) cannot do, and
-so the screen does not try:
+The CYD again on 2026-12-23, with ESPHome 2026.12.2 (ESP-IDF 6.1.1), compiled
+for the real ESP32 (the three versions differ by a few bytes):
+
+| Sample room (CYD ILI9341) | App (of 1,835,008 bytes) | Static RAM (of 180,736 bytes) |
+|---|---|---|
+| A full room in English | 1,203,481 bytes (65.6%) | 51,774 bytes (28.6%: 16,702 data, 34,912 zeroed) |
+| The same room in an Arabic house | 1,224,189 bytes (66.7%) | 51,702 bytes (28.6%) |
+
+That leaves about 129 KB of internal RAM for the heap when the board starts,
+which Wi-Fi, LVGL's 38 KB draw buffer, the Home Assistant API and the HTTP
+request share at run time. It compiles and the numbers fit; whether it runs
+smoothly with all of them at once is something only a real board can say.
+
+**What was checked without a board** (2026-12-23): every CYD layout (a full
+room, one light, no lights, nothing, long names, no Home Assistant, Arabic,
+Chinese, Japanese, mixed scripts) was drawn by ESPHome itself on a computer
+(its `host` platform with an SDL window at 320×240, the same LVGL page,
+fonts and scripts), as it comes and upside down. That found and fixed four
+things:
+
+- the clock and the thermostat's number were drawn in LVGL's dark default
+  text color;
+- Arabic sat about 6 pixels low and lost its feet. ESPHome places each
+  glyph by its own font file's ascender, and Noto Sans Arabic's is much
+  taller than Inter's. Arabic labels are now lifted by the difference, and
+  in an Arabic house the digits and punctuation come from Noto Sans Arabic
+  too, so a line of Arabic is one font's glyphs. A Latin name in an Arabic
+  house keeps its place, but its digits sit a little low;
+- a right-to-left line that LVGL wraps itself is drawn about a space
+  further right than it measures it, so the first letter of the date and
+  the weather was cut at the screen's edge. Those lines keep a space of
+  padding on the right;
+- a one-word name a little too wide for its button was broken mid-word. A test runs ESPHome's own touch arithmetic on the
+config: with the calibration from ESPHome's xpt2046 page, the calibration's
+corners land on the screen's corners, the other way round when the screen
+is mounted upside down. What it cannot say is whether your board's touch
+matches those numbers (resistive panels differ; see above).
+
+### Known limits of the screen's text
+
+What the screen's graphics library (LVGL 9.6 in ESPHome 2026.12) cannot do,
+what Homeframe does about it, and what stays out of reach:
 
 - **Arabic-Indic digits**, drawn but not by LVGL's rules. LVGL's bidi takes
   them for Arabic letters and would print a number backwards, so Homeframe
   sends each number back to front and LVGL's reversal puts it right. A house
   that writes them (Egypt, Saudi Arabia and the other regions where Arabic
   uses ٠١٢٣, or a language setting with `-u-nu-arab`) gets them in the date,
-  the weather, an alert and the clock (٢:٠٥ م); every config of an Arabic
-  house carries their glyphs. Names, the light and scene numbers and a
-  thermostat's target stay in Western digits (the thermostat's number is
-  written by the screen itself). Persian digits become Western ones. In Arabic
-  the weather says the high and the low in words ("العظمى ٧٥° الصغرى ٦٠°").
+  the weather, an alert and the clock (٢:٠٥ م), and on the buttons: the
+  numbers in names written in Arabic ("إضاءة الرف ٢"), the numbers of a light
+  or scene whose name cannot be drawn ("ضوء ١") and the thermostat's setpoint
+  (٢١٫٥°, with the Arabic decimal sign); every config of an Arabic house
+  carries their glyphs. A name written in Latin letters keeps its Western
+  digits ("Office 2"). Persian digits become Western ones. In Arabic the
+  weather says the high and the low in words ("العظمى ٧٥° الصغرى ٦٠°").
 - **Full Arabic shaping.** LVGL swaps each letter for its joined form and
   makes the lam-alef ligature; it places no vowel marks, so the harakat,
   shadda, sukun, the dagger alef and the Quranic marks are stripped before
   the text reaches the screen (their presentation forms too), and the
-  letters under them stay. There are no other ligatures. Persian letters
-  join; letters outside LVGL's table (some Urdu ones) show unjoined.
+  letters under them stay. Homeframe adds one ligature to the room's names
+  before LVGL sees them: the word Allah as ﷲ (U+FDF2), as in "عبدالله".
+  Other ligatures cannot be added the same way: LVGL's joining does not know
+  the presentation-form ligatures (U+FC00 to U+FDFF), so the letters on
+  either side of one would stop joining it. They would need LVGL's joining
+  turned off and every text the server sends shaped on the server instead,
+  which the screens in houses today would draw wrong. Persian letters join;
+  letters outside LVGL's table (some Urdu ones) show unjoined.
 - **Hebrew points** and cantillation are stripped the same way; a letter
   written with its point as one character (שׁ, U+FB2A) keeps its letter.
 - **Chinese and Japanese as the house's language**: the words are in
@@ -245,9 +292,16 @@ so the screen does not try:
   glyphs. Korean has no words yet (names only). An alert whose words the
   screen's fonts do not hold shows as "Alert" (or "警报", "警告"), because only
   the room's names and the fixed words were known when the config was written.
-- **Scripts that need real shaping** (Thai, the Indian scripts and others)
-  and emoji are not supported: LVGL has no shaper for them, so a name in them
-  becomes "Light 1", "Scene 2".
+- **Thai, the Indian scripts and others that need real shaping**, and
+  emoji, are not supported, and cannot be with LVGL as ESPHome builds it:
+  LVGL draws one glyph per character, in order, from ESPHome's bitmap
+  fonts, and has no text shaper. Devanagari, Bengali, Tamil and the other Indian scripts
+  reorder vowel signs and join consonants into conjuncts, and Thai, Lao and
+  Khmer stack marks above and below a letter; Unicode has no
+  presentation forms for them that could be sent ready-made, as Arabic's
+  are. A name in them becomes "Light 1", "Scene 2" (in the house's own
+  words and digits). The wall screens, phones and the apps draw them fine;
+  only the small ESP32 touchscreens cannot.
 
 After a room's names change, download and install the config again: the new
 letters have to be built into the firmware.

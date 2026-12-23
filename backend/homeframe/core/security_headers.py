@@ -23,7 +23,9 @@ JavaScript from same-origin bundles (the admin and runtime are hash-named Vite
 outputs, plugins are served from ``/plugins``), and the one inline script — the
 login form's — carries the per-request nonce this middleware mints into
 ``request.state.csp_nonce``. No page needs ``'unsafe-inline'`` and none may
-reintroduce it; React's ``onclick`` wiring is a JS property assignment, which
+reintroduce it (``'wasm-unsafe-eval'`` is not that: it lets a page compile
+WebAssembly, which the wall player's ASS renderer is, and never runs a
+string as JavaScript); React's ``onclick`` wiring is a JS property assignment, which
 CSP does not gate, and the runtime's injected ``#hd-config`` blob is a
 ``type="application/json"`` data block, which never executes.
 
@@ -64,7 +66,8 @@ def _csp(nonce: str, path: str, ingress: bool = False) -> str:
     framed = ingress or path.startswith("/dashboards/")
     frame_ancestors = "'self'" if framed else "'none'"
     # 'wasm-unsafe-eval': a page may compile WebAssembly from this origin
-    # (a wall's hand gestures, frontend runtime/gestures.js, #241); it admits
+    # (a wall's hand gestures, frontend runtime/gestures.js, #241; the wall
+    # player's ASS renderer, pages/wall-watch/ass-render.js, #240); it admits
     # no JavaScript eval.
     return (
         f"script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval'; "

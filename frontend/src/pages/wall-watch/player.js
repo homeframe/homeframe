@@ -79,6 +79,7 @@ import { onRest } from '../../core/rest.js';
 import { getWatching, setWatching } from '../../core/watching.js';
 import words from '../../i18n/en/wallwatch.json';
 import { captionLanguage, captionsRemembered, rememberCaptions } from './captions.js';
+import { startAssRenderer } from './ass-render.js';
 import { createSoundRooms } from './sound-rooms.js';
 
 registerCatalog('en', words);
@@ -295,6 +296,8 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
         src: entry.src,
         span: null,
         loading: false,
+        // An ASS/SSA track's script, for the ASS renderer (#240, ./ass-render.js).
+        script: typeof entry.script === 'string' && entry.script ? entry.script : null,
       };
       if (!track.picture) {
         const attrs = { kind: 'subtitles', src: entry.src, label: track.label };
@@ -406,12 +409,16 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
     if (preparing) preparingTimer = setTimeout(() => onChange(), PREPARING_AFTER_MS + 20);
     if (began) onChange();
   }
+  // The ASS renderer drawing a track, and a start of it under way (`drawWithRenderer`).
+  let drawn = null;
+  let starting = null;
   /** Every <track> as chosen: the one that shows is fetched and drawn, no other is. */
   function apply() {
     for (const other of tracks) {
       if (!other.node) continue;
-      // `disabled` is not fetched at all; `showing` fetches and draws it.
-      const mode = other === chosen ? 'showing' : 'disabled';
+      // `disabled` is not fetched at all; `showing` fetches and draws it. A
+      // track the ASS renderer draws has its cues away.
+      const mode = other === chosen && !(drawn && drawn.track === other) ? 'showing' : 'disabled';
       other.node.dataset.mode = mode;
       if (other.node.track && other.node.track.mode !== mode) other.node.track.mode = mode;
     }
@@ -427,6 +434,34 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
    * the film nears the end of this one or is sought out of it; meanwhile it
    * asks whether the whole track is there, and takes it when it is. */
   let askTimer = null;
+  /* The ASS renderer over the picture (#240, ./ass-render.js): started for
+   * an ASS track once it is chosen, drawing in place of its cues once it is
+   * up. `drawn` is the one drawing; `starting` the start under way. Where it
+   * cannot start, the cues are what shows, as before. */
+  function stopDrawing() {
+    starting?.abort();
+    starting = null;
+    drawn?.renderer.destroy();
+    drawn = null;
+  }
+  function drawWithRenderer(track) {
+    const wanted = new AbortController();
+    starting = wanted;
+    startAssRenderer({ video, scriptUrl: track.script, fontsUrl: item.fonts ?? null, signal: wanted.signal })
+      .then((renderer) => {
+        if (starting === wanted) starting = null;
+        // Not on this screen: its cues, from now on.
+        if (!renderer) { if (!wanted.signal.aborted) track.script = null; return; }
+        if (wanted.signal.aborted || chosen !== track) { renderer.destroy(); return; }
+        drawn = { track, renderer };
+        // The whole script is here: no more parts of its cues are needed.
+        track.slow = false;
+        track.span = null;
+        stopAsking();
+        apply();
+        setPreparing(false);
+      }, () => {});
+  }
   const place = () => Math.max(0, Math.floor(video.currentTime || resumeAt || 0));
   function showPart(track) {
     const at = place();
@@ -468,8 +503,10 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
   video.addEventListener('timeupdate', () => keepPart());
   video.addEventListener('seeked', () => keepPart({ sought: true }));
   function show(track) {
+    if (track !== chosen || !track?.script) stopDrawing();
     chosen = track;
     stopAsking();
+    if (chosen?.script && !drawn && !starting) drawWithRenderer(chosen);
     if (chosen?.slow) {
       // Its address first: shown with the old one, the whole track would be asked for and waited on.
       showPart(chosen);
@@ -673,7 +710,7 @@ function videoEngine(item, { onChange, onEnded, onFailed, onNotice, api }) {
       only: onlyOne ? onlyOne.label : null,
     }),
     chooseAudio: chooseSound,
-    destroy() { stopAsking(); clearTimeout(preparingTimer); clearTimeout(switchingTimer); video.pause?.(); video.removeAttribute('src'); video.load?.(); },
+    destroy() { stopAsking(); stopDrawing(); clearTimeout(preparingTimer); clearTimeout(switchingTimer); video.pause?.(); video.removeAttribute('src'); video.load?.(); },
   };
 }
 

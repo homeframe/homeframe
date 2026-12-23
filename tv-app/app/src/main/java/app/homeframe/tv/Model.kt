@@ -368,7 +368,7 @@ object BriefText {
             val named = p.copy(leave_by = p.leave_by.map { if (it.name.isBlank()) it.copy(name = name) else it })
             val label = if (name.isEmpty()) "" else "$name · "
             (leaves(named, now, zone).map { Line(it, leave = true) } +
-                listOfNotNull(sleep(p)?.let { if (name.isEmpty()) it else it.replaceFirst("Slept", "$name slept") }).map { Line(it) } +
+                listOfNotNull(sleep(p, name.ifEmpty { null })).map { Line(it) } +
                 p.notes.map { Line(label + it) }).take(perPerson)
         }
     }
@@ -377,9 +377,11 @@ object BriefText {
     fun trip(t: TripCountdown?, b: Brief?): String? =
         t?.text?.trim()?.takeIf { it.isNotEmpty() } ?: b?.trip?.trim()?.takeIf { it.isNotEmpty() }
 
-    /** "Slept 7h 20m". */
-    fun sleep(b: Brief?): String? = b?.sleep?.minutes?.takeIf { it > 0 }?.let { m ->
-        if (m % 60 == 0) "Slept ${m / 60}h" else if (m < 60) "Slept ${m}m" else "Slept ${m / 60}h ${m % 60}m"
+    /** "Slept 7h 20m", or "Alex slept 7h 20m" with a [name]; in the TV's language. */
+    fun sleep(b: Brief?, name: String? = null, w: Say = Words.say): String? = b?.sleep?.minutes?.takeIf { it > 0 }?.let { m ->
+        val dur = if (m % 60 == 0) w.s(R.string.brief_dur_h, m / 60) else if (m < 60) w.s(R.string.brief_dur_m, m)
+            else w.s(R.string.brief_dur_hm, m / 60, m % 60)
+        if (name == null) w.s(R.string.brief_slept, dur) else w.s(R.string.brief_slept_named, name, dur)
     }
 
     /** The leave-bys still useful at [now] (until 15 minutes past), in the home screen's words. */

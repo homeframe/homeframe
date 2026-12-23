@@ -46,6 +46,7 @@ from fastapi.responses import JSONResponse
 
 from homeframe.core.logging import get_logger
 from homeframe.eink.models import MAC_PATTERN, MODELS, TRMNL_MODEL_HEADER, normalise_mac
+from homeframe.eink.pages import woke_by_button
 from homeframe.eink.readers import REPORTS_SIZE
 from homeframe.eink.refresh import battery_percent
 from homeframe.eink.render import MAX_SIZE, MIN_SIZE
@@ -197,7 +198,9 @@ async def display(request: Request) -> JSONResponse:
         token, picture = eink.keep(current, data, media_type, f"pair-{current.code}")
         refresh_rate = PAIRING_REFRESH
     else:
-        data, media_type, gathered = await eink.face_image(current)
+        # Its button (`Update-Source: button`) shows the next page of a long list.
+        eink.wake(current, pressed=woke_by_button(request.headers.get("update-source")))
+        data, media_type, gathered = await eink.face_image(current, device=True)
         token, picture = eink.keep(current, data, media_type, current.id[:12])
         refresh = eink.refresh_for(current, gathered)
         refresh_rate = refresh.seconds
