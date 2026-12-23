@@ -468,5 +468,6 @@
   "tiles.alarm.clear": "Clear",
   "tiles.alarm.codeFirst": "Enter the code first.",
   "tiles.pages.label": "Page {page} of {count}",
+  "tiles.namedPages.label": "Pages of this board",
   "camera.haUnreachable": "Home Assistant unreachable"
 }

@@ -50,6 +50,18 @@ Which screens count: a **phone** is the Homeframe app on a phone, a board whose 
 - A copy counts as a tile: a page holds six, so a copy can push the last tile of a page onto the next one. On a phone, a copied camera is still listed once among the cameras.
 - **Duplicate board** takes copies along, like the rest of the arrangement. A board shared as a file does not carry its arrangement, so it does not carry copies.
 
+## Named pages
+
+A board can split its tiles into pages you name: Home, Cameras, Kids, Sports. Under **Arrange tiles**, **Named pages** → **Add named pages**, then:
+
+- name each page, pick a picture for its button (or leave it to show the name's first letter), and tick the tiles it shows. A tile can be on more than one page;
+- move a page up or down, add one (up to six), or remove one. Removing down to one page turns named pages off;
+- pick how the screen shows them: **Tabs along the bottom** or **A rail down the side**. On a small screen the rail is narrow, with the names under the pictures. In Arabic the rail is on the right. Phone-sized screens always show tabs.
+
+The first page is home. A tile no other page has stays on it, so a tile that is new to the room shows up there. The screen goes back to the first page when it rests, and after five minutes without a touch on a screen that never rests. A page with more than six tiles still swipes to its next row, like any board. The preview beside the list shows your pages before you save.
+
+Homeframe for TV, the e-ink displays and a person's phone face still show the board's tiles as one set.
+
 ## Why it is not a free-form grid
 
 Homeframe draws one board on very different screens: a 15-inch wall, an upright tablet, a TV across the room, a phone. Arranging sets the order and the weight of each tile, and every screen still fits the tiles to its glass. A free-form grid would look right on one screen and wrong on the rest.

@@ -416,5 +416,6 @@
   "todo.loading": "جارٍ التحميل…",
   "todo.empty": "لا شيء في القائمة",
   "todo.error.add": "تعذّرت إضافة العنصر",
-  "todo.error.update": "تعذّر تحديث العنصر"
+  "todo.error.update": "تعذّر تحديث العنصر",
+  "tiles.namedPages.label": "صفحات هذه اللوحة"
 }

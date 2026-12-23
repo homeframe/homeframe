@@ -20,6 +20,7 @@ import { t } from '../../src/core/i18n.js';
 import { resolveArrange, shapeOf } from '../../src/core/arrange.js';
 import { BoardArrange, restoreScope, scopeArranged, type ArrangeScope } from './BoardArrange';
 import { BoardCustomTiles } from './tiles/BoardCustomTiles';
+import { BoardNamedPages } from './BoardNamedPages';
 import { BoardProposalNote, proposalContent, withProposal, type ProposalContent } from './BoardProposal';
 
 /** Arrange mode's preview shapes (#121): the board's own screen, and the glasses
@@ -562,6 +563,11 @@ export function BoardEditor({
                 if (next !== 'all') setShape(next);
               }}
             />
+            {/* Named pages (#305): the tiles above split into pages the household names. */}
+            <BoardNamedPages
+              dashboard={editor.dashboard}
+              onChange={(named_pages) => editor.setMeta({ named_pages })}
+            />
             {/* Custom tiles (#42): placed here, then arranged in the list above like any tile. */}
             <BoardCustomTiles
               dashboard={editor.dashboard}
@@ -603,6 +609,7 @@ export function BoardEditor({
               title={t('admin.arrange.previewTitle', { name: isolate(editor.dashboard.name) })}
               query={previewQuery(shape)}
               arrange={previewArrange}
+              namedPages={editor.dashboard.named_pages ?? null}
             />
             <StageStrip value={stage} onChange={setStage} label={t('admin.arrange.stage')} />
             <p className="hda-apply">{t('admin.arrange.previewHint')}</p>

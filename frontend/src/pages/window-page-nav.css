@@ -1,0 +1,68 @@
+/* The rail and the tabs of a board with named pages (#305, pages/window-page-nav.js).
+   Fetched with their code, only by a board that has named pages: the start-up
+   sheet carries none of this (NFR-2). Logical sides throughout, so the rail is
+   on the right in Arabic. */
+
+.hd-win > .hd-win__nav { position: relative; z-index: 1; }
+.hd-win__nav-list { display: flex; gap: .4em; }
+.hd-win__nav-tab {
+  display: flex; align-items: center; gap: .5em; min-width: 0;
+  min-height: var(--hd-touch-min, 48px); padding: .35em .9em;
+  font: inherit; font-weight: 400; color: var(--hd-win-fg-a75); cursor: pointer;
+  background: transparent; border: 1px solid transparent; border-radius: var(--hd-win-r-tile, 14px);
+}
+.hd-win__nav-tab:active { background: var(--hd-win-glass-press-a80); }
+.hd-win__nav-tab:focus-visible { outline: 3px solid var(--hd-win-fg-a80); outline-offset: 2px; }
+.hd-win__nav-tab.is-current { color: var(--hd-win-fg-a96); background: var(--hd-win-glass-a72); border-color: var(--hd-win-fg-a18); }
+.hd-win__nav-tab.is-current .hd-win__nav-icon { color: var(--hd-win-warm); }
+.hd-win__nav-icon { width: 1.25em; height: 1.25em; flex: none; }
+.hd-win__nav-letter { display: inline-grid; place-items: center; border: 1.5px solid currentColor; border-radius: 50%; font-size: .8em; width: 1.55em; height: 1.55em; line-height: 1; }
+.hd-win__nav-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Tabs: a row along the foot, under the tiles; the page dots sit above it. */
+.hd-win__nav--tabs { flex: none; margin-block-start: calc(var(--hd-win-h) * -.012); }
+.hd-win__nav--tabs .hd-win__nav-list { justify-content: center; }
+.hd-win__nav--tabs .hd-win__nav-tab { flex: 0 1 auto; }
+.hd-win.has-page-tabs { padding-block-end: calc(var(--hd-win-h) * .025); }
+.hd-win.has-page-tabs > .hd-win__pages { position: relative; inset: auto; margin-block: calc(var(--hd-win-h) * -.02) 0; }
+
+/* The rail: down the start side, an icon over each name. */
+.hd-win.has-page-rail { padding-inline-start: calc(var(--hd-win-rail, 76px) + calc(var(--hd-win-h) * .03)); }
+.hd-win > .hd-win__nav--rail {
+  position: absolute; inset-block: 0; inset-inline-start: 0; width: var(--hd-win-rail, 76px);
+  display: flex; flex-direction: column; justify-content: center;
+  padding: calc(var(--hd-win-h) * .03) .35em;
+  background: var(--hd-win-shadow-a45, rgba(0, 0, 0, .35));
+  border-inline-end: 1px solid var(--hd-win-fg-a12);
+}
+.hd-win__nav--rail .hd-win__nav-list { flex-direction: column; gap: .3em; }
+.hd-win__nav--rail .hd-win__nav-tab { flex-direction: column; justify-content: center; gap: .2em; padding: .45em .2em; font-size: .72em; }
+.hd-win__nav--rail .hd-win__nav-icon { width: 1.9em; height: 1.9em; }
+.hd-win__nav--rail .hd-win__nav-letter { width: 2.1em; height: 2.1em; font-size: 1em; }
+.hd-win__nav--rail .hd-win__nav-name { max-width: 100%; }
+/* A wide glass: the names beside their icons, the rail wider. */
+@media (min-width: 1200px) and (min-height: 700px) {
+  .hd-win:has(> .hd-win__nav--rail) { --hd-win-rail: 12.5em; }
+  .hd-win__nav--rail .hd-win__nav-tab { flex-direction: row; justify-content: flex-start; gap: .65em; padding: .55em .9em; font-size: .9em; }
+  .hd-win__nav--rail .hd-win__nav-icon { width: 1.4em; height: 1.4em; }
+}
+
+/* Tabs on a short glass (800x480 and the like): a compact row. */
+@media (max-height: 520px) {
+  .hd-win__nav--tabs .hd-win__nav-tab { min-height: 40px; padding: .2em .7em; font-size: .85em; }
+  .hd-win__nav--rail .hd-win__nav-tab { min-height: 44px; }
+}
+
+/* A phone-sized glass (the pocket page, which scrolls): the tabs stay at the foot. */
+.hd-win.is-pocket > .hd-win__nav--tabs {
+  position: sticky; bottom: 0; margin: 0 calc(var(--hd-win-h) * -.052); padding: .4em .5em calc(.4em + env(safe-area-inset-bottom, 0px));
+  background: var(--hd-win-glass-a72); border-block-start: 1px solid var(--hd-win-fg-a18);
+  backdrop-filter: blur(12px);
+}
+.hd-win.is-pocket .hd-win__nav--tabs .hd-win__nav-list { justify-content: space-around; gap: .2em; }
+.hd-win.is-pocket .hd-win__nav--tabs .hd-win__nav-tab { flex: 1 1 0; flex-direction: column; gap: .15em; padding: .25em .2em; font-size: .75em; }
+.hd-win.is-pocket .hd-win__nav--tabs .hd-win__nav-tab.is-current { background: transparent; border-color: transparent; }
+
+/* Off the dock (the house remote's own tiles), in media mode and on a phone's face: no pages to move between. */
+.hd-win.is-handheld > .hd-win__nav, .hd-win.is-media > .hd-win__nav, .hd-win--phone > .hd-win__nav { display: none; }
+.hd-win.is-handheld.has-page-rail, .hd-win.is-media.has-page-rail { padding-inline-start: calc(var(--hd-win-h) * .052); }
