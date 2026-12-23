@@ -508,8 +508,11 @@ const ACTION_KEY: Record<GestureAction, string> = {
  * #241): seen on the tablet only, each one mapped to an action on a picked media player,
  * and every one a `homeframe_gesture` event in Home Assistant. Off unless turned on here.
  */
-export function GesturesEditor({ panel }: { panel: PanelInfo }) {
+export function GesturesEditor({ panel, wall = false }: { panel: PanelInfo; wall?: boolean }) {
   const saved = panel.tablet_gestures;
+  // A wall's words where they differ from a tablet's: the page's browser looks, and shares the camera.
+  const w = (key: string) => t(wall ? `admin.gestures.wall.${key}` : `admin.gestures.${key}`);
+  const stopped = !saved?.enabled ? saved?.stopped : null;
   const [enabled, setEnabled] = useState(saved?.enabled === true);
   const [player, setPlayer] = useState<string | null>(saved?.media_player ?? null);
   const [actions, setActions] = useState<Partial<Record<TabletGesture, GestureAction>>>(saved?.actions ?? {
@@ -518,15 +521,19 @@ export function GesturesEditor({ panel }: { panel: PanelInfo }) {
   const { status, run } = useAction();
   const said = panel.gesture_status;
   const save = (body: Partial<TabletGestures>, done: string) => run(t('admin.gestures.saving'), async () => {
-    await api.tabletGestures(panel.id, body);
+    await (wall ? api.screenGestures : api.tabletGestures)(panel.id, body);
     return done;
   });
   return (
     <section className="flex flex-col gap-xs" aria-label={t('admin.gestures.title')}>
       <h3 className="m-0 text-sm">{t('admin.gestures.title')}</h3>
-      <p className="m-0 text-xs">{t('admin.gestures.about')}</p>
-      <p className="m-0 text-xs"><strong>{t('admin.gestures.privacy')}</strong></p>
-      <p className="m-0 text-xs">{t('admin.gestures.beta')}</p>
+      <p className="m-0 text-xs">{w('about')}</p>
+      <p className="m-0 text-xs"><strong>{w('privacy')}</strong></p>
+      <p className="m-0 text-xs">{w('beta')}</p>
+      {wall && <p className="m-0 text-xs">{t('admin.gestures.wall.camera')}</p>}
+      {stopped && !enabled && (
+        <p className="m-0 text-xs" role="status">{t('admin.gestures.wall.tooSlow', { ms: stopped.ms })}</p>
+      )}
       <div className="hda-row flex-wrap items-center gap-sm">
         <Check
           label={t('admin.gestures.use')}
@@ -534,7 +541,7 @@ export function GesturesEditor({ panel }: { panel: PanelInfo }) {
           onChange={(event) => {
             const wanted = event.target.checked;
             setEnabled(wanted);
-            save({ enabled: wanted }, wanted ? t('admin.gestures.on') : t('admin.gestures.off'));
+            save({ enabled: wanted }, wanted ? w('on') : w('off'));
           }}
         />
         <Status status={status} />
@@ -1259,6 +1266,9 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
   // already set up stays in view (the camera unplugged), so it can be turned off.
   const wallCamera = !tablet && !ipad && !fully && (Boolean(panel.has_camera)
     || Boolean(panel.camera_stream?.has_url) || (panel.camera_stream?.mode ?? 'off') !== 'off');
+  // Hand gestures on a wall (#241): where its agent reports a camera; turned on, they stay in view.
+  const wallGestures = !tablet && !ipad && !fully && (Boolean(panel.has_camera)
+    || Boolean(panel.tablet_gestures?.enabled));
   // The computer behind the screen, by name: a mini PC runs the Pi's agent.
   const computer = panel.platform === 'pc' ? 'PC' : 'Pi';
   /** The tablet app's guide, inline: a reinstall, or Fully switching to the app. */
@@ -1491,6 +1501,7 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
       {ipad && panel.use !== 'personal' && <VoiceSatelliteEditor panel={panel} ios />}
       {tablet && <BluetoothProxyEditor panel={panel} />}
       {tablet && <GesturesEditor panel={panel} />}
+      {wallGestures && <GesturesEditor panel={panel} wall />}
       {!hideAudio && tablet && <SpeakerEditor panel={panel} />}
       {!hideAudio && ipad && panel.use !== 'personal' && <SpeakerEditor panel={panel} ios />}
       {!hideAudio && tablet && <SoundLevelsEditor panel={panel} />}

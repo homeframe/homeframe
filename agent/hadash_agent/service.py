@@ -30,7 +30,7 @@ from hadash_agent import backlight as backlight_module
 from hadash_agent.adopt import hardware
 from hadash_agent.av import AUDIO_RUNTIME, AvManager, pulse_env, repair_microphone
 from hadash_agent.backlight import BacklightController, discover
-from hadash_agent.camera import CameraHold, CameraUse, HouseCamera
+from hadash_agent.camera import CameraHold, CameraUse, GestureCamera, HouseCamera
 from hadash_agent.compositor import Fallback
 from hadash_agent.config import DEFAULT_CACHE_DIR, AgentConfig, writable_cache_dir
 from hadash_agent.ddc import DdcMonitor
@@ -399,6 +399,15 @@ class ScreenAgent:
         # A call that shows this screen's camera (#242): the page has the
         # camera for as long as the server says, and the stream stands down.
         self.camera_hold = CameraHold(self.camera_use)
+        # Hand gestures in the page (#241): the camera lent to the page's
+        # browser while they are on and the screen is awake, below every
+        # other use; the page is told when to look and when to let go.
+        self.gestures = GestureCamera(
+            self.camera_use,
+            emit=getattr(self.kiosk, "evaluate", None),
+            camera=lambda: getattr(self.av, "picked_camera", lambda: None)(),
+        )
+        self.camera_use.listen(self.gestures.ensure)
         # Whether the kiosk's own sound server is up (lib/sound.sh), as last seen.
         self._sound_server = False
         # This screen's sound in other rooms (soundshare.py): its own unit,
@@ -628,6 +637,7 @@ class ScreenAgent:
         self.voice.apply_settings(payload.get("voice"))
         self._av_wanted = bool(payload.get("av_wanted"))
         self.looking.apply_settings(payload.get("looking"))
+        self.gestures.apply_settings(payload.get("gestures"))
         # The house camera (camera.py): its settings ride the config only (the
         # URL is a secret); a reply carries the house's presence and a mark
         # that says the settings changed.
@@ -1524,6 +1534,9 @@ class ScreenAgent:
             self._reply_restart = done
         return done
 
+    def _gestures_awake(self) -> bool:
+        return bool(self.backlight.is_on) and self._applied not in (None, "off", "black", "night")
+
     def _resting(self) -> bool:
         return self._applied in PAGE_MODES or not self.backlight.is_on
 
@@ -1573,6 +1586,13 @@ class ScreenAgent:
             target = self.desired_state()
             self._apply(target)
         self._follow_lit_level()
+        # Hand gestures look only while somebody could see the screen answer:
+        # lit, and not the black or night face.
+        try:
+            self.gestures.set_awake(self._gestures_awake())
+            self.gestures.ensure()
+        except Exception as exc:  # noqa: BLE001 - never lose a tick over it
+            log.warning("gestures_tick_failed", error=str(exc))
 
         # Which way up the picture is: read back every half minute, and at
         # once after a wake — a monitor that powered its input down can come
@@ -1919,6 +1939,7 @@ class ScreenAgent:
         self.voice.stop()
         self.looking.stop()
         self.camera_hold.release()
+        self.gestures.stop()
         self.house_camera.stop()
         self.screen_sound.stop()
 

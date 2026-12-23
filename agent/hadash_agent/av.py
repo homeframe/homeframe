@@ -61,7 +61,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from hadash_agent.camera import CAMERA_TEST, HOUSE_CAMERA, CameraUse
+from hadash_agent.camera import CAMERA_TEST, GESTURES, HOUSE_CAMERA, CameraUse
 from hadash_agent.logging import get_logger
 from hadash_agent.picture import probe as probe_picture
 
@@ -1439,7 +1439,9 @@ class AvManager:
                 with self.camera_use.moment("test", wait=True) as holder:
                     if holder is None:
                         result, image = camera_still(camera, run=self._run)
-                    elif holder == HOUSE_CAMERA:
+                    elif holder in (HOUSE_CAMERA, GESTURES):
+                        # The stream, or the page's hand gestures: they give
+                        # the camera up for the still.
                         result, image = self._still_past_stream(camera)
                     else:
                         result = {"ok": False, "result": "busy"}

@@ -22,7 +22,7 @@ import { useAction } from './action';
 
 const DEFAULTS: LookingPolicy = { enabled: false, face_camera: null, min_score: 0.85, cooldown_minutes: 10, own_camera: false };
 /** What the screen's camera watch says that an admin can do something about. */
-const STATES = ['watching', 'dark', 'no_camera', 'busy', 'no_tools', 'failed', 'house_camera'];
+const STATES = ['watching', 'dark', 'no_camera', 'busy', 'no_tools', 'failed', 'house_camera', 'gestures'];
 /** How a still can have gone (backend panels/looking_camera.py `_note`). */
 const OUTCOMES = ['no_face', 'unknown_face', 'low_score', 'not_household', 'greeted', 'seen', 'unavailable'];
 

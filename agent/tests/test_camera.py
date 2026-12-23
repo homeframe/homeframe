@@ -14,7 +14,11 @@ Pinned:
   for its one still and start again (the dot stays lit); something that ranks
   higher (a call) takes it from the stream, and is not interrupted by a test;
 - what the admin is told: starting, live, in use, failed and why;
-- the dot on the glass while the stream may have the camera open.
+- the dot on the glass while the stream may have the camera open;
+- hand gestures (#241): the camera lent to the page while they are on and the
+  screen is awake, below everything else; the page is told to let go at once
+  when anything else wants it, and told again (now and then, for a page that
+  reloaded) when it may look; the watch and the test work around it.
 
 No camera and no systemd here: the unit is a folder, the stream's state a file.
 """
@@ -31,10 +35,12 @@ from pathlib import Path
 from hadash_agent import __version__, av, camera, looking
 from hadash_agent.camera import (
     CAMERA_TEST,
+    GESTURES,
     HOUSE_CAMERA,
     INTERCOM,
     CameraHold,
     CameraUse,
+    GestureCamera,
     HouseCamera,
 )
 from tests.test_av import Tools, manager
@@ -753,3 +759,144 @@ def test_a_stream_that_is_not_ours_yet_is_not_signaled(tmp_path) -> None:
     (proc / "status").write_text(f"Uid:\t{os.getuid()}\t0\t0\t0\n")
     rig.house._signal()
     assert rig.killed == [(4242, signal.SIGTERM)]
+
+
+# --- hand gestures in the page (#241) -------------------------------------------------------
+
+
+def _told(drawn: list[str]) -> list[bool]:
+    out = []
+    for script in drawn:
+        assert camera.GESTURE_EVENT in script and "__hfGestureCamera" in script
+        out.append('"look": true' in script)
+    return out
+
+
+def test_gestures_lend_the_camera_to_the_page_only_while_on_and_awake() -> None:
+    use, drawn, clock = CameraUse(), [], Clock()
+    cam: dict | None = dict(CAMERA)
+    gestures = GestureCamera(use, emit=drawn.append, camera=lambda: cam, clock=clock)
+    use.listen(gestures.ensure)
+    gestures.ensure()
+    assert use.holder() is None and drawn == []          # off: nothing claimed, nothing said
+    gestures.set_awake(True)
+    assert use.holder() is None and drawn == []
+    gestures.apply_settings({"enabled": True})
+    assert use.holder() == GESTURES and _told(drawn) == [True]
+    assert '"fps": 4' in drawn[0]
+    # Not on every tick; again after a while, for a page that reloaded.
+    gestures.ensure()
+    assert len(drawn) == 1
+    clock.t += camera.GESTURE_AGAIN + 1
+    gestures.ensure()
+    assert _told(drawn) == [True, True]
+    # Asleep: let go, and the page is told once.
+    gestures.set_awake(False)
+    assert use.holder() is None and _told(drawn)[-1] is False
+    clock.t += camera.GESTURE_AGAIN + 1
+    gestures.ensure()
+    assert _told(drawn) == [True, True, False]
+    gestures.set_awake(True)
+    assert _told(drawn)[-1] is True
+    # An older server's reply without them: unchanged.
+    gestures.apply_settings(None)
+    assert gestures.enabled
+    # No camera picked any more: nothing claimed.
+    cam = None
+    gestures.ensure()
+    assert use.holder() is None and _told(drawn)[-1] is False
+    cam = dict(CAMERA)
+    gestures.apply_settings({"enabled": False})
+    assert use.holder() is None
+
+
+def test_anything_else_takes_the_camera_from_the_page_at_once() -> None:
+    use, drawn = CameraUse(), []
+    gestures = GestureCamera(use, emit=drawn.append, camera=lambda: CAMERA, clock=Clock())
+    use.listen(gestures.ensure)
+    gestures.set_awake(True)
+    gestures.apply_settings({"enabled": True})
+    assert gestures.looking
+    for other in (HOUSE_CAMERA, CAMERA_TEST, INTERCOM):
+        use.claim(other)
+        # Told in the claim itself, not at the next tick.
+        assert use.holder() == other and not gestures.looking and _told(drawn)[-1] is False
+        use.release(other)
+        assert gestures.looking and _told(drawn)[-1] is True
+    gestures.stop()
+    assert use.holder() is None and _told(drawn)[-1] is False
+
+
+def test_a_page_that_cannot_be_told_is_told_at_the_next_look() -> None:
+    use, drawn = CameraUse(), []
+    fail = [True]
+
+    def emit(script: str) -> None:
+        if fail[0]:
+            raise RuntimeError("no page")
+        drawn.append(script)
+
+    gestures = GestureCamera(use, emit=emit, camera=lambda: CAMERA, clock=Clock())
+    gestures.set_awake(True)
+    gestures.apply_settings({"enabled": True})
+    assert drawn == []
+    fail[0] = False
+    gestures.ensure()
+    assert _told(drawn) == [True]
+
+
+def test_the_watch_and_the_test_work_around_the_pages_gestures(tmp_path) -> None:
+    tool = LookingCamera()
+    use = CameraUse()
+    watch = looking.LookingWatch(camera=lambda: CAMERA, post=lambda _image: None, run=tool,
+                                 clock=Clock(), camera_use=use, threaded=False)
+    watch.apply_settings({"own_camera": True, "interval": 3})
+    use.claim(GESTURES)
+    assert watch.step() == looking.WAIT_BUSY
+    assert watch.state == "gestures" and tool.calls == []          # not opened
+    # The admin's camera test: the page is told to let go, and the still is taken.
+    answers: list[dict] = []
+    tools = Tools()
+    tools.frame = b"\xff\xd8\xff\xc4\x00\x02\xff\xda\x00\x02x\xff\xd9"
+    m = manager(tmp_path, tools, cameras=lambda: [dict(CAMERA)], post_result=answers.append,
+                post_still=lambda _rid, _image: True)
+    m.poll()
+    drawn: list[str] = []
+    gestures = GestureCamera(m.camera_use, emit=drawn.append, camera=lambda: CAMERA, clock=Clock())
+    m.camera_use.listen(gestures.ensure)
+    gestures.set_awake(True)
+    gestures.apply_settings({"enabled": True})
+    holders = []
+
+    def run(argv, **kwargs):
+        if argv[0] == "v4l2-ctl":
+            holders.append((m.camera_use.holder(), _told(drawn)[-1]))
+        return tools(argv, **kwargs)
+
+    m._run = run
+    assert m.test({"type": "av_test", "test": "camera", "id": "t1"}) is True
+    assert holders == [(CAMERA_TEST, False)]
+    assert answers[-1]["result"] == "ok"
+    # Given back to the page after.
+    assert gestures.looking and _told(drawn)[-1] is True
+
+
+def test_the_agent_hands_the_served_setting_and_the_screens_state_to_gestures(
+        tmp_path, sysfs) -> None:
+    from tests.test_service import KITCHEN_CONFIG, build
+
+    agent, _server, _clock = build(tmp_path, sysfs,
+                                   server_config={**KITCHEN_CONFIG, "gestures": {"enabled": True}})
+    agent.sync()
+    assert agent.gestures.enabled
+    agent.backlight._on = True
+    agent._applied = "on"
+    assert agent._gestures_awake()
+    for asleep in ("off", "black", "night"):
+        agent._applied = asleep
+        assert not agent._gestures_awake()
+    agent._applied = "on"
+    agent.backlight._on = False
+    assert not agent._gestures_awake()
+    agent.stop()
+    assert not agent.gestures.enabled

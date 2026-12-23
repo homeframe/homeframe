@@ -8,6 +8,7 @@
     POST /api/panels/{id}/av/setup        install the screen's sound server
     PUT  /api/panels/{id}/voice           the screen as a voice satellite (a wall or a tablet)
     PUT  /api/panels/{id}/camera          the screen's camera as a house camera (a wall or a tablet)
+    PUT  /api/panels/{id}/gestures        hand gestures on its camera (a wall or a tablet, #241)
     GET  /api/panels/{id}/av/levels       the board's own Volume sheet: levels and mute
     PUT  /api/panels/{id}/av/levels       ... changed from the screen itself
 
@@ -25,7 +26,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel, Field
 
-from homeframe.api.android import CameraBody, VoiceBody
+from homeframe.api.android import CameraBody, GesturesBody, VoiceBody
 from homeframe.auth.deps import get_context, require_admin, require_viewer
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
@@ -144,6 +145,20 @@ def put_camera(
     wall too. The answer has the URL masked, never in full."""
     sent = {key: getattr(body, key) for key in body.model_fields_set}
     return tablet_camera.update(ctx, panel_id, sent, actor=admin.id, request=request)
+
+
+@router.put("/{panel_id}/gestures")
+def put_gestures(
+    panel_id: str, body: GesturesBody, request: Request,
+    ctx: AppContext = Depends(get_context), admin: User = Depends(require_admin),
+) -> dict[str, Any]:
+    """Hand gestures in front of the screen's camera: on or off, the media
+    player they control, and what each one does. A tablet's `PUT
+    .../android/gestures` under a name that fits a wall too."""
+    from homeframe.panels import tablet_gestures
+
+    sent = {key: getattr(body, key) for key in body.model_fields_set}
+    return tablet_gestures.set_gestures(ctx, panel_id, sent, actor=admin.id, request=request)
 
 
 def _own_screen(who: Any, panel_id: str) -> str:

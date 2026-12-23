@@ -15,5 +15,6 @@
   "admin.looking.last.greeted": "Last picture, {time}: recognized and greeted.",
   "admin.looking.last.seen": "Last picture, {time}: recognized. No new greeting: one was shown a short while ago, or it is night.",
   "admin.looking.last.unavailable": "Last picture, {time}: Frigate could not be asked. Check that Frigate is running and that its face recognition is on (Frigate 0.16 or later).",
-  "admin.looking.state.house_camera": "This screen’s camera is streaming as a house camera, so Frigate recognizes faces from the stream. Name its Frigate camera as the face camera."
+  "admin.looking.state.house_camera": "This screen’s camera is streaming as a house camera, so Frigate recognizes faces from the stream. Name its Frigate camera as the face camera.",
+  "admin.looking.state.gestures": "This screen’s camera is looking for hand gestures, so Who’s looking waits while the screen is lit."
 }

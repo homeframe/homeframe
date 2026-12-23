@@ -227,6 +227,16 @@ export function bootRuntime({
       .then((turns) => { turns.heard(window.__hfVoice ?? detail); return turns; })
       .catch(() => { haTurns = null; });
   });
+  // Hand gestures on a wall (#241): the agent lends the page the camera and
+  // says when to look; the recognizer's code is loaded then (gestures.js).
+  let gestures = null;
+  const onGestureCamera = (detail) => {
+    if (!gestures && detail?.look !== true) return;
+    gestures ??= import('./gestures.js').then((m) => m.createGestures()).catch(() => { gestures = null; return null; });
+    gestures.then((g) => g?.wanted(window.__hfGestureCamera ?? detail));
+  };
+  window.addEventListener('homeframe-gesture-camera', (event) => onGestureCamera(event.detail));
+  if (window.__hfGestureCamera) onGestureCamera(window.__hfGestureCamera);
   // Intercom calls to and from this screen (the ring card and the call bar).
   // Their code is on demand (intercom-boot.js): mounted at this screen's first call.
   // `rt`: the doorbell's ring draws the door's camera with the board's own camera widget.

@@ -94,7 +94,9 @@ TOOL_TIMEOUT = 6.0
 
 STATES = ("off", "watching", "dark", "no_camera", "busy", "no_tools", "failed",
           # The house camera's stream has the camera: this watch is not needed.
-          "house_camera")
+          "house_camera",
+          # The page's hand gestures have it (camera.py `GestureCamera`, #241).
+          "gestures")
 
 
 def sample(frame: bytes) -> tuple[str, Any]:

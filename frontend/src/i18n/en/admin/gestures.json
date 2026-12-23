@@ -27,5 +27,12 @@
   "admin.gestures.action.next": "Next track",
   "admin.gestures.action.previous": "Previous track",
   "admin.gestures.action.volumeUp": "Volume up",
-  "admin.gestures.action.volumeDown": "Volume down"
+  "admin.gestures.action.volumeDown": "Volume down",
+  "admin.gestures.wall.about": "Hold a hand up to this screen's camera to control music: an open palm pauses or plays, thumbs up or a swipe skips. Each gesture can do something on a media player you pick, and every one also reaches Home Assistant as a homeframe_gesture event, so you can automate on it.",
+  "admin.gestures.wall.privacy": "The camera's pictures are looked at in this screen's browser only and never leave it; only the gesture's name does.",
+  "admin.gestures.wall.beta": "New, and not yet tried on a real Pi. It looks four times a second, only while the screen is lit. If looking takes too much of this screen's processor, it slows down, then turns itself off and says so here.",
+  "admin.gestures.wall.camera": "The camera is shared: while gestures are on and the screen is lit, Who's looking on this screen's own camera waits, and the house camera, a call or a camera test takes the camera whenever it needs it.",
+  "admin.gestures.wall.on": "On. The screen starts looking for a hand when it is lit and its camera is free.",
+  "admin.gestures.wall.off": "Off. The screen stops looking for hands.",
+  "admin.gestures.wall.tooSlow": "Turned off by the screen itself: each look took about {ms} ms, too much for its processor. Turn gestures on again to try once more."
 }

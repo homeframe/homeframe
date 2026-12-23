@@ -83,7 +83,14 @@ try {
 
 // Source maps ship for debugging but are not parsed by the browser on load,
 // so they are excluded from the budget the panel actually pays.
-const code = files.filter((f) => ['.js', '.css'].includes(extname(f)));
+// MediaPipe's recognizer for a wall's hand gestures (#241,
+// scripts/mediapipe-files.mjs): a vendored runtime copied as it is, fetched
+// by a screen only while its gestures are on, never at start-up (checked
+// below: index.html must not name it). Not ours to split, so not capped
+// as one of our chunks.
+const VENDOR = join(OUT_DIR, 'assets/vendor') + '/';
+const vendored = files.filter((f) => f.startsWith(VENDOR));
+const code = files.filter((f) => ['.js', '.css'].includes(extname(f)) && !f.startsWith(VENDOR));
 
 // What a panel loads at start: the files index.html names (its script, styles
 // and module preloads). Everything else is fetched on demand (a language's
@@ -148,6 +155,10 @@ for (const file of legacy) {
 }
 if (code.some((f) => f.endsWith('.css') && !f.endsWith('.legacy.css')) && legacy.length === 0) {
   failures.push('No legacy stylesheet beside the runtime one (vite.config.js legacyStylesheet)');
+}
+if (/assets\/vendor\//.test(indexHtml)) failures.push('index.html names a vendored file (assets/vendor/): it must load on demand only');
+for (const file of vendored) {
+  console.log(`  vendored, on demand: ${file.replace(OUT_DIR + '/', '')}`);
 }
 if (counted.length === 0) failures.push('index.html names no script or stylesheet: the budget would count nothing');
 

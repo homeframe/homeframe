@@ -251,8 +251,9 @@ def agent_config(request: Request, ctx: AppContext = Depends(get_context)) -> di
         # `TabletBluetoothProxy`, #241): passive scanning on its ESPHome device.
         **({"bluetooth_proxy": _bluetooth_proxy(panel)} if panel.platform == "android" else {}),
         # Hand gestures on its camera (panels/tablet_gestures.py, #241): on or
-        # off; what each does stays here.
-        **({"gestures": _gestures(panel)} if panel.platform == "android" else {}),
+        # off; what each does stays here. A wall's agent gives its page the
+        # camera for them (agent camera.py `GestureCamera`).
+        **({"gestures": _gestures(panel)} if _sees_gestures(panel) else {}),
         # Each kind of sound's level (models/panel.py `TabletVolume`), so the
         # app has them again after a restart; to a tablet only.
         **({"volume": _volume(panel)} if panel.platform == "android" else {}),
@@ -449,6 +450,12 @@ def _bluetooth_proxy(panel: Panel) -> dict:
     from homeframe.panels import android
 
     return android.bluetooth_proxy_settings(panel)
+
+
+def _sees_gestures(panel: Panel) -> bool:
+    from homeframe.panels import tablet_gestures
+
+    return tablet_gestures.can_see(panel)
 
 
 def _gestures(panel: Panel) -> dict:

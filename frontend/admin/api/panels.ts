@@ -424,6 +424,9 @@ export const tabletApi = {
   /** Hand gestures in front of the tablet's camera (#241): on or off, the media player, each one's action. */
   tabletGestures: (id: string, body: Partial<TabletGestures>) =>
     request<TabletGestures>('PUT', `${panelPath(id)}/gestures`, body),
+  /** The same on a wall screen (a Pi or a PC with a camera): its page's browser looks for the hand. */
+  screenGestures: (id: string, body: Partial<TabletGestures>) =>
+    request<TabletGestures>('PUT', `/api/panels/${encodeURIComponent(id)}/gestures`, body),
   /**
    * Each kind of sound's level: what is saved, else what the tablet reports (`levels`),
    * and its media stream as last reported (`percent`).
@@ -787,11 +790,13 @@ export type TabletGesture =
 /** What a gesture does on the picked media player (backend `GESTURE_ACTIONS`); `none` is the event only. */
 export type GestureAction = 'none' | 'play_pause' | 'next' | 'previous' | 'volume_up' | 'volume_down';
 
-/** Hand gestures on a tablet (backend models/panel.py `TabletGestures`, #241). */
+/** Hand gestures on a tablet or a wall screen (backend models/panel.py `TabletGestures`, #241). */
 export interface TabletGestures {
   enabled: boolean;
   media_player: string | null;
   actions: Partial<Record<TabletGesture, GestureAction>>;
+  /** A wall turned them off by itself: one look took too much of its processor (`ms` on average). */
+  stopped?: { why: 'too_slow'; ms: number; at: string } | null;
 }
 
 /** The last gesture a tablet saw (backend panels/tablet_gestures.py `status`). */
@@ -932,7 +937,8 @@ export interface LookingPolicy {
 }
 /** What a wall's camera watch last said (agent looking.py). */
 export type LookingState = 'off' | 'watching' | 'dark' | 'no_camera' | 'busy' | 'no_tools' | 'failed'
-  | 'house_camera';
+  | 'house_camera'
+  | 'gestures';
 /** How a wall camera's last still went (backend panels/looking_camera.py `_note`): why nobody was greeted. */
 export interface LastLook {
   /** When, ISO 8601. */

@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   tabletSpeaker: vi.fn(),
   tabletBluetoothProxy: vi.fn(),
   tabletGestures: vi.fn(),
+  screenGestures: vi.fn(),
   tabletVolume: vi.fn(),
   setTabletVolume: vi.fn(),
 }));
@@ -754,6 +755,29 @@ describe('the panel console', () => {
     }} onClose={() => {}} />);
     await screen.findByAltText('What Kitchen is showing');
     expect(screen.getByRole('region', { name: 'Hand gestures' }).textContent).toContain('Last seen: Thumbs up.');
+  });
+
+  it('offers hand gestures on a wall with a camera, says the camera is shared, and why it stopped (#241)', async () => {
+    registerCatalog('en', adminWords);
+    mocks.screenGestures.mockResolvedValue({ enabled: true, media_player: null, actions: {} });
+    const wall = { ...PANEL, has_camera: true } as unknown as PanelInfo;
+    const view = render(<PanelConsole panel={wall} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    const region = screen.getByRole('region', { name: 'Hand gestures' });
+    expect(region.textContent).toContain("in this screen's browser only");
+    expect(region.textContent).toContain('The camera is shared');
+    const on = within(region).getByLabelText('Use hand gestures') as HTMLInputElement;
+    expect(on.checked).toBe(false);
+    fireEvent.click(on);
+    await waitFor(() => expect(mocks.screenGestures).toHaveBeenCalledWith('kitchen', { enabled: true }));
+    expect(mocks.tabletGestures).not.toHaveBeenCalled();
+    view.unmount();
+    // Turned off by the screen itself: said, with how long a look took.
+    render(<PanelConsole panel={{
+      ...wall, tablet_gestures: { enabled: false, media_player: null, actions: {}, stopped: { why: 'too_slow', ms: 180, at: '' } },
+    } as unknown as PanelInfo} onClose={() => {}} />);
+    await screen.findByAltText('What Kitchen is showing');
+    expect(screen.getByRole('region', { name: 'Hand gestures' }).textContent).toContain('each look took about 180 ms');
   });
 
   it('shows no speaker on a screen that is not a tablet', async () => {

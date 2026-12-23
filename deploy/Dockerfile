@@ -23,6 +23,8 @@ COPY frontend/ ./
 # strings and the e-ink faces' words. Without them those columns read "not measured".
 COPY tv-app/app/src/main/res/ /tv-app/app/src/main/res/
 COPY tv-app/tablet/src/main/res/ /tv-app/tablet/src/main/res/
+# The hand gestures model a wall screen uses too (frontend scripts/mediapipe-files.mjs, #241).
+COPY tv-app/tablet/src/main/assets/gesture_recognizer.task /tv-app/tablet/src/main/assets/gesture_recognizer.task
 COPY backend/homeframe/eink/words.py /backend/homeframe/eink/words.py
 # Both bundles. `build:runtime` alone produces a working panel and a 404 on
 # /admin — which is exactly the kind of thing that only shows up the first time
