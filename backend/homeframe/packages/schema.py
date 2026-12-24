@@ -39,8 +39,10 @@ ARRANGE_FLOOR = "0.3.1"
 #: itself: an older install then says "needs a newer Homeframe".
 TABLET_ARRANGE_FLOOR = "0.3.5"
 #: The first Homeframe that reads a board's named pages (`Layout.pages`, #305,
-#: #309). A file that carries them asks for it, as an arrangement does.
-PAGES_FLOOR = "0.3.9"
+#: #309). A file that carries them asks for it, as an arrangement does. This
+#: build's own version until the release that ships them: set it to that
+#: release's number then (a floor above the running version refuses the file).
+PAGES_FLOOR = "0.3.8"
 
 #: Tile kinds a board can lead with: a candidate key's part before the colon
 #: (core/window_plan.py). Anything else is a widget a newer Homeframe has.

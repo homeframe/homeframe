@@ -47,7 +47,7 @@ export const clock = (iso) => formatTime(new Date(iso));
 
 /** What a chore's row says beside its name. */
 export function choreLine(chore) {
-  let when = chore.state === 'late' ? (chore.once ? 'Still to do' : 'Late') : windowWords(chore.window);
+  let when = chore.state === 'late' ? t(chore.once ? 'chores.late.once' : 'chores.grabs.late') : windowWords(chore.window);
   // A sensor's chore that fell due overnight: "by 8:00 AM tomorrow".
   if (!when && chore.sensor && chore.due_at) when = t('chores.due.tomorrow', { time: clock(chore.due_at) });
   const points = chore.points ? `+${chore.points}` : '';

@@ -566,6 +566,12 @@ def test_a_file_with_an_arrangement_asks_for_the_homeframe_that_reads_one(
 # --- named pages travel with the board (#305, #309) ---------------------------------
 
 
+def schema_floor() -> str:
+    from homeframe.packages import schema
+
+    return schema.PAGES_FLOOR
+
+
 def _paged(client: AdminClient, board_id: str) -> None:
     """The den's arranged board with named pages: Home, and Lights with the
     light, its copy and a tile the file never carries."""
@@ -600,7 +606,7 @@ def test_named_pages_are_shared_by_role_and_land_on_the_importers_tiles(
             {"name": "Lights", "icon": "lights", "tiles": ["lights", "lights_c1"]},
         ],
     }
-    assert doc["min_homeframe"] == "0.3.9"
+    assert doc["min_homeframe"] == schema_floor()
     assert "Named pages: “Home”, “Lights”" in out["privacy"]["included"]
     token = _inspect(house, _file(doc)).json()["token"]
     bindings = {"timer": "timer:timer.quince_nook_timer", "lights": "lights", "speaker": None}

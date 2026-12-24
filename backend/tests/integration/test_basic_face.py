@@ -158,6 +158,30 @@ def test_the_model_is_the_boards_plain_tiles_the_weather_and_the_clock(house) ->
     assert token not in json.dumps(model)
 
 
+def test_a_board_with_named_pages_sends_each_pages_tiles(house) -> None:
+    # #305, #309: the page draws a row of buttons, one a named page, over the tiles.
+    admin, token = house
+    with without_session(admin) as raw:
+        keys = {tile["label"]: tile["key"] for tile in face(raw, token)["tiles"]}
+        assert face(raw, token)["pages"] == []
+    record = admin.get("/api/dashboards/kitchen").json()
+    record["named_pages"] = {"nav": "tabs", "pages": [
+        {"id": "home", "name": "Home", "tiles": []},
+        {"id": "outside", "name": "Outside", "icon": "star",
+         "tiles": [keys["Garage"], keys["Lights"]]},
+    ]}
+    assert admin.put("/api/dashboards/kitchen", json=record).status_code == 200
+    published = admin.post("/api/dashboards/kitchen/publish", params={"force": True})
+    assert published.status_code == 200, published.text
+    with without_session(admin) as raw:
+        model = face(raw, token)
+    assert [tile["label"] for tile in model["tiles"]] == ["Lights", "Garage", "Heating"]
+    assert model["pages"] == [
+        {"name": "Home", "keys": [keys["Heating"]]},
+        {"name": "Outside", "keys": [keys["Lights"], keys["Garage"]]},
+    ]
+
+
 def test_the_admin_sees_which_screen_shows_the_basic_view_and_what_was_left_out(house) -> None:
     admin, token = house
     admin.post("/api/panels", json={"id": "hall", "name": "Hall", "dashboard_id": "kitchen"})
