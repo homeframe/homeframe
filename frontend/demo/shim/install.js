@@ -218,13 +218,14 @@ function styleOwner(property) {
 for (const property of ['backgroundImage', 'background', 'cssText']) wrapSetter(styleOwner(property), property, cssUrls);
 /* Chromium keeps the style properties off every prototype (named properties),
  * so `style.backgroundImage = url(server)` passes the setters above. A style
- * attribute naming the server is put right before the next style recalc, so
+ * attribute naming the server (or another site) is put right before the next style recalc, so
  * nothing is fetched: a mutation is answered in a microtask, before any frame. */
 const fixStyles = (records) => {
   for (const record of records) {
     const node = record.target;
     const value = node.getAttribute?.('style');
-    if (value && value.includes('/api/') && value.includes('url(')) {
+    // A cover from Music Assistant is another site's picture: put right too.
+    if (value && value.includes('url(') && (value.includes('/api/') || /url\((['"]?)https?:/.test(value))) {
       const fixed = cssUrls(value);
       if (fixed !== value) realSetAttribute.call(node, 'style', fixed);
     }

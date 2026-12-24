@@ -32,9 +32,9 @@ subscription, no account, no YAML.
 > offers to connect the integration by itself. No Home Assistant OS? Run the
 > server with [Docker](#with-docker-on-any-always-on-machine).
 
-<a href="https://homeframe.github.io/homeframe/media/homeframe-promo.mp4"><img src="docs/media/homeframe-promo-play.png" alt="Play the 70-second video with narration: a day in the house, from the morning to the doorbell to bedtime" width="100%"></a>
+<a href="https://homeframe.github.io/homeframe/media/homeframe-film.mp4"><img src="docs/media/homeframe-film-play.png" alt="Play the 53-second film with narration: a day in a house with Homeframe, from the morning to the doorbell to bedtime" width="100%"></a>
 
-<p align="center"><sub>A day in the house, in 70 seconds, with sound.</sub></p>
+<p align="center"><sub>A day in the house, in under a minute, with sound. The rooms are made for the film; every screen in it is the real app.</sub></p>
 
 ![Five screens of one made-up house: the living room TV in music mode, the kitchen wall with the morning's weather and calendar, the bedside clock, a phone, and the hall's e-ink board](docs/media/hero.png)
 
@@ -144,7 +144,7 @@ and the admin tells you what is missing and links to help
 | ![Every screen in the house, and how each is doing](docs/images/device-health.png) | ![The living room's wall screen: the doorbell, a timer and a note arrive](docs/media/living.webp) |
 | **Every screen's health on one page** — and what to do when one looks wrong | **The house speaks up** — a timer, a note, the doorbell |
 
-There is also [a silent one-minute tour](https://homeframe.github.io/homeframe/media/homeframe-tour.mp4) of the demo.
+There is also [a silent one-minute tour](https://homeframe.github.io/homeframe/media/homeframe-tour.mp4) of the demo, and [a narrated walk through the screens alone](https://homeframe.github.io/homeframe/media/homeframe-promo.mp4) (70 seconds).
 
 Everything here shows the demo house. The loops are filmed by a script
 (`tools/media/record.py`), never by hand; the TV pictures are the TV app's
