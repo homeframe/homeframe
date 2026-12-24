@@ -223,6 +223,31 @@ def keyed(tiles: list[dict[str, Any]]) -> list[tuple[str, dict[str, Any]]]:
     return [(str(t.get("key") or g), t) for g, t in zip(generated, tiles, strict=True)]
 
 
+def named_pages_of(board) -> list[dict[str, Any]]:
+    """The board's named pages (#305) as the page switches between them, or
+    none: fewer than two pages is the board as one set (frontend
+    core/named-pages.js `namedPagesOf`)."""
+    named = getattr(board, "named_pages", None)
+    pages = list(named.pages) if named is not None else []
+    if len(pages) < 2:
+        return []
+    return [{"name": page.name, "tiles": list(page.tiles)} for page in pages]
+
+
+def pages_of_keys(keys: list[str], pages: list[dict[str, Any]]) -> dict[str, list[int]]:
+    """Which pages each tile key is on: the ones that name it, and Home (the
+    first) for a tile no page names (core/named-pages.js `sortOntoPages`)."""
+    claimed = {key for page in pages for key in page["tiles"]}
+    return {
+        key: [
+            at
+            for at, page in enumerate(pages)
+            if key in page["tiles"] or (at == 0 and key not in claimed)
+        ]
+        for key in keys
+    }
+
+
 def toggle_call(entities: list[str], on: bool) -> tuple[str, str]:
     """The service that turns these on or off: their own domain's when they
     share one, `homeassistant.*` otherwise (as the runtime's `toggleEntity`)."""
@@ -519,6 +544,8 @@ class BasicFaces:
             "okwake": None,
             "trash": None,
             "tiles": [],
+            #: The board's named pages (#305): [{name, keys}], the tiles shown on each.
+            "pages": [],
             "scenes": [],
             "problem": None,
             "words": {
@@ -573,7 +600,7 @@ class BasicFaces:
             return out
         out["title"] = room_name(ctx, panel.room_id) if panel.room_id else board.name
 
-        out["tiles"], skipped = self._tiles(panel, board, tiles, states, locale, now)
+        out["tiles"], skipped, out["pages"] = self._tiles(panel, board, tiles, states, locale, now)
         out["scenes"] = self._scenes(panel, board, config, tiles, states, now)
 
         if weather_id:
@@ -646,7 +673,9 @@ class BasicFaces:
 
     def _tiles(
         self, panel: Panel, board, tiles: list[dict], states: dict, locale: str, now: datetime
-    ) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    ) -> tuple[list[dict[str, Any]], dict[str, int], list[dict[str, Any]]]:
+        """The tiles shown, what was left out by kind, and the board's named
+        pages with the keys shown on each: up to MAX_SHOWN_TILES a page."""
         allowed, needs_pin = control_scope(board)
         if needs_pin and not self._pin_set():
             allowed = allowed - needs_pin  # no PIN set: guarded is not switchable
@@ -654,7 +683,15 @@ class BasicFaces:
         visible = {id(t) for t in arrange.visible(tiles, states, now)}
         out: list[dict[str, Any]] = []
         skipped: dict[str, int] = {}
-        for key, tile in keyed(tiles):
+        named = named_pages_of(board)
+        all_keyed = keyed(tiles)
+        on_pages = (
+            pages_of_keys([key for key, _tile in all_keyed], named)
+            if named
+            else {key: [0] for key, _tile in all_keyed}
+        )
+        shown: list[list[str]] = [[] for _ in named] if named else [[]]
+        for key, tile in all_keyed:
             if id(tile) not in visible:
                 continue
             if scene_of(tile):
@@ -664,7 +701,8 @@ class BasicFaces:
                 entity = tile_entities(tile)[0]
                 if sensor_class(entity, states.get(entity)) is None:
                     shape = None
-            if shape is None or len(out) >= MAX_SHOWN_TILES:
+            room = [at for at in on_pages.get(key, []) if len(shown[at]) < MAX_SHOWN_TILES]
+            if shape is None or not room:
                 kind = str(tile.get("kind") or "other")[:24]
                 skipped[kind] = skipped.get(kind, 0) + 1
                 continue
@@ -678,7 +716,10 @@ class BasicFaces:
             if line["can"] and needs_pin & set(tile_entities(tile)):
                 line["pin"] = True  # the page asks on its pad first
             out.append(line)
-        return out, skipped
+            for at in room:
+                shown[at].append(key)
+        pages = [{"name": page["name"], "keys": shown[at]} for at, page in enumerate(named)]
+        return out, skipped, pages
 
     def _scenes(
         self, panel: Panel, board, config: dict, tiles: list[dict], states: dict, now: datetime

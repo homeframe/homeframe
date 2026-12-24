@@ -96,6 +96,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/media-start.css',
       'pages/recipes.css',
       'pages/meals.css',
+      'pages/chores.css',
       'pages/music-mode-screen.css',
       'board/wall-drawing.css',
     ]);
@@ -111,6 +112,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
     expect(css).toContain('.hd-musicface {');
     expect(css).toContain('.hd-musicstart {');
     expect(css).toContain('.hd-mc {');
+    expect(css).toContain('.hd-chores {');
   });
 
   it('keeps them out of the sheet the build makes: the entry imports none of them', () => {

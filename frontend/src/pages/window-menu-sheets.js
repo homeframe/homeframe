@@ -9,3 +9,5 @@
 export { timersSheet } from './window-timers.js';
 export { wifiSheet } from './window-wifi.js';
 export { inboxSheet, inboxWallIo } from './window-inbox.js';
+// The inbox's rows are the chore chart's: its stylesheet (window-chores.css).
+export { styles } from './window-chores.js';

@@ -272,6 +272,7 @@ def export_one(
             job=job,
             garages=_garages(ctx),
             arrange=board.arrange.model_dump(mode="json") if board.arrange else None,
+            named_pages=board.named_pages.model_dump(mode="json") if board.named_pages else None,
         )
         if not raw["layout"]["tiles"]:
             raise HTTPException(
@@ -654,12 +655,19 @@ async def _built(
     )
     # The shared arrangement (#149), on the tiles this room was bound to.
     shared = package.doc.layout.arrange
-    if shared is not None and len(config.get("tiles") or []) == len(picks):
-        arranged = arrangement.adopt(
-            shared.model_dump(mode="json", exclude_defaults=True), config["tiles"], picked_roles
-        )
+    shared_arrange = shared.model_dump(mode="json", exclude_defaults=True) if shared else None
+    if shared_arrange is not None and len(config.get("tiles") or []) == len(picks):
+        arranged = arrangement.adopt(shared_arrange, config["tiles"], picked_roles)
         if arranged is not None:
             dashboard = dashboard.model_copy(update={"arrange": arranged})
+    # Its named pages (#305), on the same tiles.
+    pages = package.doc.layout.pages
+    if pages is not None and len(config.get("tiles") or []) == len(picks):
+        named = arrangement.adopt_pages(
+            pages.model_dump(mode="json"), shared_arrange, config["tiles"], picked_roles
+        )
+        if named is not None:
+            dashboard = dashboard.model_copy(update={"named_pages": named})
     return dashboard, config, [labels.get(p.key, p.key) for p in picks]
 
 

@@ -46,11 +46,12 @@ import { glyph, idOf, idsOf, snapshotFor } from './window-common.js';
 import { alertLine, alertsIn, alertsSheet } from '../core/weather-alerts.js';
 import { leaveByLine } from './window-day.js';
 import { chip, chips, optimistic, row, rowLevel, rowName, rowOpen, rows, lineWords, stateWords, switchButton } from './window-parts.js';
-import { choreLine, choresIo } from './window-chores.js';
+import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer } from './window-phone-player.js';
 import { locksSheet, setPointText } from './window-sheets.js';
 import { paintTileFaces, tileButton, tileValue } from './window-tiles.js';
 import { decide } from '../core/arrange.js';
+import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
 
 export const PHONE_SECTIONS = {
   home: ['status', 'today', 'chores', 'rooms', 'climate', 'quick', 'cameras', 'car'],
@@ -431,27 +432,62 @@ export function installPhone(w, doc = globalThis.document) {
   }
 
   /* --- quick: the board's other tiles, as the wall draws them ------------- */
+  /* A board's named pages (#305): a row of chips over the grid, Home first.
+   * Home is the Quick grid as ever, less the tiles another page holds; any
+   * other page is its own tiles, every kind, as the wall draws them. A
+   * phone's own `quick` list is the grid whatever the pages say. */
   function quickCard() {
-    const tiles = quickTiles(config);
-    if (!tiles.length) return null;
-    const built = tiles.map((tile) => {
-      const { node, value, gate, label } = tileButton(tile, () => w.activate(tile), 'hd-ph__tile', sayAway);
-      painters.push((states) => {
-        gate.paint();
-        // "Only show when..." (#121), as the wall decides it; undecided keeps what it showed.
-        if (tile.when) {
-          const said = decide(tile.when, states);
-          if (said !== null) node.hidden = !said;
-        }
-        const v = tileValue(tile, states, { frigate: w.live.frigate, speakers: w.speakers(), pets: w.pets });
-        const text = `${v.value}${v.unit ?? ''}`;
-        if (value.textContent !== text) value.replaceChildren(el('span', { text: v.value }), ...(v.unit ? [el('small', { text: v.unit })] : []));
-        node.classList.toggle('is-on', Boolean(v.on));
-        if (tile.kind === 'pets') paintTileFaces(label, v.faces);
+    const named = Array.isArray(config.phone?.quick) ? null : namedPagesOf(w.live?.dashboard?.named_pages);
+    const all = (config.tiles ?? []).filter((tile) => tile.kind !== 'custom');
+    const onPages = named ? sortOntoPages(all, named) : null;
+    const home = quickTiles(config);
+    const tilesOf = (at) => (!onPages ? home : at === 0 ? home.filter((tile) => onPages[0].includes(tile)) : onPages[at]);
+    if (!onPages && !home.length) return null;
+    let quickPainters = [];
+    painters.push((states) => { for (const paint of quickPainters) paint(states); });
+    const grid = el('div', { class: 'hd-ph__grid' });
+    // A page chosen is painted at once; the first is painted with the face.
+    const show = (at, paint = true) => {
+      quickPainters = [];
+      grid.replaceChildren(...tilesOf(at).map((tile) => quickTile(tile, quickPainters)));
+      if (paint) for (const each of quickPainters) each(w.live.states ?? {});
+    };
+    show(0, false);
+    const tabs = (named?.pages ?? []).map((page, at) => {
+      const tab = chip(page.name, () => {
+        tabs.forEach((other, i) => {
+          other.classList.toggle('is-solid', i === at);
+          other.setAttribute('aria-pressed', String(i === at));
+        });
+        show(at);
       });
-      return node;
+      tab.classList.toggle('is-solid', at === 0);
+      tab.setAttribute('aria-pressed', String(at === 0));
+      return tab;
     });
-    return card('Quick', 'tune', [el('div', { class: 'hd-ph__grid', children: built })]);
+    const strip = tabs.length ? chips(tabs, 'hd-ph__pages') : null;
+    strip?.setAttribute('role', 'group');
+    strip?.setAttribute('aria-label', t('tiles.namedPages.label'));
+    return card('Quick', 'tune', [strip, grid].filter(Boolean));
+  }
+
+  /** One tile of the Quick grid, its painter added to `into`. */
+  function quickTile(tile, into) {
+    const { node, value, gate, label } = tileButton(tile, () => w.activate(tile), 'hd-ph__tile', sayAway);
+    into.push((states) => {
+      gate.paint();
+      // "Only show when..." (#121), as the wall decides it; undecided keeps what it showed.
+      if (tile.when) {
+        const said = decide(tile.when, states);
+        if (said !== null) node.hidden = !said;
+      }
+      const v = tileValue(tile, states, { frigate: w.live.frigate, speakers: w.speakers(), pets: w.pets });
+      const text = `${v.value}${v.unit ?? ''}`;
+      if (value.textContent !== text) value.replaceChildren(el('span', { text: v.value }), ...(v.unit ? [el('small', { text: v.unit })] : []));
+      node.classList.toggle('is-on', Boolean(v.on));
+      if (tile.kind === 'pets') paintTileFaces(label, v.faces);
+    });
+    return node;
   }
 
   /* --- cameras: the first one large, the rest two to a row; a tap is live --- */

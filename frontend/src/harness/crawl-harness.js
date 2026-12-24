@@ -30,7 +30,7 @@ import { prefetchParts } from '../core/lazy.js';
 import THEMES from './themes.json';
 import { refusalWords } from '../core/access.js';
 import { setMusicAccess } from '../core/music-access.js';
-import { choresIo } from '../pages/window-chores.js';
+import { choresIo } from '../pages/window-chores-io.js';
 import { tileKeys } from '../core/arrange.js';
 
 const params = new URLSearchParams(globalThis.location.search);
