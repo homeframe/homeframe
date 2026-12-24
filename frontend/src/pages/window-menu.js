@@ -31,7 +31,7 @@ import { dayWeatherLine } from './window-day.js';
 import { calendarPart, forecastDayPart, peopleSection, weatherSheet } from './window-house.js';
 import { lazyPart } from '../core/lazy.js';
 import { awayReason, awayWords, houseGate } from './window-away.js';
-import { chip, optimistic, row, rowLevel, rowName, rows, section as partSection, switchButton } from './window-parts.js';
+import { chip } from './window-parts.js';
 
 /* The Intercom sheet (window-intercom.js: rooms, people, missed calls) is code
  * loaded on demand: opened by a person, fetched ahead in idle time (core/lazy.js). */
@@ -42,8 +42,8 @@ export const wallSoundPart = lazyPart('wall sound sheet', () => import('./window
 /* The Timers and Wi-Fi sheets (window-menu-sheets.js): opened by a person from
  * the menu, on few screens and seldom; fetched ahead in idle time like the rest. */
 export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-menu-sheets.js'));
-/* The car's remote start (window-car-start.js, #307): on few boards, opened by a person. */
-const carStartPart = lazyPart('car remote start', () => import('./window-car-start.js'));
+/* The car (window-car.js): on few boards, opened by a person. */
+const carCode = lazyPart('car', () => import('./window-car.js'));
 /** How long an answer about the wall's sound stands before the menu asks again. */
 const WALL_SOUND_ASK_MS = 30_000;
 /** How often, at most, a wall asks whether the household inbox is offered here. */
@@ -283,55 +283,10 @@ export function installMenu(w) {
     w.openKept(camerasPage());
   }
 
-  /** The car, as the old Away page had it: battery, range, locked, charging,
-   *  where, the cable, and the charge switch; its remote start where it has one.
-   *  Nothing here unlocks a car from a wall. */
-  function carPart() {
-    const car = config.car;
-    if (!car) return null;
-    const lines = [
-      ['Battery', car.battery, (s) => `${Math.round(Number(s.state))}%`],
-      ['Range', car.range, (s) => `${Math.round(Number(s.state))} ${s.attributes?.unit_of_measurement ?? ''}`.trim()],
-      ['Doors', car.lock, (s) => (s.state === 'locked' ? 'Locked' : s.state === 'unlocked' ? 'Unlocked' : s.state)],
-      ['Charging', car.charging, (s) => s.state.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())],
-      ['Where', car.location, (s) => (s.state === 'home' ? 'Home' : s.state === 'not_home' ? 'Away' : s.state)],
-      ['Cable', car.cable, (s) => (s.state === 'on' ? 'Plugged in' : s.state === 'off' ? 'Unplugged' : s.state)],
-    ].filter(([, id]) => id).map(([label, id, read]) => {
-      const level = rowLevel();
-      return { id, read, level, line: row([rowName(label), level], ['hd-win__row--solo']) };
-    });
-    // Starting or stopping a charge: the old Away page's one control (its toggle).
-    if (car.charge_switch) {
-      const id = car.charge_switch;
-      const hold = optimistic();
-      const level = rowLevel();
-      const sw = switchButton('Charge', () => {
-        hold.press(!hold.shown(w.live.states?.[id]?.state === 'on'));
-        paintCharge(w.live.states);
-        w.live.callService?.('switch', 'toggle', { target: { entity_id: id } });
-      });
-      const paintCharge = (states) => {
-        const on = hold.shown(states?.[id]?.state === 'on');
-        sw.classList.toggle('is-on', on);
-        setText(level, on ? 'On' : 'Off');
-      };
-      lines.push({ id, read: null, level, paintSelf: paintCharge, line: row([rowName('Charge'), level, sw], ['hd-win__row--solo']) });
-    }
-    // Its remote start, where the car has one (#307): behind a second tap and an adult's PIN.
-    if (car.remote_start) {
-      const start = carStartPart.loaded?.carStart(w, car.remote_start);
-      if (start) lines.push(start);
-      else carStartPart.load().catch(() => {});
-    }
-    const node = partSection({ title: car.name ?? 'Car', icon: 'car', children: [rows(lines.map((l) => l.line))] });
-    const paint = (states) => lines.forEach((l) => {
-      if (l.paintSelf) return l.paintSelf(states);
-      const st = states?.[l.id];
-      setText(l.level, st && st.state !== 'unavailable' && st.state !== 'unknown' ? l.read(st) : '—');
-    });
-    paint(w.live.states);
-    return { node, paint };
-  }
+  /** The car (window-car.js, on demand): null without one, or before its code is in. */
+  const carPart = () => (config.car ? carCode.loaded?.carPart(w, config.car) ?? null : null);
+  /** `open()` once the car's code is in (fetched ahead, so nearly always at once). */
+  const withCar = (open) => (config.car && !carCode.loaded ? carCode.load().then(open, open) : open());
 
   // A face is one node: the quiet row keeps its own, the sheet a copy of it, made
   // once per picture. A fresh copy each paint swapped every avatar on every state
@@ -341,6 +296,9 @@ export function installMenu(w) {
   const copies = new Map();
 
   function openPeople(back = null) {
+    withCar(() => showPeople(back));
+  }
+  function showPeople(back) {
     const people = housePeople();
     // Their phones' batteries, as the old Away page's gauges had them.
     const phones = new Map((config.people?.phones ?? []).map((p) => [p.person, p.entity]));
@@ -693,11 +651,11 @@ export function installMenu(w) {
   });
 
   /** The car on its own (a phone's car card): what the People sheet has under the family. */
-  function openCar() {
+  const openCar = () => withCar(() => {
     const part = carPart();
     // Every line and the charge switch are Home Assistant's: held while it is away.
     if (part) openHosted(config.car?.name ?? 'Car', 'car', [part], null, null, true);
-  }
+  });
 
   Object.assign(w, { allOf, openHouse, openPeople, openRooms, openCar, openPath, personName, faceImage, moreButton });
 }

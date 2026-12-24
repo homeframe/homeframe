@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { remoteStartLine } from './window-car-start.js';
+import { carPart, remoteStartLine } from './window-car.js';
 
 /* The car's remote start (#307): a second tap, then the server's PIN. */
 
@@ -62,5 +62,13 @@ describe('remote start', () => {
     const { line, paint } = remoteStartLine(live, 'button.r');
     paint(live.states);
     expect(chipOf(line).disabled).toBe(true);
+  });
+
+  it('sits in the car’s part after its readings, only where the car has one', () => {
+    const live = { states: { 'sensor.b': { state: '78', attributes: {} }, 'button.r': { state: 'unknown' } }, callService: vi.fn() };
+    const part = carPart({ live }, { name: 'Rover', battery: 'sensor.b', remote_start: 'button.r' });
+    expect([...part.node.querySelectorAll('.hd-win__row')].map((r) => r.textContent)).toEqual(['Battery78%', 'Remote startStart']);
+    const plain = carPart({ live }, { name: 'Rover', battery: 'sensor.b' });
+    expect(plain.node.textContent).not.toContain('Remote start');
   });
 });
