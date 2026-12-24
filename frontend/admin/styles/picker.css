@@ -97,12 +97,29 @@
 /* Closed, the chevron points the way the page reads; open, it points down either way. */
 [dir='rtl'] .hda-picker__expand svg { transform: scaleX(-1); }
 [dir='rtl'] .hda-picker__expand[aria-expanded="true"] svg { transform: rotate(90deg); }
+.hda-picker__filters > :only-child { grid-column: 1 / -1; }
+.hda-picker__views { justify-self: start; }
+/* Browsing by room or by kind (#307): a heading per group that opens. */
+.hda-picker__group { display: grid; gap: 1px; }
+.hda-picker__group-head {
+  display: flex; align-items: center; gap: var(--space-2xs); min-height: 34px; padding: 0 var(--space-xs);
+  border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-ink);
+  font: inherit; font-weight: 600; text-align: start; cursor: pointer;
+}
+.hda-picker__group-head:hover { background: var(--color-paper-3); }
+.hda-picker__group-head:focus-visible { outline: none; box-shadow: var(--ring); }
+.hda-picker__group-head svg { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--dur-short) var(--ease-out); }
+.hda-picker__group-head[aria-expanded="true"] svg { transform: rotate(90deg); }
+[dir='rtl'] .hda-picker__group-head svg { transform: scaleX(-1); }
+[dir='rtl'] .hda-picker__group-head[aria-expanded="true"] svg { transform: rotate(90deg); }
+.hda-picker__group-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hda-picker__group-count { flex: none; font-size: var(--text-cap); font-weight: 500; color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
 .hda-picker__members { list-style: none; margin: 0; padding: 0; padding-inline-start: var(--space-sm); border-inline-start: 1px solid var(--color-rule); margin-inline-start: var(--space-xs); display: grid; gap: 1px; }
 .hda-picker__empty { padding: var(--space-sm) var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); }
 
 
 /* A finger's target on a phone-width window or a touch screen (primitives.css). */
 @media (pointer: coarse), (max-width: 767px) {
-  .hda-picker__trigger, .hda-pane .hda-picker__trigger, .hda-picker__option,
+  .hda-picker__trigger, .hda-pane .hda-picker__trigger, .hda-picker__option, .hda-picker__group-head,
   .hda-picker .hda-picker__filters .hda-select { min-height: 44px; }
 }

@@ -44,6 +44,8 @@ ACTUATORS: frozenset[str] = frozenset(
 SENSITIVE_WORDS: frozenset[str] = frozenset(
     {"garage", "gate", "gates", "lock", "locks", "unlock", "deadbolt", "alarm", "door", "doors"}
 )
+#: With "start", words that make an actuator a car's remote start (#307).
+CAR_START_WORDS: frozenset[str] = frozenset({"remote", "engine", "ignition"})
 #: Domains that only report: there is nothing to switch, so nothing to hide.
 READ_ONLY_DOMAINS: frozenset[str] = frozenset({
     "sensor", "binary_sensor", "weather", "sun", "person", "zone", "device_tracker",
@@ -442,7 +444,8 @@ def _approved_run(policy: Policy, domain: str, service: str, refs: set[str]) -> 
 
 
 def is_sensitive(entity_id: str, fact: Fact | None) -> bool:
-    """Whether this entity is a lock, an alarm, a garage door, a gate or a door."""
+    """Whether this entity is a lock, an alarm, a garage door, a gate or a door,
+    or a car's remote start."""
     entity_id = entity_id.strip().lower()
     domain, _, object_id = entity_id.partition(".")
     if "garage" in entity_id or domain in SENSITIVE_DOMAINS:
@@ -456,6 +459,9 @@ def is_sensitive(entity_id: str, fact: Fact | None) -> bool:
     if domain in ACTUATORS:
         words = set(_TOKENS.split(f"{object_id} {(fact.name if fact else '')}".lower()))
         if words & SENSITIVE_WORDS:
+            return True
+        # A car's remote start (#307, ha/vehicles.py `is_remote_start`): a lock's guard.
+        if "start" in words and words & CAR_START_WORDS:
             return True
     return False
 

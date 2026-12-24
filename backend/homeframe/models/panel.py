@@ -1380,6 +1380,10 @@ class Panel(BaseModel):
     backlight_control: BacklightControl = "auto"
     # Video on this screen itself (#234): off until somebody turns it on.
     wall_watch: WallWatch = Field(default_factory=WallWatch)
+    # This screen's own tile icons (#307, models/tile_icons.py): board id ->
+    # tile key -> icon, changed on the screen itself (press and hold a tile).
+    # Wins over the board's icons for every screen. Empty for most screens.
+    tile_icons: dict[str, dict[str, str]] = Field(default_factory=dict)
     # This screen's sound played in other rooms (#265, music/screen_sound.py),
     # when its own room is one of them: the screen's speakers are silenced
     # and the room's speaker plays, so every room is in step. True keeps the
@@ -1558,6 +1562,13 @@ class Panel(BaseModel):
     @classmethod
     def _stay_open_once_each(cls, values: list[str] | None) -> list[str] | None:
         return unique(values)
+
+    @field_validator("tile_icons")
+    @classmethod
+    def _tile_icons(cls, value: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+        from homeframe.models.tile_icons import screen_icons_valid
+
+        return screen_icons_valid(value)
 
     @field_validator("own_entities")
     @classmethod

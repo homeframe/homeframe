@@ -13,7 +13,7 @@ import { el } from '../core/dom.js';
 import { formatTime, isolate } from '../core/format.js';
 import { conditionLabel, weatherIcon } from '../core/weather.js';
 import { alertDetails, alertsOf, healthLevelsOf, levelsDetails } from '../core/weather-alerts.js';
-import { faceCircle, hasNumber, row, rowLevel, rowName, rows, section } from './window-parts.js';
+import { faceCircle, hasNumber, row, rowLevel, rowName, rowOpen, rows, section } from './window-parts.js';
 import { formatLocale, t } from '../core/i18n.js';
 import { lazyPart } from '../core/lazy.js';
 
@@ -29,6 +29,10 @@ export const calendarPart = lazyPart('calendar', () => import('./window-calendar
 export const eventEditor = lazyPart('event editor', () => import('./window-event.js')
   // Its words with it, in this screen's language (the calendar catalog).
   .then(async (module) => { await module.eventWords(); return module; }));
+
+/* One forecast day's sheet (window-forecast-day.js, #307): opened from the
+ * weather sheet's next days, code on demand like the calendar. */
+export const forecastDayPart = lazyPart('forecast day', () => import('./window-forecast-day.js'));
 
 export const DAY_MS = 86400_000;
 
@@ -54,8 +58,9 @@ export function daysFromToday(daily, now = new Date()) {
   return (daily ?? []).filter((d) => midnight(new Date(d.datetime)) >= midnight(now));
 }
 
-/** The weather sheet: now, today in a line, then a row a day. */
-export function weatherSheet(weatherId, forecast, dayLine) {
+/** The weather sheet: now, today in a line, then a row a day. `openDay(day)`,
+ *  when given, makes each day a row that opens its hours, rain and wind. */
+export function weatherSheet(weatherId, forecast, dayLine, openDay = null) {
   const icon = el('span', { class: 'hd-win__wx-icon' });
   const temp = el('span', { class: 'hd-win__wx-temp' });
   const said = el('span', { class: 'hd-win__wx-said' });
@@ -99,12 +104,13 @@ export function weatherSheet(weatherId, forecast, dayLine) {
         rain ? `${Math.round(rain)}% rain` : null,
         hasNumber(d.temperature) ? `${Math.round(d.temperature)}°${hasNumber(d.templow) ? ` / ${Math.round(d.templow)}°` : ''}` : null,
       ].filter(Boolean).join(' · ');
-      return row([
+      const parts = [
         el('span', { class: 'hd-win__agenda-time', text: weekday(at) }),
         el('span', { class: 'hd-win__wx-small', children: [weatherIcon(d.condition, { size: 32 })] }),
         rowName(conditionLabel(d.condition)),
         level,
-      ], ['hd-win__row--solo']);
+      ];
+      return row(openDay ? [rowOpen(parts, () => openDay(d))] : parts, ['hd-win__row--solo']);
     }));
   };
   return { title: 'Weather', icon: 'weather', wide: true, sections: [now, official, days, levelsPart], paint };

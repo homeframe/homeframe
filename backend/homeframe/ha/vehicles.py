@@ -30,7 +30,7 @@ from homeframe.core.window_plan import VEHICLE_PLATFORMS
 # Integrations whose devices are never a car, whatever their sensors say.
 NOT_VEHICLES = frozenset({"mobile_app", "ios", "android_ip_webcam", "fully_kiosk"})
 # The domains a car's roles come from.
-DOMAINS = ["sensor", "binary_sensor", "lock", "device_tracker", "climate"]
+DOMAINS = ["sensor", "binary_sensor", "lock", "device_tracker", "climate", "button", "switch"]
 
 
 @dataclass(frozen=True)
@@ -48,6 +48,10 @@ class Vehicle:
     lock: str = ""
     location: str = ""
     climate: str = ""
+    # The car's remote start (#307): a button or a switch its integration
+    # offers, only where it offers one. A wall shows it behind an adult's PIN
+    # and a second tap, never on a kid's screen (permissions/policy.py).
+    remote_start: str = ""
 
     def tv_role(self) -> dict[str, str]:
         """The TVs' `car` role (tv/config.py CAR_FIELDS)."""
@@ -62,7 +66,9 @@ class Vehicle:
 
     def window_role(self) -> dict[str, str]:
         """The window's car (People sheet, models/dashboard.py `car`): what the
-        board shows of it. Read-only rows; nothing on a wall unlocks a car."""
+        board shows of it. Read-only rows; nothing on a wall unlocks a car. The
+        one control is its remote start, where the car has one, guarded like a
+        lock (models/dashboard.py `control_scope`)."""
         role = {
             "name": self.name,
             "battery": self.battery,
@@ -71,6 +77,7 @@ class Vehicle:
             "charging": self.charging,
             "location": self.location,
             "cable": self.cable,
+            "remote_start": self.remote_start,
         }
         return {key: value for key, value in role.items() if value}
 
@@ -140,6 +147,23 @@ def _best(entities: Iterable[Any], test: Callable[[Any], bool], prefer: tuple[st
     return min(found, key=rank).entity_id
 
 
+#: A start that is not the engine's: charging, a climate preset, a wash or a trip.
+_NOT_ENGINE = frozenset({"charge", "charging", "charger", "climate", "defrost", "heater", "seat",
+                         "wash", "trip", "navigation", "update"})
+
+
+def is_remote_start(entity: Any) -> bool:
+    """A car's remote start (#307): a button or a switch whose id or name says
+    "remote start" or "start engine", never a charge or a climate start. Only
+    an integration's own entity; a word that just mentions starting is not it."""
+    if getattr(entity, "domain", "") not in ("button", "switch"):
+        return False
+    words = _tokens(entity)
+    if words & _NOT_ENGINE or "start" not in words:
+        return False
+    return bool(words & {"remote", "engine", "ignition"})
+
+
 def _vehicle(device_id: str, entities: list[Any]) -> Vehicle | None:
     platforms = {getattr(e, "platform", "") or "" for e in entities}
     if platforms & NOT_VEHICLES:
@@ -173,6 +197,8 @@ def _vehicle(device_id: str, entities: list[Any]) -> Vehicle | None:
     location = _best(entities, lambda e: e.domain == "device_tracker",
                      prefer=("location", "tracker"), avoid=("route", "destination"))
     climate = _best(entities, lambda e: e.domain == "climate", prefer=("climate",))
+    remote_start = _best(entities, is_remote_start, prefer=("remote_start", "start_engine",
+                                                            "engine_start"))
     if not (range_ or location) or not (battery or range_):
         return None  # a car integration's account, charger or wall connector, not a car
     first = entities[0]
@@ -188,6 +214,7 @@ def _vehicle(device_id: str, entities: list[Any]) -> Vehicle | None:
         lock=lock,
         location=location,
         climate=climate,
+        remote_start=remote_start,
     )
 
 

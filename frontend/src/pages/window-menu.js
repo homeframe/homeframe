@@ -28,7 +28,7 @@ import { hasWifiCard } from '../core/wifi-card.js';
 import { hasVolume, volumeSheet } from './window-volume.js';
 import { glyph, idOf, idsOf, snapshotFor } from './window-common.js';
 import { dayWeatherLine } from './window-day.js';
-import { calendarPart, peopleSection, weatherSheet } from './window-house.js';
+import { calendarPart, forecastDayPart, peopleSection, weatherSheet } from './window-house.js';
 import { lazyPart } from '../core/lazy.js';
 import { awayReason, awayWords, houseGate } from './window-away.js';
 import { chip, optimistic, row, rowLevel, rowName, rows, section as partSection, switchButton } from './window-parts.js';
@@ -42,6 +42,8 @@ export const wallSoundPart = lazyPart('wall sound sheet', () => import('./window
 /* The Timers and Wi-Fi sheets (window-menu-sheets.js): opened by a person from
  * the menu, on few screens and seldom; fetched ahead in idle time like the rest. */
 export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-menu-sheets.js'));
+/* The car's remote start (window-car-start.js, #307): on few boards, opened by a person. */
+const carStartPart = lazyPart('car remote start', () => import('./window-car-start.js'));
 /** How long an answer about the wall's sound stands before the menu asks again. */
 const WALL_SOUND_ASK_MS = 30_000;
 /** How often, at most, a wall asks whether the household inbox is offered here. */
@@ -282,7 +284,8 @@ export function installMenu(w) {
   }
 
   /** The car, as the old Away page had it: battery, range, locked, charging,
-   *  where, the cable, and the charge switch. Nothing here unlocks a car from a wall. */
+   *  where, the cable, and the charge switch; its remote start where it has one.
+   *  Nothing here unlocks a car from a wall. */
   function carPart() {
     const car = config.car;
     if (!car) return null;
@@ -313,6 +316,12 @@ export function installMenu(w) {
         setText(level, on ? 'On' : 'Off');
       };
       lines.push({ id, read: null, level, paintSelf: paintCharge, line: row([rowName('Charge'), level, sw], ['hd-win__row--solo']) });
+    }
+    // Its remote start, where the car has one (#307): behind a second tap and an adult's PIN.
+    if (car.remote_start) {
+      const start = carStartPart.loaded?.remoteStartLine(w.live, car.remote_start, (text) => w.showNote?.(text, 'error'));
+      if (start) lines.push({ id: car.remote_start, read: null, level: null, paintSelf: start.paint, line: start.line });
+      else carStartPart.load().catch(() => {});
     }
     const node = partSection({ title: car.name ?? 'Car', icon: 'car', children: [rows(lines.map((l) => l.line))] });
     const paint = (states) => lines.forEach((l) => {
@@ -629,8 +638,23 @@ export function installMenu(w) {
     w.openKept(housePage(), { then: (page) => fillHouse(page.node) });
   }
 
-  const openWeather = () => w.openBuilt(weatherSheet(houseWeather(),
-    () => ({ daily: w.daily, hourly: w.hourly }), dayWeatherLine), { back: openHouse, route: 'weather' });
+  const forecastNow = () => ({ daily: w.daily, hourly: w.hourly });
+  const openWeather = () => w.openBuilt(weatherSheet(houseWeather(), forecastNow, dayWeatherLine, openForecastDay),
+    { back: openHouse, route: 'weather' });
+  /** One day of the forecast (#307): its hours, rain and wind; Back is the weather. */
+  let dayWaiting = false;
+  function openForecastDay(day) {
+    if (!forecastDayPart.loaded) {
+      if (dayWaiting) return;
+      dayWaiting = true;
+      forecastDayPart.load().then(() => openForecastDay(day), (error) => console.error('homeframe: the forecast day could not be loaded', error))
+        .finally(() => { dayWaiting = false; });
+      return;
+    }
+    const attrs = w.live.states?.[houseWeather()]?.attributes ?? {};
+    const units = { wind: attrs.wind_speed_unit ?? '', precipitation: attrs.precipitation_unit ?? '' };
+    w.openBuilt(forecastDayPart.loaded.forecastDaySheet(day, forecastNow, units), { back: openWeather, route: 'weather-day' });
+  }
 
   /* Deep links within the panel (UI-QUALITY §6): a path of routes, opened level
    * by level so Back walks it ("house/rooms" is the menu with Rooms over it).

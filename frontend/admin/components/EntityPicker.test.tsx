@@ -114,3 +114,51 @@ describe('EntityListPicker', () => {
     expect(onChange).toHaveBeenLastCalledWith(['light.landing', 'switch.fan']);
   });
 });
+
+describe('EntityPicker browsing (#307)', () => {
+  const placed = (entityId: string, name: string, area: [string, string] | null): EntityInfo => ({
+    ...entity(entityId, name), area_id: area?.[0] ?? null, area_name: area?.[1] ?? null,
+  });
+  beforeEach(() => {
+    mocked.searchEntities?.mockResolvedValue({
+      total: 4,
+      entities: [
+        placed('light.kitchen_main', 'Kitchen Main', ['kitchen', 'Kitchen']),
+        placed('switch.kettle', 'Kettle', ['kitchen', 'Kitchen']),
+        placed('sensor.dryer_status', 'Dryer', ['laundry', 'Laundry']),
+        placed('vacuum.downstairs', 'Robot Vacuum', null),
+      ],
+    });
+    mocked.listHaGroups?.mockResolvedValue({ groups: {} });
+  });
+
+  it('lists every device under its room, no room last, and picks from an opened room', async () => {
+    const onChange = await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: 'By room' }));
+    const heads = screen.getAllByRole('button', { expanded: false }).map((b) => b.textContent);
+    expect(heads).toEqual(['Kitchen2', 'Laundry1', 'No room1']);
+    // Nothing is listed until a room is opened.
+    expect(screen.queryByRole('button', { name: /Kettle/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Kitchen/ }));
+    const kitchen = screen.getByRole('list', { name: 'Kitchen' });
+    fireEvent.click(within(kitchen).getByRole('button', { name: /Kettle/ }));
+    expect(onChange).toHaveBeenCalledWith('switch.kettle');
+  });
+
+  it('lists every device under its kind, in words', async () => {
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: 'By kind' }));
+    const heads = screen.getAllByRole('button', { expanded: false }).map((b) => b.querySelector('bdi')?.textContent);
+    expect(heads).toEqual(['Lights', 'Sensors', 'Switches', 'Vacuums']);
+  });
+
+  it('a search narrows the groups and opens the ones it leaves', async () => {
+    await openPicker();
+    fireEvent.click(await screen.findByRole('button', { name: 'By room' }));
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search entities' }), { target: { value: 'dry' } });
+    const laundry = screen.getByRole('list', { name: 'Laundry' });
+    expect(within(laundry).getByRole('button', { name: /Dryer/ })).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Kitchen' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Kitchen/ })).toBeNull();
+  });
+});

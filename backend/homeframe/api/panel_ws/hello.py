@@ -156,6 +156,13 @@ class HelloMixin:
             record = {**record, "custom_tiles": self._custom_tiles()}
         if not self._ctx.mealie_config.is_configured:
             record = without_mealie(record)
+        # The tiles' icons changed on a screen (#307): the board's for all its
+        # screens, this screen's own over them. Absent while there are none.
+        from homeframe.api.tile_icons import icons_for
+
+        icons = icons_for(self._ctx, panel, self._dashboard.id)
+        if icons:
+            record = {**record, "tile_icons": icons}
         policies = self._policies()
         permissions = getattr(self._ctx, "permissions", None)
         if not policies or permissions is None:

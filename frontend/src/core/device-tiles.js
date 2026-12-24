@@ -99,7 +99,7 @@ const RUN_WORDS = new Set([
 ]);
 const DONE_WORDS = new Set(['finished', 'finish', 'complete', 'completed', 'done', 'end', 'ended', 'cycle_complete', 'cycle_finished']);
 const norm = (text) => String(text ?? '').toLowerCase().replace(/[\s-]+/g, '_');
-const ms = (iso) => {
+export const ms = (iso) => {
   const t = Date.parse(iso ?? '');
   return Number.isFinite(t) ? t : null;
 };

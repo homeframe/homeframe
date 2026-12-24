@@ -151,6 +151,8 @@ export function createSurface(rt) {
        * null for a person signed in on their phone: the phone-only things
        * (sending a photo to the screens) offer themselves on that. */
       panelId: rt.panelId ?? null,
+      // May this screen change its own settings (hello's `access.settings`, #307).
+      mayChange: () => rt.mayChange !== false,
       /* Is somebody using the panel (core/activity.js, boot-navigation.js):
        * the window builds its menu's pages ahead only while nobody is. Read
        * at mount, so a board mounted before the clock exists has none yet. */

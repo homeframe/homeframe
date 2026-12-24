@@ -5,6 +5,8 @@
  */
 
 import { alertLine, alertsOf } from '../core/weather-alerts.js';
+import { keptMemory } from '../core/device-tiles.js';
+import { lazyPart } from '../core/lazy.js';
 import { previewPins } from '../runtime/preview-pins.js';
 import { settleRepaint } from '../core/motion.js';
 import { el, setText } from '../core/dom.js';
@@ -32,6 +34,9 @@ export function houseWeather(states = {}) {
   const ids = Object.keys(states ?? {}).filter((id) => id.startsWith('weather.')).sort();
   return ids.includes('weather.forecast_home') ? 'weather.forecast_home' : ids[0] ?? null;
 }
+
+/* How long the board's washer or dryer has left (core/appliance-left.js, #307). */
+const leftPart = lazyPart('appliance countdown', () => import('../core/appliance-left.js'));
 
 /** The glance part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installGlance(w) {
@@ -116,6 +121,16 @@ export function installGlance(w) {
     const trash = trashLine(w.trash);
     const trashEntry = trash ? [w.trash.recycling ? 'autorenew' : 'calendar', trash] : null;
     if (trashEntry) out.push(trashEntry);
+    // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
+    // from the same machines the done tile watches.
+    // Its code is on demand: asked for once the board has a machine, then the lines again.
+    const machines = [...(config.tiles ?? []), ...(config.handheld?.tiles ?? [])].filter((tile) => tile?.kind === 'appliance');
+    const left = machines.length ? leftPart.loaded : null;
+    if (machines.length && !left) leftPart.load().then(() => paintLines(w.live.states), () => {});
+    for (const said of left?.applianceCountdowns(machines, states,
+      (tile) => [...(w.roomTiles ?? []), ...(w.handTiles ?? [])].find((x) => x.tile?.entity === tile.entity)?.memory ?? keptMemory(tile.entity)) ?? []) {
+      out.push(['autorenew', said.text]);
+    }
     // Tonight's dinner from the meal plan (window-meals.js), morning and evening.
     for (const text of w.mealLines?.(morning) ?? []) out.push(['food', text]);
     // What this room is playing leads the lines, at rest too.
