@@ -14,6 +14,10 @@ In Home Assistant, any weather integration: [Met.no](https://www.home-assistant.
 
 Any `weather` entity in Home Assistant. Homeframe asks Home Assistant for the forecast (daily and hourly).
 
+## A day's hours, rain and wind
+
+Open the weather from the board's menu (**⋮** → **Weather**) and tap a day under **Next days**. Its sheet has the day's high and low, its chance of rain and how much, its wind and where it comes from, then the day hour by hour. Most weather services forecast the hours for the next two days only, so a day further out shows its summary and says so.
+
 ## Official alerts
 
 Homeframe shows official alerts (watches and warnings) on the weather tile, in the weather sheet and on the other screens, from these places:

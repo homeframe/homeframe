@@ -49,6 +49,9 @@ class Candidate:
     # A device picked from the list (api/window.py `device_candidate`): the
     # kinds of tile it could be, for the admin to change it.
     kinds: list[str] = field(default_factory=list)
+    # An appliance's finish time or time left, on its own device (#307,
+    # core/device_tiles.py `appliance_ends`): what the clock counts down from.
+    ends_entity: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {k: v for k, v in self.__dict__.items() if v not in (None, [])}
@@ -63,6 +66,8 @@ class Candidate:
             tile["camera"] = self.camera
         if self.tv_room:
             tile["tv_room"] = self.tv_room
+        if self.ends_entity:
+            tile["ends_entity"] = self.ends_entity
         return tile
 
 

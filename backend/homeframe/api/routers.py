@@ -101,6 +101,7 @@ NAMES: tuple[str, ...] = (
     "starter",
     "status",
     "themes",
+    "tile_icons",
     "trips",
     "tv_remote",
     "updates",

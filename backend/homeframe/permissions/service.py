@@ -860,6 +860,11 @@ class Permissions:
                         config["locks"] = {"entities": locks, "read_only": True, "ask": ask}
                     elif isinstance(locks, dict):
                         locks.update({"read_only": True, "ask": ask})
+                    # The car's remote start (#307) is guarded like a door: a
+                    # screen that may not touch the doors is not offered it.
+                    car = config.get("car")
+                    if isinstance(car, dict):
+                        car.pop("remote_start", None)
                 if no_cameras:
                     for key in ("cameras", "camera", "doorbell"):
                         config.pop(key, None)

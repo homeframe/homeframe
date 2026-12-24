@@ -13,7 +13,7 @@ import { el } from '../core/dom.js';
 import { formatTime, isolate } from '../core/format.js';
 import { conditionLabel, weatherIcon } from '../core/weather.js';
 import { alertDetails, alertsOf, healthLevelsOf, levelsDetails } from '../core/weather-alerts.js';
-import { faceCircle, hasNumber, row, rowLevel, rowName, rows, section } from './window-parts.js';
+import { faceCircle, hasNumber, row, rowLevel, rowName, rowOpen, rows, section } from './window-parts.js';
 import { formatLocale, t } from '../core/i18n.js';
 import { lazyPart } from '../core/lazy.js';
 
@@ -29,6 +29,7 @@ export const calendarPart = lazyPart('calendar', () => import('./window-calendar
 export const eventEditor = lazyPart('event editor', () => import('./window-event.js')
   // Its words with it, in this screen's language (the calendar catalog).
   .then(async (module) => { await module.eventWords(); return module; }));
+
 
 export const DAY_MS = 86400_000;
 
@@ -54,16 +55,25 @@ export function daysFromToday(daily, now = new Date()) {
   return (daily ?? []).filter((d) => midnight(new Date(d.datetime)) >= midnight(now));
 }
 
-/** The weather sheet: now, today in a line, then a row a day. */
-export function weatherSheet(weatherId, forecast, dayLine) {
+/** The weather sheet: now, today in a line, then a row a day. `openDay(day)`,
+ *  when given, makes each day a row that opens its hours, rain and wind. */
+/** The weather's head (big icon, temperature, words) and the row's small
+ *  icon: the weather sheet's, and a forecast day's (window-forecast-day.js). */
+export function wxHead(extra = []) {
   const icon = el('span', { class: 'hd-win__wx-icon' });
   const temp = el('span', { class: 'hd-win__wx-temp' });
   const said = el('span', { class: 'hd-win__wx-said' });
-  const today = el('span', { class: 'hd-win__wx-today' });
-  const now = el('div', {
+  const node = el('div', {
     class: 'hd-win__wx-now',
-    children: [icon, el('div', { class: 'hd-win__wx-words', children: [el('div', { children: [temp, said] }), today] })],
+    children: [icon, el('div', { class: 'hd-win__wx-words', children: [el('div', { children: [temp, said] }), ...extra] })],
   });
+  return { node, icon, temp, said };
+}
+export const wxSmall = (condition) => el('span', { class: 'hd-win__wx-small', children: [weatherIcon(condition, { size: 32 })] });
+
+export function weatherSheet(weatherId, forecast, dayLine, openDay = null) {
+  const today = el('span', { class: 'hd-win__wx-today' });
+  const { node: now, icon, temp, said } = wxHead([today]);
   const list = rows([]);
   const days = section({ title: 'Next days', children: [list] });
   // Official alerts in full (core/weather-alerts.js): the sheet scrolls.
@@ -99,12 +109,13 @@ export function weatherSheet(weatherId, forecast, dayLine) {
         rain ? `${Math.round(rain)}% rain` : null,
         hasNumber(d.temperature) ? `${Math.round(d.temperature)}°${hasNumber(d.templow) ? ` / ${Math.round(d.templow)}°` : ''}` : null,
       ].filter(Boolean).join(' · ');
-      return row([
+      const parts = [
         el('span', { class: 'hd-win__agenda-time', text: weekday(at) }),
-        el('span', { class: 'hd-win__wx-small', children: [weatherIcon(d.condition, { size: 32 })] }),
+        wxSmall(d.condition),
         rowName(conditionLabel(d.condition)),
         level,
-      ], ['hd-win__row--solo']);
+      ];
+      return row(openDay ? [rowOpen(parts, () => openDay(d))] : parts, ['hd-win__row--solo']);
     }));
   };
   return { title: 'Weather', icon: 'weather', wide: true, sections: [now, official, days, levelsPart], paint };

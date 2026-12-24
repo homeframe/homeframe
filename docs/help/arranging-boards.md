@@ -66,6 +66,10 @@ A board shared as a file carries its named pages: their names, pictures and whic
 
 Homeframe for TV and the e-ink displays still show the board's tiles as one set.
 
+## A tile's icon, from the screen
+
+Press and hold a tile on a screen, then **Change icon**, and pick one. It changes on that screen only. Turn on **On every screen** first to change it on every screen that shows the board. **Usual icon** puts the tile's own back. The icon is all it changes: the tile does what it did. A kid's or a guest's screen does not offer it.
+
 ## Why it is not a free-form grid
 
 Homeframe draws one board on very different screens: a 15-inch wall, an upright tablet, a TV across the room, a phone. Arranging sets the order and the weight of each tile, and every screen still fits the tiles to its glass. A free-form grid would look right on one screen and wrong on the rest.

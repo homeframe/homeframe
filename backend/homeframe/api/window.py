@@ -25,7 +25,7 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core import board_templates
 from homeframe.core.context import AppContext
-from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, kinds_of
+from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, appliance_ends, kinds_of
 from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
@@ -195,6 +195,11 @@ def device_candidate(
         entities=[entity_id] if chosen in ("light", "cover") else [],
         default=False,
         kinds=kinds,
+        ends_entity=(
+            appliance_ends(entity_id, inputs.get("registry") or {})
+            if chosen == "appliance"
+            else None
+        ),
     )
 
 
@@ -266,6 +271,10 @@ def _keep_unmatched(
             device = Candidate(
                 key, str(tile["kind"]), str(tile.get("label") or entity), entity=entity,
                 default=False, kinds=kinds or [str(tile["kind"])],
+                ends_entity=(
+                    appliance_ends(entity, (inputs or {}).get("registry") or {})
+                    if tile.get("kind") == "appliance" else None
+                ),
             )
             plan["_objects"].append(device)
             plan["candidates"].append(device.to_dict())

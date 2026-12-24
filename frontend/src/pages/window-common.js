@@ -6,6 +6,7 @@
 
 import { icon as iconEl } from '../core/dom.js';
 import { ICONS } from '../core/icons.js';
+import { lazyPart } from '../core/lazy.js';
 
 /** `{ entities: [...] }`, or a bare list from before the keys were standard. */
 export function idsOf(value) {
@@ -33,3 +34,6 @@ export function isTvTile(tile) {
 export function glyph(name) {
   return iconEl(ICONS[name] ?? ICONS.sensor);
 }
+
+/** The window's smaller on-demand parts (window-extras.js, #307). */
+export const extras = lazyPart('window extras', () => import('./window-extras.js'));

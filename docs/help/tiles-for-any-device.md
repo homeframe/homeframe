@@ -8,7 +8,7 @@ Only if you want a tile for something the room does not offer by itself. A room 
 
 ## What to set up, and where
 
-Rooms → open a room → **Tiles & scenes** → **Add a device**. The list opens on the room's own devices. Choose another area, or **All areas**, for the rest of the house. You pick from the list. You never type an entity id.
+Rooms → open a room → **Tiles & scenes** → **Add a device**. The list opens on the room's own devices. Choose another area, or **All areas**, for the rest of the house. Or browse: **By room** lists every device under its room, and **By kind** under what it is (lights, switches, sensors). Open a group to see what is in it. Typing a word still narrows the groups. You pick from the list. You never type an entity id.
 
 The tile it gets:
 
@@ -45,6 +45,10 @@ Any one of these tells Homeframe that the machine is running:
 - A binary sensor that is on while it runs, such as a vibration or "running" sensor. **Done** shows once it turns off.
 - A sensor that says words, such as Home Connect's or SmartThings' "Running" and "Finished".
 - A smart plug that measures power. Pick the plug's power sensor and choose **Appliance finished**. The machine counts as running above 5 W, and as done once the power has stayed low for three minutes, so a pause to soak is not the end. Each screen remembers the cycle in its own storage, so a reload or a restart in the middle of a cycle still says Done when it ends, and a Done somebody tapped stays quiet after a reload. A screen that was off for the whole end of the cycle cannot know it finished.
+
+### How long it has left
+
+While it runs, the clock on the board says how long the machine has left, such as **Dryer 14 min**, and so does the board when it rests. It needs the machine to say so: a sensor on the same device with its finish time or its time left (SmartThings, Home Connect, LG ThinQ and Miele have one), found when you add the tile, or the time left among the machine's own attributes. A plug's power or a vibration sensor cannot know, so their machines show no countdown. If you added the tile before this, publish the room again under **Tiles & scenes** to have its finish time found.
 
 ## The alarm keypad
 

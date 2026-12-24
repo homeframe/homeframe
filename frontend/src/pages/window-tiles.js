@@ -5,7 +5,7 @@
  */
 
 import { tileAllowed } from '../core/features.js';
-import { BOARD_TILES, decide, hasTime, outsideTime, paginate } from '../core/arrange.js';
+import { BOARD_TILES, decide, hasTime, outsideTime, paginate, tileKeys } from '../core/arrange.js';
 import { levelViz } from './window-viz.js';
 import { el, NAME } from '../core/dom.js';
 import { decodeWithin } from '../core/picture-bg.js';
@@ -18,7 +18,7 @@ import { petMeal } from '../core/pets.js';
 import { avatarStyle } from '../core/people.js';
 import { getJson, postJson } from '../runtime/api.js';
 import { groupOf, playerPhase } from '../core/playing.js';
-import { glyph, idOf, isTvTile, snapshotFor } from './window-common.js';
+import { extras, glyph, idOf, isTvTile, snapshotFor } from './window-common.js';
 import { roomName, shareable } from './window-media.js';
 import { roomReadingOf, stateWords } from './window-parts.js';
 import { clockText, remainingSeconds, setPointText } from './window-sheets.js';
@@ -300,8 +300,25 @@ export function paintTileFaces(label, faces) {
  *  A tile that needs Home Assistant carries its reason line and its gate
  *  (window-away.js): the caller paints `gate` with the tile, and `say` is where
  *  a press on a grayed tile says why. */
-export function tileButton(tile, onClick, extraClass = null, say = null) {
-  const iconName = tile.icon ?? (isTvTile(tile) ? 'mediaPlayer' : TILE_ICON[tile.kind] ?? TILE_ICON.entity);
+/** The icon a tile wears: its own, else its kind's. */
+export const usualIcon = (tile) => tile.icon ?? (isTvTile(tile) ? 'mediaPlayer' : TILE_ICON[tile.kind] ?? TILE_ICON.entity);
+
+export function tileButton(tile, onClick, extraClass = null, say = null, onHold = null) {
+  const iconName = usualIcon(tile);
+  // Press and hold (#307): the tile's own menu (window-tile-icon.js), and the
+  // click the lift makes is not a press. A finger that moves is a swipe.
+  let hold = 0;
+  let at;
+  let held;
+  const letGo = () => { clearTimeout(hold); hold = 0; };
+  const grab = () => { letGo(); held = true; onHold(); };
+  const holding = onHold ? {
+    pointerdown: (e) => { held = false; letGo(); at = [e.clientX, e.clientY]; hold = setTimeout(grab, 600); },
+    pointermove: (e) => { if (hold && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 12) letGo(); },
+    pointerup: letGo,
+    pointercancel: letGo,
+    contextmenu: (e) => { e.preventDefault(); if (!held) grab(); },
+  } : {};
   const label = el('div', { class: 'hd-win__tile-label', children: [glyph(iconName), el('span', { text: tile.label ?? '', attrs: { ...NAME } })] });
   const value = el('div', { class: 'hd-win__tile-value' });
   const bar = el('div', { class: 'hd-win__tile-bar' });
@@ -312,7 +329,9 @@ export function tileButton(tile, onClick, extraClass = null, say = null) {
     attrs: { type: 'button', 'data-control': '' },
     children: [label, value, why, bar, levelViz()],
     on: {
+      ...holding,
       click: (event) => {
+        if (held) { held = false; return; }
         // Grayed: the press is answered with the reason, and goes nowhere.
         if (gate.blocked()) say?.(awayWords());
         else onClick(event);
@@ -327,7 +346,8 @@ export function tileButton(tile, onClick, extraClass = null, say = null) {
 /** The tiles part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installTiles(w) {
   const { config, root, tilesNode } = w;
-
+  // Each tile's key (core/arrange.js): the arrangement's, else its place among the board's.
+  const keys = tileKeys(config.tiles ?? []);
   // A size the board's arrangement gave it (#121, core/arrange.js): small and
   // large against the row's medium. A board with no sizes keeps the row as it was.
   const buildTile = (tile) => {
@@ -339,8 +359,12 @@ export function installTiles(w) {
     }
     // The tap a swipe to another page ends on is not a press (window-pages.js),
     // even on a tile the page turn has already taken off the glass.
-    const built = tileButton(tile, () => { if (!w.justSwiped?.()) w.activate(tile); }, SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
-      (text) => w.showNote?.(text, 'info'));
+    // An icon changed on a screen (#307): this screen's, else the board's for all.
+    const key = tile.key ?? keys[(config.tiles ?? []).indexOf(tile)];
+    const icon = w.live?.dashboard?.tile_icons?.[key];
+    const shown = icon ? { ...tile, icon } : tile;
+    const built = tileButton(shown, () => { if (!w.justSwiped?.()) w.activate(tile); }, SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
+      (text) => w.showNote?.(text, 'info'), key && (() => extras.load().then((m) => m.openTileMenu(w, built, key, tile), console.error)));
     if (tile.when) Object.assign(built, { rule: tile.when, shown: null, noSince: null });
     return built;
   };
