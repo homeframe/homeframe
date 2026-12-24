@@ -25,7 +25,13 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core import board_templates
 from homeframe.core.context import AppContext
-from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, LIVE_TV_KIND, appliance_ends, kinds_of
+from homeframe.core.device_tiles import (
+    DEVICE_KINDS,
+    ENERGY_KIND,
+    LIVE_TV_KIND,
+    appliance_ends,
+    kinds_of,
+)
 from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
