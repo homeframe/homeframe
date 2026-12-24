@@ -109,6 +109,13 @@ export function installGlance(w) {
     const alerts = alertsOf(states?.[weatherId]);
     const alertEntry = alerts.length ? ['alert', alertLine(alerts)] : null;
     if (alertEntry) out.splice(out.findIndex(([icon]) => icon === 'weather') + 1, 0, alertEntry);
+    // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
+    // from the same machines the done tile watches; timely, so ahead of the countdowns.
+    // Its code is on demand: asked for once the board has a machine, then the lines again.
+    const left = extras.loaded;
+    machine ??= JSON.stringify(config).includes('"appliance"');
+    if (left) for (const said of left.windowCountdowns(w, config, states)) out.push(['autorenew', said.text]);
+    else if (machine) extras.load().then(() => paintLines(w.live.states), () => {});
     // The house's next trip, morning and evening: "Vietnam in 4 days".
     const trip = tripLine(w.trip, w.brief);
     if (trip) out.push(['airplane', trip]);
@@ -118,13 +125,6 @@ export function installGlance(w) {
     const trash = trashLine(w.trash);
     const trashEntry = trash ? [w.trash.recycling ? 'autorenew' : 'calendar', trash] : null;
     if (trashEntry) out.push(trashEntry);
-    // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
-    // from the same machines the done tile watches.
-    // Its code is on demand: asked for once the board has a machine, then the lines again.
-    const left = extras.loaded;
-    machine ??= JSON.stringify(config).includes('"appliance"');
-    if (left) for (const said of left.windowCountdowns(w, config, states)) out.push(['autorenew', said.text]);
-    else if (machine) extras.load().then(() => paintLines(w.live.states), () => {});
     // Tonight's dinner from the meal plan (window-meals.js), morning and evening.
     for (const text of w.mealLines?.(morning) ?? []) out.push(['food', text]);
     // What this room is playing leads the lines, at rest too.

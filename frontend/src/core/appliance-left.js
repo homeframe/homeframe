@@ -112,6 +112,9 @@ export function applianceCountdowns(tiles, states, memoryOf = () => ({}), now = 
 export function windowCountdowns(w, config, states) {
   const machines = [...(config.tiles ?? []), ...(config.handheld?.tiles ?? [])];
   const built = [...(w.roomTiles ?? []), ...(w.handTiles ?? [])];
-  return applianceCountdowns(machines, states,
+  const out = applianceCountdowns(machines, states,
     (tile) => built.find((x) => x.tile?.entity === tile.entity)?.memory ?? keptMemory(tile.entity));
+  // Painted again on the minute while one counts (pages/window.js).
+  w.countingDown = out.length > 0;
+  return out;
 }

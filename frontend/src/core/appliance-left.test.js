@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applianceCountdowns, applianceLeft, leftText } from './appliance-left.js';
+import { applianceCountdowns, applianceLeft, leftText, windowCountdowns } from './appliance-left.js';
 
 /* How long a running washer or dryer has left (#307): the clock's and the
  * resting face's "Dryer 14 min", from the tile that says Done. */
@@ -66,5 +66,15 @@ describe('how long it has left', () => {
       'sensor.dryer': running({ remaining_time: 14 }),
     };
     expect(applianceCountdowns(tiles, states, () => ({}), now).map((c) => c.text)).toEqual(['Dryer 14 min', 'Washer 40 min']);
+  });
+
+  it('a face counting down is painted again on the minute, and stops when none runs', () => {
+    const w = {};
+    const config = { tiles: [{ kind: 'appliance', entity: 'sensor.dryer', label: 'Dryer' }] };
+    const live = { 'sensor.dryer': { state: 'running', last_changed: new Date().toISOString(), attributes: { remaining_time: 14 } } };
+    expect(windowCountdowns(w, config, live).map((c) => c.text)).toEqual(['Dryer 14 min']);
+    expect(w.countingDown).toBe(true);
+    windowCountdowns(w, config, { 'sensor.dryer': { state: 'off', attributes: {} } });
+    expect(w.countingDown).toBe(false);
   });
 });
