@@ -309,17 +309,17 @@ export function tileButton(tile, onClick, extraClass = null, say = null, onHold 
   // Press and hold (#307): the tile's own menu (window-tile-icon.js), and the
   // click the lift makes is not a press. A finger that moves is a swipe.
   let hold = null;
+  let at = null;
   let held = false;
   const letGo = () => { clearTimeout(hold); hold = null; };
   const holding = onHold ? {
     pointerdown: (event) => {
       held = false;
       letGo();
-      const { clientX: x, clientY: y } = event;
+      at = [event.clientX ?? 0, event.clientY ?? 0];
       hold = setTimeout(() => { hold = null; held = true; onHold(); }, 600);
-      hold.at = [x, y];
     },
-    pointermove: (event) => { if (hold && Math.hypot(event.clientX - hold.at[0], event.clientY - hold.at[1]) > 12) letGo(); },
+    pointermove: (event) => { if (hold !== null && Math.hypot((event.clientX ?? 0) - at[0], (event.clientY ?? 0) - at[1]) > 12) letGo(); },
     pointerup: letGo,
     pointercancel: letGo,
     contextmenu: (event) => { event.preventDefault(); if (!held) { letGo(); held = true; onHold(); } },

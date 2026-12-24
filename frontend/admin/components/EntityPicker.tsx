@@ -161,9 +161,9 @@ export function EntityPicker({
   const [query, setQuery] = useState('');
   const [areaFilter, setAreaFilter] = useState(area ?? '');
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<PickerView>('search');
+  const [view, setView] = useState('search' as PickerView);
   /** The groups opened while browsing, by view and group. */
-  const [shownGroups, setShownGroups] = useState<Set<string>>(() => new Set());
+  const [shownGroups, setShownGroups] = useState(() => new Set<string>());
   const [loading, setLoading] = useState(!entityCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lastSearchMs, setLastSearchMs] = useState<number | null>(null);

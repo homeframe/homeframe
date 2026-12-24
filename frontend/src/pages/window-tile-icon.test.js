@@ -36,6 +36,7 @@ afterEach(() => {
 const tile = (root, i) => root.querySelectorAll('.hd-win__tiles > .hd-win__tile')[i];
 const drawn = (node) => node.querySelector('.hd-win__tile-label svg path')?.getAttribute('d');
 const top = (root) => root.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under)');
+const saved = (fetch) => fetch.mock.calls.filter(([url]) => String(url).includes('/tile-icon'));
 const hold = (node) => {
   node.dispatchEvent(new Event('pointerdown', { bubbles: true }));
   vi.advanceTimersByTime(650);
@@ -68,7 +69,7 @@ describe('a tile’s icon', () => {
     expect(top(root).textContent).toContain('On every screen');
     top(root).querySelector('[aria-label="Cold"]').click();
     await vi.waitFor(() => expect(drawn(tile(root, 1))).toBe(ICONS.snowflake.d));
-    const [url, init] = fetch.mock.calls[0];
+    const [url, init] = saved(fetch)[0];
     expect(String(url)).toContain('/api/panels/kitchen/tile-icon');
     expect(JSON.parse(init.body)).toEqual({ board: 'kitchen', key: 'fan:fan.f', icon: 'snowflake', everywhere: false });
   });
@@ -84,8 +85,8 @@ describe('a tile’s icon', () => {
     await vi.waitFor(() => expect(top(root)?.querySelector('.hd-win__switch')).not.toBeNull());
     top(root).querySelector('.hd-win__switch').click();
     top(root).querySelector('[aria-label="Sleep"]').click();
-    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
-    expect(JSON.parse(fetch.mock.calls[0][1].body).everywhere).toBe(true);
+    await vi.waitFor(() => expect(saved(fetch)).toHaveLength(1));
+    expect(JSON.parse(saved(fetch)[0][1].body).everywhere).toBe(true);
   });
 
   it('is not offered where the screen may not change its settings, or on no screen of its own', async () => {

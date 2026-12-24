@@ -12,7 +12,7 @@ import { formatTime } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import '../core/ondemand-words.js';
 import { conditionLabel, weatherIcon } from '../core/weather.js';
-import { dayName, midnight } from './window-house.js';
+import { dayName, midnight, wxHead, wxSmall } from './window-house.js';
 import { hasNumber, row, rowLevel, rowName, rows, section, sheetNote } from './window-parts.js';
 
 const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];
@@ -60,21 +60,10 @@ export function forecastDaySheet(day, forecast, units = {}, now = new Date()) {
   const known = (value) => (hasNumber(value) ? `${Math.round(value)}°` : null);
   const high = known(day.temperature);
   const low = known(day.templow);
-  const head = el('div', {
-    class: 'hd-win__wx-now',
-    children: [
-      el('span', { class: 'hd-win__wx-icon', children: [weatherIcon(day.condition, { size: 96 })] }),
-      el('div', {
-        class: 'hd-win__wx-words',
-        children: [
-          el('div', { children: [
-            el('span', { class: 'hd-win__wx-temp', text: [high, low].filter(Boolean).join(' / ') || '—' }),
-            el('span', { class: 'hd-win__wx-said', text: conditionLabel(day.condition) }),
-          ] }),
-        ],
-      }),
-    ],
-  });
+  const { node: head, icon, temp, said } = wxHead();
+  icon.append(weatherIcon(day.condition, { size: 96 }));
+  temp.textContent = [high, low].filter(Boolean).join(' / ') || '—';
+  said.textContent = conditionLabel(day.condition);
   const facts = [
     [t('weather.day.rain'), rainText(day, units.precipitation)],
     [t('weather.day.wind'), windText(day, units.wind)],
@@ -96,7 +85,7 @@ export function forecastDaySheet(day, forecast, units = {}, now = new Date()) {
       ].filter(Boolean).join(' · ');
       return row([
         el('span', { class: 'hd-win__agenda-time', text: formatTime(new Date(hour.datetime)) }),
-        el('span', { class: 'hd-win__wx-small', children: [weatherIcon(hour.condition, { size: 32 })] }),
+        wxSmall(hour.condition),
         rowName(conditionLabel(hour.condition)),
         level,
       ], ['hd-win__row--solo']);

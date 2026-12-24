@@ -20,6 +20,10 @@ vi.mock('../api', () => ({
 
 import { api } from '../api';
 import { EntityListPicker, EntityPicker, _resetEntityCache } from './EntityPicker';
+import { registerCatalog } from '../../src/core/i18n.js';
+import adminWords from '../../src/i18n/en/admin';
+
+registerCatalog('en', adminWords);
 
 const mocked = api as unknown as Record<string, ReturnType<typeof vi.fn>>;
 

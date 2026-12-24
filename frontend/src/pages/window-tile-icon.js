@@ -14,7 +14,7 @@ import { t } from '../core/i18n.js';
 import '../core/ondemand-words.js';
 import { sendJson } from '../runtime/api.js';
 import { glyph } from './window-common.js';
-import { chip, chips, row, rowName, rowOpen, rows, switchButton } from './window-parts.js';
+import { chip, chips, row, rowName, rowOpen, rows, sheetNote, switchButton } from './window-parts.js';
 import { usualIcon } from './window-tiles.js';
 
 /** The icons a tile can wear, as the server allows them (models/tile_icons.py `TileIcon`). */
@@ -85,7 +85,7 @@ export function openTileMenu(w, built, key, tile = built.tile) {
       sections: [
         grid,
         rows([row([rowName(t('tileMenu.everywhere')), everySwitch], ['hd-win__row--solo'])]),
-        el('p', { class: 'hd-sleep__now', text: t('tileMenu.hint') }),
+        sheetNote(t('tileMenu.hint')),
         chips([chip(t('tileMenu.usual'), () => pick(null))]),
       ],
       paint: () => {},
