@@ -308,21 +308,17 @@ export function tileButton(tile, onClick, extraClass = null, say = null, onHold 
   const iconName = usualIcon(tile);
   // Press and hold (#307): the tile's own menu (window-tile-icon.js), and the
   // click the lift makes is not a press. A finger that moves is a swipe.
-  let hold = null;
-  let at = null;
-  let held = false;
-  const letGo = () => { clearTimeout(hold); hold = null; };
+  let hold = 0;
+  let at;
+  let held;
+  const letGo = () => { clearTimeout(hold); hold = 0; };
+  const grab = () => { letGo(); held = true; onHold(); };
   const holding = onHold ? {
-    pointerdown: (event) => {
-      held = false;
-      letGo();
-      at = [event.clientX ?? 0, event.clientY ?? 0];
-      hold = setTimeout(() => { hold = null; held = true; onHold(); }, 600);
-    },
-    pointermove: (event) => { if (hold !== null && Math.hypot((event.clientX ?? 0) - at[0], (event.clientY ?? 0) - at[1]) > 12) letGo(); },
+    pointerdown: (e) => { held = false; letGo(); at = [e.clientX, e.clientY]; hold = setTimeout(grab, 600); },
+    pointermove: (e) => { if (hold && Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 12) letGo(); },
     pointerup: letGo,
     pointercancel: letGo,
-    contextmenu: (event) => { event.preventDefault(); if (!held) { letGo(); held = true; onHold(); } },
+    contextmenu: (e) => { e.preventDefault(); if (!held) grab(); },
   } : {};
   const label = el('div', { class: 'hd-win__tile-label', children: [glyph(iconName), el('span', { text: tile.label ?? '', attrs: { ...NAME } })] });
   const value = el('div', { class: 'hd-win__tile-value' });

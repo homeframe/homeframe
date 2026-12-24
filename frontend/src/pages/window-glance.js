@@ -5,7 +5,6 @@
  */
 
 import { alertLine, alertsOf } from '../core/weather-alerts.js';
-import { keptMemory } from '../core/device-tiles.js';
 import { lazyPart } from '../core/lazy.js';
 import { previewPins } from '../runtime/preview-pins.js';
 import { settleRepaint } from '../core/motion.js';
@@ -71,6 +70,7 @@ export function installGlance(w) {
     return el('div', { class: 'hd-win__line', children: [glyph(iconName), el('span', { text })] });
   }
 
+  let machine = null;
   function paintLines(states) {
     const weatherId = idOf(config.weather) ?? w.live.dashboard?.chrome?.weather_entity ?? houseWeather(w.live.states);
     const out = [];
@@ -124,13 +124,10 @@ export function installGlance(w) {
     // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
     // from the same machines the done tile watches.
     // Its code is on demand: asked for once the board has a machine, then the lines again.
-    const machines = [...(config.tiles ?? []), ...(config.handheld?.tiles ?? [])].filter((tile) => tile?.kind === 'appliance');
-    const left = machines.length ? leftPart.loaded : null;
-    if (machines.length && !left) leftPart.load().then(() => paintLines(w.live.states), () => {});
-    for (const said of left?.applianceCountdowns(machines, states,
-      (tile) => [...(w.roomTiles ?? []), ...(w.handTiles ?? [])].find((x) => x.tile?.entity === tile.entity)?.memory ?? keptMemory(tile.entity)) ?? []) {
-      out.push(['autorenew', said.text]);
-    }
+    const left = leftPart.loaded;
+    machine ??= JSON.stringify(config).includes('"appliance"');
+    if (left) for (const said of left.windowCountdowns(w, config, states)) out.push(['autorenew', said.text]);
+    else if (machine) leftPart.load().then(() => paintLines(w.live.states), () => {});
     // Tonight's dinner from the meal plan (window-meals.js), morning and evening.
     for (const text of w.mealLines?.(morning) ?? []) out.push(['food', text]);
     // What this room is playing leads the lines, at rest too.

@@ -8,7 +8,7 @@
  * start-up bundle does not.
  */
 
-import { appliancePhase, ms } from './device-tiles.js';
+import { appliancePhase, keptMemory } from './device-tiles.js';
 import { isolate } from './format.js';
 import { t } from './i18n.js';
 import './ondemand-words.js';
@@ -44,7 +44,7 @@ function stateMinutes(state, now) {
   const said = Number.isFinite(n) ? n * (TO_MINUTES[attrs.unit_of_measurement ?? 'min'] ?? 1) : clockMinutes(raw);
   if (said === null) return null;
   // A duration counts down between its updates: what it said, less the time since.
-  const since = ms(state.last_updated ?? state.last_changed);
+  const since = Date.parse(state.last_updated ?? state.last_changed ?? '');
   return since !== null && now > since ? said - (now - since) / 60_000 : said;
 }
 
@@ -106,4 +106,13 @@ export function applianceCountdowns(tiles, states, memoryOf = () => ({}), now = 
     out.push({ entity: tile.entity, minutes, text: t('tiles.appliance.left', { name: isolate(name), left: leftText(minutes) }) });
   }
   return out.sort((a, b) => a.minutes - b.minutes);
+}
+
+/** The window face's lines (pages/window-glance.js): its board's machines and
+ *  its phone's, each with the memory its tile keeps. */
+export function windowCountdowns(w, config, states) {
+  const machines = [...(config.tiles ?? []), ...(config.handheld?.tiles ?? [])];
+  const built = [...(w.roomTiles ?? []), ...(w.handTiles ?? [])];
+  return applianceCountdowns(machines, states,
+    (tile) => built.find((x) => x.tile?.entity === tile.entity)?.memory ?? keptMemory(tile.entity));
 }

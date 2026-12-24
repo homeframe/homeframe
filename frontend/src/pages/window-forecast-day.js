@@ -100,3 +100,10 @@ export function forecastDaySheet(day, forecast, units = {}, now = new Date()) {
     paint,
   };
 }
+
+/** Opens the day's sheet on the window (pages/window-menu.js); Back is the weather's. */
+export function openDay(w, day, forecast, weatherId, back) {
+  const attrs = w.live.states?.[weatherId]?.attributes ?? {};
+  const units = { wind: attrs.wind_speed_unit ?? '', precipitation: attrs.precipitation_unit ?? '' };
+  w.openBuilt(forecastDaySheet(day, forecast, units), { back, route: 'weather-day' });
+}

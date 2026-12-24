@@ -9,7 +9,6 @@
  * window-tiles.js loads it on the first hold.
  */
 
-import { el } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import '../core/ondemand-words.js';
 import { sendJson } from '../runtime/api.js';

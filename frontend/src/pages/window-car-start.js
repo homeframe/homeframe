@@ -40,3 +40,9 @@ export function remoteStartLine(live, id, say = () => {}) {
   }
   return { line, paint };
 }
+
+/** The car's line on the People sheet (pages/window-menu.js `carPart`). */
+export function carStart(w, id) {
+  const { line, paint } = remoteStartLine(w.live, id, (text) => w.showNote?.(text, 'error'));
+  return { id, read: null, level: null, paintSelf: paint, line };
+}

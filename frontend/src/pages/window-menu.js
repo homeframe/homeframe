@@ -319,8 +319,8 @@ export function installMenu(w) {
     }
     // Its remote start, where the car has one (#307): behind a second tap and an adult's PIN.
     if (car.remote_start) {
-      const start = carStartPart.loaded?.remoteStartLine(w.live, car.remote_start, (text) => w.showNote?.(text, 'error'));
-      if (start) lines.push({ id: car.remote_start, read: null, level: null, paintSelf: start.paint, line: start.line });
+      const start = carStartPart.loaded?.carStart(w, car.remote_start);
+      if (start) lines.push(start);
       else carStartPart.load().catch(() => {});
     }
     const node = partSection({ title: car.name ?? 'Car', icon: 'car', children: [rows(lines.map((l) => l.line))] });
@@ -642,19 +642,7 @@ export function installMenu(w) {
   const openWeather = () => w.openBuilt(weatherSheet(houseWeather(), forecastNow, dayWeatherLine, openForecastDay),
     { back: openHouse, route: 'weather' });
   /** One day of the forecast (#307): its hours, rain and wind; Back is the weather. */
-  let dayWaiting = false;
-  function openForecastDay(day) {
-    if (!forecastDayPart.loaded) {
-      if (dayWaiting) return;
-      dayWaiting = true;
-      forecastDayPart.load().then(() => openForecastDay(day), (error) => console.error('homeframe: the forecast day could not be loaded', error))
-        .finally(() => { dayWaiting = false; });
-      return;
-    }
-    const attrs = w.live.states?.[houseWeather()]?.attributes ?? {};
-    const units = { wind: attrs.wind_speed_unit ?? '', precipitation: attrs.precipitation_unit ?? '' };
-    w.openBuilt(forecastDayPart.loaded.forecastDaySheet(day, forecastNow, units), { back: openWeather, route: 'weather-day' });
-  }
+  const openForecastDay = (day) => forecastDayPart.load().then((m) => m.openDay(w, day, forecastNow, houseWeather(), openWeather), console.error);
 
   /* Deep links within the panel (UI-QUALITY §6): a path of routes, opened level
    * by level so Back walks it ("house/rooms" is the menu with Rooms over it).

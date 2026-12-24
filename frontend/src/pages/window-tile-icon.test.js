@@ -109,7 +109,8 @@ describe('a tile’s icon', () => {
     await Promise.resolve();
     expect(top(root)).toBeNull();
     fan.click();
-    expect(top(root)?.textContent).toContain('Fan');
+    // The fan's own sheet.
+    expect(top(root)?.textContent).toContain('On');
     expect(top(root)?.textContent).not.toContain('Change icon');
   });
 });
