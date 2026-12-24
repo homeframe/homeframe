@@ -48,6 +48,7 @@ import { formatLocale } from '../core/i18n.js';
 import { photoLine } from '../core/photo-caption.js';
 import { onNowPlayingShown } from '../core/now-playing-pref.js';
 import { restPlaying } from './rest-playing.js';
+import { restCountdowns } from './rest-machines.js';
 import { blurUrl } from '../pages/frame-look.js';
 
 /** A crop point as the server writes it: two percentages. */
@@ -78,10 +79,12 @@ export class PhotoFrame {
    * @param {{ getPhotoManifest: () => Promise<Array|null> }} options.api
    * @param {() => object} [options.getStates] the screen's states, for the
    *   line that says what is playing (#202); without it there is no line
+   * @param {() => object} [options.getDashboard] the board, for its machines' time left (#313)
    */
-  constructor({ api = null, getStates = null, doc = globalThis.document } = {}) {
+  constructor({ api = null, getStates = null, doc = globalThis.document, getDashboard = () => null } = {}) {
     this._api = api;
     this._getStates = getStates;
+    this._getDashboard = getDashboard;
     this._doc = doc;
     this._photos = [];
     this._index = -1;
@@ -132,7 +135,9 @@ export class PhotoFrame {
     // What is playing, said once and quietly under the clock (#202), as the
     // ambient face says it. It drifts with the clock, so it cannot etch.
     const playing = el('div', { class: 'hd-photoframe__playing' });
-    const clock = el('div', { class: 'hd-photoframe__clock', children: [time, date, caption, playing] });
+    // A washer or dryer running, with its time left (#313), as the ambient face says it.
+    const machines = el('div', { class: 'hd-photoframe__machines' });
+    const clock = el('div', { class: 'hd-photoframe__clock', children: [time, date, caption, machines, playing] });
     /* A gradient under the corner furniture, not over the whole photograph.
      *
      * The clock carries a text shadow, which is enough over a busy image and
@@ -148,7 +153,7 @@ export class PhotoFrame {
       class: 'hd-photoframe',
       children: [fills[0], buffers[0], fills[1], buffers[1], clip, scrim, clock, alerts],
     });
-    this._refs = { buffers, fills, clip, time, date, caption, playing, clock, scrim, alerts };
+    this._refs = { buffers, fills, clip, time, date, caption, machines, playing, clock, scrim, alerts };
 
     this._paintClock();
     this._paintAlerts();
@@ -429,6 +434,7 @@ export class PhotoFrame {
       this._refs.date,
       now.toLocaleDateString(formatLocale(), { weekday: 'long', month: 'long', day: 'numeric' }),
     );
+    this._paintMachines();
     this._paintPlaying();
     // Over a turning photo the swapchain never rests: the minute into every buffer.
     settleRepaint(this._refs.clock);
@@ -444,6 +450,12 @@ export class PhotoFrame {
     const docked = this._doc?.querySelector?.('.hd-dock:not([hidden])');
     const said = this._getStates && !docked ? restPlaying(this._getStates()) : null;
     setText(this._refs.playing, said?.text ?? '');
+  }
+
+  /** The board's running machines and their time left (#313), one line, on the minute. */
+  _paintMachines() {
+    if (!this._refs || !this._getStates) return;
+    setText(this._refs.machines, restCountdowns(this._getDashboard?.(), this._getStates()).join(' · '));
   }
 
   _place() {

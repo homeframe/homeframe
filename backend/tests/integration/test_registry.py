@@ -161,6 +161,32 @@ def test_name_falls_back_to_entity_id() -> None:
     assert snapshot.entities["light.nameless"].name == "light.nameless"
 
 
+def test_a_device_named_entity_reads_as_home_assistant_shows_it() -> None:
+    """An integration that names entities after their device (#313) leaves the
+    main entity's `original_name` empty: the picker listed its id. Home
+    Assistant's own friendly name, else the device's name with the entity's."""
+    entities = [
+        {"entity_id": "sensor.dryer", "device_id": "d", "has_entity_name": True, "original_name": None},
+        {"entity_id": "sensor.dryer_power", "device_id": "d", "has_entity_name": True,
+         "original_name": "Power"},
+        {"entity_id": "sensor.dryer_left", "device_id": "d", "has_entity_name": True,
+         "original_name": "Time left"},
+        {"entity_id": "sensor.old_style"},
+    ]
+    states = [
+        {"entity_id": "sensor.dryer", "attributes": {"friendly_name": "Dryer"}},
+        {"entity_id": "sensor.dryer_power", "attributes": {"friendly_name": "Dryer Power"}},
+        {"entity_id": "sensor.old_style", "attributes": {"friendly_name": "Old style"}},
+    ]
+    snapshot = build_snapshot(entities, [{"id": "d", "name": "Dryer"}], [], states)
+    assert snapshot.entities["sensor.dryer"].name == "Dryer"
+    assert snapshot.entities["sensor.dryer_power"].name == "Dryer Power"
+    assert snapshot.entities["sensor.dryer_left"].name == "Dryer Time left"
+    assert snapshot.entities["sensor.old_style"].name == "Old style"
+    bare = build_snapshot(entities[:1], [{"id": "d", "name": "Dryer"}], [])
+    assert bare.entities["sensor.dryer"].name == "Dryer"
+
+
 def test_device_name_by_user_wins() -> None:
     snapshot = build_snapshot(
         [{"entity_id": "sensor.x", "device_id": "d"}],

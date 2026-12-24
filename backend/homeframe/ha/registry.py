@@ -436,8 +436,8 @@ def build_snapshot(
         area_id = raw.get("area_id") or (device.area_id if device else None)
         area = areas.get(area_id) if area_id else None
 
-        name = raw.get("name") or raw.get("original_name") or entity_id
         attrs = attributes.get(entity_id) or {}
+        name = _entity_name(raw, attrs, device, entity_id)
         device_class = (
             raw.get("device_class") or raw.get("original_device_class") or attrs.get("device_class")
         )
@@ -474,3 +474,25 @@ def build_snapshot(
     return RegistrySnapshot(
         entities=entities, devices=devices, areas=areas, synced_at=time.time()
     )
+
+
+def _entity_name(raw: dict, attrs: dict, device: Any, entity_id: str) -> str:
+    """The name a person knows an entity by (module docstring, point 2).
+
+    The user's override, then the integration's; but an integration that names
+    its entities after their device (`has_entity_name`) leaves the main one's
+    `original_name` empty and calls the others "Power" or "Battery": Home
+    Assistant's own `friendly_name` (the device's name with the entity's) is
+    what it shows, so it is what we show (#313), else the device's name with
+    the entity's. Otherwise the live `friendly_name`, then the id.
+    """
+    override = raw.get("name")
+    if override:
+        return str(override)
+    original = raw.get("original_name")
+    friendly = attrs.get("friendly_name")
+    if raw.get("has_entity_name"):
+        device_name = getattr(device, "name", None) if device is not None else None
+        joined = " ".join(part for part in (device_name, original) if part)
+        return str(friendly or joined or entity_id)
+    return str(original or friendly or entity_id)
