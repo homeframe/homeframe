@@ -58,7 +58,7 @@ export function loadClockFace(face) {
     faceKitPending = null;
     throw error;
   });
-  return Promise.all([faceKitPending.then((kit) => kit.load(face)), restFaces.load()]).then(([module]) => module);
+  return faceKitPending.then((kit) => kit.load(face));
 }
 
 /** The face a clock wears: a known one, and the word clock only where the screen speaks English. */
@@ -641,31 +641,24 @@ export class ScreensaverHost {
     }, (error) => console.error('homeframe: the resting face could not be loaded', error));
   }
 
-  /** A clock face built and turning on the minute (core/minute.js); its node. */
-  _startClockFace(module) {
-    const { node, stop } = faceKit.start(module);
-    this._clockFace = node;
-    this._clockTimer = stop;
-    return node;
-  }
-
-  /** A clock face whose chunk is not in yet: appended when it is, if the clock still wants it. */
-  _clockFaceLater() {
-    const { _face: face, _layer: layer } = this;
-    loadClockFace(face).then((module) => {
-      if (this._layer !== layer || this._mode !== 'clock' || this._face !== face || this._clockFace) return;
-      try {
-        layer.append(this._startClockFace(module));
-      } catch (error) {
-        this._clockTimer?.();
-        this._clockTimer = null;
-        noteIdleEvent('face-error', { mode: this._mode, face });
-        console.error('homeframe: clock face failed to render, resting on the classic clock', error);
-        this._face = 'classic';
-        this._render();
-        this._markIdle();
+  /**
+   * A picked clock face (#308): built and turning now when its chunk is in,
+   * and its node returned; else fetched, and appended when it lands if the
+   * screen still rests on that face. A face that throws rests on an empty
+   * clock layer (clock-faces/index.js `start`).
+   */
+  _clockFaceUp(module) {
+    if (module) {
+      ({ node: this._clockFace, stop: this._clockTimer } = faceKit.start(module));
+      return this._clockFace;
+    }
+    const face = this._face;
+    loadClockFace(face).then((loaded) => {
+      if (this._layer && this._mode === 'clock' && this._face === face && !this._clockFace) {
+        this._layer.append(this._clockFaceUp(loaded));
       }
     }, (error) => console.error('homeframe: the clock face could not be loaded', error));
+    return null;
   }
 
   /** The children of the resting layer, per mode. Black and window are empty
@@ -684,9 +677,8 @@ export class ScreensaverHost {
     } else if (this._mode === 'clock' && (this._face ?? 'classic') !== 'classic') {
       // A picked face (#308), from its own chunk: built now when it is in,
       // else the layer rests dark and empty and takes it when it lands.
-      const loaded = faceKit?.loaded(this._face);
-      if (loaded) children.push(this._startClockFace(loaded));
-      else this._clockFaceLater();
+      const node = this._clockFaceUp(faceKit?.loaded(this._face));
+      if (node) children.push(node);
     } else if (this._mode === 'clock') {
       const time = el('div', { class: 'hd-screensaver__time' });
       const date = el('div', { class: 'hd-screensaver__date' });

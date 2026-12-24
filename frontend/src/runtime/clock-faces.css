@@ -1,7 +1,0 @@
-/*
- * The clock faces' rules (#308), as screensaver.js links them with a face
- * (`loadClockFace`): fetched with the face, not at start (NFR-2). Filed with
- * the rest of the runtime's (runtime/runtime.css, "ON DEMAND"); the build
- * inlines them here.
- */
-@import '../../runtime/css/faces/clock-faces.css';

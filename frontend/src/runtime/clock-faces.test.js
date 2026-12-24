@@ -201,3 +201,49 @@ describe('a resting screen on a clock face', () => {
     expect(layer()).toBeNull();
   });
 });
+
+describe('a face is fetched the first time a screen rests on it', () => {
+  it('the clock layer is up at once, and takes the face when it lands, once', async () => {
+    vi.resetModules();
+    const fresh = await import('./screensaver.js');
+    const mount = document.createElement('div');
+    document.body.append(mount);
+    const host = new fresh.ScreensaverHost(mount);
+    try {
+      host.enter({ mode: 'clock', face: 'flip' });
+      expect(host.active).toBe(true);
+      expect(mount.querySelector('.hd-screensaver--clock')).not.toBeNull();
+      expect(mount.querySelector('.hd-cface')).toBeNull();
+      // Asked again while it loads: still one face when it lands.
+      host.enter({ mode: 'clock', face: 'flip' });
+      await fresh.loadClockFace('flip');
+      await Promise.resolve();
+      expect(mount.querySelectorAll('.hd-cface--flip')).toHaveLength(1);
+      // From then on a rest builds it in the same task.
+      host.exit();
+      host.enter({ mode: 'clock', face: 'flip' });
+      expect(mount.querySelectorAll('.hd-cface--flip')).toHaveLength(1);
+    } finally {
+      host.destroy();
+      mount.remove();
+    }
+  });
+
+  it('a face woken from before it lands is not drawn on the next rest’s layer as well', async () => {
+    vi.resetModules();
+    const fresh = await import('./screensaver.js');
+    const mount = document.createElement('div');
+    document.body.append(mount);
+    const host = new fresh.ScreensaverHost(mount);
+    try {
+      host.enter({ mode: 'clock', face: 'analog' });
+      host.exit();
+      await fresh.loadClockFace('analog');
+      await Promise.resolve();
+      expect(mount.querySelector('.hd-screensaver')).toBeNull();
+    } finally {
+      host.destroy();
+      mount.remove();
+    }
+  });
+});
