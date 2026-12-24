@@ -1,0 +1,195 @@
+{
+ "_note": "ESPN site API, football/nfl/scoreboard?seasontype=3&dates=20260125, recorded 2026-12-24, trimmed to the fields the tests read. One city's name is replaced (Cascadia), as in the other fixtures.",
+ "events": [
+  {
+   "id": "401772986",
+   "date": "2026-01-25T20:00Z",
+   "name": "New England Patriots at Denver Broncos",
+   "shortName": "NE @ DEN",
+   "season": {
+    "type": 3,
+    "year": 2025,
+    "slug": "post-season"
+   },
+   "week": {
+    "number": 3
+   },
+   "competitions": [
+    {
+     "id": "401772986",
+     "date": "2026-01-25T20:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Empower Field at Mile High"
+     },
+     "competitors": [
+      {
+       "id": "7",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos",
+        "shortDisplayName": "Broncos",
+        "location": "Denver"
+       },
+       "score": "7"
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England"
+       },
+       "score": "10"
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "CBS",
+        "Paramount+"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "shortName": "TV"
+       },
+       "market": {
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       }
+      },
+      {
+       "type": {
+        "shortName": "Streaming"
+       },
+       "market": {
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Paramount+"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401772987",
+   "date": "2026-01-25T23:30Z",
+   "name": "Los Angeles Rams at Cascadia Seahawks",
+   "shortName": "LAR @ SEA",
+   "season": {
+    "type": 3,
+    "year": 2025,
+    "slug": "post-season"
+   },
+   "week": {
+    "number": 3
+   },
+   "competitions": [
+    {
+     "id": "401772987",
+     "date": "2026-01-25T23:30Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Cascadia Stadium"
+     },
+     "competitors": [
+      {
+       "id": "26",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "team": {
+        "id": "26",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Seahawks",
+        "shortDisplayName": "Seahawks",
+        "location": "Cascadia"
+       },
+       "score": "31"
+      },
+      {
+       "id": "14",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "team": {
+        "id": "14",
+        "abbreviation": "LAR",
+        "displayName": "Los Angeles Rams",
+        "shortDisplayName": "Rams",
+        "location": "Los Angeles"
+       },
+       "score": "27"
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "Fox"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "shortName": "TV"
+       },
+       "market": {
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Fox"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,213 @@
+{
+ "_note": "ESPN site API, football/nfl/teams/17/schedule?season=2025&seasontype=2, recorded 2026-12-24, trimmed to the last two games and the fields the tests read: a regular season with nothing still to come.",
+ "season": {
+  "year": 2026,
+  "type": 2,
+  "name": "Regular Season"
+ },
+ "requestedSeason": {
+  "year": 2025,
+  "type": 2,
+  "name": "Regular Season"
+ },
+ "team": {
+  "id": "17",
+  "abbreviation": "NE",
+  "displayName": "New England Patriots",
+  "location": "New England"
+ },
+ "events": [
+  {
+   "id": "401772808",
+   "date": "2025-12-28T18:00Z",
+   "name": "New England Patriots at New York Jets",
+   "shortName": "NE @ NYJ",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season",
+    "abbreviation": "reg"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 17,
+    "text": "Week 17"
+   },
+   "competitions": [
+    {
+     "id": "401772808",
+     "date": "2025-12-28T18:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "MetLife Stadium"
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "team": {
+        "id": "20",
+        "abbreviation": "NYJ",
+        "displayName": "New York Jets",
+        "shortDisplayName": "Jets",
+        "location": "New York",
+        "nickname": "Jets"
+       },
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 42.0,
+        "displayValue": "42"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Fox"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401772958",
+   "date": "2026-01-04T21:25Z",
+   "name": "Miami Dolphins at New England Patriots",
+   "shortName": "MIA @ NE",
+   "seasonType": {
+    "id": "2",
+    "type": 2,
+    "name": "Regular Season",
+    "abbreviation": "reg"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 18,
+    "text": "Week 18"
+   },
+   "competitions": [
+    {
+     "id": "401772958",
+     "date": "2026-01-04T21:25Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 38.0,
+        "displayValue": "38"
+       }
+      },
+      {
+       "id": "15",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "team": {
+        "id": "15",
+        "abbreviation": "MIA",
+        "displayName": "Miami Dolphins",
+        "shortDisplayName": "Dolphins",
+        "location": "Miami",
+        "nickname": "Dolphins"
+       },
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Fox"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
