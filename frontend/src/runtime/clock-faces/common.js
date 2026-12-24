@@ -55,11 +55,6 @@ export function dateLine(now) {
   return formatter(formatLocale(), { weekday: 'long', month: 'long', day: 'numeric' }).format(now);
 }
 
-/** Whether the screen speaks English: the word clock's words are US English. */
-export function speaksEnglish() {
-  return /^en\b/i.test(formatLocale() || 'en');
-}
-
 /** The time's row: `first` (the digits, or the flip cards) and the meridiem after it. */
 export function timeRow(first) {
   const period = el('span', { class: 'hd-cface__period' });

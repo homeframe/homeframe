@@ -5,7 +5,8 @@ import { _resetBootLook } from '../core/boot-look.js';
 import { _resetClockFormat, setClockFormat } from '../core/format.js';
 import { setLocale } from '../core/i18n.js';
 import { setRestFace } from '../core/rest.js';
-import { ScreensaverHost, clockFaceFor, loadClockFace, restFaces } from './screensaver.js';
+import { ScreensaverHost, loadClockFace, restFaces } from './screensaver.js';
+import { faceFor } from './clock-faces/index.js';
 import { clockParts, timeParts } from './clock-faces/common.js';
 import { handAngles } from './clock-faces/analog.js';
 import { timeInWords } from './clock-faces/word.js';
@@ -54,11 +55,10 @@ describe('the word clock', () => {
   });
 
   it('is English only: a screen in another language gets the big time', () => {
-    expect(clockFaceFor('word', 'en-US')).toBe('word');
-    expect(clockFaceFor('word', 'de')).toBe('big');
-    expect(clockFaceFor('flip', 'de')).toBe('flip');
-    expect(clockFaceFor('sundial')).toBe('classic');
-    expect(clockFaceFor(null)).toBe('classic');
+    expect(faceFor('word', 'en-US')).toBe('word');
+    expect(faceFor('word', 'de')).toBe('big');
+    expect(faceFor('flip', 'de')).toBe('flip');
+    expect(faceFor('sundial', 'en')).toBe('big');
   });
 });
 
@@ -189,8 +189,8 @@ describe('a resting screen on a clock face', () => {
     setLocale('de');
     host = new ScreensaverHost(mount);
     host.enter({ mode: 'clock', face: 'word' });
-    expect(layer().dataset.face).toBe('big');
     expect(layer().querySelector('.hd-cface--big')).not.toBeNull();
+    expect(layer().querySelector('.hd-cface--word')).toBeNull();
   });
 
   it('waking stops the face’s minute', () => {

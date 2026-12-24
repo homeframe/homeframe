@@ -10,6 +10,7 @@
 import sheetUrl from './clock-faces.css?url';
 import { restFaces } from '../screensaver.js';
 import { el } from '../../core/dom.js';
+import { formatLocale } from '../../core/i18n.js';
 import { lazySheet } from '../../core/lazy.js';
 import { everyMinute } from '../../core/minute.js';
 import { settleRepaint } from '../../core/motion.js';
@@ -24,11 +25,22 @@ const FACES = {
 const modules = new Map();
 const pending = new Map();
 
+/**
+ * The face a clock draws for the one it was asked for: the word clock only
+ * where the screen speaks English (its words are US English), big minimal
+ * elsewhere, and big minimal for a name this screen does not know.
+ */
+export function faceFor(face, locale = formatLocale()) {
+  if (face === 'word' && !/^en\b/i.test(locale || 'en')) return 'big';
+  return Object.hasOwn(FACES, face) ? face : 'big';
+}
+
 /** A face's module once it is in, else null. */
-export const loaded = (face) => modules.get(face) ?? null;
+export const loaded = (face) => modules.get(faceFor(face)) ?? null;
 
 /** A face's module with the stylesheets; one fetch each, forgotten if it fails. */
-export function load(face) {
+export function load(asked) {
+  const face = faceFor(asked);
   if (!pending.has(face)) {
     pending.set(face, Promise.all([FACES[face](), lazySheet(sheetUrl), restFaces.load()]).then(([module]) => {
       modules.set(face, module);

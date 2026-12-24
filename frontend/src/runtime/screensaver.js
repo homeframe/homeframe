@@ -50,7 +50,6 @@ export const restFaces = lazyPart('rest faces', () => import('./rest-faces.js')
  */
 let faceKit = null;
 let faceKitPending = null;
-const CLOCK_FACES = ['big', 'analog', 'word', 'flip', 'night'];
 
 /** A face's module, with its stylesheet and the rest tokens it paints with. */
 export function loadClockFace(face) {
@@ -59,13 +58,6 @@ export function loadClockFace(face) {
     throw error;
   });
   return faceKitPending.then((kit) => kit.load(face));
-}
-
-/** The face a clock wears: a known one, and the word clock only where the screen speaks English. */
-export function clockFaceFor(face, locale = formatLocale()) {
-  if (!CLOCK_FACES.includes(face)) return 'classic';
-  if (face === 'word' && !/^en\b/i.test(locale || 'en')) return 'big';
-  return face;
 }
 
 /** Events that count as "someone is here". */
@@ -191,8 +183,8 @@ export class ScreensaverHost {
     // the board's phase moves under a saver that is already up.
     this._asked = { mode, appearance, face };
     const nextAppearance = normaliseAppearance(appearance);
-    // The clock's face (#308), as this screen can wear it.
-    const nextFace = clockFaceFor(face);
+    // The clock's face (#308); the server sends only a known one.
+    const nextFace = face || 'classic';
     if (this._active) {
       // Re-entering with a different mode should change it, not stack a second
       // layer that can never be removed.
@@ -222,7 +214,7 @@ export class ScreensaverHost {
     this._appearance = nextAppearance;
     this._face = nextFace;
     this._mode = this._resolveMode(mode);
-    noteIdleEvent('enter', { mode: this._mode, asked: mode, face: this._face });
+    noteIdleEvent('enter', { mode: this._mode, asked: mode });
     this._render();
     /* `_active` commits only once a layer actually mounted. It used to be set
      * first, so a face that threw during render left the saver half-armed:
