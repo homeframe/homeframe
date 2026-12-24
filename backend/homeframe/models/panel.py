@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from homeframe.core.languages import validate_screen_locale
 from homeframe.ha.entity_ids import validate_entity_ids
+from homeframe.models.clock_face import ClockFace
 from homeframe.models.frame import FrameSettings
 from homeframe.models.profile import PerformanceTier
 from homeframe.models.rotation import Transform, turned_by
@@ -1044,6 +1045,13 @@ class ScreenPolicy(BaseModel):
     # phase (the artifact's per-theme rest tokens); `light` forces the light
     # face.
     idle_appearance: Literal["dark", "auto", "light"] = "dark"
+    # The clock face it rests on (#308). `idle_face` is its screensaver's,
+    # written with the idle fields (core/screensavers.py `wall_idle`) when the
+    # screensaver is a clock; `clock_face` is this screen's own choice, None
+    # for its screensaver's. The page is sent `clock_face or idle_face`
+    # (rules/screen.py); with neither it rests as it always did.
+    idle_face: ClockFace | None = None
+    clock_face: ClockFace | None = None
 
     # Both or neither. A window that wraps midnight is the normal case.
     night_start: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
@@ -1175,6 +1183,11 @@ class ScreenPolicy(BaseModel):
                 "ok_to_wake needs a start time, or a night window on the screen"
             )
         return self
+
+    @property
+    def rest_mode(self) -> str:
+        """What it rests on: its own clock face, when it has one, wins (#308)."""
+        return "clock" if self.clock_face else self.idle_mode
 
     @property
     def has_night_window(self) -> bool:

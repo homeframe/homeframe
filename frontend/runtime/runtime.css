@@ -90,6 +90,7 @@
 @import './css/board/backgrounds.css';
 @import './css/widgets/floorplan.css';
 @import './css/faces/screensaver.css';
+/* on demand: @import './css/faces/clock-faces.css'; */
 /* on demand: @import './css/faces/photoframe.css'; */
 @import './css/widgets/weather.css';
 @import './css/tokens/tiers.css';
