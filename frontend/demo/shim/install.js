@@ -58,7 +58,7 @@ window.fetch = async (input, given) => {
     return realFetch(input, init);
   }
   if (ours(url)) {
-    if (method === 'GET' && /\/api\/(wallpapers|tv-hub)\/img\/|\/api\/media\/cover$|\/api\/ha\/picture$/.test(url.pathname)) {
+    if (method === 'GET' && /\/api\/(wallpapers|tv-hub)\/img\/|\/api\/media\/cover$/.test(url.pathname)) {
       const picture = pictureFor(url, root);
       if (picture) return realFetch(picture);
     }
