@@ -8,6 +8,7 @@
  * setting, else the language's (`clockIsTwelveHour`).
  */
 
+import { el } from '../../core/dom.js';
 import { clockIsTwelveHour, houseTimeZone } from '../../core/format.js';
 import { formatLocale } from '../../core/i18n.js';
 
@@ -58,3 +59,15 @@ export function dateLine(now) {
 export function speaksEnglish() {
   return /^en\b/i.test(formatLocale() || 'en');
 }
+
+/** The time's row: `first` (the digits, or the flip cards) and the meridiem after it. */
+export function timeRow(first) {
+  const period = el('span', { class: 'hd-cface__period' });
+  return { period, row: el('div', { class: 'hd-cface__time', children: [first, period] }) };
+}
+
+/** The digits of a time, set big. */
+export const digitsNode = () => el('span', { class: 'hd-cface__digits' });
+
+/** The line under a face: its date, or the word clock's part of the day. */
+export const dateNode = () => el('div', { class: 'hd-cface__date' });

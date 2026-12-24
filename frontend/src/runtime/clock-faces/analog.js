@@ -5,7 +5,7 @@
  */
 
 import { el, setText } from '../../core/dom.js';
-import { clockParts, dateLine } from './common.js';
+import { clockParts, dateLine, dateNode } from './common.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 
@@ -34,7 +34,7 @@ export function build() {
   const hourHand = svg('line', { class: 'hd-cface__hand is-hour', x1: 100, y1: 112, x2: 100, y2: 52 });
   const minuteHand = svg('line', { class: 'hd-cface__hand is-minute', x1: 100, y1: 116, x2: 100, y2: 26 });
   dial.append(hourHand, minuteHand, svg('circle', { class: 'hd-cface__pin', cx: 100, cy: 100, r: 5 }));
-  const date = el('div', { class: 'hd-cface__date' });
+  const date = dateNode();
   const node = el('div', { class: 'hd-cface hd-cface--analog', children: [dial, date] });
   return {
     node,

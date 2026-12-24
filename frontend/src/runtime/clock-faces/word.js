@@ -6,7 +6,7 @@
  */
 
 import { el, setText } from '../../core/dom.js';
-import { clockParts } from './common.js';
+import { clockParts, dateNode } from './common.js';
 
 const HOURS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
 const MINUTES = { 5: 'five', 10: 'ten', 15: 'quarter', 20: 'twenty', 25: 'twenty-five', 30: 'half' };
@@ -51,7 +51,7 @@ function periodOf(hour, minute) {
 export function build() {
   const lead = el('div', { class: 'hd-cface__lead' });
   const words = el('div', { class: 'hd-cface__words' });
-  const period = el('div', { class: 'hd-cface__date' });
+  const period = dateNode();
   const node = el('div', { class: 'hd-cface hd-cface--word', children: [lead, words, period] });
   return {
     node,

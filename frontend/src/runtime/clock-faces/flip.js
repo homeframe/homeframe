@@ -6,15 +6,12 @@
  */
 
 import { el, setText } from '../../core/dom.js';
-import { timeParts } from './common.js';
+import { timeParts, timeRow } from './common.js';
 
 export function build() {
   const cards = el('div', { class: 'hd-cface__cards' });
-  const period = el('span', { class: 'hd-cface__period' });
-  const node = el('div', {
-    class: 'hd-cface hd-cface--flip',
-    children: [el('div', { class: 'hd-cface__time', children: [cards, period] })],
-  });
+  const { row, period } = timeRow(cards);
+  const node = el('div', { class: 'hd-cface hd-cface--flip', children: [row] });
   let shown = '';
   return {
     node,

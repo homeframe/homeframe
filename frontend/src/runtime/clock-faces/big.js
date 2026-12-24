@@ -5,18 +5,14 @@
  */
 
 import { el, setText } from '../../core/dom.js';
-import { dateLine, timeParts } from './common.js';
+import { dateLine, dateNode, digitsNode, timeParts, timeRow } from './common.js';
 
 export function build() {
-  const digits = el('span', { class: 'hd-cface__digits' });
-  const period = el('span', { class: 'hd-cface__period' });
-  const date = el('div', { class: 'hd-cface__date' });
-  const node = el('div', {
-    class: 'hd-cface hd-cface--big',
-    children: [el('div', { class: 'hd-cface__time', children: [digits, period] }), date],
-  });
+  const digits = digitsNode();
+  const { row, period } = timeRow(digits);
+  const date = dateNode();
   return {
-    node,
+    node: el('div', { class: 'hd-cface hd-cface--big', children: [row, date] }),
     paint(now) {
       const time = timeParts(now);
       setText(digits, time.digits);

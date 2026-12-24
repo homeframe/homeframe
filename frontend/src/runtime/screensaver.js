@@ -26,9 +26,7 @@ import { formatTime } from '../core/format.js';
 import { restFace, restsOnPhoto, setResting } from '../core/rest.js';
 import { rememberBootLook } from '../core/boot-look.js';
 import { formatLocale } from '../core/i18n.js';
-import { lazyPart, lazySheet } from '../core/lazy.js';
-// The clock faces' stylesheet (#308): its address only, the rules load with a face.
-import clockFacesSheet from './clock-faces.css?url';
+import { lazyPart } from '../core/lazy.js';
 
 /**
  * The two rich resting faces, ambient and photos (./rest-faces.js: their code
@@ -44,39 +42,28 @@ export const restFaces = lazyPart('rest faces', () => import('./rest-faces.js')
   .then(async (module) => { await module.styles(); return module; }));
 
 /**
- * The clock faces a resting clock can wear (#308, ./clock-faces/), each its
- * own chunk, fetched when a screen first rests on it: most screens never
- * wear one, so neither the start-up bundle nor the idle prefetch carries them
- * (NFR-2). `classic` is the time over the date drawn here, as it always was.
- * Each face turns once a minute (core/minute.js), with CSS transitions only.
+ * The clock faces a resting clock can wear (#308): their loader
+ * (./clock-faces/index.js), and each face its own chunk behind it, fetched
+ * when a screen first rests on one. Most screens never wear one, so neither
+ * the start-up bundle nor the idle prefetch carries them (NFR-2). `classic`
+ * is the time over the date drawn here, as it always was.
  */
-const CLOCK_FACES = {
-  big: () => import('./clock-faces/big.js'),
-  analog: () => import('./clock-faces/analog.js'),
-  word: () => import('./clock-faces/word.js'),
-  flip: () => import('./clock-faces/flip.js'),
-  night: () => import('./clock-faces/night.js'),
-};
-const clockFaces = new Map();
+let faceKit = null;
+let faceKitPending = null;
+const CLOCK_FACES = ['big', 'analog', 'word', 'flip', 'night'];
 
-/** A face's module, with its stylesheet and the rest tokens it paints with; one fetch each. */
+/** A face's module, with its stylesheet and the rest tokens it paints with. */
 export function loadClockFace(face) {
-  let entry = clockFaces.get(face);
-  if (!entry) {
-    entry = { module: null, pending: null };
-    clockFaces.set(face, entry);
-  }
-  entry.pending ??= Promise.all([CLOCK_FACES[face](), lazySheet(clockFacesSheet), restFaces.load()])
-    .then(([module]) => { entry.module = module; return module; }, (error) => {
-      entry.pending = null;
-      throw error;
-    });
-  return entry.pending;
+  faceKitPending ??= import('./clock-faces/index.js').then((kit) => (faceKit = kit), (error) => {
+    faceKitPending = null;
+    throw error;
+  });
+  return Promise.all([faceKitPending.then((kit) => kit.load(face)), restFaces.load()]).then(([module]) => module);
 }
 
 /** The face a clock wears: a known one, and the word clock only where the screen speaks English. */
 export function clockFaceFor(face, locale = formatLocale()) {
-  if (!Object.hasOwn(CLOCK_FACES, face ?? '')) return 'classic';
+  if (!CLOCK_FACES.includes(face)) return 'classic';
   if (face === 'word' && !/^en\b/i.test(locale || 'en')) return 'big';
   return face;
 }
@@ -209,7 +196,7 @@ export class ScreensaverHost {
     if (this._active) {
       // Re-entering with a different mode should change it, not stack a second
       // layer that can never be removed.
-      const resolved = this._resolveMode(mode);
+      const resolved = this._resolveMode(mode, nextFace);
       // A re-enter while already up. Two of these in quick succession, each
       // resolving to a different mode, is a strobe with a name.
       noteIdleEvent('re-enter', { mode: resolved, asked: mode });
@@ -379,11 +366,11 @@ export class ScreensaverHost {
    * so upgrading would be churn for no gain, and the honest reading of an
    * unauthored board is that nobody has said what 2am should offer.
    */
-  _resolveMode(mode) {
+  _resolveMode(mode, face = this._face) {
     const asked = normaliseMode(mode);
     // A clock face somebody picked (#308) is a choice of what this screen
     // shows at rest, so it is drawn over a window board too.
-    const picked = asked === 'clock' && (this._face ?? 'classic') !== 'classic';
+    const picked = asked === 'clock' && (face ?? 'classic') !== 'classic';
     // A window board rests as itself: whatever face was asked, short of the
     // screen being off. Its own night style covers 'night'.
     if (asked !== 'black' && restFace() === 'window' && !picked) return 'window';
@@ -656,16 +643,10 @@ export class ScreensaverHost {
 
   /** A clock face built and turning on the minute (core/minute.js); its node. */
   _startClockFace(module) {
-    const face = module.build();
-    const paint = () => {
-      face.paint(new Date());
-      // The minute's repaint reaches every swapchain buffer (see the classic clock).
-      settleRepaint(face.turning ?? face.node);
-    };
-    paint();
-    this._clockFace = face;
-    this._clockTimer = everyMinute(paint);
-    return face.node;
+    const { node, stop } = faceKit.start(module);
+    this._clockFace = node;
+    this._clockTimer = stop;
+    return node;
   }
 
   /** A clock face whose chunk is not in yet: appended when it is, if the clock still wants it. */
@@ -703,7 +684,7 @@ export class ScreensaverHost {
     } else if (this._mode === 'clock' && (this._face ?? 'classic') !== 'classic') {
       // A picked face (#308), from its own chunk: built now when it is in,
       // else the layer rests dark and empty and takes it when it lands.
-      const loaded = clockFaces.get(this._face)?.module;
+      const loaded = faceKit?.loaded(this._face);
       if (loaded) children.push(this._startClockFace(loaded));
       else this._clockFaceLater();
     } else if (this._mode === 'clock') {
