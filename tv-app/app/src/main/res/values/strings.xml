@@ -643,4 +643,15 @@
         <item>Whatever\'s left can wait until morning.</item>
         <item>Sweet dreams.</item>
     </string-array>
+    <!-- Live TV (Tunarr, #310) -->
+    <string name="settings_live_tv">Live TV row</string>
+    <string name="live_row">Live TV</string>
+    <string name="live_next">Next %1$s · %2$s</string>
+    <string name="live_season_episode">S%1$s · E%2$s</string>
+    <string name="live_episode">Episode %1$s</string>
+    <string name="live_nothing">Nothing on</string>
+    <string name="live_break">Break</string>
+    <string name="live_tuning">Tuning in…</string>
+    <string name="live_keys">Up and down change channel · Back goes home</string>
+    <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
 </resources>

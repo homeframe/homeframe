@@ -62,6 +62,8 @@ data class TvConfig(
     val new_in_plex: Boolean = true,
     /** A "Coming soon" tab in the Plex row: what was requested in Overseerr/Seerr and isn't in Plex yet. */
     val coming_soon: Boolean = false,
+    /** The Live TV row: Tunarr's channels, now and next (LiveTvUi.kt); shown only once Tunarr has some. */
+    val live_tv: Boolean = true,
     val color_keys: Map<String, String> = emptyMap(),
     val notes: Boolean = true,
     /** The morning brief's rotating notes ("{pets}" names the pets); empty = the app's own (Morning.NOTES). */

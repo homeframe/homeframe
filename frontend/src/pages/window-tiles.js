@@ -25,6 +25,7 @@ import { clockText, remainingSeconds, setPointText } from './window-sheets.js';
 import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';
+import { deviceSheetsPart } from './window-open.js';
 import { installPages } from './window-pages.js';
 import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
 import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, keepMemory, keptMemory, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
@@ -33,7 +34,7 @@ const TILE_ICON = {
   light: 'light', cover: 'cover', media: 'music', climate: 'climate', fan: 'fan', scene: 'tune',
   camera: 'camera', page: 'list', timer: 'timer', entity: 'sensor', pets: 'food',
   sensor: 'sensor', switch: 'switch', lock: 'lock', appliance: 'autorenew', power: 'power', vacuum: 'vacuum',
-  alarm: 'shieldHome', energy: 'flash',
+  alarm: 'shieldHome', energy: 'flash', live_tv: 'mediaPlayer',
 };
 
 /** A binary sensor's two states in words, by its class (tiles for any device). */
@@ -258,6 +259,9 @@ export function tileValue(tile, states, ctx = {}) {
       const money = summary.cost && Number.isFinite(cost) ? moneyText(cost, summary.cost.currency) : null;
       return { value: String(used >= 100 ? Math.round(used) : Math.round(used * 10) / 10), unit: ` ${summary.consumption.unit ?? 'kWh'}${money ? ` · ${money}` : ''}` };
     }
+    case 'live_tv':
+      // Tunarr's channels (#310), as the face last read them (window-live-tv.js).
+      return ctx.liveTv?.tile ?? { value: '—' };
     case 'scene':
       return { value: tile.value ?? 'Set' };
     case 'page':
@@ -449,7 +453,7 @@ export function installTiles(w) {
       // An appliance's memory (it ran, it finished, somebody tapped "Done") outlives a reload.
       const appliance = t.tile.kind === 'appliance' ? t.tile.entity : null;
       t.memory ??= appliance ? keptMemory(appliance) : {};
-      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, memory: t.memory }));
+      const v = holdThroughGap(t, tileValue(t.tile, states, { frigate: w.live.frigate, speakers: w.speakers(), snapTick: w.snapTick, pets: w.pets, energy: w.energy, liveTv: w.liveTv, memory: t.memory }));
       if (appliance) keepMemory(appliance, t.memory);
       // Quiet until it matters: a washer that finished, a door left unlocked, the alarm going off.
       t.node.classList.toggle('is-attention', Boolean(v.attention));
@@ -675,6 +679,9 @@ export function installTiles(w) {
     void refreshEnergy();
   }
 
+  // On TV now (#310): its reads come with the device sheets (window-live-tv.js), on a board with the tile.
+  if (w.roomTiles.some((t) => t.tile.kind === 'live_tv')) deviceSheetsPart.load().then((m) => m.startLive(w, paintTiles), () => {});
+
   /** A press on an appliance tile that says "Done": seen, so it is quiet again. */
   function seeAppliance(tile) {
     const t = w.roomTiles.find((x) => x.tile === tile);
@@ -702,6 +709,7 @@ export function installTiles(w) {
     clearTimeout(w.ruleTimer);
     clearInterval(w.petsTimer);
     clearInterval(w.energyTimer);
+    clearInterval(w.liveTimer);
     w.stopPages?.();
     clearTimeout(armedTimer);
     globalThis.removeEventListener?.(POWER_EVENT, onPower);

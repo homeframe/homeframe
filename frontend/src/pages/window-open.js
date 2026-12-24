@@ -27,7 +27,7 @@ import { section as partSection, sheetFrame } from './window-parts.js';
 import { cameraSheet, locksSheet, sheetFor } from './window-sheets.js';
 import { lazyPart } from '../core/lazy.js';
 
-/* A robot vacuum's controls, the alarm's keypad and the energy tile's sheet
+/* A robot vacuum's controls, the alarm's keypad, the energy and On TV now tiles' sheets
  * (window-device-sheets.js): opened by a tap only, so not in the start-up
  * bundle (NFR-2). Fetched ahead in idle time like the other parts. */
 export const deviceSheetsPart = lazyPart('device sheets', () => import('./window-device-sheets.js'));
@@ -141,6 +141,10 @@ export function installOpen(w) {
       return;
     }
     if (tile.kind === 'appliance' && w.seeAppliance?.(tile)) return;
+    if (tile.kind === 'live_tv') {
+      withDeviceSheets(({ liveTvSheet }) => openBuilt(liveTvSheet(() => w.liveTv, w), { route: 'live_tv' }));
+      return;
+    }
     if (tile.kind === 'energy') {
       withDeviceSheets(({ energySheet }) => openBuilt(energySheet(() => w.energy), { route: 'energy' }));
       return;

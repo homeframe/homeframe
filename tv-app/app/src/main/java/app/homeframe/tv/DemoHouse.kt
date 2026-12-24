@@ -261,6 +261,43 @@ class DemoHouse(raw: String, private val zone: ZoneId = ZoneId.systemDefault(), 
     private val music get() = root["music"]?.jsonObject ?: JsonObject(emptyMap())
 
     /** The hub's Plex feed [name] (`rows` or `new`), as the TV reads it (PlexSource). */
+    /**
+     * The demo house's live channels (#310), as GET /api/tv/live answers: four made-up channels
+     * whose made-up programs run back to back from midnight on the viewer's clock, so there is
+     * always something on now and next. No stream: the demo plays nothing (LiveTvActivity).
+     * The web demo has the same channels (frontend/demo/shim/live.js).
+     */
+    fun liveTv(): String {
+        val now = clock()
+        val midnight = java.time.LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+        val channels = buildJsonArray {
+            LIVE_CHANNELS.forEachIndexed { i, (name, shows) ->
+                var at = midnight
+                var k = 0
+                while (true) {
+                    val (title, sub, minutes) = shows[k % shows.size]
+                    val stop = at + minutes * 60_000L
+                    if (stop > now) {
+                        val (nTitle, nSub, nMinutes) = shows[(k + 1) % shows.size]
+                        add(buildJsonObject {
+                            put("id", "demo-${i + 1}"); put("number", i + 1); put("name", name)
+                            put("now", program(title, sub, at, stop, k))
+                            put("next", program(nTitle, nSub, stop, stop + nMinutes * 60_000L, k + 1))
+                        })
+                        break
+                    }
+                    at = stop; k++
+                }
+            }
+        }
+        return buildJsonObject { put("configured", true); put("channels", channels); put("now", now) }.toString()
+    }
+
+    private fun program(title: String, sub: String, start: Long, stop: Long, k: Int) = buildJsonObject {
+        put("kind", "content"); put("title", title); put("subtitle", sub); put("start", start); put("stop", stop)
+        if (sub.isNotEmpty()) { put("season", 1); put("episode", k % 12 + 1) }
+    }
+
     fun plexFeed(name: String): String? = when (name) {
         "rows" -> plex["rows"]?.toString()
         "new" -> plex["details"]?.toString()
@@ -406,3 +443,14 @@ class DemoHouse(raw: String, private val zone: ZoneId = ZoneId.systemDefault(), 
 
     private fun JsonObject.str(k: String): String? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
 }
+
+/** The demo's live channels: a name and its programs (title, episode title, minutes), all made up. */
+internal val LIVE_CHANNELS: List<Pair<String, List<Triple<String, String, Int>>>> = listOf(
+    "Harbor Lights" to listOf(Triple("The Lighthouse Keepers", "The Long Tide", 30), Triple("The Lighthouse Keepers", "Fog Warning", 30),
+        Triple("Pocket Detectives", "The Missing Mitten", 25)),
+    "Saturday Matinee" to listOf(Triple("The Paper Kite", "", 95), Triple("Moonlit Orchard", "", 110), Triple("Nine Bridges Over Fenwick", "", 120)),
+    "Night Owl Theater" to listOf(Triple("The Tinsmith's Lantern", "", 100), Triple("Last Tram to Wexmoor", "", 90)),
+    "Comet TV" to listOf(Triple("Maple Street Bakery", "Rising Dough", 22), Triple("Maple Street Bakery", "Second Helpings", 22),
+        Triple("Captain Pip's Garden", "Snail Mail", 11)),
+)
+

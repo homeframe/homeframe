@@ -25,6 +25,7 @@ from homeframe.integrations.services import (
     MusicAssistant,
     Plex,
     Seerr,
+    Tunarr,
 )
 from homeframe.integrations.sources import (
     CalendarLinks,
@@ -43,6 +44,7 @@ ALL: tuple[Integration, ...] = (
     Frigate(),
     Seerr(),
     Mealie(),
+    Tunarr(),
     GoogleCalendar(),
     MicrosoftCalendar(),
     CalendarLinks(),

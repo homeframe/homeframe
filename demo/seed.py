@@ -123,6 +123,7 @@ def seed(base: str, tokens_file: Path, ha_url: str = "http://127.0.0.1:8123") ->
     step("e-ink", lambda: _eink(c, tokens_file, base))
     step("guest", lambda: _guest(c))
     step("photos at rest", lambda: _photos(c))
+    step("live tv", lambda: _live_tv(c))
     tokens_file.write_text(json.dumps(tokens))
     # A made-up month for Settings → System → Household report (the features
     # step switched it on, as it does every feature).
@@ -276,6 +277,19 @@ def _bedside(c: httpx.Client) -> None:
 #: The bedside's alarm: weekdays (0 is Monday) on the bedroom's screen, so its
 #: night face names the morning (frontend/demo/shim/server.js DEMO_ALARM).
 ALARM = {"label": "Work", "time": "06:45", "days": [0, 1, 2, 3, 4], "panels": ["bedroom"]}
+
+
+def _live_tv(c: httpx.Client) -> None:
+    """Tunarr's made-up channels (demo/tunarr.py), and the living room's board
+    with its On TV now tile beside the tiles it has (#310)."""
+    from demo import tunarr
+
+    c.put("/api/tunarr/config", json={"base_url": f"http://{tunarr.HOST}:{tunarr.PORT}"}
+          ).raise_for_status()
+    pick = c.get("/api/window/rooms/living_room").json()["pick"]
+    tiles = [t for t in pick["tiles"] if t["key"] != "live_tv"] + [{"key": "live_tv"}]
+    c.put("/api/window/rooms/living_room", json={
+        "tiles": tiles, "scenes": pick["scenes"], "assign": True}).raise_for_status()
 
 
 def _alarm(c: httpx.Client) -> None:

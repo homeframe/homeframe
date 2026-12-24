@@ -527,4 +527,15 @@
     <string name="info_tomorrow_rain">"Tomorrow %1$s° / %2$s°  %3$s, %4$d%% rain"</string>
     <string name="info_rain_around">Rain likely around %1$s</string>
     <string name="info_rain_soon">Rain likely soon</string>
+    <!-- Live TV (Tunarr, #310) -->
+    <string name="settings_live_tv">Live TV row</string>
+    <string name="live_row">Live TV</string>
+    <string name="live_next">Next %1$s · %2$s</string>
+    <string name="live_season_episode">S%1$s · E%2$s</string>
+    <string name="live_episode">Episode %1$s</string>
+    <string name="live_nothing">Nothing on</string>
+    <string name="live_break">Break</string>
+    <string name="live_tuning">Tuning in…</string>
+    <string name="live_keys">Up and down change channel · Back goes home</string>
+    <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
 </resources>

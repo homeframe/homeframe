@@ -1,4 +1,4 @@
-/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Music, access). */
+/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Tunarr, Music, access). */
 
 import type { EntityInfo, AreaInfo, FrigateCamera } from '../types';
 import { ifRevision, request } from './http';
@@ -107,6 +107,10 @@ export const serviceConnectionsApi = {
    * stored, and `mealieStatus` is the reachability probe used as the evidence
    * that it works — the same "prove it, don't just say saved" pattern as Frigate.
    */
+  /** Tunarr (#310): live TV channels. No sign-in: saving asks Tunarr for its version, and saves only then. */
+  getTunarr: () => request<TunarrStatus>('GET', '/api/tunarr/config'),
+  saveTunarr: (body: { base_url: string }) => request<TunarrStatus & { channels: number }>('PUT', '/api/tunarr/config', body),
+  forgetTunarr: () => request<TunarrStatus>('DELETE', '/api/tunarr/config'),
   getMealie: () => request<MealieStatus>('GET', '/api/mealie/config'),
   saveMealie: (body: { base_url: string; token?: string }) =>
     request<MealieStatus>('PUT', '/api/mealie/config', body),
@@ -211,6 +215,13 @@ export interface MealSettings {
   list_id: string;
   /** Cook mode: a recipe's ticked steps untouched this many hours start again at step 1. */
   cook_stale_hours?: number;
+}
+
+/** GET /api/tunarr/config: the address Homeframe and the TVs reach Tunarr at, and the version it said. */
+export interface TunarrStatus {
+  configured: boolean;
+  base_url: string;
+  version: string;
 }
 
 /** GET /api/mealie/config — the token is never in this shape, only `has_token`. */

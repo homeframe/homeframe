@@ -249,7 +249,7 @@ BETA = {"tablet_app", "tablet_presence", "eink_displays", "esp_touchscreens",
         "countdowns", "ai_assistants", "frames",
         "wall_camera", "tablet_speaker", "ok_to_wake", "household_report", "youtube_wall",
         "music_follow", "kids_drawings", "trash_day", "pets_fed", "inbox_wall", "screen_sound",
-        "custom_tiles"}
+        "custom_tiles", "live_tv"}
 
 
 def test_every_feature_declares_its_maturity() -> None:

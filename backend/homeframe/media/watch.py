@@ -240,6 +240,8 @@ class TvLink(Protocol):
     async def play(self, tv_id: str, data: dict[str, Any]) -> bool: ...
     # Optional: "playing", "not_playing", or None when the TV can't be asked.
     async def playback(self, tv_id: str) -> str | None: ...
+    # Optional: any command for the TV's app (a live channel's `play_live`).
+    async def command(self, tv_id: str, action: str, data: dict[str, Any]) -> bool: ...
 
 
 #: How long a TV has to start playing after play_plex before the chain says not.
@@ -475,6 +477,69 @@ class WatchOrchestrator:
             return False, steps
         steps.append(WatchStep("play", True, f"Asked {target.name} to play “{found}”"))
         return await self._confirm_playing(tvs, target, steps)
+
+    async def watch_live(
+        self, target: WatchTarget, channel: dict[str, Any], *, caller: str = ""
+    ) -> tuple[bool, list[WatchStep]]:
+        """A live TV channel (Tunarr, #310) on a Homeframe TV: (power) → wake →
+        wait → play, the same chain as a Plex title through the TV's app, and
+        the TV plays the channel in its own player. Only a target with a
+        Homeframe TV can: a Plex client cannot tune a channel."""
+        if not target.tv_id or self._tvs is None:
+            raise WatchConfigError(f"{target.name} has no Homeframe TV to play a channel on")
+        if target.name in self._inflight:
+            raise WatchInProgress(f"Already starting something on {target.name}")
+        self._inflight.add(target.name)
+        steps: list[WatchStep] = []
+        self._progress[target.name] = {"running": True, "ok": None, "steps": steps}
+        try:
+            ok, steps = await self._run_live(target, channel, steps, caller=caller)
+            self._progress[target.name].update({"ok": ok})
+            return ok, steps
+        finally:
+            self._progress[target.name]["running"] = False
+            self._inflight.discard(target.name)
+
+    async def _run_live(
+        self, target: WatchTarget, channel: dict[str, Any], steps: list[WatchStep], *, caller: str
+    ) -> tuple[bool, list[WatchStep]]:
+        assert self._tvs is not None
+        tvs = self._tvs
+        if not tvs.online(target.tv_id):
+            if target.power_remote and not await self._fire(
+                steps, "power",
+                *_POWER_SERVICE,
+                entity_id=target.power_remote,
+                data={"activity": target.power_activity},
+                detail=f"Harmony activity “{target.power_activity}”",
+                caller=caller,
+            ):
+                return False, steps
+            problem = await tvs.wake(target.tv_id)
+            steps.append(WatchStep("wake", problem is None, problem or "Woke the TV"))
+            interval = min(2.0, max(0.05, target.wait_seconds / 10))
+            deadline = time.monotonic() + target.wait_seconds
+            while not tvs.online(target.tv_id):
+                if time.monotonic() >= deadline:
+                    steps.append(WatchStep(
+                        "wait", False,
+                        f"The TV app never connected (after {target.wait_seconds}s)",
+                    ))
+                    return False, steps
+                await asyncio.sleep(interval)
+            steps.append(WatchStep("wait", True, "The TV app connected"))
+        else:
+            steps.append(WatchStep("check", True, f"{target.name}'s TV app is connected"))
+        send = getattr(tvs, "command", None)
+        name = str(channel.get("name") or "")
+        sent = bool(send) and await send(target.tv_id, "play_live", {
+            "channel": str(channel.get("id") or ""), "name": name,
+        })
+        if not sent:
+            steps.append(WatchStep("play", False, "The TV did not take it"))
+            return False, steps
+        steps.append(WatchStep("play", True, f"Asked {target.name} to put on {name}"))
+        return True, steps
 
     async def _confirm_playing(
         self, tvs: Any, target: WatchTarget, steps: list[WatchStep]

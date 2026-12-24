@@ -580,4 +580,15 @@
         <item>ما تبقّى يمكنه الانتظار حتى الصباح.</item>
         <item>أحلامًا سعيدة.</item>
     </string-array>
+    <!-- Live TV (Tunarr, #310) -->
+    <string name="settings_live_tv">صف البث المباشر</string>
+    <string name="live_row">بث مباشر</string>
+    <string name="live_next">التالي %1$s · %2$s</string>
+    <string name="live_season_episode">م%1$s · ح%2$s</string>
+    <string name="live_episode">الحلقة %1$s</string>
+    <string name="live_nothing">لا شيء يُعرض</string>
+    <string name="live_break">استراحة</string>
+    <string name="live_tuning">جارٍ الضبط…</string>
+    <string name="live_keys">أعلى وأسفل لتغيير القناة · رجوع للعودة إلى الرئيسية</string>
+    <string name="live_demo">لا يوجد Tunarr في المنزل التجريبي، لذا لا يُعرض شيء هنا.</string>
 </resources>

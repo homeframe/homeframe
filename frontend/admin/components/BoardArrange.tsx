@@ -112,7 +112,7 @@ function joined(base: ArrangeLayer | null, shapes: Arrange['shapes']): Arrange |
 }
 
 const KINDS = ['light', 'cover', 'media', 'climate', 'fan', 'timer', 'camera', 'scene', 'page', 'custom',
-  'sensor', 'switch', 'lock', 'appliance', 'power', 'vacuum', 'alarm', 'energy'];
+  'sensor', 'switch', 'lock', 'appliance', 'power', 'vacuum', 'alarm', 'energy', 'live_tv'];
 export const kindName = (kind: string | undefined) => t(`admin.arrange.kind.${KINDS.includes(kind ?? '') ? kind : 'entity'}`);
 
 /** "18:00–23:00 · someone is home · Guests is on": what a rule says, in a line. */

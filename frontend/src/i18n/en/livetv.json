@@ -1,0 +1,14 @@
+{
+  "liveTv.title": "On TV now",
+  "liveTv.none": "No channels",
+  "liveTv.unit": "{count, plural, one {channel} other {channels}}",
+  "liveTv.nothing": "Nothing on",
+  "liveTv.break": "Break",
+  "liveTv.next": "Next at {time}: {title}",
+  "liveTv.watchOn": "Watch on {tv}",
+  "liveTv.noTvs": "No Homeframe TV to put it on yet.",
+  "liveTv.starting": "Putting it on {tv}…",
+  "liveTv.started": "{channel} is on {tv}.",
+  "liveTv.failed": "{tv} didn't take it. Check that the TV is on.",
+  "liveTv.empty": "Tunarr has no channels yet."
+}

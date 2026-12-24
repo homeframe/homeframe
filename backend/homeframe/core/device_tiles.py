@@ -18,6 +18,8 @@ DEVICE_KINDS: tuple[str, ...] = (
 )
 #: A house-wide tile with no entity of its own: today's energy (HA's energy dashboard).
 ENERGY_KIND = "energy"
+#: Another: what is on Tunarr's live channels now (#310); a tap puts one on a TV.
+LIVE_TV_KIND = "live_tv"
 
 _POWER_UNITS = frozenset({"W", "kW", "MW"})
 _RUNNING_CLASSES = frozenset({"running", "power", "plug", "vibration", "moving"})

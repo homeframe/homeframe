@@ -61,6 +61,11 @@ services:
     newest: "3.32"
     how: Mealie 1 (group paths) and 2 and later (household paths); 3.32.0 in a real home.
 
+  tunarr:
+    oldest: "1.0"
+    newest: "2026.12"
+    how: /api/version, /api/channels and /api/guide/channels; 2026.12.1 in a real home.
+
   music_assistant:
     oldest: null
     newest: "2.11"

@@ -183,3 +183,6 @@ export function energySheet(summaryOf) {
     },
   };
 }
+
+// On TV now (#310): its reads and sheet, loaded with these.
+export { liveTvSheet, startLive } from './window-live-tv.js';

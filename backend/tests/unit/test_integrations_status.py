@@ -95,6 +95,10 @@ def house(**over) -> SimpleNamespace:
         seasons=SimpleNamespace(store=SimpleNamespace(plex_public=lambda: {"configured": False},
                                                       plex_url=lambda: "", plex_token=lambda: ""),
                                 scanned_at=0.0, error=""),
+        # Tunarr's reader (tunarr/service.py `tunarr_of`), with no address.
+        _tunarr=SimpleNamespace(config=SimpleNamespace(is_configured=False, url=lambda: "",
+                                                       get=lambda: None),
+                                error="", read_at=0.0),
         local=None,
     )
     for key, value in over.items():

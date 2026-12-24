@@ -620,6 +620,18 @@ dependencies:
       working: {method: server_check, check: overseerr_status}
     notes: Today only checked when saved; the live probe is new work.
 
+  - id: tunarr
+    name: Tunarr
+    kind: service
+    core: false
+    what_it_is: A server that makes 24/7 live TV channels out of your Plex, Jellyfin or Emby library.
+    why_you_might_want_it: Channel-surf your own films and shows like live TV, on the TV home screen and from a wall screen's "On TV now" tile.
+    setup_link: https://tunarr.com/
+    help_article: tunarr
+    detect:
+      configured: {method: service_record, record: tunarr}
+      working: {method: server_check, check: tunarr_guide_read}
+
   - id: immich
     name: Immich
     kind: service
@@ -2340,6 +2352,27 @@ features:
         adds: Your own Plex search and Plex action scripts instead of Homeframe's.
         user_explanation: Name your Plex search and Plex action scripts.
         when_missing: Homeframe answers the TV's Plex search and Mark watched / Hide itself.
+
+  - id: live_tv
+    name: Live TV channels
+    tier: optional
+    maturity: beta
+    maturity_note: >-
+      The Live TV row has played a real Tunarr channel in the TV emulator, but has not yet
+      run for weeks on a real TV, and the On TV now tile has not yet put a channel on a real
+      TV. Tell us how it went in an issue on GitHub.
+    standalone: full
+    summary: Tunarr's channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
+    devices: [tv, wall, tablet, phone]
+    builds_on: [tv_app]
+    enable:
+      admin: "Settings → Connections → Tunarr (the row: Screens → the TV → Extras; the tile: Rooms → a room → Tiles & scenes)"
+    help_article: tunarr
+    depends_on:
+      - id: tunarr
+        required: true
+        user_explanation: Needs a Tunarr server with at least one channel, connected by its address.
+        when_missing: No Live TV row and no On TV now tile.
 
   - id: requests
     name: Requests and Coming soon

@@ -25,7 +25,7 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core import board_templates
 from homeframe.core.context import AppContext
-from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, kinds_of
+from homeframe.core.device_tiles import DEVICE_KINDS, ENERGY_KIND, LIVE_TV_KIND, kinds_of
 from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
@@ -40,6 +40,7 @@ from homeframe.models.dashboard import (
     WidgetInstance,
 )
 from homeframe.models.panel import Room
+from homeframe.tunarr.service import tunarr_of
 from homeframe.tv import store as tv_db
 
 log = get_logger(__name__)
@@ -103,6 +104,12 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
         energy = Candidate("energy", ENERGY_KIND, "Energy", default=False)
         plan["_objects"].append(energy)
         plan["candidates"].append(energy.to_dict())
+    if tunarr_of(ctx).config.is_configured:
+        # Tunarr's live channels (#310): one "On TV now" tile, offered once
+        # Tunarr is connected, and never picked for anybody.
+        live = Candidate("live_tv", LIVE_TV_KIND, "On TV now", default=False)
+        plan["_objects"].append(live)
+        plan["candidates"].append(live.to_dict())
     if _has_pets(ctx):
         # The house's pets (#157): one "Pets fed" tile, offered once there is
         # a pet, and never picked for anybody.

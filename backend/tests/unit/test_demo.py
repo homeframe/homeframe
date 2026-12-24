@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -297,3 +298,26 @@ def test_demo_rests_on_the_landscapes_and_jamies_drawings():
     assert made == drawings.drawings()
     dockerfile = (Path(__file__).resolve().parents[3] / "deploy" / "Dockerfile").read_text()
     assert "demo/drawings.py" in dockerfile
+
+
+def test_demo_tunarr_always_has_something_on_that_the_real_reader_reads():
+    """The demo's stand-in Tunarr (demo/tunarr.py, #310): Tunarr's own shapes,
+    read by the server's own reader, with a program on now and one next on
+    every channel at any hour."""
+    from demo import tunarr
+
+    from homeframe.tunarr.guide import channel_list, lineup, now_next
+
+    dockerfile = Path(__file__).resolve().parents[3] / "deploy" / "Dockerfile"
+    assert "demo/tunarr.py" in dockerfile.read_text()
+    assert tunarr.answer("/api/version") == (200, {"tunarr": "1.0.0-demo"})
+    for hour in (0, 7, 13, 23):
+        now = int(datetime(2026, 12, 22, hour, 59).timestamp() * 1000)
+        guide = tunarr.guide(now)
+        listed = channel_list(tunarr.channels())
+        assert [c["name"] for c in listed] == [
+            "Harbor Lights", "Saturday Matinee", "Night Owl Theater", "Comet TV"]
+        for channel in listed:
+            on, after = now_next(lineup(guide[channel["id"]], channel), now)
+            assert on and on["start"] <= now < on["stop"] and on["title"]
+            assert after and after["start"] == on["stop"]

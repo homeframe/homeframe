@@ -226,6 +226,8 @@ export interface TvConfig {
   new_in_plex?: boolean;
   /** Titles requested in Overseerr/Seerr and not in Plex yet, as a tab in the Plex row. */
   coming_soon?: boolean;
+  /** The Live TV row: Tunarr's channels, now and next (#310). On unless turned off. */
+  live_tv?: boolean;
   resume_prompt?: boolean;
   bedtime?: { enabled?: boolean; after?: string; until?: string; warm?: boolean };
   guest_hide_personal?: boolean;

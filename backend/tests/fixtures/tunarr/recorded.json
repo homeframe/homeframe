@@ -1,0 +1,400 @@
+{
+ "channels": [
+  {
+   "id": "a9ae3bda-3061-445a-9143-1fb18d11fe70",
+   "number": 1,
+   "name": "Harbor Lights",
+   "groupTitle": "Homeframe test",
+   "stealth": false,
+   "duration": 1638462946,
+   "startTime": 1798141183362,
+   "guideMinimumDuration": 30000,
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "streamMode": "hls",
+   "programCount": 917
+  },
+  {
+   "id": "f14edc87-496c-4902-a9c9-3527428ba088",
+   "number": 2,
+   "name": "Saturday Matinee",
+   "groupTitle": "Homeframe test",
+   "stealth": false,
+   "duration": 2156995391,
+   "startTime": 1798141183362,
+   "guideMinimumDuration": 30000,
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "streamMode": "hls",
+   "programCount": 292
+  },
+  {
+   "id": "efa4882a-de22-4444-a60a-7fee9697269a",
+   "number": 3,
+   "name": "Night Owl Theater",
+   "groupTitle": "Homeframe test",
+   "stealth": false,
+   "duration": 1423004701,
+   "startTime": 1798141183362,
+   "guideMinimumDuration": 30000,
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "streamMode": "hls",
+   "programCount": 218
+  },
+  {
+   "id": "5b3ae549-ca2b-4e56-98ef-bf2f86a218e9",
+   "number": 4,
+   "name": "Comet TV",
+   "groupTitle": "Homeframe test",
+   "stealth": false,
+   "duration": 368078873,
+   "startTime": 1798141183362,
+   "guideMinimumDuration": 30000,
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "streamMode": "hls",
+   "programCount": 60
+  },
+  {
+   "id": "f18095ba-6c02-440a-b87f-b4b3508bf885",
+   "number": 99,
+   "name": "Back Room",
+   "stealth": true,
+   "duration": 1,
+   "startTime": 0,
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   }
+  }
+ ],
+ "guide": {
+  "a9ae3bda-3061-445a-9143-1fb18d11fe70": {
+   "id": "a9ae3bda-3061-445a-9143-1fb18d11fe70",
+   "number": 1,
+   "name": "Harbor Lights",
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "programs": [
+    {
+     "type": "content",
+     "start": 1798141183362,
+     "stop": 1798143181762,
+     "duration": 1998400,
+     "id": "323856e4-d945-4651-aea6-a2a6bdee398e",
+     "isPaused": false,
+     "program": {
+      "uuid": "323856e4-d945-4651-aea6-a2a6bdee398e",
+      "type": "episode",
+      "title": "The Long Tide",
+      "episodeNumber": 1,
+      "season": {
+       "type": "season",
+       "title": "Season 2",
+       "index": 2
+      },
+      "show": {
+       "type": "show",
+       "title": "The Lighthouse Keepers"
+      },
+      "sourceType": "plex",
+      "duration": 1998400
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798143181762,
+     "stop": 1798144479684,
+     "duration": 1297922,
+     "id": "d5c9f24d-4ce5-4d70-97a3-d0e3294210af",
+     "isPaused": false,
+     "program": {
+      "uuid": "d5c9f24d-4ce5-4d70-97a3-d0e3294210af",
+      "type": "episode",
+      "title": "Lost and Found",
+      "episodeNumber": 5,
+      "season": {
+       "type": "season",
+       "title": "Season 23",
+       "index": 23
+      },
+      "show": {
+       "type": "show",
+       "title": "The Lighthouse Keepers"
+      },
+      "sourceType": "plex",
+      "duration": 1297922
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798144479684,
+     "stop": 1798145777689,
+     "duration": 1298005,
+     "id": "2c93858d-36c9-4fa2-924a-603a23f80401",
+     "isPaused": false,
+     "program": {
+      "uuid": "2c93858d-36c9-4fa2-924a-603a23f80401",
+      "type": "episode",
+      "title": "A Quiet Harbor",
+      "episodeNumber": 1,
+      "season": {
+       "type": "season",
+       "title": "Season 22",
+       "index": 22
+      },
+      "show": {
+       "type": "show",
+       "title": "The Lighthouse Keepers"
+      },
+      "sourceType": "plex",
+      "duration": 1298005
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798145777689,
+     "stop": 1798147099155,
+     "duration": 1321466,
+     "id": "5f672f56-2979-4396-95b8-27a2a4394f61",
+     "isPaused": false,
+     "program": {
+      "uuid": "5f672f56-2979-4396-95b8-27a2a4394f61",
+      "type": "episode",
+      "title": "Fog Warning",
+      "episodeNumber": 1,
+      "season": {
+       "type": "season",
+       "title": "Season 1",
+       "index": 1
+      },
+      "show": {
+       "type": "show",
+       "title": "The Lighthouse Keepers"
+      },
+      "sourceType": "plex",
+      "duration": 1321466
+     }
+    }
+   ]
+  },
+  "f14edc87-496c-4902-a9c9-3527428ba088": {
+   "id": "f14edc87-496c-4902-a9c9-3527428ba088",
+   "number": 2,
+   "name": "Saturday Matinee",
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "programs": [
+    {
+     "type": "content",
+     "start": 1798141183362,
+     "stop": 1798148525668,
+     "duration": 7342306,
+     "id": "965fc019-d3fa-4bdd-9671-5f76b4eeaf77",
+     "isPaused": false,
+     "program": {
+      "uuid": "965fc019-d3fa-4bdd-9671-5f76b4eeaf77",
+      "type": "movie",
+      "title": "The Paper Kite",
+      "year": 2001,
+      "sourceType": "plex",
+      "duration": 7342306
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798148525668,
+     "stop": 1798153894407,
+     "duration": 5368739,
+     "id": "f2916701-908a-407b-99ac-6c67a8feff2a",
+     "isPaused": false,
+     "program": {
+      "uuid": "f2916701-908a-407b-99ac-6c67a8feff2a",
+      "type": "movie",
+      "title": "Moonlit Orchard",
+      "year": 1989,
+      "sourceType": "plex",
+      "duration": 5368739
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798153894407,
+     "stop": 1798162865870,
+     "duration": 8971463,
+     "id": "5ec206ac-c2b2-4fed-ae93-5172eec33322",
+     "isPaused": false,
+     "program": {
+      "uuid": "5ec206ac-c2b2-4fed-ae93-5172eec33322",
+      "type": "movie",
+      "title": "Nine Bridges Over Fenwick",
+      "year": 1987,
+      "sourceType": "plex",
+      "duration": 8971463
+     }
+    }
+   ]
+  },
+  "efa4882a-de22-4444-a60a-7fee9697269a": {
+   "id": "efa4882a-de22-4444-a60a-7fee9697269a",
+   "number": 3,
+   "name": "Night Owl Theater",
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "programs": [
+    {
+     "type": "content",
+     "start": 1798141183362,
+     "stop": 1798147248994,
+     "duration": 6065632,
+     "id": "17fdbb6d-efae-4076-b89e-58aaa09bfeae",
+     "isPaused": false,
+     "program": {
+      "uuid": "17fdbb6d-efae-4076-b89e-58aaa09bfeae",
+      "type": "movie",
+      "title": "The Tinsmith's Lantern",
+      "year": 1988,
+      "sourceType": "plex",
+      "duration": 6065632
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798147248994,
+     "stop": 1798154092834,
+     "duration": 6843840,
+     "id": "720e83fc-17a3-4eda-a818-5a510d16e401",
+     "isPaused": false,
+     "program": {
+      "uuid": "720e83fc-17a3-4eda-a818-5a510d16e401",
+      "type": "movie",
+      "title": "Last Tram to Wexmoor",
+      "year": 2011,
+      "sourceType": "plex",
+      "duration": 6843840
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798154092834,
+     "stop": 1798162181922,
+     "duration": 8089088,
+     "id": "ba32c027-9545-41ba-8181-f3225537ceca",
+     "isPaused": false,
+     "program": {
+      "uuid": "ba32c027-9545-41ba-8181-f3225537ceca",
+      "type": "movie",
+      "title": "Brass Lantern Pass",
+      "year": 1994,
+      "sourceType": "plex",
+      "duration": 8089088
+     }
+    }
+   ]
+  },
+  "5b3ae549-ca2b-4e56-98ef-bf2f86a218e9": {
+   "id": "5b3ae549-ca2b-4e56-98ef-bf2f86a218e9",
+   "number": 4,
+   "name": "Comet TV",
+   "icon": {
+    "path": "",
+    "width": 0,
+    "duration": 0,
+    "position": "bottom-right"
+   },
+   "programs": [
+    {
+     "type": "content",
+     "start": 1798141183362,
+     "stop": 1798147934565,
+     "duration": 6751203,
+     "id": "6a34ba52-cc9a-4aaa-a3b2-1c3e692316b4",
+     "isPaused": false,
+     "program": {
+      "uuid": "6a34ba52-cc9a-4aaa-a3b2-1c3e692316b4",
+      "type": "movie",
+      "title": "Winter at Pebblecombe",
+      "year": 1985,
+      "sourceType": "plex",
+      "duration": 6751203
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798147934565,
+     "stop": 1798151000304,
+     "duration": 3065739,
+     "id": "7fcb07d2-ae1f-4116-9826-cdc2a5b9e533",
+     "isPaused": false,
+     "program": {
+      "uuid": "7fcb07d2-ae1f-4116-9826-cdc2a5b9e533",
+      "type": "movie",
+      "title": "The Paper Kite",
+      "year": 1958,
+      "sourceType": "plex",
+      "duration": 3065739
+     }
+    },
+    {
+     "type": "content",
+     "start": 1798151000304,
+     "stop": 1798157199312,
+     "duration": 6199008,
+     "id": "26e5732e-7766-4fa1-805a-e7da7e7d45d9",
+     "isPaused": false,
+     "program": {
+      "uuid": "26e5732e-7766-4fa1-805a-e7da7e7d45d9",
+      "type": "movie",
+      "title": "Moonlit Orchard",
+      "year": 1959,
+      "sourceType": "plex",
+      "duration": 6199008
+     }
+    },
+    {
+     "type": "flex",
+     "start": 1798157199312,
+     "stop": 1798157799312,
+     "duration": 600000,
+     "isPaused": false
+    }
+   ]
+  }
+ },
+ "version": {
+  "tunarr": "2026.12.1",
+  "ffmpeg": "7.1"
+ },
+ "recorded_at": 1798141483362
+}

@@ -11,6 +11,7 @@ messages, same status codes. A TV cannot tell which server it reached.
     GET /plex/poster/{key}    a seasonal row's poster (seasons/), relayed from Plex once
     GET /plex/image/{key}/{kind}  a publisher row's poster or backdrop (seasons/feeds.py)
     GET /api/tv/plex/feed/{name}  the Plex rows / search results (seasons/feeds.py)
+    GET /api/tv/live              the Live TV row: Tunarr's channels, now and next (tunarr/)
     GET /seerr/poster/{file}  a request tile's poster, relayed from Overseerr's image proxy
     POST /api/tv/request      request a seasonal row's suggested title (seasons/requests.py)
     GET  /api/tv/seerr/search?q=      Search's "Not in your library · Request it"
@@ -89,6 +90,7 @@ TV_EDITABLE = {
     # overwritten on its next config, or change every screen on the profile.
     "new_in_plex",
     "coming_soon",
+    "live_tv",
     "bedtime",
     "info_panel",
     "calendars",
@@ -190,6 +192,8 @@ permissions: Any = None
 plex_feeds: Any = None
 # Who fills those rows, and this server building them (seasons/rows_source.PlexRowsSource).
 plex_rows: Any = None
+# Tunarr's live channels (tunarr/service.TunarrService), bound at startup; none in a bare TV app.
+live_tv: Any = None
 # The household's camera names (Connections → Camera names), bound at startup.
 camera_names: Any = None
 # The names given under People, by entity id (`named_people`), bound at startup.
@@ -842,6 +846,17 @@ async def plex_feed(name: str, x_device_token: str | None = Header(None)) -> Res
     if body is None:
         raise HTTPException(404)
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/tv/live")
+async def live_channels(x_device_token: str | None = Header(None)) -> dict[str, Any]:
+    """The Live TV row (#310): each Tunarr channel, what is on now and next, and
+    where to play it. Empty, `configured: false`, with no Tunarr connected."""
+    tv_for_token(x_device_token)
+    if live_tv is None:
+        return {"configured": False, "channels": [], "read_at": 0, "error": "",
+                "now": int(time.time() * 1000)}
+    return live_tv.view(streams=True)
 
 
 @router.get("/seerr/poster/{name}")

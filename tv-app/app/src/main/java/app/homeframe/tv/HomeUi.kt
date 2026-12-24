@@ -460,6 +460,8 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
             exit = fadeOut(tween(150))) {
             Column {
                 if (cfg.new_in_plex && !guest) Enter(4) { Box(Modifier.onFocusChanged { rowFocus = it.hasFocus }) { NewInPlex(look, states) } }
+                // Tunarr's live channels (#310, LiveTvUi.kt): nothing shows until it has some
+                if (cfg.live_tv && !guest) Enter(4) { Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { LiveTvRow(look) } }
                 Enter(5) {
                     Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { AppRow(cfg, look, activity, firstApp, arr) }
                 }

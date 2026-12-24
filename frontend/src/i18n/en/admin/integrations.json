@@ -69,6 +69,8 @@
   "admin.integrations.powers.speakers": "{count, plural, one {# speaker} other {# speakers}}",
   "admin.integrations.powers.music": "Music",
   "admin.integrations.powers.recipes": "Recipes and the meal plan",
+  "admin.integrations.powers.live_channels": "{count, plural, one {# live TV channel} other {# live TV channels}}",
+  "admin.integrations.powers.live_none": "Live TV channels, once Tunarr has some",
   "admin.integrations.powers.calendars": "{count, plural, one {# calendar on the screens} other {# calendars on the screens}}",
   "admin.integrations.powers.calendars_brief": "Calendars for the brief",
   "admin.integrations.powers.weather": "{count, plural, one {Weather on # screen} other {Weather on # screens}}",
