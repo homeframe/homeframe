@@ -37,6 +37,7 @@ import {
   type SetupStepState,
 } from '../api';
 import { freeId } from '../lib/ids';
+import { tvHub } from '../tvhub';
 import { SETUP_GROUPS, SETUP_STEPS, asked, setupStep, type SetupStep } from '../lib/setupSteps';
 import { t } from '../../src/core/i18n.js';
 import { WhatYouHave, type HaveSaver } from './guide/WhatYouHave';
@@ -82,7 +83,7 @@ function Welcome() {
         you can leave at any point — it remembers where you were.
       </p>
       <ol className="m-0 grid gap-2xs ps-lg">
-        <li><strong>Home Assistant</strong> — the one thing needed. Everything else reads from it.</li>
+        <li><strong>Home Assistant</strong> — {t('admin.guide.welcome.ha')}</li>
         <li><strong>Rooms and people</strong> — taken from Home Assistant; tick what you want.</li>
         <li><strong>Optional extras</strong> — cameras, photos, music, recipes. Skip any of them.</li>
         <li><strong>Pictures and your first screen.</strong></li>
@@ -334,11 +335,11 @@ function PicturesStep() {
   );
 }
 
-function ScreenStep({ onChoose }: { onChoose: () => void }) {
+function ScreenStep({ onChoose, standalone }: { onChoose: () => void; standalone: boolean }) {
   const card = 'hda-surface grid gap-2xs text-ink no-underline hover:text-accent-text focus-visible:[box-shadow:var(--ring-offset)] focus-visible:outline-none';
   return (
     <div className="grid gap-sm">
-      <Note>{t('admin.guide.screen.boards')}</Note>
+      <Note>{t(standalone ? 'admin.guide.screen.boards.solo' : 'admin.guide.screen.boards')}</Note>
       <p className="m-0">What is your first screen? Each opens the page that adds it; come back here when you are done.</p>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-sm p-0">
         <li>
@@ -377,7 +378,7 @@ type Outcome = 'connected' | 'done' | 'skipped' | 'todo';
  * from the marks, which only say what was chosen — and what was skipped,
  * each with where to set it up later.
  */
-function DoneStep({ marks, have }: { marks: Marks; have: Set<string> | null }) {
+function DoneStep({ marks, have, standalone }: { marks: Marks; have: Set<string> | null; standalone: boolean }) {
   const [live, setLive] = useState<Partial<Record<SetupStepId, boolean>> | null>(null);
 
   useEffect(() => {
@@ -392,21 +393,24 @@ function DoneStep({ marks, have }: { marks: Marks; have: Set<string> | null }) {
       ask(api.getMusic, (s) => s.configured),
       ask(api.getMqtt, (s) => s.configured),
       ask(api.getMealie, (s) => s.configured),
-    ]).then(([ha, rooms, frigate, immich, media, music, mqtt, mealie]) =>
-      setLive({ ha, rooms, frigate, immich, media, music, mqtt, mealie }));
+      ask(api.listPanels, (s) => s.panels.length > 0),
+      ask(tvHub.listTvs, (tvs) => tvs.length > 0),
+    ]).then(([ha, rooms, frigate, immich, media, music, mqtt, mealie, panels, tvs]) =>
+      setLive({ ha, rooms, frigate, immich, media, music, mqtt, mealie, screen: panels || tvs }));
   }, []);
 
   const outcome = (step: SetupStep): Outcome => {
     if (live?.[step.id]) return step.group === 'connections' || step.id === 'ha' ? 'connected' : 'done';
     const mark = marks[step.id]?.state;
     if (mark === 'skipped') return 'skipped';
-    // A connection marked done but not configured was passed over, not done.
-    if (mark === 'done' && step.group !== 'connections' && step.id !== 'ha') return 'done';
+    // A connection marked done but not configured was passed over, not done; so
+    // is First screen in a house with no screen yet.
+    if (mark === 'done' && step.group !== 'connections' && step.id !== 'ha' && step.id !== 'screen') return 'done';
     return 'todo';
   };
   const words: Record<Outcome, string> = { connected: 'Connected', done: 'Done', skipped: 'Skipped', todo: 'Not set up' };
   const tone: Record<Outcome, 'live' | 'ok' | 'idle'> = { connected: 'live', done: 'ok', skipped: 'idle', todo: 'idle' };
-  const rows = SETUP_STEPS.filter((step) => !['welcome', 'done'].includes(step.id) && asked(step, have));
+  const rows = SETUP_STEPS.filter((step) => !['welcome', 'done'].includes(step.id) && asked(step, have, standalone));
 
   return (
     <div className="grid gap-sm">
@@ -420,7 +424,7 @@ function DoneStep({ marks, have }: { marks: Marks; have: Set<string> | null }) {
                 <span className="min-w-0 flex-[1_1_10rem]">{step.label}</span>
                 <Chip tone={tone[result]}>{words[result]}</Chip>
                 {result === 'skipped' || result === 'todo' ? (
-                  <a className="text-sm" href={step.later}>Set up later</a>
+                  <a className="text-sm" href={step.later}>{step.id === 'screen' ? t('admin.guide.screen.add') : 'Set up later'}</a>
                 ) : null}
               </li>
             );
@@ -571,12 +575,12 @@ export function SetupGuide() {
       );
       case 'rooms': return <RoomsStep />;
       case 'people': return <PeopleStep />;
-      case 'have': return <WhatYouHave saver={saver} onSaved={() => undefined} />;
+      case 'have': return <WhatYouHave saver={saver} onSaved={() => undefined} standalone={standalone} />;
       case 'sources': return <StandaloneSources />;
       case 'connections': return <ConnectionStep key={current.id} step={current} />;
       case 'pictures': return <PicturesStep />;
-      case 'screen': return <ScreenStep onChoose={() => go('done', 'done')} />;
-      default: return <DoneStep marks={marks} have={have} />;
+      case 'screen': return <ScreenStep onChoose={() => go('done', 'done')} standalone={standalone} />;
+      default: return <DoneStep marks={marks} have={have} standalone={standalone} />;
     }
   })();
 

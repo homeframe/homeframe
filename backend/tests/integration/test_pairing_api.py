@@ -6,8 +6,10 @@ over its waiting request: a browser as its panel cookie, an app in the body.
 
 from __future__ import annotations
 
+import asyncio
 import json
 
+import pytest
 from fastapi import FastAPI
 
 from homeframe.api.panels import PANEL_TOKEN_COOKIE
@@ -391,6 +393,68 @@ def test_a_tvs_secrets_go_only_to_the_device_that_started_the_pairing(
         ).json()
     assert first["status"] == "paired" and "ha_token" in first and first["discovery_secret"]
     assert again == {"status": "expired"}, "handed over once"
+
+
+def test_a_new_screens_board_is_made_before_its_key_arrives(
+    app: FastAPI, admin_client: AdminClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The screen opens the moment its key arrives: a board made after it met
+    the screen with "doesn't have a board yet" on a house's first pairing."""
+    from homeframe.core import starter
+
+    ctx = app.state.ctx
+    order: list[str] = []
+    complete = ctx.pairing.complete
+
+    async def make(_ctx, panel_id: str, **_: object) -> dict:
+        await asyncio.sleep(0.05)
+        order.append(f"board {panel_id}")
+        return {"board_id": "hall-window"}
+
+    def deliver(pending, **kwargs) -> None:
+        order.append("key")
+        complete(pending, **kwargs)
+
+    monkeypatch.setattr(starter, "ensure_for_panel", make)
+    monkeypatch.setattr(ctx.pairing, "complete", deliver)
+    with without_session(admin_client) as raw:
+        started = _start(raw)
+    claimed = admin_client.post(
+        "/api/pair/claim", json={"code": started["code"], "id": "hall", "name": "Hall"}
+    )
+    assert claimed.status_code == 200, claimed.text
+    assert claimed.json()["starter"] == {"board_id": "hall-window"}
+    assert order == ["board hall", "key"]
+
+
+def test_a_slow_board_never_holds_the_pairing(
+    app: FastAPI, admin_client: AdminClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from homeframe.api import pairing
+    from homeframe.core import starter
+
+    ctx = app.state.ctx
+    order: list[str] = []
+    complete = ctx.pairing.complete
+
+    async def make(_ctx, _panel_id: str, **_: object) -> None:
+        await asyncio.sleep(0.2)
+        order.append("board")
+
+    def deliver(pending, **kwargs) -> None:
+        order.append("key")
+        complete(pending, **kwargs)
+
+    monkeypatch.setattr(pairing, "BOARD_FIRST_SECONDS", 0.01)
+    monkeypatch.setattr(starter, "ensure_for_panel", make)
+    monkeypatch.setattr(ctx.pairing, "complete", deliver)
+    with without_session(admin_client) as raw:
+        started = _start(raw)
+    claimed = admin_client.post(
+        "/api/pair/claim", json={"code": started["code"], "id": "hall", "name": "Hall"}
+    )
+    assert claimed.status_code == 200, claimed.text
+    assert order == ["key", "board"], "the key once, then the board"
 
 
 def test_a_browser_paired_as_a_frame_shows_photos(app: FastAPI, admin_client: AdminClient) -> None:

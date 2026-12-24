@@ -18,8 +18,9 @@ import java.time.OffsetDateTime
  * The server's end of the TV's socket, played inside the app for the demo house (Demo.kt):
  * the TV's config, Home Assistant through the hub (`ha_subscribe` → `ha_states`, `ha_call`
  * and `ha_calendar` → `ha_result`, as backend tv/ha_proxy.py answers them), the TV's own
- * changes (`config_patch`) and its one-press buttons (`tv_action`). Everything else the TV
- * sends (hello, heartbeats, events, its app list) the demo has no use for.
+ * changes (`config_patch`), its one-press buttons (`tv_action`), and the front door: a ring
+ * (`demo_ring`, asked for over ADB) and the quick replies said at the door (`door_reply`).
+ * Everything else the TV sends (hello, heartbeats, events, its app list) the demo has no use for.
  *
  * [deliver] hands a message to the TV as if it came over the socket (HubClient.handle).
  * No Android in here.
@@ -101,6 +102,14 @@ class DemoHub(private val house: DemoHouse, private val guest: Boolean = false, 
                 val ok = !guest && lists.update(msg.str("list") ?: "", msg.str("uid") ?: "", msg)
                 deliver(buildJsonObject { put("type", "tv_answer"); put("id", id); put("ok", ok) }.toString())
             }
+            "demo_ring" -> ring()
+            // a quick reply (#261): the hub says it at the door's speaker and tells the TV what was said
+            "door_reply" -> {
+                val key = msg.str("key") ?: return
+                val text = REPLIES.getOrNull(msg["index"]?.jsonPrimitive?.intOrNull ?: -1)
+                deliver(buildJsonObject { put("type", "door_reply_result"); put("key", key); put("ok", text != null) }.toString())
+                if (text != null) deliver(buildJsonObject { put("type", "door_said"); put("key", key); put("text", text) }.toString())
+            }
             "get_config" -> open()
             "config_patch" -> {
                 (msg["patch"] as? JsonObject)?.let { house.patchConfig(it) }
@@ -117,6 +126,27 @@ class DemoHub(private val house: DemoHouse, private val guest: Boolean = false, 
                 }.toString())
             }
         }
+    }
+
+    private var rings = 0
+
+    /**
+     * Somebody at the front door: the ring the server sends a TV when the doorbell is pressed
+     * (backend moments/doorbell.py, `show_alert`), with the door's camera picture-in-picture
+     * over a film and its quick replies. The camera is the demo's own clip (CameraUrls.DEMO_CLIP).
+     */
+    fun ring() {
+        rings += 1
+        deliver(buildJsonObject {
+            put("type", "command"); put("id", "demo-ring-$rings"); put("action", "show_alert")
+            put("data", buildJsonObject {
+                put("key", DOORBELL); put("kind", "doorbell"); put("title", "Someone is at the front door")
+                put("message", "Doorbell"); put("seconds", 60); put("actions", JsonArray(emptyList()))
+                put("door", buildJsonObject { put("place", "the front door"); put("test", false) })
+                put("replies", JsonArray(REPLIES.map { JsonPrimitive(it) }))
+                put("camera", DOOR_CAMERA); put("pip", true)
+            })
+        }.toString())
     }
 
     /** The server's built-in buttons that change the house (backend tv/actions.py), the demo's way. */
@@ -155,6 +185,11 @@ class DemoHub(private val house: DemoHouse, private val guest: Boolean = false, 
     companion object {
         /** The one-press buttons the demo house carries out. */
         val BUTTONS = setOf("lights_toggle", "lock_up")
+        /** The doorbell's chip and camera (demo/house.py `event.front_door_doorbell`, `camera.front_door`). */
+        const val DOORBELL = "doorbell-event.front_door_doorbell"
+        const val DOOR_CAMERA = "camera.front_door"
+        /** The quick replies a house starts with (backend moments/settings.py `DOOR_REPLIES`). */
+        val REPLIES = listOf("Be right there", "Leave it at the door", "No thanks")
     }
 }
 

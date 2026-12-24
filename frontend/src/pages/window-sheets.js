@@ -30,7 +30,6 @@ import { HVAC_WORDS, chip, chips, hasNumber, label, optimistic, roomReadingOf, r
 import { refusalWords } from '../core/access.js';
 import { formatLocale } from '../core/i18n.js';
 import { getIntercom } from '../core/intercom.js';
-import { alarmSheet, vacuumSheet } from './window-device-sheets.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
   live.callService?.(domain, service, { target: { entity_id: entityId }, serviceData });
@@ -615,8 +614,11 @@ export function sheetFor(live, id, opts = {}) {
   if (domain === 'timer') return timerSheet(live, id);
   if (domain === 'lock') return locksSheet(live, [id]);
   if (domain === 'media_player') return tvSheet(live, id, opts);
-  if (domain === 'vacuum') return vacuumSheet(live, id);
-  if (domain === 'alarm_control_panel') return alarmSheet(live, id);
+  // A robot vacuum's and the alarm's own sheets are code loaded on demand
+  // (window-device-sheets.js): window-open.js opens them, `opts.device` here.
+  if ((domain === 'vacuum' || domain === 'alarm_control_panel') && opts.device) {
+    return domain === 'vacuum' ? opts.device.vacuumSheet(live, id) : opts.device.alarmSheet(live, id);
+  }
   if (domain === 'cover') {
     // A garage door is a door: opened from a wall only at a second tap.
     return isDoorCover(live.states, id) ? locksSheet(live, [id]) : coverSheet(live, id);

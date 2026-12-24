@@ -236,6 +236,14 @@ paths = ["frontend/demo/media/*", "frontend/demo/fixtures/eink/*"]
 notes = "frontend/demo/media: smaller copies of docs/store/graphics/screenshots/tv-*.png (the TV app in its built-in demo house), made by tools/demo/tv_shots.py. frontend/demo/fixtures/eink: the server's own e-ink renderer drawing the demo house, captured by tools/demo/capture.py."
 
 [[item]]
+name = "Demo house photographs: the front door camera, album covers, recipe photos, film posters (generated)"
+kind = "media"
+licence = "LicenseRef-Project"
+where = "docs site (the in-browser demo), the tablet app's and TV app's demo house"
+paths = ["frontend/demo/art/*"]
+notes = "Generated for the project with Higgsfield (image and video generation) and owned by it; made up, no real place, person, record or film, no faces, no text or logos. frontend/demo/art/README.md lists each file and what shows it."
+
+[[item]]
 name = "E-ink golden test images"
 kind = "media"
 licence = "LicenseRef-Project"

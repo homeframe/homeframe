@@ -523,7 +523,10 @@ class PairingBook:
             self._by_code.pop(pending.code, None)
 
     def _sweep(self, now: float) -> None:
-        for pending in [p for p in self._by_id.values() if p.expires <= now]:
+        # Never one being claimed: its screen's board is being made (api/pairing.py).
+        for pending in [
+            p for p in self._by_id.values() if p.expires <= now and not p.claiming
+        ]:
             self._forget(pending)
 
     def _sweep_invites(self, now: float) -> None:

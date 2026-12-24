@@ -55,6 +55,29 @@ A board's tiles are pages of a row (`paginate`, `frontend/src/core/arrange.js` a
 
 On a screen (`frontend/src/pages/window-pages.js`), the row shows one page. A sideways swipe across it, Page Down / Page Up, or an arrow key past the end of the row turns the page. A swipe's closing tap presses nothing. Dots under the row and a polite live region say which page is showing. The board goes back to the first page when the panel rests, or `PAGE_RETURN_MS` (a minute) after the last touch or key. Only the page on the glass is painted, so a camera on page two takes no pictures while it is out of sight. Sizes and `is-sized`, the odd-one-out mark and the rules are per page. Off the dock, the house remote's own tiles are one page. The e-ink pictures and the phone face still draw the board's tiles their own way. Homeframe for TV pages its room controls the same way, six to a page (`TilePages`, `tv-app/app/src/main/java/app/homeframe/tv/TilePages.kt`): ◀ ▶ past the end of the row turn the page, and it goes back to the first a minute after the last press or when Home is left.
 
+## Named pages (#305)
+
+A board can split its tiles into pages the household names (Home, Cameras, Kids, Sports), each with its own tiles, and a rail or tabs to move between them. Off by default: `Dashboard.named_pages` is `null`, left out of the record, and the board is one page as before.
+
+```json
+"named_pages": {
+  "nav": "rail",
+  "pages": [
+    {"id": "home", "name": "Home", "icon": "home", "tiles": []},
+    {"id": "cameras", "name": "Cameras", "icon": "camera", "tiles": ["camera:front_door", "camera:driveway"]}
+  ]
+}
+```
+
+- **Tiles by key.** A page names its tiles by key (`tileKeys`, as the arrangement does; a copy by its own key). The first page also holds every tile no page names, so a tile new to the room shows on Home. A tile two pages name is on both. A key the board no longer has is kept. Up to `MAX_NAMED_PAGES` (6) pages, names up to 24 characters, icons from a fixed list (`NamedPageIcon`); fewer than two pages is the same as none (`namedPagesOf`, `frontend/src/core/named-pages.js`).
+- **Beside the tiles.** Like `arrange`, it is kept when the room's tiles are made again (`compose_board` starts from the board's settings), it publishes, versions, rolls back and duplicates with the board, and a starter board's fingerprint leaves it out, so a starter with named pages stays a starter.
+- **On a screen.** `installTiles` sorts the arranged tiles onto the pages (`sortOntoPages`) and pages each one a row at a time (`paginate`), so a page with more than six tiles still swipes, and the arrangement's order, sizes, pins, hidden tiles and rules apply within each page. The rail or the tabs (`frontend/src/pages/window-page-nav.js` and its stylesheet) are a chunk of their own, fetched only by a board with named pages; until it lands the board shows Home. They are a tablist: a tap, or the arrows along it (up and down for the rail, the reading direction for tabs), Home and End. `nav: "rail"` is down the start side (the right in Arabic), narrow with the names under the icons below 1200 x 700, the names beside them above; `tabs` is a row along the foot, compact under 520 px tall. A phone-sized glass always gets tabs, held at the foot of the scrolling page. Off the dock and in media mode the nav stands aside with the dots. The screen goes back to Home when it rests (`onRest`: the screen's idle time) and after `NAMED_RETURN_MS` (five minutes) without a touch, for a screen that never rests.
+- **On a phone face** (`quickCard`, `frontend/src/pages/window-phone.js`): a row of chips over the Quick grid. Home is the Quick grid less the tiles another page holds; any other page is its own tiles, every kind. A phone's own `phone.quick` list wins and shows no chips.
+- **On the basic face** (`backend/homeframe/panels/basic_face.py`, `pages/basic.js`): the model's `pages` are `[{name, keys}]`, up to `MAX_SHOWN_TILES` a page; the page draws a row of buttons over the tiles and goes back to Home after five minutes untouched.
+- **In a shared file** (`Layout.pages`, `backend/homeframe/packages/schema.py`; `share_pages` and `adopt_pages`, `packages/arrangement.py`): each page's name, icon and tiles by role (a copy by its shared name). A tile the file does not carry leaves its page; the page stays. An install, and a room's window made from the installed template, puts them on the importer's tiles. A file with pages asks for `PAGES_FLOOR`.
+- **Not yet.** Homeframe for TV and the e-ink pictures draw the board's tiles as one set.
+- **In the editor.** Boards → a board → Arrange tiles → **Named pages** (`frontend/admin/components/BoardNamedPages.tsx`): add, rename, reorder and remove pages, pick each one's picture and tiles, tabs or a rail. Arrange mode's preview posts the unsaved pages with the arrangement (`named_pages` in the preview message, `frontend/src/runtime/preview-arrange.js`).
+
 ## Arranged by the household (#121)
 
 Arrange mode (Boards → a board → **Arrange tiles**, `frontend/admin/components/BoardArrange.tsx`) lets a household reorder, size (S, M, L), pin and hide tiles, give a tile a rule for when it shows, and duplicate a tile (the copy is the same tile drawn again under its own key, `arrange.copies`, with its own size, pin, place and rule). The help article is [Arranging a board](help/arranging-boards.md).

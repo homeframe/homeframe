@@ -58,6 +58,7 @@
   "chores.grabs.from": "{name} is away",
   "chores.grabs.anyone": "For anyone",
   "chores.grabs.late": "Late",
+  "chores.late.once": "Still to do",
   "chores.grabs.claimed": "{chore} done by {name}",
   "chores.unlock.locked": "Finish everything today to unlock {name}",
   "chores.unlock.on": "{name} is unlocked",
@@ -468,5 +469,6 @@
   "tiles.alarm.clear": "Clear",
   "tiles.alarm.codeFirst": "Enter the code first.",
   "tiles.pages.label": "Page {page} of {count}",
+  "tiles.namedPages.label": "Pages of this board",
   "camera.haUnreachable": "Home Assistant unreachable"
 }

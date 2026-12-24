@@ -2557,7 +2557,7 @@ features:
       - id: mealie
         required: true
         user_explanation: Needs Mealie, connected under Settings → Connections.
-        when_missing: Meals says "Connect Mealie in the admin".
+        when_missing: Meals isn't in a screen's menu until Mealie is connected.
       - id: ha_todo
         required: false
         adds: Send the week's ingredients to your Home Assistant shopping list.
@@ -2578,7 +2578,7 @@ features:
       - id: mealie
         required: true
         user_explanation: Needs Mealie.
-        when_missing: Recipes says "Mealie is not configured".
+        when_missing: Recipes isn't in a screen's menu until Mealie is connected.
       - id: ha_hook_scripts
         required: false
         adds: Announce a finished timer on your speakers.

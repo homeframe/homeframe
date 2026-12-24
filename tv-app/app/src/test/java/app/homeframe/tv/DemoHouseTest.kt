@@ -263,6 +263,31 @@ class DemoHouseTest {
         assertEquals(setOf("off"), diff.values.map { it.jsonObject["s"]!!.jsonPrimitive.content }.toSet())
     }
 
+    @Test fun theFrontDoorRingsWithItsCameraAndItsRepliesAreSaid() {
+        val (h, out) = hub()
+        h.receive(buildJsonObject { put("type", "demo_ring") })
+        val ring = out.last()
+        assertEquals("command", ring["type"]!!.jsonPrimitive.content)
+        assertEquals("show_alert", ring["action"]!!.jsonPrimitive.content)
+        // the chip as the TV reads a server's ring: a doorbell, its camera picture-in-picture, its replies
+        val alert = ChipLogic.parse(ring["data"]!!.jsonObject.toPlain())
+        assertEquals("camera.front_door", alert.camera)
+        assertTrue(alert.pip)
+        assertEquals(DemoHub.REPLIES, alert.replies)
+        h.receive(ChipLogic.replyMessage(DemoHub.DOORBELL, 1))
+        assertEquals("door_reply_result", out[out.size - 2]["type"]!!.jsonPrimitive.content)
+        assertEquals("Leave it at the door", out.last()["text"]!!.jsonPrimitive.content)
+        // a second ring is a new command (the TV drops a repeated id)
+        h.receive(buildJsonObject { put("type", "demo_ring") })
+        assertTrue(out.last()["id"]!!.jsonPrimitive.content != ring["id"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun theArtFolderSpellsATitleAsItsFile() {
+        assertEquals("lanterns-over-halden", DemoArt.slug("Lanterns over Halden"))
+        assertEquals("the-orchard-at-low-tide", DemoArt.slug("The Orchard at Low Tide"))
+        assertEquals("cedar-and-pine", DemoArt.slug("Cedar & Pine"))
+    }
+
     // --- music mode ------------------------------------------------------------------------
 
     @Test fun musicModeStartsAndEndsOnTheHousesSpeakers() {

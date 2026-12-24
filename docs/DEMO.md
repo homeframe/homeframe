@@ -65,7 +65,8 @@ Nothing is kept: every start is a new demo house.
   note ("Swimming bag is by the door") is on every screen, and two countdowns
   (Jamie's birthday, a beach trip).
 - **Screens:** the Bedside screen's board is made from the bedside template
-  (the night face), and the Hall tablet is on larger text.
+  (the night face), with a weekday alarm at 6:45 AM, and the Hall tablet is on
+  larger text.
 
 What the demo cannot show: real cameras, photos from your library, music from
 Music Assistant, and the TV app itself (the TV in the admin is a check-in with
@@ -293,7 +294,7 @@ in `frontend/src/i18n/en/demo.json`, through `t()` like the product's.
   (a `preview` directive), so the clock is the deep red one.
 - **Make something happen** (`shim/events.js`): the doorbell (a call from the
   door, with the front door's camera on its card and **I'll get it**; the
-  camera picture is painted, `pictures.js`), a timer running out (the
+  camera is a few seconds of a made-up porch, moving, `pictures.js`), a timer running out (the
   timer alert and its Stop), new music (music mode, opened from the screen's
   menu; its **Follow Alex** walks a made-up person to the next room every few
   seconds), the night (the bedside face), an OK-to-wake clock for a child's room (the
@@ -380,9 +381,13 @@ apps, and how Google Play's and the App Store's reviewers do
   address, a `.invalid` name nothing can resolve; any other request is refused
   before it leaves the app. Lights, blinds, the lock, the speakers and the
   thermostat answer the way Home Assistant would (`DemoHouse.kt`, the rules of
-  `demo/house.py`). The films and playlists are made up, and every poster and
-  cover is painted by the app (`DemoArt.kt`): no artwork of any real film or
-  record is in it.
+  `demo/house.py`). The films and playlists are made up; their posters,
+  backdrops and covers are the demo's own photographs (`frontend/demo/art`,
+  generated for the project; `DemoArt.kt` sets a poster's title, and paints
+  any it has no photograph for): no artwork of any real film or record is in
+  it. Over ADB, `--ez demo_ring true` on `ProvisionActivity` rings the demo
+  house's doorbell: its chip on Home with the front door's camera (a clip in
+  the app) and the quick replies, which the in-app hub answers.
 - **The tablet** (`tv-app/tablet`, `Demo.kt`) shows the in-browser demo's board
   (above) from its own assets, through `WebViewAssetLoader`; every request that
   is not the APK's own is refused.
@@ -418,8 +423,8 @@ apps, and how Google Play's and the App Store's reviewers do
   (`DemoHouse.kt` `usUnits`, `frontend/demo/shim/units.js`).
 - **Meals and recipes:** the demo house has no Mealie, so the board's Meals,
   Recipes and cook mode are answered by `frontend/demo/shim/meals.js`: eight
-  made-up recipes in US measures, a week planned from today, with painted
-  pictures, kept for the browser tab.
+  made-up recipes in US measures, a week planned from today, with their own
+  photographs (`frontend/demo/art/dishes`), kept for the browser tab.
 - **Labeled:** a "Demo house" badge over the app's screens (Home, Settings,
   weather, music, music mode, the morning brief); **Leave demo** is on the
   TV's Home (a button in the row under the clock) and at the top of its
@@ -443,7 +448,9 @@ painted frame with Chrome's screencast, and writes into `docs/media/`:
 | --- | --- |
 | `homeframe-tour.mp4` | The tour, about 60 seconds, the doorbell first, H.264 1280×720, no sound, under 10 MB |
 | `homeframe-tour.png` | Its poster frame |
-| `homeframe-promo.mp4` | The narrated video, about 70 seconds: a day in the house with a voice-over and music, H.264 1920×1080 with AAC sound (`scripts/media-record.sh --promo`, then copied here). The README and the docs home show this one |
+| `homeframe-film.mp4` | The film, 53 seconds: a day in a house, with a voice-over, music and room sound, H.264 1920×1080 with AAC, under 15 MB. The README and the docs home show this one (see [The film](#the-film)) |
+| `homeframe-film.png`, `homeframe-film-play.png` | Its poster frame (the doorbell on the kitchen wall) and the same frame with a "Watch the film" button for the README |
+| `homeframe-promo.mp4` | The narrated screens-only video, about 70 seconds, H.264 1920×1080 with AAC sound (`scripts/media-record.sh --promo`, then copied here) |
 | `homeframe-promo.png`, `homeframe-promo-play.png` | Its poster frame (the doorbell scene) and the same frame with a play button for the README |
 | `wall.webp`, `day-night.webp`, `themes.webp`, `music.webp`, `phone.webp`, `living.webp`, `bedside.webp`, `eink.webp`, `admin.webp`, `setup.webp`, `chores.webp`, `calendar.webp` | Each scene as a short looping animated WebP, under 3 MB, filmed tight (`--tight`): the screen fills the picture and the caption sits in a band under it, so it reads at the README's width |
 | `hero.png` | Five screens, one morning (`tools/media/hero.py`, taken by `scripts/media-record.sh --stills docs/media --only hero`): the README's top picture. The same five are on the social card |
@@ -469,11 +476,19 @@ attaches the files to the run.
 GitHub's README shows a video player only for a file uploaded through
 GitHub's editor (a `user-attachments` link), not for an MP4 in the repository.
 So the README shows the loops (images, which GitHub animates) and a poster
-with a play button (`docs/media/homeframe-promo-play.png`) that opens the narrated MP4
+with a play button (`docs/media/homeframe-film-play.png`) that opens the film
 on the docs site, which is always the current cut. An uploaded player would
 have to be uploaded again by hand after every new cut, so the README does not
-use one. The poster is the tour's own poster frame with the button drawn on
-(make it again when the tour's first scene changes).
+use one.
+
+## The film
+
+`homeframe-film.mp4` is not made by the scripts here like the rest: it is edited
+separately. The rooms, the house and the porch are generated video (no real
+home, no faces), and every screen in them is a recording of the
+real app showing the demo house, fitted onto the screen in each shot. The
+voice is a stock text-to-speech voice and the music was written for it. When
+the app changes enough that the screens in it look old, it is cut again.
 
 ## The promo (voiceover and music)
 

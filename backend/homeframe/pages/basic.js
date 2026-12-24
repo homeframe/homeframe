@@ -77,7 +77,10 @@
   var pinFor = null;       // what the pad is up for: { scene: bool, key: string }
   var pinTyped = '';       // the digits so far; emptied when sent or put away
   var pinTimer = null;
-  var drawn = { tiles: '', scenes: '', events: '', clock: '' };
+  var drawn = { tiles: '', pages: '', scenes: '', events: '', clock: '' };
+  var PAGE_BACK_MS = 300000; // a named page past Home goes back to Home untouched
+  var pageAt = 0;          // the board's named page shown (#305); 0 is Home
+  var pageTimer = null;
   // The ok-to-wake clock's pictures: emoji every old iPad draws, in color.
   var OKWAKE_PICS = { night: '\uD83C\uDF19', almost: '\uD83C\uDF05', ok: '\u2600\uFE0F' };
   var shift = 0;
@@ -155,7 +158,50 @@
     return tile.on === true;
   }
 
-  function drawTiles(tiles) {
+  // The tiles of the named page shown, when the board has pages (#305).
+  function onPage(tiles) {
+    var pages = (model && model.pages) || [];
+    if (pages.length < 2) return tiles;
+    if (pageAt >= pages.length) pageAt = 0;
+    var keys = pages[pageAt].keys || [];
+    var out = [];
+    for (var i = 0; i < tiles.length; i += 1) if (keys.indexOf(tiles[i].key) >= 0) out.push(tiles[i]);
+    return out;
+  }
+
+  // The named pages as a row of buttons over the tiles; the one shown is lit.
+  function drawPages(pages) {
+    var box = el('pages');
+    var list = pages.length > 1 ? pages : [];
+    var now = [pageAt];
+    var i;
+    for (i = 0; i < list.length; i += 1) now.push(list[i].name);
+    var mark = JSON.stringify(now);
+    if (mark === drawn.pages) return;
+    drawn.pages = mark;
+    while (box.firstChild) box.removeChild(box.firstChild);
+    for (i = 0; i < list.length; i += 1) {
+      var node = document.createElement('button');
+      node.className = 'page' + (i === pageAt ? ' on' : '');
+      node.setAttribute('type', 'button');
+      node.setAttribute('data-page', String(i));
+      node.setAttribute('aria-pressed', i === pageAt ? 'true' : 'false');
+      node.textContent = list[i].name == null ? '' : String(list[i].name);
+      box.appendChild(node);
+    }
+    show(box, list.length > 0);
+  }
+
+  function goPage(n) {
+    pageAt = n;
+    clearTimeout(pageTimer);
+    if (n !== 0) pageTimer = setTimeout(function () { goPage(0); }, PAGE_BACK_MS);
+    drawPages((model && model.pages) || []);
+    drawTiles((model && model.tiles) || []);
+  }
+
+  function drawTiles(all) {
+    var tiles = onPage(all);
     var now = [];
     var i;
     for (i = 0; i < tiles.length; i += 1) {
@@ -267,6 +313,7 @@
     show(el('trash'), !!model.trash);
     if (model.trash) say(el('trash'), model.trash);
     drawEvents(model.events || []);
+    drawPages(model.pages || []);
     drawTiles(tiles);
     drawScenes(scenes);
     drawn.clock = '';
@@ -487,6 +534,17 @@
     while (node && node !== this) {
       if (node.getAttribute && node.getAttribute('data-key')) {
         tap(node.getAttribute('data-key'));
+        return;
+      }
+      node = node.parentNode;
+    }
+  }, false);
+
+  el('pages').addEventListener('click', function (event) {
+    var node = event.target;
+    while (node && node !== this) {
+      if (node.getAttribute && node.getAttribute('data-page')) {
+        goPage(Number(node.getAttribute('data-page')));
         return;
       }
       node = node.parentNode;

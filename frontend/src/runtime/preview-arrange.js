@@ -26,7 +26,8 @@
  * rest here: a wall never reads it.
  *
  * The message is `{ type: 'homeframe:preview', arrange }` (an arrangement, or
- * null for none). On start this page posts `{ type: 'homeframe:preview-ready' }`
+ * null for none), with `named_pages` (#305) when the editor has the board's
+ * named pages open: they are drawn unsaved too. On start this page posts `{ type: 'homeframe:preview-ready' }`
  * so the editor can send the arrangement it has.
  */
 
@@ -42,7 +43,11 @@ export function startArrangePreview({ pins, apply, win = typeof window !== 'unde
     const data = event.data;
     if (!data || typeof data !== 'object' || data.type !== PREVIEW_MESSAGE || !('arrange' in data)) return;
     const layer = data.arrange && typeof data.arrange === 'object' && !Array.isArray(data.arrange) ? data.arrange : null;
-    apply(layer);
+    // The board's named pages being edited (#305), when the editor sends them: else the saved ones.
+    if ('named_pages' in data) {
+      const named = data.named_pages && typeof data.named_pages === 'object' && !Array.isArray(data.named_pages) ? data.named_pages : null;
+      apply(layer, named);
+    } else apply(layer);
   };
   win.addEventListener('message', onMessage);
   win.parent.postMessage({ type: READY_MESSAGE }, win.location.origin);
@@ -85,13 +90,15 @@ export function arrangeRemount(rt, pageId = null, search = globalThis.location?.
   const away = face === 'phone-away';
   const phoneFace = face === 'phone' || away;
   let wanted;
+  /** The named pages posted (#305); undefined: the board's own. */
+  let namedWanted;
   /** Rule entities asked of the server on this socket, and those still unheard of. */
   let asked = new Set();
   const awaited = new Set();
   const draw = () => {
     const { connection, renderer, mountGate } = rt;
     if (!connection.dashboard || wanted === undefined) return;
-    connection.dashboard = { ...connection.dashboard, arrange: wanted };
+    connection.dashboard = { ...connection.dashboard, arrange: wanted, ...(namedWanted !== undefined ? { named_pages: namedWanted } : {}) };
     mountGate.run('preview-arrange', () => {
       // The away face is drawn from the board, never written back to it: a
       // later remount starts from the board as the server sent it.
@@ -116,7 +123,8 @@ export function arrangeRemount(rt, pageId = null, search = globalThis.location?.
     asked = new Set();
     awaited.clear();
     watch();
-    if (wanted !== undefined && rt.connection.dashboard?.arrange !== wanted) draw();
+    if (wanted !== undefined && (rt.connection.dashboard?.arrange !== wanted
+      || (namedWanted !== undefined && rt.connection.dashboard?.named_pages !== namedWanted))) draw();
   });
   rt.connection.on('states', (changed) => {
     // A state the new rule was waiting on: decided before the paint, on a fresh mount.
@@ -124,8 +132,9 @@ export function arrangeRemount(rt, pageId = null, search = globalThis.location?.
     for (const id of Object.keys(changed ?? {})) heard = awaited.delete(id) || heard;
     if (heard) draw();
   });
-  return (layer) => {
+  return (layer, named) => {
     wanted = layer;
+    if (named !== undefined) namedWanted = named;
     watch();
     draw();
   };

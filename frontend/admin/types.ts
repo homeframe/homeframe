@@ -321,6 +321,21 @@ export interface CustomTilePlacement {
   actions: Record<string, string[]>;
 }
 
+/** A picture a named page wears on its tab (#305, src/pages/window-page-nav.js). */
+export type NamedPageIcon = 'home' | 'camera' | 'kids' | 'sports' | 'music' | 'lights' | 'climate' | 'star' | 'food' | 'bed';
+/** One named page (#305): the tiles it holds, by key; the first also holds every tile no page names. */
+export interface NamedPage {
+  id: string;
+  name: string;
+  icon?: NamedPageIcon | null;
+  tiles: string[];
+}
+/** A board's named pages and how a screen moves between them (#305). */
+export interface NamedPages {
+  nav: 'rail' | 'tabs';
+  pages: NamedPage[];
+}
+
 export interface Dashboard {
   id: string;
   name: string;
@@ -373,6 +388,8 @@ export interface Dashboard {
   arrange?: Arrange | null;
   /** Custom tiles placed on this board (#42): each pinned to a content hash, with what an admin gave it. */
   custom_tiles?: CustomTilePlacement[];
+  /** Named pages of tiles (#305): Home, Cameras, Kids, with a rail or tabs; null: one page, as before. */
+  named_pages?: NamedPages | null;
   pages: Page[];
   version: number;
   /** Increments on every write; used for optimistic concurrency. */

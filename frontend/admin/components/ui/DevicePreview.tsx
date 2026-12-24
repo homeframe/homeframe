@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CompiledTheme } from '../../api/themes';
-import type { Arrange } from '../../types';
+import type { Arrange, NamedPages } from '../../types';
 import { withBase } from '../../lib/base';
 
 export type DeviceKind = 'wall' | 'tablet' | 'tv' | 'phone' | 'browser' | 'eink';
@@ -34,7 +34,7 @@ const DEFAULT_SIZE: Record<DeviceKind, [number, number]> = {
   tablet: [1280, 800], phone: [393, 852], eink: [800, 480],
 };
 
-export function DevicePreview({ boardId, kind, width, height, stage = 'day', title, state, query, theme, draft, arrange }: {
+export function DevicePreview({ boardId, kind, width, height, stage = 'day', title, state, query, theme, draft, arrange, namedPages }: {
   /** The board it shows; null draws the empty glass ("shows nothing yet"). */
   boardId: string | null;
   kind: DeviceKind;
@@ -56,6 +56,8 @@ export function DevicePreview({ boardId, kind, width, height, stage = 'day', tit
   /** Arrange mode's unsaved arrangement (#121), posted to a `?draft=1&arrange=draft`
    *  frame as it changes (runtime/preview-arrange.js); null for none. */
   arrange?: Arrange | null;
+  /** Arrange mode's unsaved named pages (#305), posted with the arrangement; undefined: the saved ones. */
+  namedPages?: NamedPages | null;
 }) {
   const themeDevice = kind === 'tv' || kind === 'phone' ? kind : 'wall';
   const pins = theme ? { theme, device: themeDevice } : null;
@@ -86,7 +88,12 @@ export function DevicePreview({ boardId, kind, width, height, stage = 'day', tit
   const arranging = arrange !== undefined;
   const latestArrange = useRef(arrange);
   latestArrange.current = arrange;
-  const tellArrange = useCallback(() => post({ arrange: latestArrange.current ?? null }), [post]);
+  const latestNamed = useRef(namedPages);
+  latestNamed.current = namedPages;
+  const tellArrange = useCallback(() => post({
+    arrange: latestArrange.current ?? null,
+    ...(latestNamed.current !== undefined ? { named_pages: latestNamed.current ?? null } : {}),
+  }), [post]);
   // The framed page says when it can hear; it is told the stage and the draft then and on each change.
   useEffect(() => {
     if (!theme && !arranging) return undefined;
@@ -100,7 +107,7 @@ export function DevicePreview({ boardId, kind, width, height, stage = 'day', tit
     return () => window.removeEventListener('message', onMessage);
   }, [theme, tell, arranging, tellArrange]);
   useEffect(() => { if (theme) tell(); }, [theme, stage, draft, tell]);
-  useEffect(() => { if (arranging) tellArrange(); }, [arranging, arrange, tellArrange]);
+  useEffect(() => { if (arranging) tellArrange(); }, [arranging, arrange, namedPages, tellArrange]);
   const glass = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.2);
   useEffect(() => {

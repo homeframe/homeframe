@@ -7,8 +7,9 @@
 #   tv-app/scripts/demo-assets.sh [tv|tablet|all]     (default: all)
 #
 # tv:     demo-assets/tv/demo/house.json (tools/demo/app_house.py, from
-#         frontend/demo/fixtures/capture.json) and the album's pictures
-#         (backend/homeframe/pictures/samples). Needs python3 only.
+#         frontend/demo/fixtures/capture.json), the album's pictures
+#         (backend/homeframe/pictures/samples) and the demo's photographs
+#         (frontend/demo/art: the door's camera, covers, posters). Needs python3 only.
 # tablet: demo-assets/tablet/demo/ (the board page, its code, pictures and the capture),
 #         built by frontend/vite.demo.config.js with DEMO_ONLY=app. Needs
 #         frontend/node_modules (npm ci); node runs in the node:22 container, or the
@@ -25,6 +26,9 @@ if [ "$WHAT" != tablet ]; then
   mkdir -p "$OUT/tv/demo/pictures"
   python3 -I tools/demo/app_house.py frontend/demo/fixtures/capture.json "$OUT/tv/demo/house.json"
   cp backend/homeframe/pictures/samples/*.jpg "$OUT/tv/demo/pictures/"
+  # the demo's photographs (frontend/demo/art/README.md): the door's camera, covers, posters
+  mkdir -p "$OUT/tv/demo/art"
+  cp -r frontend/demo/art/door.webp frontend/demo/art/door-live.mp4 frontend/demo/art/covers frontend/demo/art/films "$OUT/tv/demo/art/"
   echo "demo-assets: tv $(du -sh "$OUT/tv" | cut -f1)"
 fi
 

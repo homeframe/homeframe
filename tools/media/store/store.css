@@ -1,0 +1,130 @@
+/* The store pictures' one template (tools/media/store.py fills frame.html).
+ * The product's dark palette (DESIGN-LANGUAGE.md): paper #0b0e13, ink #eaeef4,
+ * amber #eda63f; its face, Plus Jakarta Sans. Every length comes from --u,
+ * one hundredth of the picture's short side, so each store size is the same
+ * picture at its own scale. */
+
+@font-face {
+  font-family: "Jak";
+  src: url("$font") format("woff2");
+  font-weight: 200 800;
+  font-display: block;
+}
+
+:root {
+  --paper: #0b0e13;
+  --ink: #eaeef4;
+  --soft: #b4bdc8;
+  --amber: #eda63f;
+  --line: rgba(234, 238, 244, .1);
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body {
+  width: var(--w);
+  height: var(--h);
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Jak", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The field: warm light from below the screen, a cool one from the top
+ * corner, as the product's dark boards are lit. */
+.canvas {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--top) calc(var(--u) * 6) var(--bottom);
+  background:
+    radial-gradient(60% 42% at 50% 78%, rgba(237, 166, 63, .17), transparent 70%),
+    radial-gradient(70% 40% at 8% 0%, rgba(120, 146, 186, .16), transparent 72%),
+    linear-gradient(180deg, #0e1218 0%, var(--paper) 55%, #080a0e 100%);
+}
+
+.words { text-align: center; max-width: var(--measure); }
+
+.mark { display: block; width: calc(var(--hl) * .62); height: auto; margin: 0 auto calc(var(--hl) * .42); }
+
+h1 {
+  font-size: var(--hl);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -.028em;
+  text-wrap: balance;
+}
+
+.sub {
+  margin-top: calc(var(--hl) * .34);
+  font-size: var(--sub);
+  font-weight: 450;
+  line-height: 1.32;
+  color: var(--soft);
+  text-wrap: balance;
+}
+
+.stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin-top: var(--gap);
+}
+
+/* A plain device: the glass in a dark bezel with a hairline edge, lifted by a
+ * soft shadow. Nobody's product: no buttons, no notch. */
+.device {
+  position: absolute;
+  padding: var(--bezel);
+  border-radius: calc(var(--radius) + var(--bezel));
+  background: linear-gradient(160deg, #1b2027, #07090c 62%);
+  box-shadow:
+    0 0 0 1px rgba(234, 238, 244, .12),
+    0 calc(var(--u) * 3.2) calc(var(--u) * 9) rgba(0, 0, 0, .62),
+    0 calc(var(--u) * .6) calc(var(--u) * 1.6) rgba(0, 0, 0, .45);
+}
+
+.device img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+}
+
+/* Private by design: the lockup and three plain facts, no screen. */
+.facts {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: calc(var(--u) * 4.2);
+  justify-content: center;
+}
+
+.facts li {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3.2);
+  font-size: calc(var(--sub) * 1.3);
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+.facts svg {
+  flex: none;
+  width: calc(var(--u) * 10);
+  height: calc(var(--u) * 10);
+  padding: calc(var(--u) * 2.4);
+  border-radius: 50%;
+  background: rgba(237, 166, 63, .14);
+  color: var(--amber);
+}
+
+.lockup { display: block; width: calc(var(--u) * 60); height: auto; margin: 0 auto; }
+
+/* Wide pictures (the feature graphic, the TV banner). */
+.wide { flex-direction: row; align-items: center; padding: 0; }

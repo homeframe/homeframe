@@ -12,18 +12,22 @@ does, and is counted in `left_out` without being named.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from homeframe.core.arrange import SHAPES, tile_keys
-from homeframe.models.dashboard import MAX_TILE_COPIES, Arrange
+from homeframe.models.dashboard import MAX_TILE_COPIES, Arrange, NamedPages
 
 _LAYER = ("order", "tiles", "copies")
 
 
-def _share_layer(
-    layer: Mapping[str, Any], role_of: Mapping[str, str], counts: dict[str, int]
-) -> dict[str, Any] | None:
+def _shared_names(
+    layer: Mapping[str, Any], role_of: Mapping[str, str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Each tile key's name in the file (a role, or a copy's own name), and
+    the copies the file carries (name -> role)."""
     copies: dict[str, str] = {}
     names = dict(role_of)
     made: dict[str, int] = {}
@@ -37,6 +41,13 @@ def _share_layer(
             continue
         copies[name] = role
         names[copy] = name
+    return names, copies
+
+
+def _share_layer(
+    layer: Mapping[str, Any], role_of: Mapping[str, str], counts: dict[str, int]
+) -> dict[str, Any] | None:
+    names, copies = _shared_names(layer, role_of)
     tiles: dict[str, Any] = {}
     for key, own in (layer.get("tiles") or {}).items():
         name = names.get(key)
@@ -109,7 +120,11 @@ def _copy_key(source: str, taken: set[str]) -> str:
     return f"{source}~{n}"
 
 
-def _own_layer(shared: Mapping[str, Any], key_of: Mapping[str, str]) -> dict[str, Any]:
+def _own_names(
+    shared: Mapping[str, Any], key_of: Mapping[str, str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """Each name in the file's key here (a role's tile, or a copy's own key),
+    and the copies made (key -> the key it copies)."""
     names = dict(key_of)
     taken = set(key_of.values())
     copies: dict[str, str] = {}
@@ -121,6 +136,11 @@ def _own_layer(shared: Mapping[str, Any], key_of: Mapping[str, str]) -> dict[str
         taken.add(key)
         copies[key] = source
         names[copy] = key
+    return names, copies
+
+
+def _own_layer(shared: Mapping[str, Any], key_of: Mapping[str, str]) -> dict[str, Any]:
+    names, copies = _own_names(shared, key_of)
     tiles: dict[str, Any] = {}
     for name, own in (shared.get("tiles") or {}).items():
         key = names.get(name)
@@ -222,3 +242,73 @@ def says(shared: Mapping[str, Any] | None) -> list[str]:
         parts.append("its own for " + " and ".join(shapes))
     return ["Arrangement: " + (", ".join(parts) or "which tiles lead")]
 
+
+
+def share_pages(
+    named: Mapping[str, Any] | None,
+    arrange: Mapping[str, Any] | None,
+    tiles: Sequence[Mapping[str, Any]],
+    role_of_index: Mapping[int, str],
+) -> dict[str, Any] | None:
+    """A board's named pages (#305) as shared ones: each page's tiles by role
+    (a copy by the name the shared arrangement gives it); a tile the file does
+    not carry leaves its page, and the page stays. Fewer than two pages is
+    none, as on a screen."""
+    pages = list((named or {}).get("pages") or [])
+    if len(pages) < 2:
+        return None
+    keys = tile_keys(list(tiles))
+    role_of = {keys[i]: role for i, role in role_of_index.items() if i < len(keys)}
+    names, _copies = _shared_names(arrange or {}, role_of)
+    out = []
+    for page in pages:
+        shared: dict[str, Any] = {"name": page["name"]}
+        if page.get("icon"):
+            shared["icon"] = page["icon"]
+        said = [names[key] for key in page.get("tiles") or [] if key in names]
+        if said:
+            shared["tiles"] = list(dict.fromkeys(said))
+        out.append(shared)
+    return {"nav": (named or {}).get("nav") or "tabs", "pages": out}
+
+
+def adopt_pages(
+    shared: Mapping[str, Any] | None,
+    arrange: Mapping[str, Any] | None,
+    tiles: Sequence[Mapping[str, Any]],
+    role_of_index: Mapping[int, str],
+) -> NamedPages | None:
+    """The importer's named pages from shared ones, on the board just built:
+    each role becomes the key of the tile bound to it (a copy, the key
+    `adopt` gave it from the same shared arrangement). A role left unbound
+    leaves its page; the page stays, Home holds the rest as ever."""
+    if not shared or len(shared.get("pages") or []) < 2:
+        return None
+    keys = tile_keys(list(tiles))
+    key_of = {role: keys[i] for i, role in role_of_index.items() if i < len(keys)}
+    names, _copies = _own_names(arrange or {}, key_of)
+    taken: list[str] = []
+    pages = []
+    for page in shared["pages"]:
+        base = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", page["name"]).lower())
+        base = base.strip("-")[:24] or "page"
+        page_id, n = base, 2
+        while page_id in taken:
+            page_id, n = f"{base}-{n}", n + 1
+        taken.append(page_id)
+        pages.append({
+            "id": page_id,
+            "name": page["name"],
+            "icon": page.get("icon"),
+            "tiles": [names[name] for name in page.get("tiles") or [] if name in names],
+        })
+    return NamedPages.model_validate({"nav": shared.get("nav") or "tabs", "pages": pages})
+
+
+def says_pages(shared: Mapping[str, Any] | None) -> list[str]:
+    """What shared named pages carry, in words, for the privacy preview: the
+    pages' names are words the sharer typed."""
+    pages = (shared or {}).get("pages") or []
+    if len(pages) < 2:
+        return []
+    return ["Named pages: " + ", ".join(f"“{page['name']}”" for page in pages)]

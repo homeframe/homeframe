@@ -113,7 +113,7 @@ function joined(base: ArrangeLayer | null, shapes: Arrange['shapes']): Arrange |
 
 const KINDS = ['light', 'cover', 'media', 'climate', 'fan', 'timer', 'camera', 'scene', 'page', 'custom',
   'sensor', 'switch', 'lock', 'appliance', 'power', 'vacuum', 'alarm', 'energy'];
-const kindName = (kind: string | undefined) => t(`admin.arrange.kind.${KINDS.includes(kind ?? '') ? kind : 'entity'}`);
+export const kindName = (kind: string | undefined) => t(`admin.arrange.kind.${KINDS.includes(kind ?? '') ? kind : 'entity'}`);
 
 /** "18:00–23:00 · someone is home · Guests is on": what a rule says, in a line. */
 /** Whether the scope has anything to put back: the board's own layer for all screens, a shape's own for that shape. */

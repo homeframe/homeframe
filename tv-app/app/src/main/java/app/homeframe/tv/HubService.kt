@@ -52,6 +52,8 @@ class HubService : LifecycleService() {
         super.onStartCommand(intent, flags, startId)
         goForeground()
         if (started && intent?.action == RECONNECT) { hub?.reconnect(); ha.reconnect() }
+        // the demo house's doorbell (ProvisionActivity `demo_ring`): asked of the in-app hub, as a press would be
+        if (started && intent?.action == DEMO_RING && Demo.active) hub?.send(buildJsonObject { put("type", "demo_ring") })
         if (!started && Prefs.provisioned) {
             started = true
             instance = this
@@ -240,6 +242,8 @@ class HubService : LifecycleService() {
         const val TAG = "HubService"
         /** New hub/HA address or tokens (provisioning): drop the sockets, connect again. */
         const val RECONNECT = "app.homeframe.tv.RECONNECT"
+        /** The demo house's doorbell rings (ADB only: the store's screenshots, the product film). */
+        const val DEMO_RING = "app.homeframe.tv.DEMO_RING"
     }
 }
 

@@ -973,7 +973,7 @@ The week's meals on the screens and phones, tonight's dinner on the glance, and 
 - **Without Home Assistant:** Works fully
 - **Turn it on:** Settings → Connections → Mealie
 - **Needs:**
-  - Mealie (`mealie`). Missing: Meals says "Connect Mealie in the admin".
+  - Mealie (`mealie`). Missing: Meals isn't in a screen's menu until Mealie is connected.
 - **Better with:**
   - To-do and shopping lists in Home Assistant (`ha_todo`): Send the week's ingredients to your Home Assistant shopping list. Missing: A missing list returns Home Assistant's own error today (see gaps).
 
@@ -985,7 +985,7 @@ Look up a recipe on the kitchen screen, cook step by step with timers, and add i
 - **Without Home Assistant:** Works fully
 - **Turn it on:** Settings → Connections → Mealie
 - **Needs:**
-  - Mealie (`mealie`). Missing: Recipes says "Mealie is not configured".
+  - Mealie (`mealie`). Missing: Recipes isn't in a screen's menu until Mealie is connected.
 - **Better with:**
   - Your own Home Assistant scripts (`ha_hook_scripts`): Announce a finished timer on your speakers. Missing: The screen chimes and shows an alert.
 

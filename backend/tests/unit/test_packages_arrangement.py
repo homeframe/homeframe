@@ -90,3 +90,55 @@ def test_roles_find_their_tiles_by_kind_when_nobody_bound_them() -> None:
         0: "camera",
         2: "camera_2",
     }
+
+
+NAMED = {
+    "nav": "tabs",
+    "pages": [
+        {"id": "home", "name": "Home", "icon": "home", "tiles": []},
+        {"id": "cams", "name": "Cameras", "icon": "camera",
+         "tiles": ["camera:front_door", "camera:front_door~2", "scene:movie"]},
+    ],
+}
+
+
+def test_named_pages_go_out_by_role_and_come_back_by_key() -> None:
+    # #305, #309: a page names its tiles by role; a tile the file leaves home leaves its page.
+    shared = arrangement.share_pages(NAMED, ARRANGE, TILES, ROLES)
+    assert shared == {
+        "nav": "tabs",
+        "pages": [
+            {"name": "Home", "icon": "home"},
+            {"name": "Cameras", "icon": "camera", "tiles": ["camera", "camera_c1"]},
+        ],
+    }
+    arranged, _ = arrangement.share(ARRANGE, TILES, ROLES)
+    mine = [{"kind": "light"}, {"kind": "camera", "camera": "porch"}]
+    got = arrangement.adopt_pages(shared, arranged, mine, {0: "lights", 1: "camera"})
+    assert got is not None
+    assert [(p.id, p.name, p.icon, p.tiles) for p in got.pages] == [
+        ("home", "Home", "home", []),
+        ("cameras", "Cameras", "camera", ["camera:porch", "camera:porch~2"]),
+    ]
+    # The keys are the ones the adopted arrangement made for the copy.
+    assert arrangement.adopt(arranged, mine, {0: "lights", 1: "camera"}).copies == {
+        "camera:porch~2": "camera:porch"
+    }
+
+
+def test_one_page_is_no_pages_and_the_document_checks_page_tiles() -> None:
+    assert arrangement.share_pages({"pages": NAMED["pages"][:1]}, None, TILES, ROLES) is None
+    doc = {
+        "kind": "homeframe-board", "version": 1, "id": "den", "name": "Den",
+        "roles": {"lights": {"describe": "The room's lights"}},
+        "layout": {"tiles": [{"widget": "lights", "bind": "lights"}],
+                   "pages": {"pages": [{"name": "Home"}, {"name": "Lights", "tiles": ["lights"]}]}},
+    }
+    assert schema.BoardDoc.model_validate(doc).layout.pages is not None
+    doc["layout"]["pages"]["pages"][1]["tiles"] = ["somewhere_else"]
+    try:
+        schema.BoardDoc.model_validate(doc)
+    except ValueError as error:
+        assert "not one of the roles" in str(error)
+    else:
+        raise AssertionError("an unknown name is refused")

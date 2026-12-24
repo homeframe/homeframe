@@ -64,6 +64,12 @@ class CameraUrlsTest {
         } finally { CameraUrls.hub = was }
     }
 
+    @Test fun theDemoHousesCameraIsAClipInTheAppNotAStream() {
+        assertTrue(CameraUrls.isClip(CameraUrls.DEMO_CLIP))
+        assertFalse(CameraUrls.isClip("http://hub.example:8520/api/tv/frigate/camera.front_door/live.m3u8"))
+        assertFalse(CameraUrls.isClip("rtsp://nvr.example:18554/porch_tv"))
+    }
+
     @Test fun theStreamCarriesGo2rtcsLogin() {
         assertEquals("rtsp://tv:p%40ss@nvr.example:18554/porch_tv",
             CameraUrls.stream("rtsp://tv:p%40ss@nvr.example:18554", "porch", "_tv"))

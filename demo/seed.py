@@ -111,6 +111,7 @@ def seed(base: str, tokens_file: Path, ha_url: str = "http://127.0.0.1:8123") ->
     step("morning brief", lambda: _brief(c))
     step("note", lambda: _note(c))
     step("bedside board", lambda: _bedside(c))
+    step("alarm", lambda: _alarm(c))
     step("commutes", lambda: _commutes(c))
     step("larger text", lambda: _text_size(c))
     step("countdowns", lambda: _countdowns(c))
@@ -270,6 +271,15 @@ def _bedside(c: httpx.Client) -> None:
     so the Bedside screen is the night face: the time, the next alarm, the lights."""
     c.put("/api/window/rooms/bedroom", json={"template": "bedside", "assign": True}
           ).raise_for_status()
+
+
+#: The bedside's alarm: weekdays (0 is Monday) on the bedroom's screen, so its
+#: night face names the morning (frontend/demo/shim/server.js DEMO_ALARM).
+ALARM = {"label": "Work", "time": "06:45", "days": [0, 1, 2, 3, 4], "panels": ["bedroom"]}
+
+
+def _alarm(c: httpx.Client) -> None:
+    c.post("/api/alarms", json=ALARM).raise_for_status()
 
 
 #: Alex's drive times, read by their morning brief (sensors in demo/house.py).
