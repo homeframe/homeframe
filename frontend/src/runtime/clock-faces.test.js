@@ -168,6 +168,10 @@ describe('a resting screen on a clock face', () => {
       host.enter({ mode: 'clock', face: 'analog' });
       expect(host.mode).toBe('clock');
       expect(layer().querySelector('.hd-cface--analog')).not.toBeNull();
+      // Time and date picked by name is a pick too: the classic clock, over the board.
+      host.enter({ mode: 'clock', face: 'classic' });
+      expect(host.mode).toBe('clock');
+      expect(layer().querySelector('.hd-screensaver__time')).not.toBeNull();
     } finally {
       release();
     }

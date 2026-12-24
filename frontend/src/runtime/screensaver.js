@@ -176,8 +176,8 @@ export class ScreensaverHost {
     // the board's phase moves under a saver that is already up.
     this._asked = { mode, appearance, face };
     const nextAppearance = normaliseAppearance(appearance);
-    // The clock's face (#308); the server sends only a known one.
-    const nextFace = face || 'classic';
+    // The clock's face (#308), when one was picked; the server sends only a known one.
+    const nextFace = face || null;
     if (this._active) {
       // Re-entering with a different mode should change it, not stack a second
       // layer that can never be removed.
@@ -355,7 +355,7 @@ export class ScreensaverHost {
     const asked = normaliseMode(mode);
     // A clock face somebody picked (#308) is a choice of what this screen
     // shows at rest, so it is drawn over a window board too.
-    const picked = asked === 'clock' && (face ?? 'classic') !== 'classic';
+    const picked = asked === 'clock' && face;
     // A window board rests as itself: whatever face was asked, short of the
     // screen being off. Its own night style covers 'night'.
     if (asked !== 'black' && restFace() === 'window' && !picked) return 'window';
@@ -582,7 +582,7 @@ export class ScreensaverHost {
   _buildFace() {
     const children = [];
     // A picked clock face (#308), from its own chunk (`loadClockFace`).
-    const picked = this._mode === 'clock' && this._face !== 'classic';
+    const picked = this._mode === 'clock' && this._face && this._face !== 'classic';
     if (this._mode === 'ambient' || this._mode === 'photos' || this._mode === 'night' || picked) {
       // Loaded on demand (`restFaces`): in memory by the time a screen rests,
       // so this is the same synchronous build; a rest that beat the fetch
