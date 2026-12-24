@@ -470,6 +470,8 @@ function createWindowFace(ctx) {
     w.paintAlarm();
     // A tile shown only at some hours comes and goes on the minute (#121).
     if (w.timedTiles) w.paintTiles(w.live.states);
+    // A machine's time left counts down on the minute (#307, core/appliance-left.js).
+    if (w.countingDown) w.paintLines(w.live.states);
   });
   const forecast = w.phone ? 0 : setInterval(w.refreshForecast, 30 * 60_000);
   const calendar = w.phone ? 0 : setInterval(() => { w.refreshEvents(); w.refreshBrief(); w.refreshTrip(); }, 10 * 60_000);

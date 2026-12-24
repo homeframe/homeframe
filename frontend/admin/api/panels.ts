@@ -608,11 +608,18 @@ export interface OkToWake {
   light_ok: number;
 }
 
+/** The clock faces a resting wall or tablet can wear (#308, backend models/clock_face.py). */
+export type ClockFace = 'classic' | 'big' | 'analog' | 'word' | 'flip' | 'night';
+
 export interface ScreenPolicy {
   idle_seconds: number;
   idle_mode: 'ambient' | 'clock' | 'black' | 'off' | 'dim' | 'photos' | string;
   /** Palette of the resting screen: dark always (default), follow the theme, or light. */
   idle_appearance?: 'dark' | 'auto' | 'light';
+  /** Its screensaver's clock face, written with the idle fields (#308). */
+  idle_face?: ClockFace | null;
+  /** Its own clock face: set, it rests on that clock whatever its screensaver (#308). */
+  clock_face?: ClockFace | null;
   night_start: string | null;
   night_end: string | null;
   night_mode: string;
@@ -914,7 +921,9 @@ export interface ScreensaverBody {
   /** When each photo was taken, under a resting wall's clock; and where (#122). */
   caption?: boolean;
   caption_place?: boolean;
-  style: 'window' | 'frame';
+  style: 'window' | 'frame' | 'clock';
+  /** The face, when `style` is `clock` (#308). */
+  clock_face?: ClockFace;
   show_clock: boolean;
   show_weather: boolean;
   show_next_event: boolean;

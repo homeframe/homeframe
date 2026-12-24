@@ -38,6 +38,9 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // The window's robot vacuum, alarm keypad and energy sheets (opened by a tap)
 // then left too, to make room for a board's named pages (#305): sorting the
 // tiles onto pages is at start, their rail and tabs load on demand.
+// Then the chore chart (#309), code and styles (pages/window-chores.js, opened
+// from the menu): only the server's endpoints and a chore's one line stay at
+// start (window-chores-io.js). About 6.7 KB of headroom again.
 const BUDGET_BYTES = 292 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a

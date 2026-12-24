@@ -1,0 +1,401 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed: the last two finished and next three games. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "team": {
+  "id": "17",
+  "abbreviation": "NE",
+  "displayName": "New England Patriots",
+  "location": "New England",
+  "name": "Patriots"
+ },
+ "events": [
+  {
+   "id": "401873109",
+   "date": "2026-12-11T01:15Z",
+   "name": "Minnesota Vikings at New England Patriots",
+   "shortName": "MIN @ NE",
+   "competitions": [
+    {
+     "id": "401873109",
+     "date": "2026-12-11T01:15Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 9.0,
+        "displayValue": "9"
+       },
+       "order": 0,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       }
+      },
+      {
+       "id": "16",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       },
+       "order": 1,
+       "team": {
+        "id": "16",
+        "abbreviation": "MIN",
+        "displayName": "Minnesota Vikings",
+        "shortDisplayName": "Vikings",
+        "location": "Minnesota",
+        "nickname": "Vikings"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Prime Video"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873139",
+   "date": "2026-12-22T01:15Z",
+   "name": "New England Patriots at Kansas City Chiefs",
+   "shortName": "NE @ KC",
+   "competitions": [
+    {
+     "id": "401873139",
+     "date": "2026-12-22T01:15Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Arrowhead Stadium"
+     },
+     "competitors": [
+      {
+       "id": "12",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 20.0,
+        "displayValue": "20"
+       },
+       "order": 0,
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs",
+        "shortDisplayName": "Chiefs",
+        "location": "Kansas City",
+        "nickname": "Chiefs"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 23.0,
+        "displayValue": "23"
+       },
+       "order": 1,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ABC"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873151",
+   "date": "2026-12-27T18:00Z",
+   "name": "New England Patriots at New York Jets",
+   "shortName": "NE @ NYJ",
+   "competitions": [
+    {
+     "id": "401873151",
+     "date": "2026-12-27T18:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "MetLife Stadium"
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "20",
+        "abbreviation": "NYJ",
+        "displayName": "New York Jets",
+        "shortDisplayName": "Jets",
+        "location": "New York",
+        "nickname": "Jets"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, December 27th at 1:00 PM EST",
+       "shortDetail": "12/27 - 1:00 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873157",
+   "date": "2027-01-04T01:20Z",
+   "name": "Denver Broncos at New England Patriots",
+   "shortName": "DEN @ NE",
+   "competitions": [
+    {
+     "id": "401873157",
+     "date": "2027-01-04T01:20Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       }
+      },
+      {
+       "id": "7",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos",
+        "shortDisplayName": "Broncos",
+        "location": "Denver",
+        "nickname": "Broncos"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "NBC"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, January 3rd at 8:20 PM EST",
+       "shortDetail": "1/3 - 8:20 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873180",
+   "date": "2027-01-10T05:00Z",
+   "name": "Miami Dolphins at New England Patriots",
+   "shortName": "MIA @ NE",
+   "competitions": [
+    {
+     "id": "401873180",
+     "date": "2027-01-10T05:00Z",
+     "timeValid": false,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       }
+      },
+      {
+       "id": "15",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "15",
+        "abbreviation": "MIA",
+        "displayName": "Miami Dolphins",
+        "shortDisplayName": "Dolphins",
+        "location": "Miami",
+        "nickname": "Dolphins"
+       }
+      }
+     ],
+     "broadcasts": [],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "1/10 - TBD",
+       "shortDetail": "TBD"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

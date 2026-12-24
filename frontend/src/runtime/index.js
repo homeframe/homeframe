@@ -192,6 +192,8 @@ export function bootRuntime({
     setMusicAccess(message?.access);
     // A Guest screen's Wi-Fi card (backend moments/guest.py).
     setWifiCard(message?.access);
+    // Whether this screen may change its own settings (a tile's icon, #307): not a kid's.
+    rt.mayChange = message?.access?.settings !== false;
     rt.homeAfterS = message?.home_after_s ?? null;
     rt.homeStayOpen = message?.home_stay_open ?? null;
     rt.ignoreTouch(Boolean(message?.ignore_touch));

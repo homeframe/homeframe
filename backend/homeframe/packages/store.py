@@ -35,6 +35,7 @@ def to_template(doc: schema.BoardDoc) -> BoardTemplate:
             else None
         ),
         roles=tuple(tile.bind for tile in doc.layout.tiles),
+        pages=doc.layout.pages.model_dump(mode="json") if doc.layout.pages is not None else None,
     )
 
 

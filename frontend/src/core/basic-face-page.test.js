@@ -188,6 +188,38 @@ describe('the basic face: what it draws', () => {
   });
 });
 
+describe('the basic face: named pages (#305)', () => {
+  const pages = [{ name: 'Home', keys: ['lights', 'fan'] }, { name: 'Outside', keys: ['garage', 'lights'] }];
+  const shownPages = () => [...document.querySelectorAll('#pages .page')];
+
+  it('draws a button for each page and the tiles of the one shown, Home first', () => {
+    open(model({ pages }));
+    expect(shownPages().map((node) => [node.textContent, node.className, node.getAttribute('aria-pressed')])).toEqual([
+      ['Home', 'page on', 'true'], ['Outside', 'page', 'false']]);
+    expect(tiles().map((t) => t.textContent)).toEqual(['LightsOn', 'FanOff']);
+    click(shownPages()[1]);
+    expect(tiles().map((t) => t.textContent)).toEqual(['LightsOn', 'GarageClosed']);
+    expect(shownPages()[1].className).toBe('page on');
+  });
+
+  it('goes back to Home five minutes after the last touch', () => {
+    open(model({ pages }));
+    click(shownPages()[1]);
+    tick(299_000);
+    expect(shownPages()[1].className).toBe('page on');
+    tick(2000);
+    expect(shownPages()[0].className).toBe('page on');
+    expect(tiles().map((t) => t.textContent)).toEqual(['LightsOn', 'FanOff']);
+  });
+
+  it('draws no buttons and every tile for a board without pages', () => {
+    open(model());
+    expect(shownPages()).toEqual([]);
+    expect(document.getElementById('pages').hasAttribute('hidden')).toBe(true);
+    expect(tiles()).toHaveLength(3);
+  });
+});
+
 describe('the basic face: asking the server', () => {
   it('asks again every poll_s seconds and draws what changed', () => {
     open(model());

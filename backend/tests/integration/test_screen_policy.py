@@ -235,6 +235,49 @@ def test_kitchen_shows_a_clock_after_its_idle_window(panels) -> None:
     assert directive["mode"] == "clock"
 
 
+def test_the_clock_wears_the_screens_face_else_its_screensavers(panels) -> None:
+    """#308: the screen's own clock face wins over its screensaver's; neither
+    sends none, and the page draws the classic clock as it always did."""
+    sched, bus, _services, clock = scheduler(panels)
+    sched.tick()
+    clock.advance(901)
+    sched.tick()
+    assert "face" not in saver(bus, "kitchen")
+
+    for screen, face in (
+        (KITCHEN.model_copy(update={"idle_face": "analog"}), "analog"),
+        (KITCHEN.model_copy(update={"idle_face": "analog", "clock_face": "word"}), "word"),
+    ):
+        panels.save(Panel(id="kitchen", name="Kitchen", screen=screen))
+        sched, bus, _services, clock = scheduler(panels)
+        sched.tick()
+        clock.advance(901)
+        sched.tick()
+        assert saver(bus, "kitchen")["face"] == face
+
+
+def test_a_screens_own_face_rests_it_on_the_clock(panels) -> None:
+    """Its own face is a choice to rest on a clock, over a photo screensaver too."""
+    photos = ScreenPolicy(idle_seconds=900, idle_mode="photos", clock_face="flip")
+    panels.save(Panel(id="kitchen", name="Kitchen", screen=photos))
+    sched, bus, _services, clock = scheduler(panels)
+    sched.tick()
+    clock.advance(901)
+    sched.tick()
+    assert (saver(bus, "kitchen")["mode"], saver(bus, "kitchen")["face"]) == ("clock", "flip")
+
+
+def test_a_screensavers_face_rides_only_with_its_clock(panels) -> None:
+    ambient = ScreenPolicy(idle_seconds=900, idle_mode="ambient", idle_face="flip")
+    panels.save(Panel(id="kitchen", name="Kitchen", screen=ambient))
+    sched, bus, _services, clock = scheduler(panels)
+    sched.tick()
+    clock.advance(901)
+    sched.tick()
+    assert saver(bus, "kitchen")["mode"] == "ambient"
+    assert "face" not in saver(bus, "kitchen")
+
+
 def test_an_idle_time_under_thirty_seconds_counts_as_thirty(panels) -> None:
     """#299: a tablet tells of a touch every 30 s; the admin says so."""
     from homeframe.rules.screen import MIN_IDLE_SECONDS

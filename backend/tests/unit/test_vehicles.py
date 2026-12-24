@@ -255,3 +255,41 @@ def test_a_tv_that_reads_the_car_sets_it_up(monkeypatch, tmp_path) -> None:
         assert _state(_ctx(tesla())).state == "working"
     finally:
         conn.close()
+
+
+# --- remote start (#307) ------------------------------------------------------
+
+
+def test_a_car_s_remote_start_is_its_button_never_a_charge_or_climate_start() -> None:
+    def e(entity_id: str) -> SimpleNamespace:
+        return ent(entity_id, "dev-rover", "brand_x", device_name="Rover")
+
+    car = vehicles.discover(Reg([*tesla(platform="brand_x"),
+                                 e("button.rover_start_charging"),
+                                 e("button.rover_start_climate"),
+                                 e("switch.rover_remote_start")]))[0]
+    assert car.remote_start == "switch.rover_remote_start"
+    assert car.window_role()["remote_start"] == "switch.rover_remote_start"
+    # The TVs' car only reads.
+    assert "remote_start" not in car.tv_role()
+
+
+def test_a_car_without_one_offers_none() -> None:
+    def e(entity_id: str) -> SimpleNamespace:
+        return ent(entity_id, "dev-rover", "brand_x", device_name="Rover")
+
+    car = vehicles.discover(Reg([*tesla(platform="brand_x"), e("button.rover_start_charging"),
+                                 e("button.rover_flash_lights")]))[0]
+    assert car.remote_start == ""
+    assert "remote_start" not in car.window_role()
+
+
+def test_remote_start_words() -> None:
+    def named(entity_id: str, name: str = "") -> SimpleNamespace:
+        return ent(entity_id, "d", "p", name=name)
+
+    assert vehicles.is_remote_start(named("button.scout_start_engine"))
+    assert vehicles.is_remote_start(named("button.scout_x", "Remote start"))
+    assert not vehicles.is_remote_start(named("sensor.scout_remote_start"))
+    assert not vehicles.is_remote_start(named("button.scout_start_charge"))
+    assert not vehicles.is_remote_start(named("switch.scout_remote_climate"))

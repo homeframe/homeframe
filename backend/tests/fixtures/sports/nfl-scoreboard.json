@@ -1,0 +1,341 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "events": [
+  {
+   "id": "401873140",
+   "date": "2026-12-25T01:15Z",
+   "name": "Houston Texans at Philadelphia Eagles",
+   "shortName": "HOU @ PHI",
+   "competitions": [
+    {
+     "id": "401873140",
+     "date": "2026-12-25T01:15Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Lincoln Financial Field"
+     },
+     "competitors": [
+      {
+       "id": "21",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "21",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Eagles",
+        "shortDisplayName": "Eagles",
+        "location": "Philadelphia",
+        "name": "Eagles"
+       }
+      },
+      {
+       "id": "34",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "34",
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans",
+        "shortDisplayName": "Texans",
+        "location": "Houston",
+        "name": "Texans"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "Prime Video"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Prime Video"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Thu, December 24th at 8:15 PM EST",
+       "shortDetail": "12/24 - 8:15 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873141",
+   "date": "2026-12-25T18:00Z",
+   "name": "Green Bay Packers at Chicago Bears",
+   "shortName": "GB @ CHI",
+   "competitions": [
+    {
+     "id": "401873141",
+     "date": "2026-12-25T18:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Soldier Field"
+     },
+     "competitors": [
+      {
+       "id": "3",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "3",
+        "abbreviation": "CHI",
+        "displayName": "Chicago Bears",
+        "shortDisplayName": "Bears",
+        "location": "Chicago",
+        "name": "Bears"
+       }
+      },
+      {
+       "id": "9",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "9",
+        "abbreviation": "GB",
+        "displayName": "Green Bay Packers",
+        "shortDisplayName": "Packers",
+        "location": "Green Bay",
+        "name": "Packers"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "Netflix"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Netflix"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Fri, December 25th at 1:00 PM EST",
+       "shortDetail": "12/25 - 1:00 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873142",
+   "date": "2026-12-25T21:30Z",
+   "name": "Buffalo Bills at Denver Broncos",
+   "shortName": "BUF @ DEN",
+   "competitions": [
+    {
+     "id": "401873142",
+     "date": "2026-12-25T21:30Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Empower Field at Mile High"
+     },
+     "competitors": [
+      {
+       "id": "7",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos",
+        "shortDisplayName": "Broncos",
+        "location": "Denver",
+        "name": "Broncos"
+       }
+      },
+      {
+       "id": "2",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "displayName": "Buffalo Bills",
+        "shortDisplayName": "Bills",
+        "location": "Buffalo",
+        "name": "Bills"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "Netflix"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Netflix"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Fri, December 25th at 4:30 PM EST",
+       "shortDetail": "12/25 - 4:30 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401873151",
+   "date": "2026-12-27T18:00Z",
+   "name": "New England Patriots at New York Jets",
+   "shortName": "NE @ NYJ",
+   "competitions": [
+    {
+     "id": "401873151",
+     "date": "2026-12-27T18:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "MetLife Stadium"
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "20",
+        "abbreviation": "NYJ",
+        "displayName": "New York Jets",
+        "shortDisplayName": "Jets",
+        "location": "New York",
+        "name": "Jets"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "name": "Patriots"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "CBS"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sun, December 27th at 1:00 PM EST",
+       "shortDetail": "12/27 - 1:00 PM EST"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

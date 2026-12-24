@@ -143,6 +143,7 @@
   "admin.arrange.kind.alarm": "Alarm keypad",
   "admin.arrange.kind.energy": "Energy today",
   "admin.arrange.kind.live_tv": "On TV now",
+  "admin.arrange.kind.sports": "Sports",
   "admin.arrange.pages": "{count, plural, one {These tiles fit on one page.} other {These tiles take # pages, {perPage} to a page. A screen starts on the first page and goes back to it when nobody is using it; swipe across the tiles, or use the arrow keys, for the next.}}",
   "admin.arrange.pastTheEnd": "{count, plural, one {A board shows {pages} pages of {perPage} tiles, so this one is not shown: {labels}.} other {A board shows {pages} pages of {perPage} tiles, so these # are not shown: {labels}.}} Hide or remove a tile to make room.",
   "admin.arrange.page": "Page for {label}",

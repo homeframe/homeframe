@@ -197,3 +197,38 @@ describe('a device sheet, loaded on a tap', () => {
     expect(document.querySelector('.hd-win__sheet').textContent).toContain('Start');
   });
 });
+
+describe('named pages on the phone face (#309)', () => {
+  async function phone(named = NAMED, config = {}) {
+    const { default: widget } = await import('./window.js');
+    const tiles = many(5);
+    const root = widget.render({ states: switches(5), config: { tiles, face: 'phone', ...config }, dashboard: { id: 'phone', named_pages: named }, callService: () => {} });
+    document.body.append(root);
+    mounted.push(root);
+    return root;
+  }
+  const quick = (root) => [...root.querySelectorAll('.hd-ph__grid .hd-ph__tile')].map((t) => t.querySelector('.hd-win__tile-label span').textContent);
+  const chipsOf = (root) => [...root.querySelectorAll('.hd-ph__pages .hd-win__chip')];
+
+  it('a chip for each page over Quick; Home is the tiles no other page holds', async () => {
+    const root = await phone();
+    expect(chipsOf(root).map((c) => [c.textContent, c.getAttribute('aria-pressed')])).toEqual([
+      ['Home', 'true'], ['Kids', 'false'], ['More', 'false']]);
+    expect(root.querySelector('.hd-ph__pages').getAttribute('aria-label')).toBeTruthy();
+    expect(quick(root)).toEqual(['S1']);
+    chipsOf(root)[1].click();
+    expect(quick(root)).toEqual(['S2', 'S3']);
+    expect(chipsOf(root)[1].classList.contains('is-solid')).toBe(true);
+    expect(chipsOf(root)[0].classList.contains('is-solid')).toBe(false);
+    chipsOf(root)[2].click();
+    expect(quick(root)).toEqual(['S4', 'S5']);
+  });
+
+  it('no chips without pages, or when the phone lists its own Quick tiles', async () => {
+    expect(chipsOf(await phone(null))).toEqual([]);
+    expect(quick(await phone(null))).toEqual(['S1', 'S2', 'S3', 'S4', 'S5']);
+    const own = await phone(NAMED, { phone: { quick: [{ kind: 'switch', entity: 'switch.s5', label: 'S5' }] } });
+    expect(chipsOf(own)).toEqual([]);
+    expect(quick(own)).toEqual(['S5']);
+  });
+});

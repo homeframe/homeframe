@@ -18,6 +18,7 @@ import { Section } from './Shell';
 import { useAction } from './action';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
+import { clockFaces } from './screen/clockFaces';
 import { fitsToScreen } from './screen/frameChoices';
 import { LeaveOutPeople } from './screen/LeaveOutPeople';
 import { PhotoRulesFields } from './screen/PhotoRulesFields';
@@ -34,9 +35,11 @@ const INTERVALS: Array<[number, string]> = [
   [10, '10 seconds'], [20, '20 seconds'], [30, '30 seconds'], [60, '1 minute'],
   [300, '5 minutes'], [900, '15 minutes'], [1800, '30 minutes'], [3600, '1 hour'],
 ];
-const STYLES: Array<{ value: ScreensaverBody['style']; label: string }> = [
+const styles = (): Array<{ value: ScreensaverBody['style']; label: string }> => [
   { value: 'window', label: 'Photo behind the clock' },
   { value: 'frame', label: 'Full-screen photo frame' },
+  // A clock face and no photo (#308).
+  { value: 'clock', label: t('admin.screensaver.style.clock') },
 ];
 // A TV's slideshow fades or slides (#240). Nothing on a TV pans by itself, so
 // "crossfade_pan" (the old default) is shown, and kept, as the fade it is.
@@ -46,7 +49,7 @@ const EFFECTS: Array<[ScreensaverBody['effect'], string]> = [
 
 const BLANK: ScreensaverBody = {
   name: '', enabled: true, albums: [], memories: false, start_after_minutes: 10, interval_seconds: 30,
-  effect: 'crossfade_pan', fit_to_screen: 'all', order: 'shuffle', videos: false, leave_out: [], style: 'window', show_clock: true, show_weather: true, show_next_event: true,
+  effect: 'crossfade_pan', fit_to_screen: 'all', order: 'shuffle', videos: false, leave_out: [], style: 'window', clock_face: 'classic', show_clock: true, show_weather: true, show_next_event: true,
 };
 
 function bodyOf(p: Screensaver): ScreensaverBody {
@@ -58,7 +61,7 @@ function bodyOf(p: Screensaver): ScreensaverBody {
     // Sent only when the server gave them: a profile from before #122 saves as it was.
     ...(p.rules ? { rules: p.rules } : {}),
     ...(p.caption === undefined ? {} : { caption: p.caption, caption_place: p.caption_place ?? false }),
-    style: p.style, show_clock: p.show_clock, show_weather: p.show_weather, show_next_event: p.show_next_event,
+    style: p.style, clock_face: p.clock_face ?? 'classic', show_clock: p.show_clock, show_weather: p.show_weather, show_next_event: p.show_next_event,
   };
 }
 
@@ -125,8 +128,15 @@ function ProfileForm({ initial, albums, albumsError, onSave, saveLabel, onCancel
         </Field>
       </div>
       <Field label="On the walls and tablets">
-        <Segmented label="Style" value={draft.style} options={STYLES} onChange={(style) => set({ style })} />
+        <Segmented label="Style" value={draft.style} options={styles()} onChange={(style) => set({ style })} />
       </Field>
+      {draft.style === 'clock' ? (
+        <Field label={t('admin.screensaver.face.label')} hint={t('admin.screensaver.face.hint')}>
+          <Select value={draft.clock_face ?? 'classic'} onChange={(e) => set({ clock_face: e.target.value as ScreensaverBody['clock_face'] })}>
+            {clockFaces().map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </Field>
+      ) : null}
       <Field label={t('admin.screensaver.fit.label')} hint={t('admin.screensaver.fit.hint')}>
         <Select value={draft.fit_to_screen} onChange={(e) => set({ fit_to_screen: e.target.value as ScreensaverBody['fit_to_screen'] })}>
           {fitsToScreen().map(([value, label]) => <option key={value} value={value}>{label}</option>)}

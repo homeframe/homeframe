@@ -1,0 +1,197 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed: the last two finished and next three games. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "team": {
+  "id": "9726",
+  "abbreviation": "SEA",
+  "displayName": "Cascadia Sound FC",
+  "location": "Cascadia Sound FC",
+  "name": "Cascadia Sound FC"
+ },
+ "events": [
+  {
+   "id": "401933555",
+   "date": "2026-11-20T03:00Z",
+   "name": "Real Salt Lake at Cascadia Sound FC",
+   "shortName": "RSL @ SEA",
+   "competitions": [
+    {
+     "id": "401933555",
+     "date": "2026-11-20T03:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Lumen Field"
+     },
+     "competitors": [
+      {
+       "id": "9726",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "$ref": "http://sports.core.api.espn.pvt/v2/sports/soccer/leagues/usa.1/events/401933555/competitions/401933555/competitors/9726/scores/38?lang=en&region=us",
+        "value": 1.0,
+        "displayValue": "1",
+        "winner": false,
+        "source": {
+         "id": "38",
+         "description": "SA.ENVOY"
+        },
+        "shootoutScore": 2.0
+       },
+       "order": 0,
+       "team": {
+        "id": "9726",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Sound FC",
+        "shortDisplayName": "Cascadia",
+        "location": "Cascadia Sound FC",
+        "nickname": "Sound"
+       }
+      },
+      {
+       "id": "4771",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "$ref": "http://sports.core.api.espn.pvt/v2/sports/soccer/leagues/usa.1/events/401933555/competitions/401933555/competitors/4771/scores/38?lang=en&region=us",
+        "value": 1.0,
+        "displayValue": "1",
+        "winner": true,
+        "source": {
+         "id": "38",
+         "description": "SA.ENVOY"
+        },
+        "shootoutScore": 4.0
+       },
+       "order": 1,
+       "team": {
+        "id": "4771",
+        "abbreviation": "RSL",
+        "displayName": "Real Salt Lake",
+        "shortDisplayName": "Salt Lake",
+        "location": "Real Salt Lake",
+        "nickname": "Real Salt Lake"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "STREAMING"
+       },
+       "media": {
+        "shortName": "Apple TV"
+       }
+      }
+     ],
+     "status": {
+      "clock": 6120.0,
+      "displayClock": "102'",
+      "period": 5,
+      "type": {
+       "id": "47",
+       "name": "STATUS_FINAL_PEN",
+       "state": "post",
+       "completed": true,
+       "description": "Final Score - After Penalties",
+       "detail": "FT-Pens",
+       "shortDetail": "FT-Pens"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "761948",
+   "date": "2026-11-08T00:00Z",
+   "name": "LAFC at Cascadia Sound FC",
+   "shortName": "LAFC @ SEA",
+   "competitions": [
+    {
+     "id": "761948",
+     "date": "2026-11-08T00:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Lumen Field"
+     },
+     "competitors": [
+      {
+       "id": "9726",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "$ref": "http://sports.core.api.espn.pvt/v2/sports/soccer/leagues/usa.1/events/761948/competitions/761948/competitors/9726/scores/38?lang=en&region=us",
+        "value": 2.0,
+        "displayValue": "2",
+        "winner": true,
+        "source": {
+         "id": "38",
+         "description": "SA.ENVOY"
+        }
+       },
+       "order": 0,
+       "team": {
+        "id": "9726",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Sound FC",
+        "shortDisplayName": "Cascadia",
+        "location": "Cascadia Sound FC",
+        "nickname": "Sound"
+       }
+      },
+      {
+       "id": "18966",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "$ref": "http://sports.core.api.espn.pvt/v2/sports/soccer/leagues/usa.1/events/761948/competitions/761948/competitors/18966/scores/38?lang=en&region=us",
+        "value": 1.0,
+        "displayValue": "1",
+        "winner": false,
+        "source": {
+         "id": "38",
+         "description": "SA.ENVOY"
+        }
+       },
+       "order": 1,
+       "team": {
+        "id": "18966",
+        "abbreviation": "LAFC",
+        "displayName": "LAFC",
+        "shortDisplayName": "LAFC",
+        "location": "LAFC"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "STREAMING"
+       },
+       "media": {
+        "shortName": "Apple TV"
+       }
+      }
+     ],
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+6'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -14,6 +14,7 @@
 import { createMockMusicServer } from '../../src/pages/music-mode/mock.js';
 import { createHouse } from './house.js';
 import { createQueues } from './queues.js';
+import { COVERS, coverArt, slug } from './pictures.js';
 import { calendarEvents, eventsBetween, forecast, shifter, sunUp } from './time.js';
 import { eventFrames } from './events.js';
 import { hear, read, tell, write } from './shared.js';
@@ -41,8 +42,6 @@ export const DEVICES = {
 /** The demo house's speakers, by room (demo/house.py). */
 /** An album's cover as Music Assistant names it: a picture elsewhere, which the demo answers itself (pictures.js). */
 const cover = (album) => `https://covers.example/${encodeURIComponent(album)}.jpg`;
-/** A playing speaker's cover as Home Assistant hands it out: a path on HA, which the app asks the server for (pictures.js answers). */
-const speakerCover = (album) => `/api/media_player_proxy/cover/${encodeURIComponent(album)}.jpg`;
 
 const SPEAKERS = [
   ['media_player.living_room_speaker', 'living_room', 'Living Room'],
@@ -286,6 +285,11 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
   for (const frames of Object.values(sockets)) {
     for (const frame of frames) if (frame.type === 'states') Object.assign(initial, frame.states);
   }
+  // A playing speaker's cover: the demo's own photograph at its full address (so
+  // the app takes it as a picture from anywhere and loads it as it is), or one
+  // drawn for an album it has none for. Nothing to put right, nothing leaves.
+  const site = globalThis.location?.origin ?? 'https://demo.example';
+  const speakerCover = (album) => (COVERS.includes(slug(album)) ? `${site}${base}/art/covers/${slug(album)}.webp` : coverArt(album));
   const house = createHouse({ states: initial, sunUp: () => (awake ? awake === 'day' : sunUp(clock())) });
   // The demo's speakers are Music Assistant's, so the Now Playing card has a queue to list.
   for (const [entity] of SPEAKERS) {

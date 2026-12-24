@@ -338,9 +338,9 @@ export function wireDirectives(rt) {
           cancelRest = rt.surfaces?.afterGesture
             ? rt.surfaces.afterGesture(() => {
               cancelRest = null;
-              screensaver.enter({ mode: directive.mode, appearance: directive.appearance });
+              screensaver.enter({ mode: directive.mode, appearance: directive.appearance, face: directive.face });
             })
-            : (screensaver.enter({ mode: directive.mode, appearance: directive.appearance }), null);
+            : (screensaver.enter({ mode: directive.mode, appearance: directive.appearance, face: directive.face }), null);
         }
         break;
 

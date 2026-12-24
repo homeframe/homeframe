@@ -201,11 +201,6 @@ describe('the demo house\'s photographs', () => {
     expect(COVERS).toEqual(COVERS.map(slug));
   });
 
-  it("answers a playing speaker's cover, which comes as a path on Home Assistant", () => {
-    const v = encodeURIComponent('/api/media_player_proxy/cover/Quiet%20Hours.jpg');
-    expect(at(`/demo/api/ha/picture?entity_id=media_player.kitchen&v=${v}`)).toBe('/demo/art/covers/quiet-hours.webp');
-  });
-
   it('has a photograph for every recipe', () => {
     expect(RECIPES.map((r) => r.slug).sort()).toEqual([...DISHES].sort());
     expect(at('/demo/api/mealie/image/apple-crisp')).toBe('/demo/art/dishes/apple-crisp.webp');

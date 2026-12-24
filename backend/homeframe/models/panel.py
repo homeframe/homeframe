@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from homeframe.core.languages import validate_screen_locale
 from homeframe.ha.entity_ids import validate_entity_ids
+from homeframe.models.clock_face import ClockFace
 from homeframe.models.frame import FrameSettings
 from homeframe.models.profile import PerformanceTier
 from homeframe.models.rotation import Transform, turned_by
@@ -1044,6 +1045,13 @@ class ScreenPolicy(BaseModel):
     # phase (the artifact's per-theme rest tokens); `light` forces the light
     # face.
     idle_appearance: Literal["dark", "auto", "light"] = "dark"
+    # The clock face it rests on (#308). `idle_face` is its screensaver's,
+    # written with the idle fields (core/screensavers.py `wall_idle`) when the
+    # screensaver is a clock; `clock_face` is this screen's own choice, None
+    # for its screensaver's. The page is sent `clock_face or idle_face`
+    # (rules/screen.py); with neither it rests as it always did.
+    idle_face: ClockFace | None = None
+    clock_face: ClockFace | None = None
 
     # Both or neither. A window that wraps midnight is the normal case.
     night_start: str | None = Field(default=None, pattern=r"^\d{2}:\d{2}$")
@@ -1175,6 +1183,11 @@ class ScreenPolicy(BaseModel):
                 "ok_to_wake needs a start time, or a night window on the screen"
             )
         return self
+
+    @property
+    def rest_mode(self) -> str:
+        """What it rests on: its own clock face, when it has one, wins (#308)."""
+        return "clock" if self.clock_face else self.idle_mode
 
     @property
     def has_night_window(self) -> bool:
@@ -1380,6 +1393,10 @@ class Panel(BaseModel):
     backlight_control: BacklightControl = "auto"
     # Video on this screen itself (#234): off until somebody turns it on.
     wall_watch: WallWatch = Field(default_factory=WallWatch)
+    # This screen's own tile icons (#307, models/tile_icons.py): board id ->
+    # tile key -> icon, changed on the screen itself (press and hold a tile).
+    # Wins over the board's icons for every screen. Empty for most screens.
+    tile_icons: dict[str, dict[str, str]] = Field(default_factory=dict)
     # This screen's sound played in other rooms (#265, music/screen_sound.py),
     # when its own room is one of them: the screen's speakers are silenced
     # and the room's speaker plays, so every room is in step. True keeps the
@@ -1558,6 +1575,13 @@ class Panel(BaseModel):
     @classmethod
     def _stay_open_once_each(cls, values: list[str] | None) -> list[str] | None:
         return unique(values)
+
+    @field_validator("tile_icons")
+    @classmethod
+    def _tile_icons(cls, value: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+        from homeframe.models.tile_icons import screen_icons_valid
+
+        return screen_icons_valid(value)
 
     @field_validator("own_entities")
     @classmethod

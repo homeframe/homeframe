@@ -60,7 +60,15 @@ A board can split its tiles into pages you name: Home, Cameras, Kids, Sports. Un
 
 The first page is home. A tile no other page has stays on it, so a tile that is new to the room shows up there. The screen goes back to the first page when it rests, and after five minutes without a touch on a screen that never rests. A page with more than six tiles still swipes to its next row, like any board. The preview beside the list shows your pages before you save.
 
-Homeframe for TV, the e-ink displays and a person's phone face still show the board's tiles as one set.
+On a person's phone face the pages are a row of buttons over the Quick tiles: Home shows the Quick tiles no other page holds, and any other page shows its own tiles. A phone with its own list of Quick tiles keeps that list. An old iPad on the basic view shows the pages as a row of buttons over its tiles, and goes back to Home after five minutes without a touch.
+
+A board shared as a file carries its named pages: their names, pictures and which of the shared tiles each one shows. A tile the file leaves out leaves its page too. The person who imports it gets the pages on their own tiles.
+
+Homeframe for TV and the e-ink displays still show the board's tiles as one set.
+
+## A tile's icon, from the screen
+
+Press and hold a tile on a screen, then **Change icon**, and pick one. It changes on that screen only. Turn on **On every screen** first to change it on every screen that shows the board. **Usual icon** puts the tile's own back. The icon is all it changes: the tile does what it did. A kid's or a guest's screen does not offer it.
 
 ## Why it is not a free-form grid
 

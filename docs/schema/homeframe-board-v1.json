@@ -75,6 +75,17 @@
             }
           ],
           "default": null
+        },
+        "pages": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SharedPages"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -274,6 +285,84 @@
         }
       },
       "title": "SharedLayer",
+      "type": "object"
+    },
+    "SharedPage": {
+      "additionalProperties": false,
+      "description": "One named page of a shared board (#305): its name, its picture, and the\ntiles it holds by role (or a copy's name), never the sharer's tile keys.",
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "icon": {
+          "anyOf": [
+            {
+              "enum": [
+                "home",
+                "camera",
+                "kids",
+                "sports",
+                "music",
+                "lights",
+                "climate",
+                "star",
+                "food",
+                "bed"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Icon"
+        },
+        "tiles": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,23}$",
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "Tiles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SharedPage",
+      "type": "object"
+    },
+    "SharedPages": {
+      "additionalProperties": false,
+      "description": "A shared board's named pages and how a screen moves between them.",
+      "properties": {
+        "nav": {
+          "default": "tabs",
+          "enum": [
+            "rail",
+            "tabs"
+          ],
+          "title": "Nav",
+          "type": "string"
+        },
+        "pages": {
+          "items": {
+            "$ref": "#/$defs/SharedPage"
+          },
+          "maxItems": 6,
+          "minItems": 2,
+          "title": "Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "pages"
+      ],
+      "title": "SharedPages",
       "type": "object"
     },
     "SharedTile": {

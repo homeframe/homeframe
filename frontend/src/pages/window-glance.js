@@ -13,7 +13,7 @@ import { t, formatLocale } from '../core/i18n.js';
 import { getNotes } from '../core/notes.js';
 import { haAway, needsHouse } from '../core/health.js';
 import { pictureFor } from '../widgets/people.js';
-import { glyph, idOf, idsOf } from './window-common.js';
+import { extras, glyph, idOf, idsOf } from './window-common.js';
 import {
   briefLeaveLine, briefNames, dayWeatherLine, hourStrip, isMorningFor, joinNames, leaveByLine, nextEventLines,
   countdownLines, personBriefLines, roomBriefLines, splitClock, todayLines, trashLine, tripLine, weatherLine, withBriefEvents,
@@ -32,6 +32,7 @@ export function houseWeather(states = {}) {
   const ids = Object.keys(states ?? {}).filter((id) => id.startsWith('weather.')).sort();
   return ids.includes('weather.forecast_home') ? 'weather.forecast_home' : ids[0] ?? null;
 }
+
 
 /** The glance part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installGlance(w) {
@@ -66,6 +67,7 @@ export function installGlance(w) {
     return el('div', { class: 'hd-win__line', children: [glyph(iconName), el('span', { text })] });
   }
 
+  let machine = null;
   function paintLines(states) {
     const weatherId = idOf(config.weather) ?? w.live.dashboard?.chrome?.weather_entity ?? houseWeather(w.live.states);
     const out = [];
@@ -107,6 +109,13 @@ export function installGlance(w) {
     const alerts = alertsOf(states?.[weatherId]);
     const alertEntry = alerts.length ? ['alert', alertLine(alerts)] : null;
     if (alertEntry) out.splice(out.findIndex(([icon]) => icon === 'weather') + 1, 0, alertEntry);
+    // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
+    // from the same machines the done tile watches; timely, so ahead of the countdowns.
+    // Its code is on demand: asked for once the board has a machine, then the lines again.
+    const left = extras.loaded;
+    machine ??= JSON.stringify(config).includes('"appliance"');
+    if (left) for (const said of left.windowCountdowns(w, config, states)) out.push(['autorenew', said.text]);
+    else if (machine) extras.load().then(() => paintLines(w.live.states), () => {});
     // The house's next trip, morning and evening: "Vietnam in 4 days".
     const trip = tripLine(w.trip, w.brief);
     if (trip) out.push(['airplane', trip]);

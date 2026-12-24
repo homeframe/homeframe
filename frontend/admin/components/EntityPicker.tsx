@@ -20,6 +20,11 @@
  * name · id · domain chip. Shared by a dozen screens, so its props are its
  * contract and stay put.
  *
+ * Searching is one way in; browsing is the other (#307): "By room" and "By
+ * kind" list every device under its room or its kind, each group a heading
+ * that opens, so a household that does not know what Home Assistant named
+ * the thing can still find it. A search still narrows what the groups hold.
+ *
  * A Home Assistant group (a `group.*`, or a light/switch/cover group helper)
  * opens to show its members, and a member that is itself a group opens in
  * turn — "Upstairs" is three room groups, and which lamps a pick will switch
@@ -31,7 +36,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
 import type { AreaInfo, EntityInfo } from '../types';
-import { Chip, Input, Select } from './ui/ad';
+import { Chip, Input, Segmented, Select } from './ui/ad';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
 
@@ -49,6 +54,29 @@ interface EntityPickerProps {
   area?: string;
   /** The entity chosen, as Home Assistant describes it (its class and unit), beside `onChange`. */
   onChoose?: (entity: EntityInfo | undefined) => void;
+}
+
+/** How the list is laid out: a flat list to search, or every device under its room or its kind. */
+export type PickerView = 'search' | 'room' | 'kind';
+
+/** What a kind is called, by Home Assistant domain; a domain not here is said from its own name. */
+function kindName(domain: string): string {
+  const said = t(`admin.picker.kind.${domain}`);
+  if (said !== `admin.picker.kind.${domain}`) return said;
+  const words = domain.replace(/_/g, ' ');
+  return words ? words[0]!.toUpperCase() + words.slice(1) : domain;
+}
+
+/** The entities in groups, by room or by kind, the groups in name order (no room last). */
+export function browseGroups(list: EntityInfo[], view: 'room' | 'kind'): Array<{ id: string; name: string; entities: EntityInfo[] }> {
+  const groups = new Map<string, { id: string; name: string; entities: EntityInfo[] }>();
+  for (const entity of list) {
+    const id = view === 'room' ? (entity.area_id ?? '') : entity.domain;
+    const name = view === 'room' ? (entity.area_name ?? t('admin.picker.noRoom')) : kindName(entity.domain);
+    if (!groups.has(id)) groups.set(id, { id, name, entities: [] });
+    groups.get(id)!.entities.push(entity);
+  }
+  return [...groups.values()].sort((a, b) => (a.id === '' ? 1 : 0) - (b.id === '' ? 1 : 0) || a.name.localeCompare(b.name));
 }
 
 let entityCache: EntityInfo[] | null = null;
@@ -133,6 +161,9 @@ export function EntityPicker({
   const [query, setQuery] = useState('');
   const [areaFilter, setAreaFilter] = useState(area ?? '');
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState('search' as PickerView);
+  /** The groups opened while browsing, by view and group. */
+  const [shownGroups, setShownGroups] = useState(() => new Set<string>());
   const [loading, setLoading] = useState(!entityCache);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [lastSearchMs, setLastSearchMs] = useState<number | null>(null);
@@ -192,7 +223,7 @@ export function EntityPicker({
     const results: EntityInfo[] = [];
     for (const entity of entities) {
       if (domainSet && !domainSet.has(entity.domain)) continue;
-      if (shownArea && entity.area_id !== shownArea) continue;
+      if (view === 'search' && shownArea && entity.area_id !== shownArea) continue;
       if (needle) {
         const haystack = `${entity.entity_id} ${entity.name} ${entity.area_name ?? ''}`;
         if (!haystack.toLowerCase().includes(needle)) continue;
@@ -204,7 +235,15 @@ export function EntityPicker({
     // assumed — the e2e test reads this attribute.
     setLastSearchMsSafely(setLastSearchMs, performance.now() - started);
     return results;
-  }, [entities, domainSet, shownArea, query]);
+  }, [entities, domainSet, shownArea, query, view]);
+  const groupsShown = useMemo(() => (view === 'search' ? [] : browseGroups(matches, view)), [matches, view]);
+  const toggleGroup = (key: string) =>
+    setShownGroups((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
 
   const byId = useMemo(() => new Map(entities.map((entity) => [entity.entity_id, entity])), [entities]);
   const selected = value ? byId.get(value) : undefined;
@@ -323,25 +362,38 @@ export function EntityPicker({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
-            <Select
-              className="hda-picker__area"
-              aria-label="Area"
-              value={shownArea}
-              onChange={(event) => setAreaFilter(event.target.value)}
-            >
-              <option value="">All areas</option>
-              {areas.map((area) => (
-                <option key={area.area_id} value={area.area_id}>
-                  {area.name}
-                </option>
-              ))}
-            </Select>
+            {view === 'search' && (
+              <Select
+                className="hda-picker__area"
+                aria-label="Area"
+                value={shownArea}
+                onChange={(event) => setAreaFilter(event.target.value)}
+              >
+                <option value="">All areas</option>
+                {areas.map((area) => (
+                  <option key={area.area_id} value={area.area_id}>
+                    {area.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </div>
+          <Segmented<PickerView>
+            className="hda-picker__views"
+            label={t('admin.picker.view')}
+            value={view}
+            onChange={setView}
+            options={[
+              { value: 'search', label: t('admin.picker.view.search') },
+              { value: 'room', label: t('admin.picker.view.room') },
+              { value: 'kind', label: t('admin.picker.view.kind') },
+            ]}
+          />
 
           <p className="hda-picker__meta" role="status">
             {t('admin.picker.matches', { count: matches.length })}
             {lastSearchMs !== null && ` · ${lastSearchMs.toFixed(1)} ms`}
-            {matches.length > MAX_RENDERED && ` · showing first ${MAX_RENDERED}`}
+            {view === 'search' && matches.length > MAX_RENDERED && ` · showing first ${MAX_RENDERED}`}
           </p>
 
           <ul className="hda-picker__list">
@@ -359,7 +411,31 @@ export function EntityPicker({
                 </button>
               </li>
             )}
-            {matches.slice(0, MAX_RENDERED).map((entity) => row(entity.entity_id, entity.entity_id, []))}
+            {view === 'search' && matches.slice(0, MAX_RENDERED).map((entity) => row(entity.entity_id, entity.entity_id, []))}
+            {groupsShown.map((group) => {
+              const key = `${view}:${group.id}`;
+              // A search opens every group it leaves something in.
+              const isOpen = shownGroups.has(key) || query.trim() !== '';
+              return (
+                <li key={key} className="hda-picker__group">
+                  <button
+                    type="button"
+                    className="hda-picker__group-head"
+                    aria-expanded={isOpen}
+                    onClick={() => toggleGroup(key)}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 4l4 4-4 4" /></svg>
+                    <bdi className="hda-picker__group-name">{group.name}</bdi>
+                    <span className="hda-picker__group-count">{group.entities.length}</span>
+                  </button>
+                  {isOpen && (
+                    <ul className="hda-picker__members" aria-label={group.name}>
+                      {group.entities.slice(0, MAX_RENDERED).map((entity) => row(entity.entity_id, `${key}/${entity.entity_id}`, []))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
             {!loading && matches.length === 0 && (
               <li className="hda-picker__empty">
                 {loadError ? `Could not load the entities: ${loadError}` : entities.length === 0 ? 'No entities yet — is Home Assistant connected?' : 'No entities match'}

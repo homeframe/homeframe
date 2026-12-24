@@ -90,6 +90,7 @@
 @import './css/board/backgrounds.css';
 @import './css/widgets/floorplan.css';
 @import './css/faces/screensaver.css';
+/* on demand: @import './css/faces/clock-faces.css'; */
 /* on demand: @import './css/faces/photoframe.css'; */
 @import './css/widgets/weather.css';
 @import './css/tokens/tiers.css';
@@ -155,7 +156,7 @@
 @import './css/pages/media-grammar.css';
 @import './css/pages/window.css';
 /* The chore chart, a window sheet's content: after the window it sits in. */
-@import './css/pages/chores.css';
+/* on demand: @import './css/pages/chores.css'; */
 /* Alarms: the bedside face and its sheet restyle the window, and the ringing
    view sits over everything; after the window and its sheets. */
 @import './css/pages/alarms.css';
@@ -167,6 +168,8 @@
 @import './css/pages/music-mode.css';
 /* on demand: @import './css/pages/music-mode-screen.css'; */
 /* on demand: @import './css/board/wall-drawing.css'; */
+/* The Sports tile (#306): a window tile's own rules, after the window. */
+/* on demand: @import './css/pages/sports.css'; */
 /* Identify: the screen's own name, over everything (src/runtime/identify.js). */
 @import './css/pages/identify.css';
 

@@ -664,8 +664,10 @@ describe('the car in People', () => {
     });
     document.body.append(root);
     root.querySelector('.hd-win__face').click();
-    const text = root.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__sheet').textContent;
-    for (const want of ['Car', '31%', '87 mi', 'Locked', 'Disconnected', 'Away']) expect(text).toContain(want);
+    // The car's code is on demand (window-car.js): the sheet opens once it is in.
+    const text = () => root.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__sheet')?.textContent ?? '';
+    await vi.waitFor(() => expect(text()).toContain('31%'));
+    for (const want of ['Car', '31%', '87 mi', 'Locked', 'Disconnected', 'Away']) expect(text()).toContain(want);
     root._destroy();
   });
 });
@@ -783,6 +785,8 @@ describe('what the old boards had and the window lost (2026-10-29)', () => {
       car: { name: 'Car', cable: 'binary_sensor.car_charge_cable', charge_switch: 'switch.car_charge' },
     });
     root.querySelector('.hd-win__face').click();
+    // The car's code is on demand (window-car.js): the sheet opens once it is in.
+    await vi.waitFor(() => expect(root.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__sheet')).not.toBeNull());
     const sheet = root.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__sheet');
     expect(sheet.querySelector('.hd-win__row--person').textContent).toContain('phone 80%');
     expect(sheet.textContent).toContain('Plugged in');

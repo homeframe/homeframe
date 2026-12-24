@@ -1006,6 +1006,9 @@ _ENTITY_KEYS = frozenset({
     # A house-menu room (window `rooms`): `{label, lights, covers, fans, sensors,
     # scenes, media}`, the phone's old room pages. Plain lists of entity ids.
     "lights", "covers", "fans", "sensors",
+    # An appliance tile's finish time or time left (#307): the clock's "Dryer
+    # 14 min" counts down from its state, so the screen must hear it.
+    "ends_entity",
 })
 
 
@@ -1129,6 +1132,12 @@ def control_scope(dashboard: Dashboard) -> tuple[set[str], set[str]]:
     for page in dashboard.pages:
         for widget in page.widgets:
             fallback = widget.config.get("entity_id") or widget.config.get("entity")
+            # A window's car remote start (#307, ha/vehicles.py): always an
+            # adult's PIN, as the screen asks for one, whatever the board says.
+            car = widget.config.get("car") if widget.type == "window" else None
+            start = car.get("remote_start") if isinstance(car, dict) else None
+            if isinstance(start, str) and ENTITY_ID_RE.match(start):
+                pin_required.add(start)
             actions = (widget.actions.tap, widget.actions.hold, widget.actions.double_tap)
             for action in actions:
                 if action is None or not action.require_pin:

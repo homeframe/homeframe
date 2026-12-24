@@ -70,3 +70,48 @@ def kinds_of(entity_id: str, registry_entry: object | None, state: dict | None) 
     device_class = getattr(registry_entry, "device_class", None) or attrs.get("device_class")
     unit = attrs.get("unit_of_measurement") or getattr(registry_entry, "unit_of_measurement", None)
     return kinds_for(entity_id.split(".", 1)[0], device_class, unit)
+
+
+#: Words in a sensor's id or name that say when a machine finishes, or how long it has left.
+_END_WORDS = frozenset({"finish", "finished", "completion", "complete", "end", "ends", "done"})
+_LEFT_WORDS = frozenset({"remaining", "remain", "left"})
+_DURATION_UNITS = frozenset({"s", "min", "h", "d"})
+
+
+def _tokens(entry: object) -> set[str]:
+    import re
+
+    oid = str(getattr(entry, "entity_id", "")).split(".", 1)[-1]
+    words = f"{oid} {getattr(entry, 'name', '') or ''}".lower()
+    return set(re.split(r"[^a-z0-9]+", words)) - {""}
+
+
+def appliance_ends(entity_id: str, registry: dict[str, object]) -> str | None:
+    """The sensor on the same device that says when this washer or dryer is done
+    (#307): its finish time (a timestamp) first, else its time left (a duration).
+    What the clock's "Dryer 14 min" counts down from; None when the device has
+    neither, and the line then reads the machine's own attributes."""
+    own = registry.get(entity_id)
+    device = getattr(own, "device_id", None)
+    if not device:
+        return None
+    best: tuple[int, str] | None = None
+    for other_id, entry in registry.items():
+        if other_id == entity_id or getattr(entry, "device_id", None) != device:
+            continue
+        if getattr(entry, "domain", other_id.split(".", 1)[0]) != "sensor":
+            continue
+        if getattr(entry, "disabled", False):
+            continue
+        words = _tokens(entry)
+        device_class = getattr(entry, "device_class", None)
+        unit = getattr(entry, "unit_of_measurement", None)
+        if device_class == "timestamp" and words & (_END_WORDS | _LEFT_WORDS):
+            rank = 0
+        elif (device_class == "duration" or unit in _DURATION_UNITS) and words & _LEFT_WORDS:
+            rank = 1
+        else:
+            continue
+        if best is None or (rank, other_id) < best:
+            best = (rank, other_id)
+    return best[1] if best else None
