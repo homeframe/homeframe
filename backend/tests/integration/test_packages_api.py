@@ -561,3 +561,79 @@ def test_a_file_with_an_arrangement_asks_for_the_homeframe_that_reads_one(
     again = _export(house, template="den-before")["document"]
     assert again["min_homeframe"] == "0.3.1"
     assert again["layout"]["arrange"] == doc["layout"]["arrange"]
+
+
+# --- named pages travel with the board (#305, #309) ---------------------------------
+
+
+def _paged(client: AdminClient, board_id: str) -> None:
+    """The den's arranged board with named pages: Home, and Lights with the
+    light, its copy and a tile the file never carries."""
+    _arranged(client, board_id)
+    board = client.get(f"/api/dashboards/{board_id}").json()
+    board["named_pages"] = {
+        "nav": "rail",
+        "pages": [
+            {"id": "home", "name": "Home", "icon": "home", "tiles": []},
+            {
+                "id": "lights",
+                "name": "Lights",
+                "icon": "lights",
+                "tiles": ["light", "light~2", "scene:x"],
+            },
+        ],
+    }
+    saved = client.put(f"/api/dashboards/{board_id}", json=board)
+    assert saved.status_code == 200, saved.text
+
+
+def test_named_pages_are_shared_by_role_and_land_on_the_importers_tiles(
+    house: AdminClient,
+) -> None:
+    _paged(house, "juniperden-window")
+    out = _export(house, board="juniperden-window", name="Den paged")
+    doc = out["document"]
+    assert doc["layout"]["pages"] == {
+        "nav": "rail",
+        "pages": [
+            {"name": "Home", "icon": "home", "tiles": []},
+            {"name": "Lights", "icon": "lights", "tiles": ["lights", "lights_c1"]},
+        ],
+    }
+    assert doc["min_homeframe"] == "0.3.9"
+    assert "Named pages: “Home”, “Lights”" in out["privacy"]["included"]
+    token = _inspect(house, _file(doc)).json()["token"]
+    bindings = {"timer": "timer:timer.quince_nook_timer", "lights": "lights", "speaker": None}
+    made = house.post(
+        f"/api/packages/staged/{token}/install", json={"room": "quince_nook", "bindings": bindings}
+    )
+    assert made.status_code == 200, made.text
+    board = house.get(f"/api/dashboards/{made.json()['board_id']}").json()
+    assert board["named_pages"] == {
+        "nav": "rail",
+        "pages": [
+            {"id": "home", "name": "Home", "icon": "home", "tiles": []},
+            {"id": "lights", "name": "Lights", "icon": "lights", "tiles": ["light", "light~2"]},
+        ],
+    }
+    # The installed template shares them again as they came, and a room made
+    # from it starts with them.
+    again = _export(house, template="den-paged")["document"]
+    assert again["layout"]["pages"] == doc["layout"]["pages"]
+    room = house.put(
+        "/api/window/rooms/quince_nook",
+        json={"tiles": [], "scenes": [], "assign": False, "template": "den-paged"},
+    )
+    assert room.status_code == 200, room.text
+    pages = house.get(f"/api/dashboards/{room.json()['board_id']}").json()["named_pages"]
+    assert [p["name"] for p in pages["pages"]] == ["Home", "Lights"]
+    assert pages["pages"][1]["tiles"] == ["light", "light~2"]
+
+
+def test_a_file_whose_page_names_a_stranger_is_refused(house: AdminClient) -> None:
+    _paged(house, "juniperden-window")
+    doc = _export(house, board="juniperden-window", name="Den paged")["document"]
+    doc["layout"]["pages"]["pages"][1]["tiles"] = ["somebody_else"]
+    staged = _inspect(house, _file(doc))
+    assert staged.status_code != 200
+    assert "not one of the roles" in staged.text

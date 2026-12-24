@@ -85,6 +85,7 @@ def _doc(
     night_states: list[str],
     device_classes: list[str],
     arrange: dict[str, Any] | None = None,
+    pages: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     roles, tiles = _roles(kinds)
     return {
@@ -98,7 +99,7 @@ def _doc(
         "release": "1.0.0",
         # The format's floor, not the sharer's version: the file need not say
         # what the sharer runs. Only an arrangement asks for more (`floor`).
-        "min_homeframe": _floor_of(arrange),
+        "min_homeframe": _floor_of(arrange, pages),
         "device_classes": device_classes,
         "roles": roles,
         "layout": {
@@ -107,6 +108,7 @@ def _doc(
             "settings": settings,
             "night_states": [s for s in night_states if s in ("drowsy", "asleep")],
             **({"arrange": arrange} if arrange else {}),
+            **({"pages": pages} if pages else {}),
         },
         "previews": [],
     }
@@ -150,9 +152,11 @@ def from_board(
     job: BoardTemplate | None,
     garages: set[str],
     arrange: dict[str, Any] | None = None,
+    named_pages: dict[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """A room's window board (its window widget's config) as a document, with
-    the board's arrangement (`Dashboard.arrange`, #149) as roles."""
+    the board's arrangement (`Dashboard.arrange`, #149) and its named pages
+    (`Dashboard.named_pages`, #305) as roles."""
     speakers = set(((config.get("speakers") or {}).get("entities")) or [])
     kinds: list[str] = []
     placed: list[int] = []
@@ -187,9 +191,9 @@ def from_board(
         left_out.append(f"{len(kinds) - schema.MAX_TILES} tiles past the sixth")
     night = (config.get("night") or {}).get("states") or []
     _roles_made, bound = _roles(kinds[: schema.MAX_TILES])
-    shared, arranged_out = arrangement.share(
-        arrange, all_tiles, {placed[i]: tile["bind"] for i, tile in enumerate(bound)}
-    )
+    role_of_index = {placed[i]: tile["bind"] for i, tile in enumerate(bound)}
+    shared, arranged_out = arrangement.share(arrange, all_tiles, role_of_index)
+    pages = arrangement.share_pages(named_pages, arrange, all_tiles, role_of_index)
     left_out += arranged_out
     doc = _doc(
         name=f"{job.name} board" if job else "Room board",
@@ -200,6 +204,7 @@ def from_board(
         night_states=[s for s in night if isinstance(s, str)],
         device_classes=[],
         arrange=shared,
+        pages=pages,
     )
     return doc, left_out
 
@@ -208,8 +213,11 @@ def _semver(text: str) -> tuple[int, ...]:
     return tuple(int(part) for part in re.findall(r"[0-9]+", text)[:3])
 
 
-def _floor_of(arrange: dict[str, Any] | None) -> str:
-    """The first Homeframe that reads a document with this arrangement."""
+def _floor_of(arrange: dict[str, Any] | None, pages: dict[str, Any] | None = None) -> str:
+    """The first Homeframe that reads a document with this arrangement (and
+    these named pages)."""
+    if pages:
+        return schema.PAGES_FLOOR
     if not arrange:
         return schema.FORMAT_FLOOR
     if (arrange.get("shapes") or {}).get("tablet"):
@@ -223,9 +231,10 @@ def floor(raw: dict[str, Any]) -> dict[str, Any]:
     tablet's own arrangement (#240), the first that knew that. A template
     installed from a file 0.3.1 or 0.3.2 wrote is shared again with it too."""
     arrange = (raw.get("layout") or {}).get("arrange")
-    if not arrange:
+    pages = (raw.get("layout") or {}).get("pages")
+    if not arrange and not pages:
         return raw
-    needs = _floor_of(arrange)
+    needs = _floor_of(arrange, pages)
     has = raw.get("min_homeframe")
     if isinstance(has, str) and _semver(has) >= _semver(needs):
         return raw
@@ -254,6 +263,9 @@ def privacy(doc: schema.BoardDoc, left_out: list[str], pictures: int = 0) -> dic
         doc.layout.arrange.model_dump(mode="json", exclude_defaults=True)
         if doc.layout.arrange
         else None
+    )
+    included += arrangement.says_pages(
+        doc.layout.pages.model_dump(mode="json") if doc.layout.pages else None
     )
     if doc.layout.scenes:
         included.append("Scene words: " + ", ".join(doc.layout.scenes))
