@@ -180,6 +180,10 @@ def _record_configured(ctx: Any, record: str) -> Answer:
         return _flag(ctx.mealie_config.is_configured)
     if record == "immich":
         return bool(ctx.immich_config.url())
+    if record == "tunarr":
+        from homeframe.tunarr.service import tunarr_of
+
+        return tunarr_of(ctx).config.is_configured
     if record == "proxy_signin":
         settings = ctx.proxy_signin.get()
         return bool(getattr(settings, "enabled", False))
@@ -585,10 +589,21 @@ _SERVER_CHECKS: dict[str, Callable[[Probe], Answer]] = {
     "local_weather_service_answering": lambda probe: _local_weather_service_answering(probe),
     "local_accounts_set": lambda probe: bool(probe.ctx.local.config().accounts),
     "local_accounts_answering": lambda probe: _local_accounts_answering(probe),
+    "tunarr_guide_read": lambda probe: _tunarr_guide_read(probe),
     "allowed_hosts_has_ipv4": lambda probe: any(
         host.replace(".", "").isdigit() for host in probe.ctx.settings.allowed_hosts_list
     ),
 }
+
+
+def _tunarr_guide_read(probe: Probe) -> Answer:
+    """Tunarr's reader has read the guide, and its last read did not fail."""
+    from homeframe.tunarr.service import tunarr_of
+
+    service = tunarr_of(probe.ctx)
+    if service.error:
+        return False
+    return True if service.read_at else None
 
 
 def _local_calendars_answering(probe: Probe) -> Answer:

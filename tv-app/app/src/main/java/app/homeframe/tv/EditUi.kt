@@ -372,6 +372,10 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
                     onPrev = { patch { put("new_in_plex", !c.new_in_plex) } }, onNext = { patch { put("new_in_plex", !c.new_in_plex) } })
             }
             item {
+                ChoiceRow(stringResource(R.string.settings_live_tv), stringResource(if (c.live_tv) R.string.settings_on else R.string.settings_off), look,
+                    onPrev = { patch { put("live_tv", !c.live_tv) } }, onNext = { patch { put("live_tv", !c.live_tv) } })
+            }
+            item {
                 ChoiceRow(stringResource(R.string.settings_coming_soon), stringResource(if (c.coming_soon) R.string.settings_on else R.string.settings_off), look,
                     onPrev = { patch { put("coming_soon", !c.coming_soon) } }, onNext = { patch { put("coming_soon", !c.coming_soon) } })
             }

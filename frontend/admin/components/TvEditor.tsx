@@ -583,6 +583,7 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
   const extras = [
     cfg.new_in_plex && 'new_in_plex',
     cfg.coming_soon && 'coming_soon',
+    cfg.live_tv !== false && 'live_tv',
     cfg.resume_prompt !== false && 'resume',
     cfg.bedtime?.enabled && 'bedtime',
     cfg.guest_hide_personal && 'guest',
@@ -1004,12 +1005,14 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
 
           <Section title="Extras">
             <Checks
-              options={EXTRAS}
+              // The Live TV row (#310) after the Plex row's: Tunarr's channels, once Tunarr is connected.
+              options={[...EXTRAS.slice(0, 2), ['live_tv', t('admin.tv.liveTvRow')] as [string, string], ...EXTRAS.slice(2)]}
               value={extras}
               onChange={(next) => setCfg((current) => (current ? {
                 ...current,
                 new_in_plex: next.includes('new_in_plex'),
                 coming_soon: next.includes('coming_soon'),
+                live_tv: next.includes('live_tv'),
                 resume_prompt: next.includes('resume'),
                 bedtime: { ...current.bedtime, enabled: next.includes('bedtime') },
                 guest_hide_personal: next.includes('guest'),

@@ -150,6 +150,10 @@ def bind(ctx: Any) -> None:
         hub.shape = lambda tv_id, message: tv_access.shape_command(
             tv_api.permissions, tv_id, message)
     tv_api.plex_feeds = ctx.plex_feeds
+    # Live TV channels from Tunarr (tunarr/service.py), for the TVs' Live TV row.
+    from homeframe.tunarr.service import tunarr_of
+
+    tv_api.live_tv = tunarr_of(ctx)
     tv_api.plex_rows = getattr(ctx, "plex_rows", None)
     tv_api.panel_display = ctx.house.display
     # Notes reach the walls too (tv/notes.py), from the voice bridge as well.

@@ -101,6 +101,9 @@ BASE: dict[str, Any] = {
     "new_in_plex": False,
     # Titles requested in Overseerr/Seerr and not in Plex yet: a tab in the Plex row.
     "coming_soon": False,
+    # The Live TV row (Tunarr's channels, #310): on, so connecting Tunarr is
+    # all it takes; a TV with no Tunarr connected has no row to show.
+    "live_tv": True,
     "color_keys": {"red": "show_cameras"},
     "notes": True,
     # The morning brief's and the night board's rotating line, one picked a day

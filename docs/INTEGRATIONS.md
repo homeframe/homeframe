@@ -20,6 +20,7 @@ what works, then what is not set up yet.
 | Frigate | Settings → Connections → Frigate |
 | Seerr (or Overseerr) | Settings → Connections → Seerr |
 | Mealie | Settings → Connections → Mealie |
+| Tunarr (live TV channels) | Settings → Connections → Tunarr |
 | Google Calendar, Microsoft 365 calendar | Settings → Calendars & weather (by signing in) |
 | Calendar links (iCal links and CalDAV) | Settings → Calendars & weather |
 | Apple iCloud, Nextcloud, CalDAV accounts | Settings → Calendars & weather |
@@ -71,6 +72,9 @@ Homeframe already keeps:
   went.
 - Mealie: nothing is kept, so it says **Not checked yet** until you press
   **Test**.
+- Tunarr: how the last reading of its channels and guide went (Homeframe
+  reads it about once a minute for the TVs and tiles). **Test** asks Tunarr
+  for its version.
 - Apple iCloud, Nextcloud, CalDAV accounts, Todoist and Microsoft To Do: how
   the last reading of each linked list (and each of the account's calendars)
   went. **Test** reads them again now; a Todoist with no list linked yet

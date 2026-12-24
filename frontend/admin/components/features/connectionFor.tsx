@@ -9,7 +9,7 @@
 import type { ComponentType } from 'react';
 
 import {
-  Frigate, HaHooks, HomeAssistant, Immich, Mealie, Mqtt, MusicAssistant, Overseerr, Plex,
+  Frigate, HaHooks, HomeAssistant, Immich, Mealie, Mqtt, MusicAssistant, Overseerr, Plex, Tunarr,
 } from '../Connections';
 
 export interface ConnectionForm {
@@ -27,5 +27,6 @@ export const CONNECTION_FOR: Record<string, ConnectionForm> = {
   plex: { section: 'plex', Form: Plex },
   immich: { section: 'connection-immich', Form: Immich },
   mealie: { section: 'connection-mealie', Form: Mealie },
+  tunarr: { section: 'connection-tunarr', Form: Tunarr },
   ha_hook_scripts: { section: 'connection-ha-hooks', Form: HaHooks },
 };

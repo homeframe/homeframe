@@ -28,7 +28,7 @@ from pathlib import Path
 from tests.doubles import mock_ha
 from websockets.asyncio.client import connect
 
-from demo import clock, house, kiosk, seed
+from demo import clock, house, kiosk, seed, tunarr
 
 log = logging.getLogger("homeframe.demo")
 HA_PORT = 8123
@@ -191,6 +191,8 @@ async def main() -> int:
     # its kiosk app (demo/kiosk.py), which must answer before the seeder adopts it.
     os.environ.setdefault("HOMEFRAME_TV_PORT", str(TV_PORT))
     await kiosk.serve()
+    # Its live TV channels (demo/tunarr.py), which the seeder connects.
+    await tunarr.serve()
     frozen = clock.freeze()
     house_ha = await start_house()
     log.info("demo: the demo house's Home Assistant is up (mock, 127.0.0.1:%d)", HA_PORT)

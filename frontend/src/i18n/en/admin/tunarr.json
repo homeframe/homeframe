@@ -1,0 +1,14 @@
+{
+  "admin.tunarr.title": "Tunarr",
+  "admin.tunarr.hint": "Optional. Live TV channels made from your Plex, Jellyfin or Emby library: a Live TV row on the TVs, and an On TV now tile that puts a channel on a TV. Saving asks Tunarr for its version.",
+  "admin.tunarr.address": "Address",
+  "admin.tunarr.addressHint": "Where Tunarr's web page opens, without /web. The TVs play the channels from this address too, so use one they can reach.",
+  "admin.tunarr.save": "Connect",
+  "admin.tunarr.saving": "Asking Tunarr…",
+  "admin.tunarr.saved": "{count, plural, =0 {Connected. Tunarr {version} has no channels yet.} one {Connected. Tunarr {version}, # channel.} other {Connected. Tunarr {version}, # channels.}}",
+  "admin.tunarr.version": "Tunarr {version}",
+  "admin.tunarr.forget": "Disconnect",
+  "admin.tunarr.forgetting": "Disconnecting…",
+  "admin.tunarr.forgotten": "Disconnected. The Live TV row and the On TV now tile are gone.",
+  "admin.tunarr.cost": "Channels cost nothing while nobody watches: Tunarr only works while a TV plays one."
+}

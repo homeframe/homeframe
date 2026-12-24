@@ -207,6 +207,8 @@ class HubService : LifecycleService() {
                 val machine = c.data["machine_id"] as? String ?: Repo.state(Repo.bundle.value.config.entities.plex_new)?.attrs?.get("machine_id") as? String
                 if (machine != null) Apps.openPlex(this, machine, rk, c.data["title"] as? String ?: "")
             }
+            // a live TV channel (Tunarr, #310), from a screen's On TV now
+            "play_live" -> (c.data["channel"] as? String)?.takeIf { it.isNotBlank() }?.let { LiveTvActivity.open(this, it) }
             // screens inside Homeframe: bring it forward on that screen
             "show_weather", "search", "show_morning", "show_night", "show_calendar", "show_lists" -> {
                 if (c.action == "search") Search.pending.value = (c.data["query"] as? String).orEmpty()

@@ -275,6 +275,7 @@ nav:
           - Overseerr: help/overseerr.md
           - Immich: help/immich.md
           - Mealie: help/mealie.md
+          - Tunarr live TV: help/tunarr.md
           - Kroger cart: help/grocery-cart.md
       - Voice:
           - Voice speakers: help/voice-satellites.md

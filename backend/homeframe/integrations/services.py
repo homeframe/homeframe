@@ -481,3 +481,42 @@ class Mealie(Integration):
             return IntegrationStatus("problem", problem_of(str(exc), secrets=self.secrets(ctx)))
         version = str(about.get("version") or "") if isinstance(about, dict) else ""
         return IntegrationStatus("ok", version=version)
+
+
+class Tunarr(Integration):
+    """Live TV channels (#310). Its reader (tunarr/service.py) reads Tunarr
+    every minute, so its last read is the answer; Test asks for the version."""
+
+    id, name, credential, help = "tunarr", "Tunarr", "login", "tunarr"
+    fix = "#/settings/connection-tunarr"
+
+    def set_up(self, ctx: Any) -> bool:
+        from homeframe.tunarr.service import tunarr_of
+
+        return tunarr_of(ctx).config.is_configured
+
+    def address(self, ctx: Any) -> str:
+        from homeframe.tunarr.service import tunarr_of
+
+        return tunarr_of(ctx).config.url()
+
+    def kept(self, ctx: Any, memory: Memory) -> IntegrationStatus:
+        from homeframe.tunarr.service import tunarr_of
+
+        service = tunarr_of(ctx)
+        version = service.config.get().version if service.config.get() else ""
+        if service.error:
+            return IntegrationStatus("problem", problem_of(service.error), version=version)
+        if service.read_at:
+            return IntegrationStatus("ok", version=version)
+        return _last_check(memory, self.id) or IntegrationStatus("unknown", version=version)
+
+    async def probe(self, ctx: Any) -> IntegrationStatus | None:
+        from homeframe.tunarr.client import TunarrError
+        from homeframe.tunarr.service import tunarr_of
+
+        try:
+            version = await tunarr_of(ctx).client.version()
+        except TunarrError as exc:
+            return IntegrationStatus("problem", problem_of(str(exc)))
+        return IntegrationStatus("ok", version=version)

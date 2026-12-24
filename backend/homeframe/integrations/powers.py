@@ -135,6 +135,14 @@ def _mealie(f: Facts) -> tuple[list[Line], int]:
     return [_line("recipes")], f.total
 
 
+def _tunarr(f: Facts) -> tuple[list[Line], int]:
+    from homeframe.tunarr.service import tunarr_of
+
+    channels = len(tunarr_of(f.ctx).channels())
+    lines = [_line("live_channels", channels)] if channels else [_line("live_none")]
+    return lines, f.tvs
+
+
 def _calendars(kind: str | None) -> Callable[[Facts], tuple[list[Line], int]]:
     def lines(f: Facts) -> tuple[list[Line], int]:
         count = f.calendars_on_screens(kind)
@@ -183,6 +191,7 @@ READERS: dict[str, Callable[[Facts], tuple[list[Line], int]]] = {
     "immich": _immich,
     "music_assistant": _music,
     "mealie": _mealie,
+    "tunarr": _tunarr,
     "calendar_links": _calendars(None),
     "calendar_google": _calendars("google"),
     "calendar_microsoft": _calendars("microsoft"),

@@ -60,6 +60,7 @@
   "admin.featureName.youtube_wall": "YouTube on wall screens",
   "admin.featureName.seasons": "Seasonal rows on TVs",
   "admin.featureName.plex_rows": "Plex rows on TVs",
+  "admin.featureName.live_tv": "Live TV channels",
   "admin.featureName.requests": "Requests and Coming soon",
   "admin.featureName.watch_on_tv": "Watch on TV",
   "admin.featureName.media_center": "Media center tile",

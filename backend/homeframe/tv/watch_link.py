@@ -69,10 +69,14 @@ class TvWatchLink:
         return "playing" if plex_playing(str(out)) else "not_playing"
 
     async def play(self, tv_id: str, data: dict[str, Any]) -> bool:
+        return await self.command(tv_id, "play_plex", data)
+
+    async def command(self, tv_id: str, action: str, data: dict[str, Any]) -> bool:
+        """A command for the TV's app (HubService): `play_plex`, `play_live`."""
         message = {
             "type": "command",
             "id": uuid.uuid4().hex[:12],
-            "action": "play_plex",
+            "action": action,
             "data": data,
         }
         return await hub.send(tv_id, message)

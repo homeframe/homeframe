@@ -86,6 +86,13 @@
             tools:ignore="DiscouragedApi" />
 
         <activity
+            android:name=".LiveTvActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="landscape"
+            tools:ignore="DiscouragedApi" />
+
+        <activity
             android:name=".CamerasActivity"
             android:exported="false"
             android:screenOrientation="landscape"

@@ -12,7 +12,7 @@ import { Account } from './Account';
 import { Alarms } from './Alarms';
 import { CalendarFeed } from './CalendarFeed';
 import { AuditTrail, Backup, DashboardTransfer } from './Backup';
-import { ApiTokens, FrigateAndCameras, HaHooks, HomeAssistant, Immich, Mealie, Mqtt, MusicAssistant, Overseerr, Plex, WatchTargets } from './Connections';
+import { ApiTokens, FrigateAndCameras, HaHooks, HomeAssistant, Immich, Mealie, Mqtt, MusicAssistant, Overseerr, Plex, Tunarr, WatchTargets } from './Connections';
 import { Kroger } from './connections/Kroger';
 import { CoverLimits } from './CoverLimits';
 import { Groups } from './Groups';
@@ -185,6 +185,7 @@ export function SettingsSection({
           <FrigateAndCameras />
           <Overseerr />
           <Plex />
+          <Tunarr />
           <Immich />
           <Mealie />
           <Kroger />

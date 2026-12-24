@@ -14,6 +14,7 @@ supported** or **Known problem** ([INTEGRATIONS.md](INTEGRATIONS.md)).
 | Plex | `plex` | any | 1.43 | Plex Media Server. |
 | Immich | `immich` | any | 3.4 | Immich 3 and the releases before it both work. |
 | Mealie | `mealie` | 1.0 | 3.32 |  |
+| Tunarr | `tunarr` | 1.0 | 2026.12 | Live TV channels; no sign-in. |
 | Music Assistant | `music_assistant` | any | 2.11 | The 2.x releases, with a token. |
 
 - **Oldest supported** is the oldest release the code is written for. "any"
