@@ -155,7 +155,7 @@
 @import './css/pages/media-grammar.css';
 @import './css/pages/window.css';
 /* The chore chart, a window sheet's content: after the window it sits in. */
-@import './css/pages/chores.css';
+/* on demand: @import './css/pages/chores.css'; */
 /* Alarms: the bedside face and its sheet restyle the window, and the ringing
    view sits over everything; after the window and its sheets. */
 @import './css/pages/alarms.css';

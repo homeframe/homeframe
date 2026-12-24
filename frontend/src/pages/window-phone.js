@@ -46,7 +46,7 @@ import { glyph, idOf, idsOf, snapshotFor } from './window-common.js';
 import { alertLine, alertsIn, alertsSheet } from '../core/weather-alerts.js';
 import { leaveByLine } from './window-day.js';
 import { chip, chips, optimistic, row, rowLevel, rowName, rowOpen, rows, lineWords, stateWords, switchButton } from './window-parts.js';
-import { choreLine, choresIo } from './window-chores.js';
+import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer } from './window-phone-player.js';
 import { locksSheet, setPointText } from './window-sheets.js';
 import { paintTileFaces, tileButton, tileValue } from './window-tiles.js';
