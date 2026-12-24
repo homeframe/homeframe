@@ -205,6 +205,7 @@ export type {
 export type { SetupStepId, SetupStepState, SetupProgress, AreaChoice, NetworkSettings, TvConnection, ProxyMapping, ProxySignIn, ProxySignInSettings, OidcEmailLink, OidcSettings, OidcSignIn, OidcTest } from './api/setup';
 export type {
   ScreenPolicy,
+  ClockFace,
   FullyTestResult,
   FullyHealth,
   KioskAppId,

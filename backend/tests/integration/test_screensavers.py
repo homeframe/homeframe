@@ -33,8 +33,14 @@ def test_a_profile_sets_the_walls_idle_timer_and_look():
     assert wall_idle(Screensaver(id="a", name="A", start_after_minutes=7)) == {
         "idle_seconds": 420,
         "idle_mode": "ambient",
+        "idle_face": None,
     }
     assert wall_idle(Screensaver(id="a", name="A", style="frame"))["idle_mode"] == "photos"
+    # A clock screensaver (#308): the clock, wearing the profile's face.
+    clock = wall_idle(Screensaver(id="a", name="A", style="clock", clock_face="flip"))
+    assert (clock["idle_mode"], clock["idle_face"]) == ("clock", "flip")
+    # The face is the clock's only: a photo profile carries none.
+    assert wall_idle(Screensaver(id="a", name="A", clock_face="flip"))["idle_face"] is None
     assert wall_idle(Screensaver(id="a", name="A", enabled=False))["idle_seconds"] == 0
 
 

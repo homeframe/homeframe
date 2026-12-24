@@ -1,0 +1,175 @@
+/* --- the clock faces (#308) -----------------------------------------------
+ *
+ * The faces a resting clock can wear besides the classic time over the date
+ * (screensaver.css): big minimal, analog, the word clock, the flip clock and
+ * the night face. Read across a room, so every measure is a share of the
+ * glass (the smaller of its width and height terms), never a count of pixels:
+ * the same face fills an 800x480 satellite and a 1920 wall.
+ *
+ * On the rest tokens (`--scr-*`, ambient.css), so each flips with the resting
+ * palette (`data-appearance`) like the classic clock, and on the board's night
+ * (`data-night`, `data-phase='night'`) every face goes to the night ink on the
+ * night ground, as the night controls' face does (night.css).
+ *
+ * Light on a Pi: each face repaints once a minute (core/minute.js), nothing
+ * here animates on its own, and the flip clock's one transition is dropped
+ * where the screen asks for reduced motion.
+ */
+
+.hd-screensaver--clock[data-face] {
+  --cface-ink: var(--scr-ink);
+  --cface-dim: var(--scr-dim);
+  --cface-line: var(--scr-line);
+  --cface-card: var(--scr-card);
+  --cface-accent: var(--hd-accent);
+}
+
+/* The night face stays near-black whatever the resting palette: a light night
+   face is a contradiction (night.css). And on the board's night every face
+   wears the night ink. */
+.hd-screensaver--clock[data-face='night'],
+:root:is([data-night='true'], [data-phase='night']) .hd-screensaver--clock[data-face] {
+  --cface-ink: var(--hd-night-ink, var(--hd-win-face-night-ink));
+  --cface-dim: var(--hd-win-face-dim-2);
+  --cface-line: var(--hd-win-face-card);
+  --cface-card: var(--hd-win-face-card-2);
+  --cface-accent: var(--hd-night-ink, var(--hd-win-face-night-ink));
+  background: var(--hd-win-face-black);
+}
+
+.hd-cface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 94vw;
+  color: var(--cface-ink);
+  text-align: center;
+}
+
+.hd-cface__time {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.06em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-cface__period {
+  font-size: 0.22em;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--cface-dim);
+}
+
+.hd-cface__date {
+  margin-top: min(3vh, 4vw);
+  font-size: min(5.6vh, 3.6vw);
+  color: var(--cface-dim);
+}
+
+/* --- big minimal: the time as big as the glass allows ---------------------- */
+
+.hd-cface--big .hd-cface__time {
+  font-size: min(27vw, 52vh);
+  font-weight: 200;
+  letter-spacing: -0.03em;
+}
+
+/* --- the night face: dim warm ink, nothing else lit ------------------------ */
+
+.hd-cface--night .hd-cface__time {
+  font-size: min(24vw, 46vh);
+  /* A thin stroke at this size emits a fraction of the light and reads as
+     clearly (night.css). */
+  font-weight: 200;
+  letter-spacing: -0.02em;
+}
+
+/* --- analog: a dial and two hands ------------------------------------------ */
+
+.hd-cface__dial {
+  width: min(74vh, 80vw);
+  height: min(74vh, 80vw);
+  overflow: visible;
+}
+.hd-cface--analog .hd-cface__date { margin-top: min(2vh, 3vw); }
+.hd-cface__rim {
+  fill: none;
+  stroke: var(--cface-line);
+  stroke-width: 2;
+}
+.hd-cface__mark {
+  stroke: var(--cface-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.hd-cface__mark.is-major {
+  stroke: var(--cface-ink);
+  stroke-width: 4;
+}
+.hd-cface__hand {
+  stroke: var(--cface-ink);
+  stroke-linecap: round;
+}
+.hd-cface__hand.is-hour { stroke-width: 8; }
+.hd-cface__hand.is-minute { stroke-width: 5; }
+.hd-cface__pin { fill: var(--cface-accent); }
+
+/* --- the word clock: the time in words ------------------------------------- */
+
+.hd-cface--word {
+  max-width: 88vw;
+  line-height: 1.05;
+}
+.hd-cface__lead {
+  font-size: min(7vh, 4.4vw);
+  color: var(--cface-dim);
+}
+.hd-cface__words {
+  font-size: min(17vh, 10.4vw);
+  font-weight: 300;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.hd-cface--word .hd-cface__date { font-size: min(7vh, 4.4vw); }
+
+/* --- the flip clock: each digit on a card ---------------------------------- */
+
+.hd-cface--flip .hd-cface__time {
+  font-size: min(21vw, 42vh);
+  font-weight: 500;
+  align-items: center;
+}
+.hd-cface__cards {
+  display: flex;
+  align-items: center;
+  gap: 0.06em;
+}
+.hd-cface__card {
+  display: inline-block;
+  min-width: 0.72em;
+  padding: 0.06em 0.04em;
+  border-radius: 0.08em;
+  background: var(--cface-card);
+  /* The fold across the middle, as a flip card has: a hairline, not a fill. */
+  background-image: linear-gradient(transparent calc(50% - 1px), var(--cface-line) calc(50% - 1px), var(--cface-line) calc(50% + 1px), transparent calc(50% + 1px));
+  transform-origin: 50% 0;
+  transition: transform 320ms ease-out;
+}
+/* Folded for one frame when its digit changes (flip.js `turn`), then let go:
+   the card falls flat on its transition. */
+.hd-cface__card.is-turning {
+  transform: perspective(4em) rotateX(-70deg);
+  transition: none;
+}
+.hd-cface__sep {
+  color: var(--cface-dim);
+  padding: 0 0.02em;
+}
+.hd-cface--flip .hd-cface__period { margin-inline-start: 0.2em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-cface__card { transition: none; }
+}

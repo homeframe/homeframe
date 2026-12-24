@@ -21,7 +21,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import type { PanelInfo, DashboardSummary, RoomInfo } from '../api';
 import { roomLabel, tvHub, type TvInfo } from '../tvhub';
-import { Button, Check, EmptyState, Field, Input, Segmented, Status, Table, RowForm, FIELD_FLOW } from './ui/ad';
+import { Button, Check, EmptyState, Field, Input, Segmented, Select, Status, Table, RowForm, FIELD_FLOW } from './ui/ad';
 import { ACTIONS, NAME_CELL, STATUS_CELL, STATUS_SENTENCE } from './screenCells';
 import { Section } from './Shell';
 import { EntityListPicker, EntityPicker } from './EntityPicker';
@@ -38,6 +38,7 @@ import { isolate } from '../../src/core/format.js';
 import { kioskKindLine } from '../lib/kiosk';
 import { isRestTablet } from './screen/AdoptedExtras';
 import { OK_TO_WAKE_DEFAULTS, OkToWakeFields, okToWakeNeedsStart } from './screen/OkToWakeFields';
+import { clockFaces } from './screen/clockFaces';
 
 // --- panels ----------------------------------------------------------------
 
@@ -102,6 +103,8 @@ export function ScreenPolicyEditor({
   const [screensaver, setScreensaver] = useState(panel.screensaver_id || 'default');
   const [draft, setDraft] = useState(() => ({
     idle_appearance: panel.screen?.idle_appearance ?? 'dark',
+    // Its own clock face (#308): '' is its screensaver's.
+    clock_face: panel.screen?.clock_face ?? '',
     night_start: panel.screen?.night_start ?? '',
     night_end: panel.screen?.night_end ?? '',
     night_mode: panel.screen?.night_mode ?? 'off',
@@ -150,6 +153,7 @@ export function ScreenPolicyEditor({
           ...draft,
           night_start: start && end ? start : null,
           night_end: start && end ? end : null,
+          clock_face: draft.clock_face || null,
           night_follows: draft.night_follows.trim() || null,
           night_states: asList(draft.night_states),
           wake_states: asList(draft.wake_states),
@@ -189,6 +193,12 @@ export function ScreenPolicyEditor({
             onChange={(value) => set({ idle_appearance: value })}
           />
         </Labelled>
+        <Field label={t('admin.screensaver.face.label')} hint={t('admin.screensaver.face.ownHint')}>
+          <Select value={draft.clock_face} onChange={(e) => set({ clock_face: e.target.value as typeof draft.clock_face })}>
+            <option value="">{t('admin.screensaver.face.own')}</option>
+            {clockFaces().map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </Field>
       </div>
 
       <div className={FIELD_FLOW}>

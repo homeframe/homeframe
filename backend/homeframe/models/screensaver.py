@@ -16,6 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from homeframe.models.clock_face import ClockFace
 from homeframe.pictures.rotation import ScreensaverOrder, person_ids
 from homeframe.pictures.rules import PhotoRules
 from homeframe.pictures.shape import FitToScreen
@@ -26,8 +27,10 @@ DEFAULT_SCREENSAVER = "default"
 
 # How a wall draws it. `window`: the photo behind the glass with the clock and
 # the day's lines (the window boards' rest). `frame`: the photo full-bleed with
-# a small clock (a picture frame). TVs draw their own slideshow either way.
-Style = Literal["window", "frame"]
+# a small clock (a picture frame). `clock`: a clock face and no photo, the
+# face named by `clock_face` (#308). TVs draw their own slideshow either way.
+Style = Literal["window", "frame", "clock"]
+
 Effect = Literal["crossfade", "crossfade_pan", "slide"]
 
 
@@ -61,6 +64,8 @@ class Screensaver(BaseModel):
     caption: bool = False
     caption_place: bool = False
     style: Style = "window"
+    # The face, when `style` is `clock`.
+    clock_face: ClockFace = "classic"
     show_clock: bool = True
     show_weather: bool = True
     show_next_event: bool = True

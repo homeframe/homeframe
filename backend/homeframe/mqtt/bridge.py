@@ -769,13 +769,13 @@ class MqttBridge:
             # screen switch above.
             if self._screens is not None:
                 self._screens.force(
-                    panel.id, panel.screen.idle_mode if truthy else "awake", source="mqtt"
+                    panel.id, panel.screen.rest_mode if truthy else "awake", source="mqtt"
                 )
             else:
                 self._directives.screensaver(
                     panel.id,
                     "on" if truthy else "off",
-                    mode=panel.screen.idle_mode,
+                    mode=panel.screen.rest_mode,
                     appearance=panel.screen.idle_appearance,
                 )
         elif topic == topics.brightness_command:
