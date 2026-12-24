@@ -40,6 +40,8 @@ export const DEVICES = {
 /** The demo house's speakers, by room (demo/house.py). */
 /** An album's cover as Music Assistant names it: a picture elsewhere, which the demo answers itself (pictures.js). */
 const cover = (album) => `https://covers.example/${encodeURIComponent(album)}.jpg`;
+/** A playing speaker's cover as Home Assistant hands it out: a path on HA, which the app asks the server for (pictures.js answers). */
+const speakerCover = (album) => `/api/media_player_proxy/cover/${encodeURIComponent(album)}.jpg`;
 
 const SPEAKERS = [
   ['media_player.living_room_speaker', 'living_room', 'Living Room'],
@@ -290,7 +292,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
     if (!st) continue;
     st.attributes = { ...(st.attributes ?? {}), mass_player_type: 'player' };
     // Its album's cover, as Music Assistant gives a playing speaker one (pictures.js finds the picture).
-    if (st.attributes.media_album_name && !st.attributes.entity_picture) st.attributes.entity_picture = cover(st.attributes.media_album_name);
+    if (st.attributes.media_album_name && !st.attributes.entity_picture) st.attributes.entity_picture = speakerCover(st.attributes.media_album_name);
   }
   // The house is kept as captured (metric); a screen in a °F language sees it in US units (units.js).
   const appearance = Object.values(sockets).flat().find((f) => f.type === 'hello')?.appearance;
@@ -592,7 +594,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
       const speaker = house.states['media_player.living_room_speaker'];
       if (speaker) {
         Object.assign(speaker.attributes, { media_title: track[0], media_artist: track[1], media_album_name: track[2],
-          media_duration: 200, media_position: 0, entity_picture: cover(track[2]) });
+          media_duration: 200, media_position: 0, entity_picture: speakerCover(track[2]) });
         house.call('media_player', 'media_play', { entity_id: speaker.entity_id }, {});
       }
       return true;
@@ -870,7 +872,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
         if (!entity) continue;
         Object.assign(house.states[entity].attributes, {
           media_title: track[0], media_artist: track[1], media_album_name: track[2], media_duration: 200,
-          media_position: 0, entity_picture: cover(track[2]),
+          media_position: 0, entity_picture: speakerCover(track[2]),
         });
         house.call('media_player', 'media_play', { entity_id: entity }, {});
       }

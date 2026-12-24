@@ -115,6 +115,13 @@ export function pictureFor(url, root) {
     const name = decodeURIComponent(dish[1]);
     return DISHES.includes(name) ? `${root}/art/dishes/${name}.webp` : dishArt(name);
   }
+  if (/\/api\/ha\/picture$/.test(path)) {
+    const album = (url.searchParams.get('v') ?? '').match(/\/media_player_proxy\/cover\/([^/?]+)\.\w+$/);
+    if (album) {
+      const seed = decodeURIComponent(album[1]);
+      return COVERS.includes(slug(seed)) ? `${root}/art/covers/${slug(seed)}.webp` : coverArt(seed);
+    }
+  }
   if (/\/api\/media\/cover$/.test(path)) {
     const inner = url.searchParams.get('url') ?? path;
     const seed = decodeURIComponent(inner.split('/').pop() ?? inner).replace(/\.\w+$/, '');
