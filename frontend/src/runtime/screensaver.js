@@ -49,16 +49,9 @@ export const restFaces = lazyPart('rest faces', () => import('./rest-faces.js')
  * is the time over the date drawn here, as it always was.
  */
 let faceKit = null;
-let faceKitPending = null;
 
 /** A face's module, with its stylesheet and the rest tokens it paints with. */
-export function loadClockFace(face) {
-  faceKitPending ??= import('./clock-faces/index.js').then((kit) => (faceKit = kit), (error) => {
-    faceKitPending = null;
-    throw error;
-  });
-  return faceKitPending.then((kit) => kit.load(face));
-}
+export const loadClockFace = (face) => import('./clock-faces/index.js').then((kit) => (faceKit = kit).load(face));
 
 /** Events that count as "someone is here". */
 const WAKE_EVENTS = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel'];
@@ -587,8 +580,9 @@ export class ScreensaverHost {
     if (wasFocused && typeof wasFocused.blur === 'function') wasFocused.blur();
   }
 
-  /** The ambient or the photo face, built from the loaded part (`restFaces`). */
+  /** The ambient or the photo face, built from the loaded part (`restFaces`), or a picked clock face (#308). */
   _richFace({ AmbientScreen, PhotoFrame }) {
+    if (this._mode === 'clock') return faceKit.up(this);
     if (this._mode === 'ambient') {
       this._ambient = new AmbientScreen({
         getStates: this._getStates,
@@ -614,9 +608,9 @@ export class ScreensaverHost {
    * then rests black, as one that throws in `_render` does.
    */
   _faceLater() {
-    const mode = this._mode;
-    restFaces.load().then((faces) => {
-      if (!this._layer || this._mode !== mode || this._ambient || this._photoframe) return;
+    const { _mode: mode, _face: face } = this;
+    (mode === 'clock' ? loadClockFace(face) : restFaces.load()).then((faces) => {
+      if (!this._layer || this._mode !== mode || this._face !== face || this._ambient || this._photoframe || this._clockFace) return;
       try {
         this._layer.append(this._richFace(faces));
       } catch (error) {
@@ -633,44 +627,23 @@ export class ScreensaverHost {
     }, (error) => console.error('homeframe: the resting face could not be loaded', error));
   }
 
-  /**
-   * A picked clock face (#308): built and turning now when its chunk is in,
-   * and its node returned; else fetched, and appended when it lands if the
-   * screen still rests on that face. A face that throws rests on an empty
-   * clock layer (clock-faces/index.js `start`).
-   */
-  _clockFaceUp(module) {
-    if (module) {
-      ({ node: this._clockFace, stop: this._clockTimer } = faceKit.start(module));
-      return this._clockFace;
-    }
-    const face = this._face;
-    loadClockFace(face).then((loaded) => {
-      if (this._layer && this._mode === 'clock' && this._face === face && !this._clockFace) {
-        this._layer.append(this._clockFaceUp(loaded));
-      }
-    }, (error) => console.error('homeframe: the clock face could not be loaded', error));
-    return null;
-  }
-
   /** The children of the resting layer, per mode. Black and window are empty
    * layers: black over nothing, window a clear pane over the window page,
    * there only to take the waking tap. */
   _buildFace() {
     const children = [];
-    if (this._mode === 'ambient' || this._mode === 'photos') {
+    // A picked clock face (#308), from its own chunk (`loadClockFace`).
+    const picked = this._mode === 'clock' && this._face !== 'classic';
+    if (this._mode === 'ambient' || this._mode === 'photos' || picked) {
       // Loaded on demand (`restFaces`): in memory by the time a screen rests,
       // so this is the same synchronous build; a rest that beat the fetch
-      // gets its face when it lands (`_faceLater`).
-      if (restFaces.loaded) children.push(this._richFace(restFaces.loaded));
+      // gets its face when it lands (`_faceLater`). A clock face is fetched
+      // the first time a screen rests on it, the same way.
+      const loaded = picked ? faceKit?.loaded(this._face) : restFaces.loaded;
+      if (loaded) children.push(this._richFace(loaded));
       else this._faceLater();
     } else if (this._mode === 'night') {
       children.push(this._buildNight());
-    } else if (this._mode === 'clock' && (this._face ?? 'classic') !== 'classic') {
-      // A picked face (#308), from its own chunk: built now when it is in,
-      // else the layer rests dark and empty and takes it when it lands.
-      const node = this._clockFaceUp(faceKit?.loaded(this._face));
-      if (node) children.push(node);
     } else if (this._mode === 'clock') {
       const time = el('div', { class: 'hd-screensaver__time' });
       const date = el('div', { class: 'hd-screensaver__date' });

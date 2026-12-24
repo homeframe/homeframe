@@ -76,3 +76,11 @@ export function start(module) {
   settleRepaint(face.turning ?? face.node);
   return { node: face.node, stop: everyMinute(paint) };
 }
+
+/** Put a face up on a resting screen (screensaver.js `_richFace`): its node, its minute kept on the host. */
+export function up(host) {
+  const { node, stop } = start(loaded(host._face));
+  host._clockFace = node;
+  host._clockTimer = stop;
+  return node;
+}
