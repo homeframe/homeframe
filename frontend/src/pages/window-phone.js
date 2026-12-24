@@ -486,6 +486,7 @@ export function installPhone(w, doc = globalThis.document) {
       if (value.textContent !== text) value.replaceChildren(el('span', { text: v.value }), ...(v.unit ? [el('small', { text: v.unit })] : []));
       node.classList.toggle('is-on', Boolean(v.on));
       if (tile.kind === 'pets') paintTileFaces(label, v.faces);
+      w.paintSports?.({ tile, node, value, label });
     });
     return node;
   }

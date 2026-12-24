@@ -1,0 +1,89 @@
+{
+ "_note": "Shaped by hand from a recorded scheduled game (2026-12-23): status and scores as ESPN's scoreboard gives them during a game. Re-record during a real game. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "events": [
+  {
+   "id": "401873151",
+   "date": "2026-12-27T18:00Z",
+   "name": "New England Patriots at New York Jets",
+   "shortName": "NE @ NYJ",
+   "competitions": [
+    {
+     "id": "401873151",
+     "date": "2026-12-27T18:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "MetLife Stadium"
+     },
+     "competitors": [
+      {
+       "id": "20",
+       "homeAway": "home",
+       "score": "10",
+       "order": 0,
+       "team": {
+        "id": "20",
+        "abbreviation": "NYJ",
+        "displayName": "New York Jets",
+        "shortDisplayName": "Jets",
+        "location": "New York",
+        "name": "Jets"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "score": "17",
+       "order": 1,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "name": "Patriots"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "CBS"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "8:12",
+      "period": 3,
+      "type": {
+       "id": "2",
+       "name": "STATUS_IN_PROGRESS",
+       "state": "in",
+       "completed": false,
+       "description": "In Progress",
+       "detail": "8:12 - 3rd",
+       "shortDetail": "8:12 - 3rd"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

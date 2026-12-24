@@ -1,0 +1,6 @@
+/*
+ * The Sports tile, as window-sports.js links it (`ready`): fetched with the
+ * tile's code, not at start (NFR-2). The rules are filed with the rest of the
+ * runtime's (runtime/runtime.css, "ON DEMAND"); the build inlines them here.
+ */
+@import '../../runtime/css/pages/sports.css';

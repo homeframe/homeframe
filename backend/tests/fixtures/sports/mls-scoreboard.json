@@ -1,0 +1,104 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "events": [
+  {
+   "id": "401938809",
+   "date": "2026-12-19T02:00Z",
+   "name": "New England Revolution at Vancouver Whitecaps",
+   "shortName": "NE @ VAN",
+   "competitions": [
+    {
+     "id": "401938809",
+     "date": "2026-12-19T02:00Z",
+     "timeValid": true,
+     "venue": {
+      "fullName": "BC Place"
+     },
+     "competitors": [
+      {
+       "id": "9727",
+       "homeAway": "home",
+       "winner": true,
+       "score": "1",
+       "order": 0,
+       "team": {
+        "id": "9727",
+        "abbreviation": "VAN",
+        "displayName": "Vancouver Whitecaps",
+        "shortDisplayName": "Vancouver",
+        "location": "Vancouver Whitecaps",
+        "name": "Vancouver Whitecaps"
+       }
+      },
+      {
+       "id": "189",
+       "homeAway": "away",
+       "winner": false,
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "189",
+        "abbreviation": "NE",
+        "displayName": "New England Revolution",
+        "shortDisplayName": "New England",
+        "location": "New England Revolution",
+        "name": "New England Revolution"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "Fox",
+        "Apple TV"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Fox"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "STREAMING"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Apple TV"
+       }
+      }
+     ],
+     "status": {
+      "clock": 5400.0,
+      "displayClock": "90'+7'",
+      "period": 2,
+      "type": {
+       "id": "28",
+       "name": "STATUS_FULL_TIME",
+       "state": "post",
+       "completed": true,
+       "description": "Full Time",
+       "detail": "FT",
+       "shortDetail": "FT"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

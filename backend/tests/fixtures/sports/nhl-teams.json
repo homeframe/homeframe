@@ -1,0 +1,365 @@
+{
+ "_note": "Recorded from ESPN's public site API 2026-12-23, trimmed to what the tests read. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "sports": [
+  {
+   "leagues": [
+    {
+     "teams": [
+      {
+       "team": {
+        "id": "25",
+        "abbreviation": "ANA",
+        "displayName": "Anaheim Ducks",
+        "shortDisplayName": "Ducks",
+        "location": "Anaheim",
+        "name": "Ducks",
+        "nickname": "Anaheim"
+       }
+      },
+      {
+       "team": {
+        "id": "1",
+        "abbreviation": "BOS",
+        "displayName": "Boston Bruins",
+        "shortDisplayName": "Bruins",
+        "location": "Boston",
+        "name": "Bruins",
+        "nickname": "Boston"
+       }
+      },
+      {
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "displayName": "Buffalo Sabres",
+        "shortDisplayName": "Sabres",
+        "location": "Buffalo",
+        "name": "Sabres",
+        "nickname": "Buffalo"
+       }
+      },
+      {
+       "team": {
+        "id": "3",
+        "abbreviation": "CGY",
+        "displayName": "Calgary Flames",
+        "shortDisplayName": "Flames",
+        "location": "Calgary",
+        "name": "Flames",
+        "nickname": "Calgary"
+       }
+      },
+      {
+       "team": {
+        "id": "7",
+        "abbreviation": "CAR",
+        "displayName": "Carolina Hurricanes",
+        "shortDisplayName": "Hurricanes",
+        "location": "Carolina",
+        "name": "Hurricanes",
+        "nickname": "Carolina"
+       }
+      },
+      {
+       "team": {
+        "id": "4",
+        "abbreviation": "CHI",
+        "displayName": "Chicago Blackhawks",
+        "shortDisplayName": "Blackhawks",
+        "location": "Chicago",
+        "name": "Blackhawks",
+        "nickname": "Chicago"
+       }
+      },
+      {
+       "team": {
+        "id": "17",
+        "abbreviation": "COL",
+        "displayName": "Colorado Avalanche",
+        "shortDisplayName": "Avalanche",
+        "location": "Colorado",
+        "name": "Avalanche",
+        "nickname": "Colorado"
+       }
+      },
+      {
+       "team": {
+        "id": "29",
+        "abbreviation": "CBJ",
+        "displayName": "Columbus Blue Jackets",
+        "shortDisplayName": "Blue Jackets",
+        "location": "Columbus",
+        "name": "Blue Jackets",
+        "nickname": "Columbus"
+       }
+      },
+      {
+       "team": {
+        "id": "9",
+        "abbreviation": "DAL",
+        "displayName": "Dallas Stars",
+        "shortDisplayName": "Stars",
+        "location": "Dallas",
+        "name": "Stars",
+        "nickname": "Dallas"
+       }
+      },
+      {
+       "team": {
+        "id": "5",
+        "abbreviation": "DET",
+        "displayName": "Detroit Red Wings",
+        "shortDisplayName": "Red Wings",
+        "location": "Detroit",
+        "name": "Red Wings",
+        "nickname": "Detroit"
+       }
+      },
+      {
+       "team": {
+        "id": "6",
+        "abbreviation": "EDM",
+        "displayName": "Edmonton Oilers",
+        "shortDisplayName": "Oilers",
+        "location": "Edmonton",
+        "name": "Oilers",
+        "nickname": "Edmonton"
+       }
+      },
+      {
+       "team": {
+        "id": "26",
+        "abbreviation": "FLA",
+        "displayName": "Florida Panthers",
+        "shortDisplayName": "Panthers",
+        "location": "Florida",
+        "name": "Panthers",
+        "nickname": "Florida"
+       }
+      },
+      {
+       "team": {
+        "id": "8",
+        "abbreviation": "LA",
+        "displayName": "Los Angeles Kings",
+        "shortDisplayName": "Kings",
+        "location": "Los Angeles",
+        "name": "Kings",
+        "nickname": "Los Angeles"
+       }
+      },
+      {
+       "team": {
+        "id": "30",
+        "abbreviation": "MIN",
+        "displayName": "Minnesota Wild",
+        "shortDisplayName": "Wild",
+        "location": "Minnesota",
+        "name": "Wild",
+        "nickname": "Minnesota"
+       }
+      },
+      {
+       "team": {
+        "id": "10",
+        "abbreviation": "MTL",
+        "displayName": "Montreal Canadiens",
+        "shortDisplayName": "Canadiens",
+        "location": "Montreal",
+        "name": "Canadiens",
+        "nickname": "Montreal"
+       }
+      },
+      {
+       "team": {
+        "id": "27",
+        "abbreviation": "NSH",
+        "displayName": "Nashville Predators",
+        "shortDisplayName": "Predators",
+        "location": "Nashville",
+        "name": "Predators",
+        "nickname": "Nashville"
+       }
+      },
+      {
+       "team": {
+        "id": "11",
+        "abbreviation": "NJ",
+        "displayName": "New Jersey Devils",
+        "shortDisplayName": "Devils",
+        "location": "New Jersey",
+        "name": "Devils",
+        "nickname": "New Jersey"
+       }
+      },
+      {
+       "team": {
+        "id": "12",
+        "abbreviation": "NYI",
+        "displayName": "New York Islanders",
+        "shortDisplayName": "Islanders",
+        "location": "New York",
+        "name": "Islanders",
+        "nickname": "New York"
+       }
+      },
+      {
+       "team": {
+        "id": "13",
+        "abbreviation": "NYR",
+        "displayName": "New York Rangers",
+        "shortDisplayName": "Rangers",
+        "location": "New York",
+        "name": "Rangers",
+        "nickname": "New York"
+       }
+      },
+      {
+       "team": {
+        "id": "14",
+        "abbreviation": "OTT",
+        "displayName": "Ottawa Senators",
+        "shortDisplayName": "Senators",
+        "location": "Ottawa",
+        "name": "Senators",
+        "nickname": "Ottawa"
+       }
+      },
+      {
+       "team": {
+        "id": "15",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Flyers",
+        "shortDisplayName": "Flyers",
+        "location": "Philadelphia",
+        "name": "Flyers",
+        "nickname": "Philadelphia"
+       }
+      },
+      {
+       "team": {
+        "id": "16",
+        "abbreviation": "PIT",
+        "displayName": "Pittsburgh Penguins",
+        "shortDisplayName": "Penguins",
+        "location": "Pittsburgh",
+        "name": "Penguins",
+        "nickname": "Pittsburgh"
+       }
+      },
+      {
+       "team": {
+        "id": "18",
+        "abbreviation": "SJ",
+        "displayName": "San Jose Sharks",
+        "shortDisplayName": "Sharks",
+        "location": "San Jose",
+        "name": "Sharks",
+        "nickname": "San Jose"
+       }
+      },
+      {
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "name": "Kraken",
+        "nickname": "Cascadia"
+       }
+      },
+      {
+       "team": {
+        "id": "19",
+        "abbreviation": "STL",
+        "displayName": "St. Louis Blues",
+        "shortDisplayName": "Blues",
+        "location": "St. Louis",
+        "name": "Blues",
+        "nickname": "St. Louis"
+       }
+      },
+      {
+       "team": {
+        "id": "20",
+        "abbreviation": "TB",
+        "displayName": "Tampa Bay Lightning",
+        "shortDisplayName": "Lightning",
+        "location": "Tampa Bay",
+        "name": "Lightning",
+        "nickname": "Tampa Bay"
+       }
+      },
+      {
+       "team": {
+        "id": "21",
+        "abbreviation": "TOR",
+        "displayName": "Toronto Maple Leafs",
+        "shortDisplayName": "Maple Leafs",
+        "location": "Toronto",
+        "name": "Maple Leafs",
+        "nickname": "Toronto"
+       }
+      },
+      {
+       "team": {
+        "id": "129764",
+        "abbreviation": "UTAH",
+        "displayName": "Utah Mammoth",
+        "shortDisplayName": "Mammoth",
+        "location": "Utah",
+        "name": "Mammoth",
+        "nickname": "Utah"
+       }
+      },
+      {
+       "team": {
+        "id": "22",
+        "abbreviation": "VAN",
+        "displayName": "Vancouver Canucks",
+        "shortDisplayName": "Canucks",
+        "location": "Vancouver",
+        "name": "Canucks",
+        "nickname": "Vancouver"
+       }
+      },
+      {
+       "team": {
+        "id": "37",
+        "abbreviation": "VGK",
+        "displayName": "Vegas Golden Knights",
+        "shortDisplayName": "Golden Knights",
+        "location": "Vegas",
+        "name": "Golden Knights",
+        "nickname": "Vegas"
+       }
+      },
+      {
+       "team": {
+        "id": "23",
+        "abbreviation": "WSH",
+        "displayName": "Washington Capitals",
+        "shortDisplayName": "Capitals",
+        "location": "Washington",
+        "name": "Capitals",
+        "nickname": "Washington"
+       }
+      },
+      {
+       "team": {
+        "id": "28",
+        "abbreviation": "WPG",
+        "displayName": "Winnipeg Jets",
+        "shortDisplayName": "Jets",
+        "location": "Winnipeg",
+        "name": "Jets",
+        "nickname": "Winnipeg"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,371 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "events": [
+  {
+   "id": "401892994",
+   "date": "2026-12-26T23:00Z",
+   "name": "Tampa Bay Lightning at Florida Panthers",
+   "shortName": "TB @ FLA",
+   "competitions": [
+    {
+     "id": "401892994",
+     "date": "2026-12-26T23:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Amerant Bank Arena"
+     },
+     "competitors": [
+      {
+       "id": "26",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "26",
+        "abbreviation": "FLA",
+        "displayName": "Florida Panthers",
+        "shortDisplayName": "Panthers",
+        "location": "Florida",
+        "name": "Panthers"
+       }
+      },
+      {
+       "id": "20",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "20",
+        "abbreviation": "TB",
+        "displayName": "Tampa Bay Lightning",
+        "shortDisplayName": "Lightning",
+        "location": "Tampa Bay",
+        "name": "Lightning"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "ESPN+"
+       ]
+      },
+      {
+       "market": "home",
+       "names": [
+        "Scripps Sports"
+       ]
+      },
+      {
+       "market": "away",
+       "names": [
+        "The Spot - MTN"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Scripps Sports"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "The Spot - MTN"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, December 26th at 6:00 PM EST",
+       "shortDetail": "12/26 - 6:00 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401892995",
+   "date": "2026-12-27T00:00Z",
+   "name": "New York Islanders at Boston Bruins",
+   "shortName": "NYI @ BOS",
+   "competitions": [
+    {
+     "id": "401892995",
+     "date": "2026-12-27T00:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "TD Garden"
+     },
+     "competitors": [
+      {
+       "id": "1",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "1",
+        "abbreviation": "BOS",
+        "displayName": "Boston Bruins",
+        "shortDisplayName": "Bruins",
+        "location": "Boston",
+        "name": "Bruins"
+       }
+      },
+      {
+       "id": "12",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "12",
+        "abbreviation": "NYI",
+        "displayName": "New York Islanders",
+        "shortDisplayName": "Islanders",
+        "location": "New York",
+        "name": "Islanders"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "ESPN+"
+       ]
+      },
+      {
+       "market": "away",
+       "names": [
+        "MSGSN"
+       ]
+      },
+      {
+       "market": "home",
+       "names": [
+        "NESN"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "MSGSN"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "NESN"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, December 26th at 7:00 PM EST",
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401892996",
+   "date": "2026-12-27T00:00Z",
+   "name": "New Jersey Devils at Buffalo Sabres",
+   "shortName": "NJ @ BUF",
+   "competitions": [
+    {
+     "id": "401892996",
+     "date": "2026-12-27T00:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "KeyBank Center"
+     },
+     "competitors": [
+      {
+       "id": "2",
+       "homeAway": "home",
+       "score": "0",
+       "order": 0,
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "displayName": "Buffalo Sabres",
+        "shortDisplayName": "Sabres",
+        "location": "Buffalo",
+        "name": "Sabres"
+       }
+      },
+      {
+       "id": "11",
+       "homeAway": "away",
+       "score": "0",
+       "order": 1,
+       "team": {
+        "id": "11",
+        "abbreviation": "NJ",
+        "displayName": "New Jersey Devils",
+        "shortDisplayName": "Devils",
+        "location": "New Jersey",
+        "name": "Devils"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "market": "national",
+       "names": [
+        "ESPN+"
+       ]
+      },
+      {
+       "market": "away",
+       "names": [
+        "MSG"
+       ]
+      },
+      {
+       "market": "home",
+       "names": [
+        "MSGB"
+       ]
+      }
+     ],
+     "geoBroadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "MSG"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "MSGB"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, December 26th at 7:00 PM EST",
+       "shortDetail": "12/26 - 7:00 PM EST"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -58,6 +58,16 @@ def _has_pets(ctx: AppContext) -> bool:
         return False
 
 
+def _has_teams(ctx: AppContext) -> bool:
+    """Whether the household follows a team (sports/service.py)."""
+    from homeframe.sports.service import sports_of
+
+    try:
+        return bool(sports_of(ctx).teams())
+    except Exception:  # noqa: BLE001 - the room's tiles do not wait on the teams
+        return False
+
+
 async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
     room = ctx.panels.get_room(room_id)
     area = ctx.registry.get_area(room_id)
@@ -109,6 +119,12 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
         pets = Candidate("pets", "pets", "Pets fed", default=False)
         plan["_objects"].append(pets)
         plan["candidates"].append(pets.to_dict())
+    if _has_teams(ctx):
+        # The household's teams (#306): one Sports tile, offered once a team
+        # is followed, and never picked for anybody.
+        sports = Candidate("sports", "sports", "Sports", default=False)
+        plan["_objects"].append(sports)
+        plan["candidates"].append(sports.to_dict())
     return {
         "name": name,
         "plan": plan,
