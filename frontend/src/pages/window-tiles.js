@@ -18,7 +18,7 @@ import { petMeal } from '../core/pets.js';
 import { avatarStyle } from '../core/people.js';
 import { getJson, postJson } from '../runtime/api.js';
 import { groupOf, playerPhase } from '../core/playing.js';
-import { glyph, idOf, isTvTile, snapshotFor } from './window-common.js';
+import { extras, glyph, idOf, isTvTile, snapshotFor } from './window-common.js';
 import { roomName, shareable } from './window-media.js';
 import { roomReadingOf, stateWords } from './window-parts.js';
 import { clockText, remainingSeconds, setPointText } from './window-sheets.js';
@@ -26,7 +26,6 @@ import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';
 import { installPages } from './window-pages.js';
-import { lazyPart } from '../core/lazy.js';
 import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
 import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, keepMemory, keptMemory, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
 
@@ -344,14 +343,9 @@ export function tileButton(tile, onClick, extraClass = null, say = null, onHold 
   return { tile, node, value, bar, label, gate };
 }
 
-/* A tile's own menu, on a press and hold (window-tile-icon.js, #307). */
-const tileMenuPart = lazyPart('tile menu', () => import('./window-tile-icon.js'));
-
 /** The tiles part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installTiles(w) {
   const { config, root, tilesNode } = w;
-  w.holdTile = (built, key, tile) => tileMenuPart.load().then((m) => m.openTileMenu(w, built, key, tile), (error) => console.error('homeframe: the tile menu could not be loaded', error));
-
   // Each tile's key (core/arrange.js): the arrangement's, else its place among the board's.
   const keys = tileKeys(config.tiles ?? []);
   // A size the board's arrangement gave it (#121, core/arrange.js): small and
@@ -370,7 +364,7 @@ export function installTiles(w) {
     const icon = w.live?.dashboard?.tile_icons?.[key];
     const shown = icon ? { ...tile, icon } : tile;
     const built = tileButton(shown, () => { if (!w.justSwiped?.()) w.activate(tile); }, SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null,
-      (text) => w.showNote?.(text, 'info'), key && w.live?.panelId && w.live.mayChange?.() ? () => w.holdTile(built, key, tile) : null);
+      (text) => w.showNote?.(text, 'info'), key && (() => extras.load().then((m) => m.openTileMenu(w, built, key, tile), console.error)));
     if (tile.when) Object.assign(built, { rule: tile.when, shown: null, noSince: null });
     return built;
   };

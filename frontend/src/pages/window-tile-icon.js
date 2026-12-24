@@ -6,7 +6,7 @@
  * models/tile_icons.py). Nothing here changes what the tile does. Offered on
  * a screen of its own that may change its settings (never a kid's or a
  * guest's: the server refuses those too), and code on demand (core/lazy.js):
- * window-tiles.js loads it on the first hold.
+ * window-tiles.js loads it on the first hold (window-extras.js).
  */
 
 import { t } from '../core/i18n.js';
@@ -43,6 +43,9 @@ export async function saveTileIcon(panelId, board, key, icon, everywhere) {
 /** Open the held tile's menu. `built` is the tile as window-tiles.js built it,
  *  `key` its key, `tile` the board's own (before any changed icon). */
 export function openTileMenu(w, built, key, tile = built.tile) {
+  // Only a screen of its own (not a preview), and one that may change its
+  // settings (not a kid's: hello's `access.settings`).
+  if (!w.live?.panelId || w.live.mayChange?.() === false) return;
   const name = String(tile.label ?? '');
   const shown = () => built.tile.icon ?? usualIcon(tile);
   const menu = () => ({

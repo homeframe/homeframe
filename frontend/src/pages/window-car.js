@@ -52,7 +52,7 @@ export function carPart(w, car) {
     ['Doors', car.lock, (s) => (s.state === 'locked' ? 'Locked' : s.state === 'unlocked' ? 'Unlocked' : s.state)],
     ['Charging', car.charging, (s) => s.state.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())],
     ['Where', car.location, (s) => (s.state === 'home' ? 'Home' : s.state === 'not_home' ? 'Away' : s.state)],
-    ['Cable', car.cable, (s) => (s.state === 'on' ? 'Plugged in' : s.state === 'off' ? 'Unplugged' : s.state)],
+    ['Cable', car.cable, (s) => (s.state === 'on' ? t('car.cable.in') : s.state === 'off' ? 'Unplugged' : s.state)],
   ].filter(([, id]) => id).map(([label, id, read]) => {
     const level = rowLevel();
     return { id, read, level, line: row([rowName(label), level], ['hd-win__row--solo']) };

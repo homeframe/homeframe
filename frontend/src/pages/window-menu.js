@@ -26,9 +26,9 @@ import { canOpenAppSettings, openAppSettings } from '../core/app-bridge.js';
 import { callDinner } from './window-dinner.js';
 import { hasWifiCard } from '../core/wifi-card.js';
 import { hasVolume, volumeSheet } from './window-volume.js';
-import { glyph, idOf, idsOf, snapshotFor } from './window-common.js';
+import { extras, glyph, idOf, idsOf, snapshotFor } from './window-common.js';
 import { dayWeatherLine } from './window-day.js';
-import { calendarPart, forecastDayPart, peopleSection, weatherSheet } from './window-house.js';
+import { calendarPart, peopleSection, weatherSheet } from './window-house.js';
 import { lazyPart } from '../core/lazy.js';
 import { awayReason, awayWords, houseGate } from './window-away.js';
 import { chip } from './window-parts.js';
@@ -600,7 +600,7 @@ export function installMenu(w) {
   const openWeather = () => w.openBuilt(weatherSheet(houseWeather(), forecastNow, dayWeatherLine, openForecastDay),
     { back: openHouse, route: 'weather' });
   /** One day of the forecast (#307): its hours, rain and wind; Back is the weather. */
-  const openForecastDay = (day) => forecastDayPart.load().then((m) => m.openDay(w, day, forecastNow, houseWeather(), openWeather), console.error);
+  const openForecastDay = (day) => extras.load().then((m) => m.openDay(w, day, forecastNow, houseWeather(), openWeather), console.error);
 
   /* Deep links within the panel (UI-QUALITY §6): a path of routes, opened level
    * by level so Back walks it ("house/rooms" is the menu with Rooms over it).

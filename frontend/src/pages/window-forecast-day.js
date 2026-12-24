@@ -3,7 +3,7 @@
  * day's high and low, its rain and wind, then its hours, as far as Home
  * Assistant's hourly forecast reaches (most say the next two days).
  *
- * Code loaded on demand (core/lazy.js, `forecastDayPart` in window-house.js):
+ * Code loaded on demand (core/lazy.js, window-extras.js):
  * opened by a person, from a sheet most screens seldom open.
  */
 

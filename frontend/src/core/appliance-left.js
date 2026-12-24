@@ -3,9 +3,8 @@
  * and the resting faces' "Dryer 14 min", from the same appliance tiles the
  * done tile reads (core/device-tiles.js `appliancePhase`).
  *
- * Code on demand: the window face loads it once its board has an appliance
- * (pages/window-glance.js), and the resting faces' chunk carries it; the
- * start-up bundle does not.
+ * Code on demand (pages/window-extras.js): the window face loads it once its
+ * board has an appliance (pages/window-glance.js); the start-up bundle does not.
  */
 
 import { appliancePhase, keptMemory } from './device-tiles.js';

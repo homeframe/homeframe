@@ -1,5 +1,5 @@
 {
- "total": 3398,
+ "total": 3397,
  "files": {
   "admin/api/http.ts": 3,
   "admin/App.tsx": 10,
@@ -174,7 +174,7 @@
   "src/pages/window-glance.js": 1,
   "src/pages/window-house.js": 3,
   "src/pages/window-media.js": 17,
-  "src/pages/window-menu.js": 5,
+  "src/pages/window-menu.js": 4,
   "src/pages/window-open.js": 3,
   "src/pages/window-parts.js": 1,
   "src/pages/window-phone-player.js": 2,

@@ -5,7 +5,6 @@
  */
 
 import { alertLine, alertsOf } from '../core/weather-alerts.js';
-import { lazyPart } from '../core/lazy.js';
 import { previewPins } from '../runtime/preview-pins.js';
 import { settleRepaint } from '../core/motion.js';
 import { el, setText } from '../core/dom.js';
@@ -14,7 +13,7 @@ import { t, formatLocale } from '../core/i18n.js';
 import { getNotes } from '../core/notes.js';
 import { haAway, needsHouse } from '../core/health.js';
 import { pictureFor } from '../widgets/people.js';
-import { glyph, idOf, idsOf } from './window-common.js';
+import { extras, glyph, idOf, idsOf } from './window-common.js';
 import {
   briefLeaveLine, briefNames, dayWeatherLine, hourStrip, isMorningFor, joinNames, leaveByLine, nextEventLines,
   countdownLines, personBriefLines, roomBriefLines, splitClock, todayLines, trashLine, tripLine, weatherLine, withBriefEvents,
@@ -34,8 +33,6 @@ export function houseWeather(states = {}) {
   return ids.includes('weather.forecast_home') ? 'weather.forecast_home' : ids[0] ?? null;
 }
 
-/* How long the board's washer or dryer has left (core/appliance-left.js, #307). */
-const leftPart = lazyPart('appliance countdown', () => import('../core/appliance-left.js'));
 
 /** The glance part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installGlance(w) {
@@ -124,10 +121,10 @@ export function installGlance(w) {
     // A washer or dryer running, with how long it has left (#307): "Dryer 14 min",
     // from the same machines the done tile watches.
     // Its code is on demand: asked for once the board has a machine, then the lines again.
-    const left = leftPart.loaded;
+    const left = extras.loaded;
     machine ??= JSON.stringify(config).includes('"appliance"');
     if (left) for (const said of left.windowCountdowns(w, config, states)) out.push(['autorenew', said.text]);
-    else if (machine) leftPart.load().then(() => paintLines(w.live.states), () => {});
+    else if (machine) extras.load().then(() => paintLines(w.live.states), () => {});
     // Tonight's dinner from the meal plan (window-meals.js), morning and evening.
     for (const text of w.mealLines?.(morning) ?? []) out.push(['food', text]);
     // What this room is playing leads the lines, at rest too.

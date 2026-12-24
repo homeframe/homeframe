@@ -30,9 +30,6 @@ export const eventEditor = lazyPart('event editor', () => import('./window-event
   // Its words with it, in this screen's language (the calendar catalog).
   .then(async (module) => { await module.eventWords(); return module; }));
 
-/* One forecast day's sheet (window-forecast-day.js, #307): opened from the
- * weather sheet's next days, code on demand like the calendar. */
-export const forecastDayPart = lazyPart('forecast day', () => import('./window-forecast-day.js'));
 
 export const DAY_MS = 86400_000;
 
