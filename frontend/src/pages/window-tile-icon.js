@@ -16,13 +16,13 @@ import { glyph } from './window-common.js';
 import { chip, chips, row, rowName, rowOpen, rows, sheetNote, switchButton } from './window-parts.js';
 import { usualIcon } from './window-tiles.js';
 
-/** The icons a tile can wear, as the server allows them (models/tile_icons.py `TileIcon`). */
+/** The icons a tile can wear: the server's (models/tile_icons.py `TileIcon`), less the ones that draw the same as another. */
 export const TILE_ICONS = [
-  'home', 'light', 'switch', 'power', 'flash', 'fan', 'climate', 'temperature', 'fire',
+  'home', 'light', 'switch', 'power', 'flash', 'fan', 'temperature', 'fire',
   'snowflake', 'humidity', 'humidifier', 'waterPercent', 'cover', 'window', 'door', 'garage',
   'lock', 'shieldHome', 'camera', 'mediaPlayer', 'speaker', 'music', 'timer', 'food',
   'autorenew', 'vacuum', 'car', 'battery', 'sleep', 'person', 'calendar', 'weather', 'motion',
-  'wifi', 'phone', 'airplane', 'sensor',
+  'wifi', 'phone', 'airplane',
 ];
 
 /** Put `icon` on the tile in place. */

@@ -34,7 +34,6 @@
   "tileMenu.icon.power": "Power",
   "tileMenu.icon.flash": "Energy",
   "tileMenu.icon.fan": "Fan",
-  "tileMenu.icon.climate": "Heating",
   "tileMenu.icon.temperature": "Temperature",
   "tileMenu.icon.fire": "Fire",
   "tileMenu.icon.snowflake": "Cold",
@@ -65,6 +64,5 @@
   "tileMenu.icon.wifi": "Wi-Fi",
   "tileMenu.icon.phone": "Phone",
   "tileMenu.icon.airplane": "Travel",
-  "tileMenu.icon.sensor": "Sensor",
   "car.cable.in": "Plugged in"
 }
