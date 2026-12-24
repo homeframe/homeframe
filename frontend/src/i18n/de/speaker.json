@@ -1,0 +1,13 @@
+{
+  "rooms.group": "Spielt gemeinsam in {count} Räumen",
+  "rooms.join": "{room} zur Gruppe hinzufügen",
+  "rooms.leave": "{room} aus der Gruppe nehmen",
+  "rooms.cant.label": "Kann nicht beitreten",
+  "rooms.cant.tv": "TV-Ton, der nicht geteilt werden kann",
+  "rooms.cant.app": "Spielt {app}, das nicht geteilt werden kann",
+  "rooms.cant.gone": "Gerade nicht verfügbar",
+  "rooms.cant.source": "Der TV-Ton kann nicht geteilt werden",
+  "rooms.hint.tv": "{room} spielt den TV-Ton, der nicht mit anderen Räumen geteilt werden kann.",
+  "rooms.hint.app": "{room} spielt {app}, das nicht mit anderen Räumen geteilt werden kann.",
+  "rooms.hint.other": "{room} spielt eine andere App, die nicht mit anderen Räumen geteilt werden kann."
+}

@@ -15,6 +15,10 @@ for Iraq, Jordan, Lebanon, Palestine and Syria.
 The Arabic words are Homeframe's own, not a catalog's: the frontend has none
 yet for these.
 
+German ("de") is machine-drafted, informal "du", waiting for a native
+speaker's review (docs/TRANSLATING.md). It writes "Samstag", "31. Oktober"
+("Jänner" in Austria) and the 24-hour clock its houses get from the language.
+
 Simplified Chinese ("zh"), Traditional Chinese ("zh-Hant": Taiwan, Hong Kong,
 Macau or the Hant script) and Japanese ("ja") are machine translations,
 shipped so those houses see their own language on the ESP32 screens (#270)
@@ -48,6 +52,13 @@ _ZH_SHORT = ("周一", "周二", "周三", "周四", "周五", "周六", "周日
 _ZHT_SHORT = ("週一", "週二", "週三", "週四", "週五", "週六", "週日")
 _JA_DAYS = ("月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日")
 _JA_SHORT = ("月", "火", "水", "木", "金", "土", "日")
+
+_DE_DAYS = ("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
+_DE_SHORT = ("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
+_DE_MONTHS = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August",
+              "September", "Oktober", "November", "Dezember")
+# Austria says "Jänner" (CLDR de-AT).
+_DE_MONTHS_AT = ("Jänner",) + _DE_MONTHS[1:]
 
 _AR_DAYS = ("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")
 _AR_MONTHS = ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس",
@@ -716,6 +727,136 @@ WORDS: dict[str, dict[str, str]] = {
         ),
         "old_after": "更新後、この画面のアドレスをもう一度開いてください。",
     },
+    "de": {
+        # German, machine-drafted (informal "du"); native review welcome
+        # (docs/TRANSLATING.md). Dates "Samstag, 31. Oktober", 24-hour clock.
+        "coming_up": "Demnächst",
+        "home": "Zuhause",
+        "updated": "Aktualisiert {time}",
+        "battery": "Akku {percent} %",
+        "note": "Notiz",
+        "nothing_on": "Nichts im Kalender",
+        "more": "+{count} weitere",
+        "high": "H {value}",
+        "low": "T {value}",
+        "today": "Heute",
+        "tomorrow": "Morgen",
+        "now": "Jetzt",
+        "busy": "Belegt",
+        "am": "AM",
+        "pm": "PM",
+        "lights": "Licht",
+        "lights_on": "{count} an",
+        "off": "Aus",
+        "on": "An",
+        "heating": "Heizt",
+        "blinds": "Rollos",
+        "open": "Offen",
+        "closed": "Zu",
+        "fan": "Lüfter",
+        "playing": "Läuft",
+        "unlocked": "Entriegelt",
+        "doors_locks": "Türen & Schlösser",
+        "all_secure": "Alles gesichert",
+        "ha_unreachable": "Home Assistant ist nicht erreichbar",
+        "calendar_unread": "Der Kalender konnte nicht gelesen werden",
+        "clear-night": "Klar",
+        "cloudy": "Bewölkt",
+        "exceptional": "Ungewöhnliches Wetter",
+        "fog": "Nebel",
+        "hail": "Hagel",
+        "lightning": "Gewitter",
+        "lightning-rainy": "Gewitterregen",
+        "partlycloudy": "Teils bewölkt",
+        "pouring": "Starkregen",
+        "rainy": "Regen",
+        "snowy": "Schnee",
+        "snowy-rainy": "Schneeregen",
+        "sunny": "Sonnig",
+        "windy": "Windig",
+        "windy-variant": "Windig",
+        "esp_light": "Licht {number}",
+        "esp_scene": "Szene {number}",
+        "esp_heat": "Heizung",
+        "esp_music": "Musik",
+        "esp_alert": "Hinweis",
+        "feed_calendar": "Homeframe",
+        "feed_dinner": "Abendessen: {title}",
+        "feed_chore": "Aufgabe: {name}",
+        "feed_chore_for": "Aufgabe für {person}: {name}",
+        "feed_shift_for": "{person}: {label}",
+        "basic_title": "Einfache Ansicht",
+        "basic_reconnecting": "Verbindet neu…",
+        "basic_unpaired": "Dieser Bildschirm ist nicht mehr gekoppelt.",
+        "basic_no_board": (
+            "Dieser Bildschirm hat noch kein Board. Wähle eines in der Verwaltung unter Bildschirme."
+        ),
+        "basic_unavailable": "Nicht verfügbar",
+        "basic_not_allowed": "Auf diesem Bildschirm nicht erlaubt",
+        "basic_failed": "Das hat nicht geklappt. Versuch es noch mal.",
+        "trash_tomorrow": "Morgen Müll rausstellen",
+        "trash_tomorrow_recycling": "Morgen Müll und Wertstoffe rausstellen",
+        "trash_today": "Heute Mülltag",
+        "trash_today_recycling": "Heute Müll- und Wertstofftag",
+        "trash_moved": "{line}, wegen Feiertag verschoben",
+        "okwake_night": "Noch Schlafenszeit · auf um {time}",
+        "okwake_almost": "Gleich aufstehen · {time}",
+        "okwake_ok": "Aufstehen okay",
+        "basic_pin_title": "PIN eingeben",
+        "basic_pin_wrong": "Falsche PIN. Versuch es noch mal.",
+        "basic_pin_locked": "Zu viele falsche PINs. Versuch es später noch mal.",
+        "basic_pin_ok": "OK",
+        "basic_pin_cancel": "Abbrechen",
+        "basic_pin_delete": "Löschen",
+        "basic_battery_low": "Schwach",
+        "basic_battery_ok": "Normal",
+        "pair_title": "Diesen Bildschirm koppeln",
+        "pair_new": "neuer Bildschirm",
+        "pair_sub": (
+            "Öffne in der Verwaltung <strong>Bildschirme → Bildschirm hinzufügen</strong> und gib "
+            "diesen Code unter <strong>Code vom Bildschirm eingeben</strong> ein."
+        ),
+        "pair_asking": "Code wird vom Server angefordert…",
+        "pair_basic": (
+            "Dieser Browser ist zu alt für die vollen Boards, daher zeigt dieser Bildschirm die "
+            "einfache Ansicht: Uhrzeit, Wetter und das Licht im Raum."
+        ),
+        "pair_waiting": "Warte auf die Verwaltung… Dieser Code gilt noch {time}.",
+        "pair_refused": "Der Server hat abgelehnt.",
+        "pair_unreachable": "Der Server war nicht erreichbar.",
+        "pair_retry": "Gleich neuer Versuch…",
+        "pair_paired": "Gekoppelt. Das Board dieses Bildschirms wird geöffnet…",
+        "pair_lost": "Verbindung zum Server kurz verloren.",
+        "pair_too_old": (
+            "Dieser Browser ist zu alt für Homeframe. Die Boards brauchen Safari 15.4 oder neuer "
+            "(ein iPad Air 2, iPad mini 4 oder neuer lässt sich unter Einstellungen → Allgemein → "
+            "Softwareupdate auf iPadOS 15.8 aktualisieren) oder Chrome 93 oder neuer. Die einfache "
+            "Ansicht braucht iOS 12 oder neuer."
+        ),
+        "old_title": "Dieser Browser ist zu alt",
+        "old_this": "dieser Bildschirm",
+        "old_sub": "Dieser Browser ist zu alt, um ein Homeframe-Board zu zeigen.",
+        "old_needs": (
+            "Homeframe braucht <strong>Safari 15.4</strong> oder neuer (iOS oder iPadOS 15.4) "
+            "oder <strong>Chrome 93</strong> oder neuer."
+        ),
+        "old_newer": (
+            "<strong>iPad Air 2, iPad mini 4 und neuer:</strong> Aktualisiere unter Einstellungen → "
+            "Allgemein → Softwareupdate (sie können auf iPadOS 15.8 oder neuer), dann öffne "
+            "diese Seite noch mal."
+        ),
+        "old_older": (
+            "<strong>iPad Air (erste Generation), iPad mini 2 und 3:</strong> Diese bleiben bei "
+            "iOS 12 und können die vollen Boards nicht zeigen. Als Bildschirm zeigen sie die "
+            "einfache Ansicht (Uhrzeit, Wetter und das Licht im Raum): "
+            "<a href=\"../pair\">dieses iPad als Bildschirm koppeln</a>."
+        ),
+        "old_android": (
+            "<strong>Android:</strong> Aktualisiere Chrome oder Android System WebView im "
+            "Play Store."
+        ),
+        "old_after": "Öffne nach dem Update die Adresse dieses Bildschirms noch mal.",
+    },
 }
 
 
@@ -821,7 +962,8 @@ def phrase(tag: str | None, key: str, **values: object) -> str:
 
 
 def day_and_date(moment: datetime, tag: str | None) -> tuple[str, str]:
-    """("Saturday", "October 31"), ("Saturday", "31 October") or ("السبت", "31 أكتوبر")."""
+    """("Saturday", "October 31"), ("Saturday", "31 October"), ("Samstag", "31. Oktober")
+    or ("السبت", "31 أكتوبر")."""
     _, region, _ = _parts(tag)
     if is_cjk(tag):
         names = _JA_DAYS if language(tag) == "ja" else _ZH_DAYS
@@ -830,6 +972,9 @@ def day_and_date(moment: datetime, tag: str | None) -> tuple[str, str]:
         months = _AR_MONTHS_LEVANT if region in _LEVANT_REGIONS else _AR_MONTHS
         day = digits(str(moment.day), tag)
         return _AR_DAYS[moment.weekday()], f"{day} {months[moment.month - 1]}"
+    if language(tag) == "de":
+        months = _DE_MONTHS_AT if region == "AT" else _DE_MONTHS
+        return _DE_DAYS[moment.weekday()], f"{moment.day}. {months[moment.month - 1]}"
     if region is not None and region not in _MONTH_FIRST_REGIONS:
         return moment.strftime("%A"), f"{moment.day} {moment.strftime('%B')}"
     return moment.strftime("%A"), f"{moment.strftime('%B')} {moment.day}"
@@ -846,6 +991,8 @@ def short_day(moment: datetime, tag: str | None) -> str:
         return _short_cjk(moment, tag)
     if language(tag) == "ar":
         return _AR_DAYS[moment.weekday()]
+    if language(tag) == "de":
+        return _DE_SHORT[moment.weekday()]
     return moment.strftime("%A")[:3]
 
 
@@ -855,6 +1002,8 @@ def weekday(moment: datetime, tag: str | None) -> str:
         return _short_cjk(moment, tag)
     if language(tag) == "ar":
         return _AR_DAYS[moment.weekday()]
+    if language(tag) == "de":
+        return _DE_SHORT[moment.weekday()]
     return moment.strftime("%a")
 
 
