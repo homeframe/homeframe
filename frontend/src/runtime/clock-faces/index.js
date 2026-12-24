@@ -8,7 +8,9 @@
  */
 
 import sheetUrl from './clock-faces.css?url';
-import { restFaces } from '../screensaver.js';
+// The rest tokens the faces paint with (`--scr-*`, ambient.css): the rest
+// faces' sheet, linked once whoever asks first (core/lazy.js).
+import restSheetUrl from '../rest-faces.css?url';
 import { el } from '../../core/dom.js';
 import { formatLocale } from '../../core/i18n.js';
 import { lazySheet } from '../../core/lazy.js';
@@ -42,7 +44,7 @@ export const loaded = (face) => modules.get(faceFor(face)) ?? null;
 export function load(asked) {
   const face = faceFor(asked);
   if (!pending.has(face)) {
-    pending.set(face, Promise.all([FACES[face](), lazySheet(sheetUrl), restFaces.load()]).then(([module]) => {
+    pending.set(face, Promise.all([FACES[face](), lazySheet(sheetUrl), lazySheet(restSheetUrl)]).then(([module]) => {
       modules.set(face, module);
       return module;
     }, (error) => {
