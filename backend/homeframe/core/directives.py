@@ -279,6 +279,7 @@ class DirectiveBus:
         appearance: str = "dark",
         dimmed: bool = False,
         okwake: dict[str, Any] | None = None,
+        clock_face: str | None = None,
     ) -> int:
         """Tell the *page* to enter or leave the screensaver. `dimmed` (with
         "off"): the backlight is only dimmed, so the page makes the first tap
@@ -304,7 +305,9 @@ class DirectiveBus:
              "appearance": appearance, **({"dimmed": True} if dimmed else {}),
              # The ok-to-wake clock's picture over the black page (#136,
              # rules/okwake.py): only a page that knows it draws it.
-             **({"okwake": okwake} if okwake else {})},
+             **({"okwake": okwake} if okwake else {}),
+             # The clock face to rest on (#308); absent, the classic clock.
+             **({"face": clock_face} if clock_face else {})},
         )
 
     def ha_status(self, connected: bool) -> int:

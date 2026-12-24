@@ -1,5 +1,5 @@
 /**
- * The rich resting faces, ambient and photos, as one chunk with their styles
+ * The rich resting faces, ambient, photos and the night controls, as one chunk with their styles
  * (./screensaver.js `restFaces`): fetched after the first paint, not at start
  * (NFR-2, core/lazy.js).
  */
@@ -11,6 +11,8 @@ import { lazySheet } from '../core/lazy.js';
 
 export { AmbientScreen } from './ambient.js';
 export { PhotoFrame } from './photoframe.js';
+// The night controls' face too (#308 made room at start for the clock faces).
+export { buildNight } from './night-face.js';
 
 /** The faces' stylesheet, linked once; settles when it applies (screensaver.js waits for it). */
 export const styles = () => lazySheet(sheetUrl);

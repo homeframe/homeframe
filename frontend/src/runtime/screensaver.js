@@ -19,7 +19,7 @@
  * leaving a popup waiting underneath.
  */
 
-import { NAME, el, setText } from '../core/dom.js';
+import { el, setText } from '../core/dom.js';
 import { everyMinute } from '../core/minute.js';
 import { settleRepaint } from '../core/motion.js';
 import { formatTime } from '../core/format.js';
@@ -40,6 +40,18 @@ import { lazyPart } from '../core/lazy.js';
 export const restFaces = lazyPart('rest faces', () => import('./rest-faces.js')
   // Their stylesheet with them (rest-faces.css): in before the first face is drawn.
   .then(async (module) => { await module.styles(); return module; }));
+
+/**
+ * The clock faces a resting clock can wear (#308): their loader
+ * (./clock-faces/index.js), and each face its own chunk behind it, fetched
+ * when a screen first rests on one. Most screens never wear one, so neither
+ * the start-up bundle nor the idle prefetch carries them (NFR-2). `classic`
+ * is the time over the date drawn here, as it always was.
+ */
+let faceKit = null;
+
+/** A face's module, with its stylesheet and the rest tokens it paints with. */
+export const loadClockFace = (face) => import('./clock-faces/index.js').then((kit) => (faceKit = kit).load(face));
 
 /** Events that count as "someone is here". */
 const WAKE_EVENTS = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'wheel'];
@@ -159,15 +171,17 @@ export class ScreensaverHost {
    *   screen wears — dark regardless of theme by default (direct instruction),
    *   `auto` follows the panel's theme, `light` forces the light face.
    */
-  enter({ mode = 'black', appearance = 'dark' } = {}) {
+  enter({ mode = 'black', appearance = 'dark', face = null } = {}) {
     // What was asked, not what it resolved to: `reresolve` re-asks it when
     // the board's phase moves under a saver that is already up.
-    this._asked = { mode, appearance };
+    this._asked = { mode, appearance, face };
     const nextAppearance = normaliseAppearance(appearance);
+    // The clock's face (#308), when one was picked; the server sends only a known one.
+    const nextFace = face || null;
     if (this._active) {
       // Re-entering with a different mode should change it, not stack a second
       // layer that can never be removed.
-      const resolved = this._resolveMode(mode);
+      const resolved = this._resolveMode(mode, nextFace);
       // A re-enter while already up. Two of these in quick succession, each
       // resolving to a different mode, is a strobe with a name.
       noteIdleEvent('re-enter', { mode: resolved, asked: mode });
@@ -179,17 +193,19 @@ export class ScreensaverHost {
        * resolves to are the ones already up, the re-assert is an
        * acknowledgment, not an instruction. It is logged above either way, so
        * `e2e/idle-log.mjs` still sees every re-send. */
-      if (resolved === this._mode && nextAppearance === this._appearance && this._layer) {
+      if (resolved === this._mode && nextAppearance === this._appearance && nextFace === this._face && this._layer) {
         this._markIdle();
         return;
       }
       this._appearance = nextAppearance;
+      this._face = nextFace;
       this._mode = resolved;
       this._render();
       this._markIdle();
       return;
     }
     this._appearance = nextAppearance;
+    this._face = nextFace;
     this._mode = this._resolveMode(mode);
     noteIdleEvent('enter', { mode: this._mode, asked: mode });
     this._render();
@@ -268,6 +284,7 @@ export class ScreensaverHost {
     this._photoframe = null;
     this._clockTimer?.();
     this._clockTimer = null;
+    this._clockFace = null;
     this._layer?.remove();
     this._layer = null;
     delete this._mount.dataset.saver;
@@ -334,11 +351,14 @@ export class ScreensaverHost {
    * so upgrading would be churn for no gain, and the honest reading of an
    * unauthored board is that nobody has said what 2am should offer.
    */
-  _resolveMode(mode) {
+  _resolveMode(mode, face = this._face) {
     const asked = normaliseMode(mode);
+    // A clock face somebody picked (#308) is a choice of what this screen
+    // shows at rest, so it is drawn over a window board too.
+    const picked = asked === 'clock' && face;
     // A window board rests as itself: whatever face was asked, short of the
     // screen being off. Its own night style covers 'night'.
-    if (asked !== 'black' && restFace() === 'window') return 'window';
+    if (asked !== 'black' && restFace() === 'window' && !picked) return 'window';
     if (asked !== 'black' && asked !== 'clock') return asked;
     if (this._phase?.() !== 'night') return asked;
     const buttons = this._ambientConfig()?.night_buttons ?? [];
@@ -417,62 +437,6 @@ export class ScreensaverHost {
     };
   }
 
-  /**
-   * The night face: the time, small and dim, and a few things you can press.
-   *
-   * Not a dimmed dashboard. A dashboard at eight per cent still has cameras,
-   * graphs and six domain colors in it — all light in a dark room, and none
-   * of it wanted at three in the morning. This is the opposite: near-black, no
-   * fills, and a handful of outlined targets along the bottom where a hand
-   * lands and a sleeve does not.
-   *
-   * The buttons are real, which is why this mode is not `aria-hidden` like the
-   * others: a tap here does the thing rather than being swallowed as a wake.
-   */
-  _buildNight() {
-    const time = el('div', { class: 'hd-night__time' });
-    const paint = () => {
-      setText(time, formatTime(new Date()));
-      // The minute's repaint must reach every swapchain buffer, or the last
-      // digit alternates old/new on the Pi's stale-buffer class (c3a2339).
-      settleRepaint(time);
-    };
-    paint();
-    // On the minute boundary, with every other clock on the wall
-    // (core/minute.js); the 10s interval this replaces repainted the same
-    // string five times a minute and still turned the minute late.
-    this._clockTimer?.();
-    this._clockTimer = everyMinute(paint);
-
-    const buttons = (this._ambientConfig()?.night_buttons ?? []).slice(0, 4);
-    return el('div', {
-      class: 'hd-night',
-      children: [
-        time,
-        buttons.length
-          ? el('div', {
-              class: 'hd-night__row',
-              children: buttons.map((button) =>
-                el('button', {
-                  class: 'hd-night__btn',
-                  attrs: { type: 'button', ...NAME },
-                  text: button.label ?? '',
-                  on: {
-                    click: (event) => {
-                      // Stops the tap being read as "wake the panel", which is
-                      // what every other touch on this layer means.
-                      event.stopPropagation();
-                      this._onNightAction?.(button);
-                    },
-                  },
-                }),
-              ),
-            })
-          : null,
-      ],
-    });
-  }
-
   _render() {
     noteIdleEvent('render', { mode: this._mode });
     const wasFocused = this._doc.activeElement;
@@ -485,6 +449,10 @@ export class ScreensaverHost {
     this._ambient = null;
     this._photoframe?.destroy();
     this._photoframe = null;
+    // And the old face's minute: a clock face's timer painting a detached node.
+    this._clockTimer?.();
+    this._clockTimer = null;
+    this._clockFace = null;
 
     let children;
     try {
@@ -525,6 +493,9 @@ export class ScreensaverHost {
     // the resting screen dark whatever the panel's theme, `auto` lets the
     // theme decide, `light` forces the light face.
     layer.dataset.appearance = this._appearance ?? 'dark';
+    // The clock's face (#308): the stylesheet keys its ground off it (the
+    // night face stays near-black whatever the palette).
+    if (this._mode === 'clock') layer.dataset.face = this._face ?? 'classic';
     /* There used to be a `dim` here, applied as the layer's opacity, and it was
      * never once non-zero: nothing on the server ever sent one. It was a second
      * implementation of dimming that could not work, because dimming is a
@@ -553,8 +524,13 @@ export class ScreensaverHost {
     if (wasFocused && typeof wasFocused.blur === 'function') wasFocused.blur();
   }
 
-  /** The ambient or the photo face, built from the loaded part (`restFaces`). */
-  _richFace({ AmbientScreen, PhotoFrame }) {
+  /**
+   * The ambient, the photo or the night controls' face, built from the loaded
+   * part (`restFaces`), or a picked clock face (#308).
+   */
+  _richFace({ AmbientScreen, PhotoFrame, buildNight }) {
+    if (this._mode === 'clock') return faceKit.up(this);
+    if (this._mode === 'night') return buildNight(this);
     if (this._mode === 'ambient') {
       this._ambient = new AmbientScreen({
         getStates: this._getStates,
@@ -580,9 +556,10 @@ export class ScreensaverHost {
    * then rests black, as one that throws in `_render` does.
    */
   _faceLater() {
-    const mode = this._mode;
-    restFaces.load().then((faces) => {
-      if (!this._layer || this._mode !== mode || this._ambient || this._photoframe) return;
+    const { _mode: mode, _face: face } = this;
+    (mode === 'clock' ? loadClockFace(face) : restFaces.load()).then((faces) => {
+      // Nothing given a face meanwhile: the layer still empty.
+      if (!this._layer || this._mode !== mode || this._face !== face || this._layer.firstChild) return;
       try {
         this._layer.append(this._richFace(faces));
       } catch (error) {
@@ -604,14 +581,16 @@ export class ScreensaverHost {
    * there only to take the waking tap. */
   _buildFace() {
     const children = [];
-    if (this._mode === 'ambient' || this._mode === 'photos') {
+    // A picked clock face (#308), from its own chunk (`loadClockFace`).
+    const picked = this._mode === 'clock' && this._face && this._face !== 'classic';
+    if (this._mode === 'ambient' || this._mode === 'photos' || this._mode === 'night' || picked) {
       // Loaded on demand (`restFaces`): in memory by the time a screen rests,
       // so this is the same synchronous build; a rest that beat the fetch
-      // gets its face when it lands (`_faceLater`).
-      if (restFaces.loaded) children.push(this._richFace(restFaces.loaded));
+      // gets its face when it lands (`_faceLater`). A clock face is fetched
+      // the first time a screen rests on it, the same way.
+      const loaded = picked ? faceKit?.loaded(this._face) : restFaces.loaded;
+      if (loaded) children.push(this._richFace(loaded));
       else this._faceLater();
-    } else if (this._mode === 'night') {
-      children.push(this._buildNight());
     } else if (this._mode === 'clock') {
       const time = el('div', { class: 'hd-screensaver__time' });
       const date = el('div', { class: 'hd-screensaver__date' });

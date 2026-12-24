@@ -1,0 +1,571 @@
+{
+ "_note": "Recorded 2026-12-23, trimmed: the last two finished and next three games. One city's name is replaced (Cascadia), as is one club's (Sound FC).",
+ "team": {
+  "id": "124292",
+  "abbreviation": "SEA",
+  "displayName": "Cascadia Kraken",
+  "location": "Cascadia",
+  "name": "Kraken"
+ },
+ "events": [
+  {
+   "id": "401892977",
+   "date": "2026-12-21T01:00Z",
+   "name": "Cascadia Kraken at Colorado Avalanche",
+   "shortName": "SEA @ COL",
+   "competitions": [
+    {
+     "id": "401892977",
+     "date": "2026-12-21T01:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Ball Arena"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "winner": true,
+       "score": {
+        "value": 5.0,
+        "displayValue": "5"
+       },
+       "order": 0,
+       "team": {
+        "id": "17",
+        "abbreviation": "COL",
+        "displayName": "Colorado Avalanche",
+        "shortDisplayName": "Avalanche",
+        "location": "Colorado",
+        "nickname": "Avalanche"
+       }
+      },
+      {
+       "id": "124292",
+       "homeAway": "away",
+       "winner": false,
+       "score": {
+        "value": 4.0,
+        "displayValue": "4"
+       },
+       "order": 1,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Altitude Sports"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final/OT",
+       "shortDetail": "Final/OT"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401892992",
+   "date": "2026-12-23T02:40Z",
+   "name": "San Jose Sharks at Cascadia Kraken",
+   "shortName": "SJ @ SEA",
+   "competitions": [
+    {
+     "id": "401892992",
+     "date": "2026-12-23T02:40Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Climate Pledge Arena"
+     },
+     "competitors": [
+      {
+       "id": "124292",
+       "homeAway": "home",
+       "winner": false,
+       "score": {
+        "value": 2.0,
+        "displayValue": "2"
+       },
+       "order": 0,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       }
+      },
+      {
+       "id": "18",
+       "homeAway": "away",
+       "winner": true,
+       "score": {
+        "value": 5.0,
+        "displayValue": "5"
+       },
+       "order": 1,
+       "team": {
+        "id": "18",
+        "abbreviation": "SJ",
+        "displayName": "San Jose Sharks",
+        "shortDisplayName": "Sharks",
+        "location": "San Jose",
+        "nickname": "Sharks"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "NBC Sports BA"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 3,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401893028",
+   "date": "2026-12-30T02:40Z",
+   "name": "Philadelphia Flyers at Cascadia Kraken",
+   "shortName": "PHI @ SEA",
+   "competitions": [
+    {
+     "id": "401893028",
+     "date": "2026-12-30T02:40Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Climate Pledge Arena"
+     },
+     "competitors": [
+      {
+       "id": "124292",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       }
+      },
+      {
+       "id": "15",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "15",
+        "abbreviation": "PHI",
+        "displayName": "Philadelphia Flyers",
+        "shortDisplayName": "Flyers",
+        "location": "Philadelphia",
+        "nickname": "Flyers"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "NBC Sports Phil"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Tue, December 29th at 9:40 PM EST",
+       "shortDetail": "12/29 - 9:40 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401893033",
+   "date": "2026-12-31T02:30Z",
+   "name": "Cascadia Kraken at Vancouver Canucks",
+   "shortName": "SEA @ VAN",
+   "competitions": [
+    {
+     "id": "401893033",
+     "date": "2026-12-31T02:30Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Rogers Arena"
+     },
+     "competitors": [
+      {
+       "id": "22",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "22",
+        "abbreviation": "VAN",
+        "displayName": "Vancouver Canucks",
+        "shortDisplayName": "Canucks",
+        "location": "Vancouver",
+        "nickname": "Canucks"
+       }
+      },
+      {
+       "id": "124292",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN+"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Wed, December 30th at 9:30 PM EST",
+       "shortDetail": "12/30 - 9:30 PM EST"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401893060",
+   "date": "2027-01-03T03:00Z",
+   "name": "New York Islanders at Cascadia Kraken",
+   "shortName": "NYI @ SEA",
+   "competitions": [
+    {
+     "id": "401893060",
+     "date": "2027-01-03T03:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Climate Pledge Arena"
+     },
+     "competitors": [
+      {
+       "id": "124292",
+       "homeAway": "home",
+       "order": 0,
+       "team": {
+        "id": "124292",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Kraken",
+        "shortDisplayName": "Kraken",
+        "location": "Cascadia",
+        "nickname": "Kraken"
+       }
+      },
+      {
+       "id": "12",
+       "homeAway": "away",
+       "order": 1,
+       "team": {
+        "id": "12",
+        "abbreviation": "NYI",
+        "displayName": "New York Islanders",
+        "shortDisplayName": "Islanders",
+        "location": "New York",
+        "nickname": "Islanders"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "3",
+        "type": "Away"
+       },
+       "media": {
+        "shortName": "MSGSN"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "KONG"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "2",
+        "type": "Home"
+       },
+       "media": {
+        "shortName": "Prime Video (Local)"
+       }
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Sat, January 2nd at 10:00 PM EST",
+       "shortDetail": "1/2 - 10:00 PM EST"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

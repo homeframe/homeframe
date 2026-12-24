@@ -1,5 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 
 def stamp(*, minutes: float = 0.0, days: float = 0.0) -> str:
     return (datetime.now(UTC) - timedelta(minutes=minutes, days=days)).isoformat()
@@ -145,3 +147,15 @@ def test_the_resting_screen_defaults_dark() -> None:
     policy = ScreenPolicy()
     assert policy.idle_appearance == "dark"
     assert ScreenPolicy(idle_appearance="auto").idle_appearance == "auto"
+
+
+def test_a_clock_face_is_one_of_the_faces_or_none() -> None:
+    """#308: a screen's clock face is a named face; None is its screensaver's."""
+    from homeframe.models.clock_face import CLOCK_FACES
+    from homeframe.models.panel import ScreenPolicy
+
+    assert ScreenPolicy().clock_face is None
+    for face in CLOCK_FACES:
+        assert ScreenPolicy(clock_face=face).clock_face == face
+    with pytest.raises(ValueError):
+        ScreenPolicy(clock_face="sundial")

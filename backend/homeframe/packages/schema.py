@@ -22,7 +22,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
-from homeframe.models.dashboard import MAX_TILES
+from homeframe.models.dashboard import MAX_NAMED_PAGES, MAX_TILES, NamedPageIcon, PageNav
 
 KIND = "homeframe-board"
 PACKAGE_KIND = "homeframe-package"
@@ -38,6 +38,11 @@ ARRANGE_FLOOR = "0.3.1"
 #: #240). A file that carries one asks for it, as #200 did for the arrangement
 #: itself: an older install then says "needs a newer Homeframe".
 TABLET_ARRANGE_FLOOR = "0.3.5"
+#: The first Homeframe that reads a board's named pages (`Layout.pages`, #305,
+#: #309). A file that carries them asks for it, as an arrangement does. This
+#: build's own version until the release that ships them: set it to that
+#: release's number then (a floor above the running version refuses the file).
+PAGES_FLOOR = "0.3.8"
 
 #: Tile kinds a board can lead with: a candidate key's part before the colon
 #: (core/window_plan.py). Anything else is a widget a newer Homeframe has.
@@ -151,6 +156,8 @@ Name = _text(60, 1)
 Description = _text(300)
 Author = _text(60)
 Describe = _text(80, 1)
+#: A named page's name (models/dashboard.py NamedPage.name).
+PageName = _text(24, 1)
 Word = Annotated[str, Field(pattern=_WORD)]
 
 
@@ -229,6 +236,22 @@ class SharedArrange(SharedLayer):
     shapes: dict[Literal["phone", "tablet", "tv"], SharedLayer] = {}
 
 
+class SharedPage(_Closed):
+    """One named page of a shared board (#305): its name, its picture, and the
+    tiles it holds by role (or a copy's name), never the sharer's tile keys."""
+
+    name: PageName  # type: ignore[valid-type]
+    icon: NamedPageIcon | None = None
+    tiles: Annotated[list[Word], Field(max_length=2 * MAX_TILES)] = []
+
+
+class SharedPages(_Closed):
+    """A shared board's named pages and how a screen moves between them."""
+
+    nav: PageNav = "tabs"
+    pages: Annotated[list[SharedPage], Field(min_length=2, max_length=MAX_NAMED_PAGES)]
+
+
 class Layout(_Closed):
     tiles: Annotated[list[Tile], Field(min_length=1, max_length=MAX_TILES)]
     scenes: Annotated[list[Literal[SCENE_WORDS]], Field(max_length=MAX_SCENES)] = []  # type: ignore[valid-type]
@@ -238,6 +261,8 @@ class Layout(_Closed):
     #: How the tiles sit (#149): sizes, order, pins, hidden tiles, tiles shown
     #: twice, and times of day; one layer per screen shape, in place of the board's.
     arrange: SharedArrange | None = None
+    #: The board's named pages (#305): Home, Cameras, Kids, each with its tiles by role.
+    pages: SharedPages | None = None
 
 
 class BoardDoc(_Closed):
@@ -296,6 +321,11 @@ class BoardDoc(_Closed):
             unknown = layer.names() - set(self.roles) - set(layer.copies)
             if unknown:
                 raise ValueError(f"layout.arrange: {sorted(unknown)[0]!r} is not one of the roles")
+        copies = set(shared.copies) if shared else set()
+        for page in self.layout.pages.pages if self.layout.pages else ():
+            unknown = set(page.tiles) - set(self.roles) - copies
+            if unknown:
+                raise ValueError(f"layout.pages: {sorted(unknown)[0]!r} is not one of the roles")
         return self
 
     def unknown_widgets(self) -> list[str]:

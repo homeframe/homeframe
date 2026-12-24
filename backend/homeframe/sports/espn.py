@@ -1,0 +1,291 @@
+"""The built-in source: ESPN's public site API.
+
+    https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/teams
+    https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/teams/<id>/schedule
+    https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/scoreboard
+
+No key and no account, and also no documentation and no promise: ESPN can
+change or close it at any time. So everything here reads defensively (a field
+missing is a field unsaid, never an error), the poller (service.py) caches and
+backs off, and the help article says plainly that the source is unofficial.
+
+The two endpoints describe a game in two slightly different shapes (a
+schedule's score is `{"value", "displayValue"}`, a scoreboard's a string; a
+schedule's broadcasts are `[{type, market, media}]`, a scoreboard's
+`[{market, names}]` beside `geoBroadcasts` in the schedule's shape). `game()`
+reads either into one shape, the one TeamTracker's sensors are read into too
+(teamtracker.py) and the screens draw:
+
+    {"id", "state": "pre" | "in" | "post", "start" (ISO, UTC), "time_known",
+     "home" (our team at home), "opponent": {"name", "short", "abbr"},
+     "score": {"team", "opponent"} | None, "status" (ESPN's short line: "Final",
+     "12:34 - 2nd", "63'"), "period", "clock", "winner", "venue",
+     "broadcasts": [{"name", "type": "tv" | "streaming" | "radio" | "",
+                     "market": "national" | "home" | "away" | ""}],
+     "network" (the one to show), "last_play"}
+
+The broadcasts are kept as given, every one of them, for the "put it on the
+TV" step that follows (#306).
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from typing import Any
+
+import httpx
+
+from homeframe.core.logging import get_logger
+from homeframe.sports.leagues import League
+
+log = get_logger(__name__)
+
+BASE = "https://site.api.espn.com/apis/site/v2/sports"
+#: One request's limit: a screen's ask never waits longer on ESPN than this.
+TIMEOUT = 8.0
+#: The most a response may be (a season's schedule is about half a megabyte).
+MAX_BYTES = 4 * 1024 * 1024
+
+
+class SourceError(Exception):
+    """ESPN did not answer with something readable. `retry_after`: seconds it asked for."""
+
+    def __init__(self, message: str, *, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def teams_url(league: League) -> str:
+    return f"{BASE}/{league.sport}/{league.path}/teams"
+
+
+def schedule_url(league: League, team_id: str) -> str:
+    return f"{BASE}/{league.sport}/{league.path}/teams/{team_id}/schedule"
+
+
+def scoreboard_url(league: League) -> str:
+    return f"{BASE}/{league.sport}/{league.path}/scoreboard"
+
+
+async def get_json(url: str) -> dict[str, Any]:
+    """GET one of the URLs above. Raises SourceError."""
+    try:
+        async with httpx.AsyncClient(
+            timeout=TIMEOUT, follow_redirects=False, headers={"Accept": "application/json"}
+        ) as client:
+            response = await client.get(url)
+    except httpx.HTTPError as exc:
+        raise SourceError(f"ESPN did not answer ({exc.__class__.__name__})") from exc
+    if response.status_code == 429 or response.status_code >= 500:
+        after = response.headers.get("retry-after")
+        try:
+            wait = float(after) if after else None
+        except ValueError:
+            wait = None
+        raise SourceError(f"ESPN is busy ({response.status_code})", retry_after=wait)
+    if response.status_code != 200:
+        raise SourceError(f"ESPN answered {response.status_code}")
+    if len(response.content) > MAX_BYTES:
+        raise SourceError("ESPN's answer was too large")
+    try:
+        body = response.json()
+    except ValueError as exc:
+        raise SourceError("ESPN's answer was not JSON") from exc
+    if not isinstance(body, dict):
+        raise SourceError("ESPN's answer was not an object")
+    return body
+
+
+# --- reading ----------------------------------------------------------------------
+
+
+def _text(value: Any) -> str:
+    return value.strip() if isinstance(value, str) else ""
+
+
+_CLUB_SUFFIX = re.compile(r"\s+(?:FC|SC|CF)$")
+
+
+def team_of(raw: Any) -> dict[str, str]:
+    """A team as the picker and the tile name it."""
+    t = raw if isinstance(raw, dict) else {}
+    name = _text(t.get("displayName")) or _text(t.get("name"))
+    short = _text(t.get("shortDisplayName"))
+    if not short or (name != short and name.startswith(short + " ")):
+        # A soccer club's short name is its city ("Atlanta" for Atlanta United
+        # FC): the club's own name says which team, as the other leagues' do.
+        short = _text(t.get("nickname")) or _CLUB_SUFFIX.sub("", name) or short
+    return {
+        "id": _text(str(t.get("id") or "")),
+        "name": name,
+        "short": short or _text(t.get("name")),
+        "abbr": _text(t.get("abbreviation")),
+    }
+
+
+def teams(body: dict[str, Any]) -> list[dict[str, str]]:
+    """The league's teams from its `/teams` answer, by name."""
+    found: list[dict[str, str]] = []
+    for sport in body.get("sports") or []:
+        for league in (sport or {}).get("leagues") or []:
+            for entry in (league or {}).get("teams") or []:
+                team = team_of((entry or {}).get("team"))
+                if team["id"] and team["name"]:
+                    found.append(team)
+    return sorted(found, key=lambda t: t["name"].lower())
+
+
+def _score(value: Any) -> str | None:
+    if isinstance(value, dict):
+        value = value.get("displayValue", value.get("value"))
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if value is None or value == "":
+        return None
+    return str(value)
+
+
+def _when(value: Any) -> str | None:
+    """ESPN's "2026-12-27T18:00Z" as an ISO instant in UTC, or None."""
+    text = _text(value)
+    if not text:
+        return None
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return when.astimezone(UTC).isoformat().replace("+00:00", "Z")
+
+
+_TYPES = {"tv": "tv", "streaming": "streaming", "radio": "radio", "web": "streaming"}
+
+
+def broadcasts(competition: dict[str, Any]) -> list[dict[str, str]]:
+    """Every broadcast ESPN lists for a game, as given: name, kind, market."""
+    seen: set[tuple[str, str]] = set()
+    out: list[dict[str, str]] = []
+
+    def add(name: str, kind: str, market: str) -> None:
+        name = name.strip()
+        if not name or (name, market) in seen:
+            return
+        seen.add((name, market))
+        out.append({"name": name, "type": kind, "market": market})
+
+    detailed = competition.get("geoBroadcasts") or []
+    if not detailed and any(
+        isinstance(b, dict) and "media" in b for b in competition.get("broadcasts") or []
+    ):
+        detailed = competition.get("broadcasts") or []
+    for b in detailed:
+        if not isinstance(b, dict):
+            continue
+        kind = _TYPES.get(_text((b.get("type") or {}).get("shortName")).lower(), "")
+        market = _text((b.get("market") or {}).get("type")).lower()
+        add(_text((b.get("media") or {}).get("shortName")), kind, market)
+    if not out:
+        # The scoreboard's own shape: names by market, no kind.
+        for b in competition.get("broadcasts") or []:
+            if not isinstance(b, dict):
+                continue
+            market = _text(b.get("market")).lower()
+            for name in b.get("names") or []:
+                add(_text(name), "", market)
+    return out
+
+
+def network(found: list[dict[str, str]], home: bool | None) -> str | None:
+    """The one place to say it is on: national TV first, then our team's own
+    local channel, then national streaming, then whatever there is. (An NHL
+    game lists ESPN+ nationally nearly every night; the local channel is what
+    a household at home turns on.)"""
+    ours = "home" if home else "away"
+
+    def first(**want: str) -> str | None:
+        for b in found:
+            if all(b.get(k) == v for k, v in want.items()):
+                return b["name"]
+        return None
+
+    return (
+        first(market="national", type="tv")
+        or first(market=ours, type="tv")
+        or first(market="national", type="streaming")
+        or first(market="national")
+        or first(market=ours)
+        or (found[0]["name"] if found else None)
+    )
+
+
+def game(event: Any, team_id: str) -> dict[str, Any] | None:
+    """One event of a schedule or a scoreboard, seen from `team_id`'s side;
+    None when the team is not in it or it cannot be read."""
+    if not isinstance(event, dict):
+        return None
+    competitions = event.get("competitions") or []
+    competition = competitions[0] if competitions and isinstance(competitions[0], dict) else {}
+    competitors = [c for c in competition.get("competitors") or [] if isinstance(c, dict)]
+    ours = next(
+        (
+            c
+            for c in competitors
+            if str((c.get("team") or {}).get("id") or c.get("id")) == str(team_id)
+        ),
+        None,
+    )
+    if ours is None:
+        return None
+    theirs = next((c for c in competitors if c is not ours), {})
+    status = competition.get("status") or event.get("status") or {}
+    kind = status.get("type") or {}
+    state = _text(kind.get("state")).lower()
+    if state not in ("pre", "in", "post"):
+        return None
+    start = _when(competition.get("date") or event.get("date"))
+    if start is None:
+        return None
+    home = _text(ours.get("homeAway")).lower() == "home"
+    found = broadcasts(competition)
+    score = None
+    if state != "pre":
+        mine, other = _score(ours.get("score")), _score(theirs.get("score"))
+        if mine is not None and other is not None:
+            score = {"team": mine, "opponent": other}
+    winner = (
+        ours.get("winner") if state == "post" and isinstance(ours.get("winner"), bool) else None
+    )
+    period = status.get("period")
+    return {
+        "id": _text(str(event.get("id") or competition.get("id") or "")),
+        "state": state,
+        "start": start,
+        # "TBD": ESPN has the day but not the hour (an NFL week's flexed game).
+        "time_known": competition.get("timeValid", event.get("timeValid", True)) is not False,
+        "home": home,
+        "opponent": {k: v for k, v in team_of(theirs.get("team")).items() if k != "id"},
+        "score": score,
+        "status": _text(kind.get("shortDetail")) or _text(kind.get("detail")) or None,
+        "period": period if isinstance(period, int) else None,
+        "clock": _text(status.get("displayClock")) or None,
+        "winner": winner,
+        "venue": _text((competition.get("venue") or {}).get("fullName")) or None,
+        "broadcasts": found,
+        "network": network(found, home),
+        "last_play": _last_play(competition),
+    }
+
+
+def _last_play(competition: dict[str, Any]) -> str | None:
+    """The scoreboard's line on the last play, during a game (football, mostly)."""
+    situation = competition.get("situation")
+    last = situation.get("lastPlay") if isinstance(situation, dict) else None
+    return (_text(last.get("text")) or None) if isinstance(last, dict) else None
+
+
+def games(body: dict[str, Any], team_id: str) -> list[dict[str, Any]]:
+    """The team's games in a schedule or scoreboard answer, by start."""
+    found = [g for g in (game(e, team_id) for e in body.get("events") or []) if g]
+    return sorted(found, key=lambda g: g["start"])

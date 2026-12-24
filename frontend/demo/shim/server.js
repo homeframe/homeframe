@@ -14,6 +14,7 @@
 import { createMockMusicServer } from '../../src/pages/music-mode/mock.js';
 import { createHouse } from './house.js';
 import { createQueues } from './queues.js';
+import { COVERS, coverArt, slug } from './pictures.js';
 import { calendarEvents, eventsBetween, forecast, shifter, sunUp } from './time.js';
 import { eventFrames } from './events.js';
 import { hear, read, tell, write } from './shared.js';
@@ -283,6 +284,11 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
   for (const frames of Object.values(sockets)) {
     for (const frame of frames) if (frame.type === 'states') Object.assign(initial, frame.states);
   }
+  // A playing speaker's cover: the demo's own photograph at its full address (so
+  // the app takes it as a picture from anywhere and loads it as it is), or one
+  // drawn for an album it has none for. Nothing to put right, nothing leaves.
+  const site = globalThis.location?.origin ?? 'https://demo.example';
+  const speakerCover = (album) => (COVERS.includes(slug(album)) ? `${site}${base}/art/covers/${slug(album)}.webp` : coverArt(album));
   const house = createHouse({ states: initial, sunUp: () => (awake ? awake === 'day' : sunUp(clock())) });
   // The demo's speakers are Music Assistant's, so the Now Playing card has a queue to list.
   for (const [entity] of SPEAKERS) {
@@ -290,7 +296,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
     if (!st) continue;
     st.attributes = { ...(st.attributes ?? {}), mass_player_type: 'player' };
     // Its album's cover, as Music Assistant gives a playing speaker one (pictures.js finds the picture).
-    if (st.attributes.media_album_name && !st.attributes.entity_picture) st.attributes.entity_picture = cover(st.attributes.media_album_name);
+    if (st.attributes.media_album_name && !st.attributes.entity_picture) st.attributes.entity_picture = speakerCover(st.attributes.media_album_name);
   }
   // The house is kept as captured (metric); a screen in a °F language sees it in US units (units.js).
   const appearance = Object.values(sockets).flat().find((f) => f.type === 'hello')?.appearance;
@@ -592,7 +598,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
       const speaker = house.states['media_player.living_room_speaker'];
       if (speaker) {
         Object.assign(speaker.attributes, { media_title: track[0], media_artist: track[1], media_album_name: track[2],
-          media_duration: 200, media_position: 0, entity_picture: cover(track[2]) });
+          media_duration: 200, media_position: 0, entity_picture: speakerCover(track[2]) });
         house.call('media_player', 'media_play', { entity_id: speaker.entity_id }, {});
       }
       return true;
@@ -870,7 +876,7 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
         if (!entity) continue;
         Object.assign(house.states[entity].attributes, {
           media_title: track[0], media_artist: track[1], media_album_name: track[2], media_duration: 200,
-          media_position: 0, entity_picture: cover(track[2]),
+          media_position: 0, entity_picture: speakerCover(track[2]),
         });
         house.call('media_player', 'media_play', { entity_id: entity }, {});
       }

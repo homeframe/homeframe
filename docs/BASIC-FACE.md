@@ -19,6 +19,8 @@ room's lights. It was a page that said "this browser is too old" before.
   thermostat (shown, never switched);
 - sensor tiles as readings: a temperature, a humidity, a battery level, and whether
   a door or a window is open (never a button);
+- a board's named pages (Home, Cameras, Kids) as a row of buttons over the tiles,
+  each showing its own tiles; back to Home after five minutes without a touch;
 - the board's scenes as a row of buttons under the tiles: its scene tiles and the
   room's own scenes, up to six, where the screen may run them;
 - a dark, quiet page at night: the screen's own night hours, or when the house's

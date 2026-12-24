@@ -762,7 +762,7 @@ class ScreenScheduler:
                 self._guessed.add(panel.id)
                 return self._decide(panel, AWAKE, "first_tick")
             if (now - last).total_seconds() >= max(policy.idle_seconds, self.min_idle_seconds):
-                return self._decide(panel, policy.idle_mode, "idle")
+                return self._decide(panel, policy.rest_mode, "idle")
 
         return self._decide(panel, AWAKE, "activity")
 
@@ -1222,6 +1222,9 @@ class ScreenScheduler:
                 # direct instruction; `auto` follows the theme (the artifact's
                 # per-theme rest tokens); `light` forces the light face.
                 appearance=getattr(panel.screen, "idle_appearance", "dark"),
+                # The clock face (#308): the screen's own, else its
+                # screensaver's. Only for the clock; the page draws the face.
+                clock_face=_clock_face(panel) if target == "clock" else None,
                 # The clock's numbers and the server's time, so the page turns
                 # the picture by itself (frontend runtime/okwake.js).
                 okwake=(
@@ -1433,3 +1436,9 @@ def _instant(value: Any) -> datetime | None:
             return None
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
     return None
+
+
+def _clock_face(panel: Any) -> str | None:
+    """The face a resting clock wears (#308): the screen's own, else its screensaver's."""
+    screen = getattr(panel, "screen", None)
+    return getattr(screen, "clock_face", None) or getattr(screen, "idle_face", None)

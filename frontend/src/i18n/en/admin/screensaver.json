@@ -14,5 +14,16 @@
   "admin.screensaver.caption.hint": "Under the clock of a wall or tablet resting on these photos. Only Immich’s photos carry a date and a place.",
   "admin.screensaver.caption.date": "When the photo was taken",
   "admin.screensaver.caption.place": "And where",
-  "admin.screensaver.afterIdle": "{time} without a touch"
+  "admin.screensaver.afterIdle": "{time} without a touch",
+  "admin.screensaver.style.clock": "A clock face",
+  "admin.screensaver.face.label": "Clock face",
+  "admin.screensaver.face.hint": "What walls and tablets resting on this screensaver show. TVs keep their photos.",
+  "admin.screensaver.face.classic": "Time and date",
+  "admin.screensaver.face.big": "Big time",
+  "admin.screensaver.face.analog": "Analog",
+  "admin.screensaver.face.word": "In words (English)",
+  "admin.screensaver.face.flip": "Flip clock",
+  "admin.screensaver.face.night": "Night: dim and warm",
+  "admin.screensaver.face.own": "As its screensaver",
+  "admin.screensaver.face.ownHint": "Pick a face to rest this screen on a clock, whatever its screensaver shows. The word clock is in English; a screen in another language shows the big time instead."
 }

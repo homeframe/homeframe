@@ -58,6 +58,16 @@ def _has_pets(ctx: AppContext) -> bool:
         return False
 
 
+def _has_teams(ctx: AppContext) -> bool:
+    """Whether the household follows a team (sports/service.py)."""
+    from homeframe.sports.service import sports_of
+
+    try:
+        return bool(sports_of(ctx).teams())
+    except Exception:  # noqa: BLE001 - the room's tiles do not wait on the teams
+        return False
+
+
 async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
     room = ctx.panels.get_room(room_id)
     area = ctx.registry.get_area(room_id)
@@ -109,6 +119,12 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
         pets = Candidate("pets", "pets", "Pets fed", default=False)
         plan["_objects"].append(pets)
         plan["candidates"].append(pets.to_dict())
+    if _has_teams(ctx):
+        # The household's teams (#306): one Sports tile, offered once a team
+        # is followed, and never picked for anybody.
+        sports = Candidate("sports", "sports", "Sports", default=False)
+        plan["_objects"].append(sports)
+        plan["candidates"].append(sports.to_dict())
     return {
         "name": name,
         "plan": plan,
@@ -505,7 +521,7 @@ def _arranged_as(
     """The board with the arrangement of the shared board it was made from
     (#200), on the room's own tiles. A board the household arranged already
     keeps its own: a template is where a room starts, it never undoes work."""
-    if chosen is None or not chosen.arrange or dashboard.arrange is not None:
+    if chosen is None or not (chosen.arrange or chosen.pages):
         return dashboard
     if len(config.get("tiles") or []) != len(picks):
         return dashboard
@@ -516,8 +532,16 @@ def _arranged_as(
         [pick.key for pick in picks],
         board_templates.KIND_ALIASES,
     )
-    arranged = arrangement.adopt(chosen.arrange, config["tiles"], role_of)
-    return dashboard if arranged is None else dashboard.model_copy(update={"arrange": arranged})
+    if chosen.arrange and dashboard.arrange is None:
+        arranged = arrangement.adopt(chosen.arrange, config["tiles"], role_of)
+        if arranged is not None:
+            dashboard = dashboard.model_copy(update={"arrange": arranged})
+    # Its named pages (#305) too, where the household made none of its own.
+    if chosen.pages and dashboard.named_pages is None:
+        named = arrangement.adopt_pages(chosen.pages, chosen.arrange, config["tiles"], role_of)
+        if named is not None:
+            dashboard = dashboard.model_copy(update={"named_pages": named})
+    return dashboard
 
 
 async def compose_board(

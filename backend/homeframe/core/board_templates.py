@@ -46,6 +46,9 @@ class BoardTemplate:
     #: it. A room's window made from the template starts arranged (#200).
     arrange: dict[str, Any] | None = None
     roles: tuple[str, ...] = ()
+    #: Its named pages, by role (packages/schema.py `SharedPages` as JSON, #305):
+    #: a room's window made from it starts with them.
+    pages: dict[str, Any] | None = None
 
     def public(self) -> dict[str, Any]:
         return {"id": self.id, "name": self.name, "description": self.description}

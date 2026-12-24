@@ -25,7 +25,9 @@ def wall_idle(profile: Screensaver) -> dict[str, Any]:
     """The ScreenPolicy idle fields a wall wears for this profile."""
     return {
         "idle_seconds": profile.start_after_minutes * 60 if profile.enabled else 0,
-        "idle_mode": "photos" if profile.style == "frame" else "ambient",
+        "idle_mode": {"frame": "photos", "clock": "clock"}.get(profile.style, "ambient"),
+        # The profile's clock face (#308); a screen's own `clock_face` wins.
+        "idle_face": profile.clock_face if profile.style == "clock" else None,
     }
 
 

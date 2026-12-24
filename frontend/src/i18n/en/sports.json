@@ -1,0 +1,14 @@
+{
+  "sports.tile.vs": "{team} vs {opponent}",
+  "sports.tile.at": "{team} at {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "Final",
+  "sports.tile.live": "Live now",
+  "sports.tile.today": "Today",
+  "sports.tile.tomorrow": "Tomorrow",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "time TBD",
+  "sports.tile.later": "Next: {day}",
+  "sports.tile.none": "No games soon",
+  "sports.tile.noTeams": "No teams yet"
+}

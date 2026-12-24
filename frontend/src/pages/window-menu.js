@@ -19,7 +19,7 @@ import { avatarStyle, personFor } from '../core/people.js';
 import { pictureFor } from '../widgets/people.js';
 import { todoListFace } from '../widgets/tier2.js';
 import { kitchen, mealsWidget, recipesWidget } from './kitchen.js';
-import { choresIo, choresSheet } from './window-chores.js';
+import { choresIo } from './window-chores-io.js';
 import { t } from '../core/i18n.js';
 import { getJson } from '../runtime/api.js';
 import { canOpenAppSettings, openAppSettings } from '../core/app-bridge.js';
@@ -41,7 +41,13 @@ export const intercomSheetPart = lazyPart('intercom sheet', () => import('./wind
 export const wallSoundPart = lazyPart('wall sound sheet', () => import('./window-sound.js'));
 /* The Timers and Wi-Fi sheets (window-menu-sheets.js): opened by a person from
  * the menu, on few screens and seldom; fetched ahead in idle time like the rest. */
-export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-menu-sheets.js'));
+export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-menu-sheets.js')
+  // The inbox's rows are the chore chart's (window-chores.js chartParts): its stylesheet with them.
+  .then(async (module) => { await module.styles(); return module; }));
+/* The chore chart (window-chores.js) and its stylesheet: opened by a person
+ * from the menu, in a house that keeps chores; fetched ahead in idle time. */
+export const choresPart = lazyPart('chores', () => import('./window-chores.js')
+  .then(async (module) => { await module.styles(); return module; }));
 /* The car (window-car.js): on few boards, opened by a person. */
 const carCode = lazyPart('car', () => import('./window-car.js'));
 /** How long an answer about the wall's sound stands before the menu asks again. */
@@ -392,22 +398,24 @@ export function installMenu(w) {
     if (hasChores === null) askChores();
     return hasChores !== false;
   };
-  const openChores = () => w.openBuilt(choresSheet(choresIo, { say: (text) => w.showNote?.(text, 'info') }), { back: openHouse, route: 'chores' });
+  const openChores = () => withPart(choresPart, ({ choresSheet }) => w.openBuilt(
+    choresSheet(choresIo, { say: (text) => w.showNote?.(text, 'info') }), { back: openHouse, route: 'chores' }));
 
   // Kitchen timers with no recipe (window-timers.js): on every screen that has the menu.
   // Its code is on demand (`menuSheetsPart`), and in memory by now unless the
   // tap beat the fetch ahead: then the sheet opens once the code is here, once.
-  let menuSheetWaiting = false;
-  const withMenuSheets = (open) => {
-    if (menuSheetsPart.loaded) {
-      open(menuSheetsPart.loaded);
+  const waiting = new Set();
+  const withPart = (part, open) => {
+    if (part.loaded) {
+      open(part.loaded);
       return;
     }
-    if (menuSheetWaiting) return;
-    menuSheetWaiting = true;
-    menuSheetsPart.load().then(open, (error) => console.error('homeframe: the sheet could not be loaded', error))
-      .finally(() => { menuSheetWaiting = false; });
+    if (waiting.has(part)) return;
+    waiting.add(part);
+    part.load().then(open, (error) => console.error('homeframe: the sheet could not be loaded', error))
+      .finally(() => { waiting.delete(part); });
   };
+  const withMenuSheets = (open) => withPart(menuSheetsPart, open);
   const openTimers = () => withMenuSheets(({ timersSheet }) => w.openBuilt(timersSheet(w.live.api, { say: (text) => w.showNote?.(text, 'info') }), { back: openHouse, route: 'timers' }));
 
   // The household inbox on this wall (window-inbox.js): offered only in a house

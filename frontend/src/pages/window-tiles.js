@@ -485,6 +485,8 @@ export function installTiles(w) {
       }
       t.node.classList.toggle('is-on', Boolean(v.on));
       if (t.tile.kind === 'pets') paintTileFaces(t.label, v.faces);
+      // The Sports tile (#306) words itself, once its part is in (./window-sports.js).
+      w.paintSports?.(t);
       const width = v.bar ? `${v.bar}%` : '0';
       if (t.bar.style.width !== width) {
         t.bar.style.width = width;
@@ -698,6 +700,11 @@ export function installTiles(w) {
     w.energyTimer = setInterval(refreshEnergy, ENERGY_REFRESH_MS);
     void refreshEnergy();
   }
+
+  /* Sports (#306): only a board with the tile, in any room, hand or the
+   * phone's row, loads its part, which reads the house's teams and draws the
+   * tile. The start-up bundle is full, so this is the shortest check there is. */
+  if (JSON.stringify(config).includes('"kind":"sports"')) import('./window-sports.js').then((part) => part.installSports(w));
 
   /** A press on an appliance tile that says "Done": seen, so it is quiet again. */
   function seeAppliance(tile) {

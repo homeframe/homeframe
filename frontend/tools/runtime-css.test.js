@@ -88,6 +88,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
   it('names them, and the readers still read them where they are named', () => {
     expect(onDemand.map(name)).toEqual([
       'detail/entity-history.css',
+      'faces/clock-faces.css',
       'faces/photoframe.css',
       'faces/ambient.css',
       'detail/entity-screen.css',
@@ -96,8 +97,10 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/media-start.css',
       'pages/recipes.css',
       'pages/meals.css',
+      'pages/chores.css',
       'pages/music-mode-screen.css',
       'board/wall-drawing.css',
+      'pages/sports.css',
     ]);
     for (const file of onDemand) expect(parts).toContain(file);
     const css = readRuntimeCss();
@@ -107,10 +110,12 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
     expect(css).toContain('.hd-entity {');
     expect(css).toContain('.hd-history {');
     expect(css).toContain('.hd-photoframe {');
+    expect(css).toContain('.hd-cface {');
     expect(css).toContain('.hd-ambient {');
     expect(css).toContain('.hd-musicface {');
     expect(css).toContain('.hd-musicstart {');
     expect(css).toContain('.hd-mc {');
+    expect(css).toContain('.hd-chores {');
   });
 
   it('keeps them out of the sheet the build makes: the entry imports none of them', () => {
