@@ -166,7 +166,8 @@ def test_a_device_named_entity_reads_as_home_assistant_shows_it() -> None:
     main entity's `original_name` empty: the picker listed its id. Home
     Assistant's own friendly name, else the device's name with the entity's."""
     entities = [
-        {"entity_id": "sensor.dryer", "device_id": "d", "has_entity_name": True, "original_name": None},
+        {"entity_id": "sensor.dryer", "device_id": "d", "has_entity_name": True,
+         "original_name": None},
         {"entity_id": "sensor.dryer_power", "device_id": "d", "has_entity_name": True,
          "original_name": "Power"},
         {"entity_id": "sensor.dryer_left", "device_id": "d", "has_entity_name": True,
