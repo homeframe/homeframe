@@ -520,3 +520,44 @@ class Tunarr(Integration):
         except TunarrError as exc:
             return IntegrationStatus("problem", problem_of(str(exc)))
         return IntegrationStatus("ok", version=version)
+
+
+class Hdhomerun(Integration):
+    """Antenna channels (#314). Its reader (hdhomerun/service.py) reads the
+    tuner's channels every 15 minutes, so its last read is the answer; Test
+    asks the tuner for its discover.json."""
+
+    id, name, credential, help = "hdhomerun", "HDHomeRun", "login", "hdhomerun"
+    fix = "#/settings/connection-hdhomerun"
+
+    def set_up(self, ctx: Any) -> bool:
+        from homeframe.hdhomerun.service import hdhomerun_of
+
+        return hdhomerun_of(ctx).config.is_configured
+
+    def address(self, ctx: Any) -> str:
+        from homeframe.hdhomerun.service import hdhomerun_of
+
+        return hdhomerun_of(ctx).config.url()
+
+    def kept(self, ctx: Any, memory: Memory) -> IntegrationStatus:
+        from homeframe.hdhomerun.service import hdhomerun_of
+
+        service = hdhomerun_of(ctx)
+        found = service.config.get()
+        version = found.firmware if found else ""
+        if service.error:
+            return IntegrationStatus("problem", problem_of(service.error), version=version)
+        if service.read_at:
+            return IntegrationStatus("ok", version=version)
+        return _last_check(memory, self.id) or IntegrationStatus("unknown", version=version)
+
+    async def probe(self, ctx: Any) -> IntegrationStatus | None:
+        from homeframe.hdhomerun.client import HdhrError
+        from homeframe.hdhomerun.service import hdhomerun_of
+
+        try:
+            found = await hdhomerun_of(ctx).client.discover()
+        except HdhrError as exc:
+            return IntegrationStatus("problem", problem_of(str(exc)))
+        return IntegrationStatus("ok", version=str(found.get("FirmwareVersion") or ""))

@@ -20,7 +20,7 @@ A feature marked **Beta** is built and covered by tests, but has not yet run on 
 
 When only part of a feature is new, the whole feature carries the badge and the note names the part. The Homeframe tablet app, for example, runs every day, but its face wake, burn-in shift, auto brightness and motion sensor have not yet run on a real tablet.
 
-Beta now: the tablet app's face wake, burn-in shift, auto brightness and motion sensor (`tablet_app`), people and pets seen by a tablet (`tablet_presence`), e-ink displays, both TRMNL and ESPHome (`eink_displays`), small ESP32 touchscreens (`esp_touchscreens`), which have not yet run on a real board, countdowns (`countdowns`), trash day (`trash_day`), which has not yet run for weeks on a real screen, pets under People and the Pets fed tile (`pets_fed`), which has not yet run on a real wall screen, a tablet as a speaker (`tablet_speaker`), which has played in sync on one real tablet but not yet for weeks, a wall screen's camera as a security camera (`wall_camera`), which has streamed from one real mini PC but not yet for weeks, the OK-to-wake clock for a child's room (`ok_to_wake`), which has not yet run night after night on a real screen, the household report (`household_report`), which has not yet run for weeks in a real house, YouTube on wall screens (`youtube_wall`), which has been tested with a stand-in for YouTube's player and not yet watched on a real wall screen, music that follows you (`music_follow`), which has not yet followed a real person around a real house, a screen's sound in other rooms (`screen_sound`), which has been measured in a lab but has not yet played on a real speaker, kids' drawings among the photos (`kids_drawings`), which no real wall, Frame or TV has shown for weeks yet, inbox approvals on wall screens (`inbox_wall`), which have not yet been used on a real wall screen, live TV channels from Tunarr (`live_tv`), which have not yet run for weeks on a real TV, and custom tiles (`custom_tiles`), whose sandbox is tested in a browser but which have not yet run for weeks on real wall screens. The Home Assistant add-on and the Homeframe integration from HACS are no longer beta: both have real installs (see [HARDWARE.md](HARDWARE.md)).
+Beta now: the tablet app's face wake, burn-in shift, auto brightness and motion sensor (`tablet_app`), people and pets seen by a tablet (`tablet_presence`), e-ink displays, both TRMNL and ESPHome (`eink_displays`), small ESP32 touchscreens (`esp_touchscreens`), which have not yet run on a real board, countdowns (`countdowns`), trash day (`trash_day`), which has not yet run for weeks on a real screen, pets under People and the Pets fed tile (`pets_fed`), which has not yet run on a real wall screen, a tablet as a speaker (`tablet_speaker`), which has played in sync on one real tablet but not yet for weeks, a wall screen's camera as a security camera (`wall_camera`), which has streamed from one real mini PC but not yet for weeks, the OK-to-wake clock for a child's room (`ok_to_wake`), which has not yet run night after night on a real screen, the household report (`household_report`), which has not yet run for weeks in a real house, YouTube on wall screens (`youtube_wall`), which has been tested with a stand-in for YouTube's player and not yet watched on a real wall screen, music that follows you (`music_follow`), which has not yet followed a real person around a real house, a screen's sound in other rooms (`screen_sound`), which has been measured in a lab but has not yet played on a real speaker, kids' drawings among the photos (`kids_drawings`), which no real wall, Frame or TV has shown for weeks yet, inbox approvals on wall screens (`inbox_wall`), which have not yet been used on a real wall screen, live TV channels from an antenna or Tunarr (`live_tv`), which have not yet run for weeks on a real TV, and custom tiles (`custom_tiles`), whose sandbox is tested in a browser but which have not yet run for weeks on real wall screens. The Home Assistant add-on and the Homeframe integration from HACS are no longer beta: both have real installs (see [HARDWARE.md](HARDWARE.md)).
 
 ## Features by tier
 
@@ -55,6 +55,7 @@ Everything Homeframe can use, where it lives, and how Homeframe reaches it.
 | Seerr / Overseerr / Jellyseerr | HTTP directly, with an API key | Requests, Coming soon | — |
 | Immich | HTTP directly, with an API key | Photos, memories | Immich 1.x and later; asset listing via metadata search |
 | Mealie | HTTP directly, with a token | Recipes, meal plan, shopping | Mealie 1 or 2 |
+| HDHomeRun | HTTP directly on the home network, no sign-in (its channels every 15 minutes); now/next from SiliconDust's guide with the tuner's own key; TVs play its streams straight from the tuner | Antenna channels in the Live TV row and On TV now tile, sports cards' channel | Any tuner with discover.json and lineup.json |
 | Tunarr | HTTP directly, no sign-in (its guide once a minute); TVs play its HLS streams straight from it | Live TV row on TVs, On TV now tile | Tunarr 1.0 |
 | Calendars (Google, CalDAV, Local, iCal) | Home Assistant `calendar.*` | Calendar, brief, trips, editing | — |
 | Weather (Met.no and others) | Home Assistant `weather.get_forecasts` | Weather everywhere | — |
@@ -863,15 +864,15 @@ New, Continue watching, This week, Watchlist and Leaving soon from Plex on the T
 
 ### Live TV channels (`live_tv`)
 
-Tunarr's channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
+Antenna channels from an HDHomeRun and your own Tunarr channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
 
 - **Tier:** Optional · **Shows on:** tv, wall, tablet, phone
 - **Without Home Assistant:** Works fully
-- **Beta:** The Live TV row has played a real Tunarr channel in the TV emulator, but has not yet run for weeks on a real TV, and the On TV now tile has not yet put a channel on a real TV. Tell us how it went in an issue on GitHub.
-- **Turn it on:** Settings → Connections → Tunarr (the row: Screens → the TV → Extras; the tile: Rooms → a room → Tiles & scenes)
+- **Beta:** The Live TV row has played a real Tunarr channel in the TV emulator, but has not yet run for weeks on a real TV, and the On TV now tile has not yet put a channel on a real TV. Antenna channels from an HDHomeRun have been read from a real tuner, but the TV app does not show them yet. Tell us how it went in an issue on GitHub.
+- **Turn it on:** Settings → Connections → HDHomeRun or Tunarr (the row: Screens → the TV → Extras; the tile: Rooms → a room → Tiles & scenes)
 - **Builds on:** `tv_app`
 - **Needs:**
-  - Tunarr (`tunarr`). Missing: No Live TV row and no On TV now tile.
+  - HDHomeRun tuner (`hdhomerun`) or Tunarr (`tunarr`). Missing: No Live TV row and no On TV now tile.
 
 ### Requests and Coming soon (`requests`)
 
@@ -1148,6 +1149,7 @@ Home Assistant, screens and TVs find Homeframe by itself, and keep finding it af
 | Plex in Home Assistant (`ha_plex`) | ha_integration | Home Assistant's Plex integration, which shows your Plex players and lets automations play titles. | `media_center`, `watch_on_tv` | [plex](help/plex.md) |
 | A Plex rows publisher (`plex_publisher`) | service | A small program of your own that sends Plex's New, Continue watching, Watchlist and Leaving soon lists to Homeframe. Optional - Homeframe builds the same rows from your Plex server. | `plex_rows` | [plex-rows-publisher](help/plex-rows-publisher.md) |
 | Seerr / Overseerr / Jellyseerr (`overseerr`) | service | A request app for Plex or Jellyfin, where people ask for films and shows to be added. | `media_center`, `requests`, `seasons` | [overseerr](help/overseerr.md) |
+| HDHomeRun tuner (`hdhomerun`) | service | A network TV tuner from SiliconDust that plays free over-the-air channels from an antenna to any device on your home network. | `live_tv` | [hdhomerun](help/hdhomerun.md) |
 | Tunarr (`tunarr`) | service | A server that makes 24/7 live TV channels out of your Plex, Jellyfin or Emby library. | `live_tv` | [tunarr](help/tunarr.md) |
 | Immich (`immich`) | service | A self-hosted photo library, like Google Photos on your own server. | `photos`, `frames`, `kids_drawings` | [immich](help/immich.md) |
 | Mealie (`mealie`) | service | A self-hosted recipe manager and meal planner. | `meal_plan`, `recipes` | [mealie](help/mealie.md) |

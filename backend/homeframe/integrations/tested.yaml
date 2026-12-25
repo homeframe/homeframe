@@ -61,6 +61,11 @@ services:
     newest: "3.32"
     how: Mealie 1 (group paths) and 2 and later (household paths); 3.32.0 in a real home.
 
+  hdhomerun:
+    oldest: null
+    newest: "20261224"
+    how: discover.json, lineup.json, status.json and SiliconDust's guide; a FLEX 4K on firmware 20261224 in a real home.
+
   tunarr:
     oldest: "1.0"
     newest: "2026.12"

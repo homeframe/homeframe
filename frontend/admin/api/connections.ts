@@ -1,4 +1,4 @@
-/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Tunarr, Music, access). */
+/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Tunarr, HDHomeRun, Music, access). */
 
 import type { EntityInfo, AreaInfo, FrigateCamera } from '../types';
 import { ifRevision, request } from './http';
@@ -111,6 +111,13 @@ export const serviceConnectionsApi = {
   getTunarr: () => request<TunarrStatus>('GET', '/api/tunarr/config'),
   saveTunarr: (body: { base_url: string }) => request<TunarrStatus & { channels: number }>('PUT', '/api/tunarr/config', body),
   forgetTunarr: () => request<TunarrStatus>('DELETE', '/api/tunarr/config'),
+  /** HDHomeRun (#314): antenna channels. No sign-in: saving asks the tuner for its discover.json, and saves only then. */
+  getHdhomerun: () => request<HdhrStatus>('GET', '/api/hdhomerun/config'),
+  saveHdhomerun: (body: { base_url: string }) => request<HdhrStatus>('PUT', '/api/hdhomerun/config', body),
+  forgetHdhomerun: () => request<HdhrStatus>('DELETE', '/api/hdhomerun/config'),
+  findHdhomerun: () => request<{ tuners: HdhrFound[] }>('POST', '/api/hdhomerun/find'),
+  testHdhomerun: () => request<HdhrTest>('POST', '/api/hdhomerun/test'),
+  hdhomerunOptions: (body: { guide?: boolean; networks?: Record<string, string> }) => request<HdhrStatus>('PUT', '/api/hdhomerun/options', body),
   getMealie: () => request<MealieStatus>('GET', '/api/mealie/config'),
   saveMealie: (body: { base_url: string; token?: string }) =>
     request<MealieStatus>('PUT', '/api/mealie/config', body),
@@ -216,6 +223,36 @@ export interface MealSettings {
   /** Cook mode: a recipe's ticked steps untouched this many hours start again at step 1. */
   cook_stale_hours?: number;
 }
+
+/** GET /api/hdhomerun/config: the tuner, its channels to pick from, and each broadcast network's channel. */
+export interface HdhrStatus {
+  configured: boolean;
+  base_url: string;
+  model: string;
+  name: string;
+  firmware: string;
+  tuner_count: number;
+  guide: boolean;
+  networks: Record<string, string>;
+  channels: { number: string; name: string }[];
+  /** `number` "" = not on the antenna; `from_guide` = the guide's pick; `picked` = the admin's own. */
+  network_channels: { network: string; number: string; from_guide: boolean; picked: boolean }[];
+  error: string;
+  guide_error: string;
+}
+
+/** POST /api/hdhomerun/find: a tuner found and checked, to pick. */
+export interface HdhrFound {
+  base_url: string;
+  name: string;
+  model: string;
+  tuner_count: number;
+}
+
+/** POST /api/hdhomerun/test. */
+export type HdhrTest =
+  | { ok: false; error: string }
+  | { ok: true; model: string; tuner_count: number; free_tuners: number; channels: number; drm_skipped: number; guide: 'ok' | 'off' | 'failed'; guide_error?: string };
 
 /** GET /api/tunarr/config: the address Homeframe and the TVs reach Tunarr at, and the version it said. */
 export interface TunarrStatus {

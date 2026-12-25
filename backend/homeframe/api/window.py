@@ -36,6 +36,7 @@ from homeframe.core.logging import get_logger
 from homeframe.core.window_plan import Candidate, build_config, house_context, plan_room
 from homeframe.ha import vehicles
 from homeframe.ha.cameras import house_cameras
+from homeframe.hdhomerun.service import hdhomerun_of
 from homeframe.models.dashboard import (
     ENTITY_ID_RE,
     MAX_BOARD_TILES,
@@ -120,9 +121,9 @@ async def _inputs(ctx: AppContext, room_id: str) -> dict[str, Any]:
         energy = Candidate("energy", ENERGY_KIND, "Energy", default=False)
         plan["_objects"].append(energy)
         plan["candidates"].append(energy.to_dict())
-    if tunarr_of(ctx).config.is_configured:
-        # Tunarr's live channels (#310): one "On TV now" tile, offered once
-        # Tunarr is connected, and never picked for anybody.
+    if tunarr_of(ctx).config.is_configured or hdhomerun_of(ctx).config.is_configured:
+        # Live channels, Tunarr's (#310) and the antenna's (#314): one "On TV now"
+        # tile, offered once either is connected, and never picked for anybody.
         live = Candidate("live_tv", LIVE_TV_KIND, "On TV now", default=False)
         plan["_objects"].append(live)
         plan["candidates"].append(live.to_dict())
