@@ -273,7 +273,7 @@ private fun LivePlayer(url: String, modifier: Modifier) {
     var errors by remember(url) { mutableIntStateOf(0) }
     var ready by remember(url) { mutableStateOf(false) }
     val player = remember(url) {
-        Players.builder(ctx).build().apply {
+        Players.logged(Players.builder(ctx).build()).apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
             setMediaItem(MediaItem.fromUri(url))

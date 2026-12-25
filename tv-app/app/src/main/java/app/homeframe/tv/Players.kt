@@ -27,4 +27,10 @@ object Players {
 
     @OptIn(UnstableApi::class)
     fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx))
+
+    /** A debug build logs the player's tracks and decoders (Media3's EventLogger): which sound it picked, and with what. */
+    @OptIn(UnstableApi::class)
+    fun logged(player: ExoPlayer): ExoPlayer = player.apply {
+        if (BuildConfig.DEBUG) addAnalyticsListener(androidx.media3.exoplayer.util.EventLogger("Players"))
+    }
 }
