@@ -21,6 +21,11 @@
       "name": "رقم كبير",
       "description": "قراءة مستشعر واحد، بأكبر حجم يتسع له المربع.",
       "labels": { "value": "القراءة المعروضة" }
+    },
+    "de": {
+      "name": "Große Zahl",
+      "description": "Ein Sensorwert, so groß, wie die Kachel ihn fasst.",
+      "labels": { "value": "Der angezeigte Wert" }
     }
   }
 }

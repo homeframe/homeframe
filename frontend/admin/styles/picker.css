@@ -69,7 +69,10 @@
 .hda-picker__option--clear { color: var(--color-ink-2); }
 .hda-picker__who { display: grid; min-width: 0; flex: 1 1 auto; }
 .hda-picker__domain.hda-chip { min-height: 20px; font-size: var(--text-cap); font-family: var(--font-mono); font-weight: 500; padding: 0 var(--space-xs); }
-.hda-picker__where { flex: none; font-size: var(--text-cap); color: var(--color-ink-2); max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Under the name (#313): the room, then the id as small print. */
+.hda-picker__sub { display: flex; gap: var(--space-xs); min-width: 0; font-size: var(--text-cap); color: var(--color-ink-2); }
+.hda-picker__where { flex: none; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hda-picker__sub .hda-picker__id { min-width: 0; opacity: 0.85; }
 /* A group's members, under it and indented a step per level; the count beside
    the row opens them. */
 .hda-picker__row { display: flex; align-items: stretch; gap: 1px; }

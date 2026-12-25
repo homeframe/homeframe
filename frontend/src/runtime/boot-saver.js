@@ -33,6 +33,7 @@ export function wireSaver(rt) {
     // needs the same live state the first one has.
     getStates: () => connection.states ?? {},
     ambientConfig: () => connection.dashboard?.ambient ?? {},
+    getDashboard: () => connection.dashboard,
     api,
     // A night-face button is a real control. It runs through the same action
     // path as a tile, so a confirmation or a PIN still applies — a shortcut

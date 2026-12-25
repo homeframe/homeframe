@@ -16,10 +16,10 @@ const TILES = [
 ];
 const STATES = { 'light.k': { state: 'on', attributes: { brightness: 200 } }, 'fan.f': { state: 'off', attributes: {} } };
 const mounted = [];
-async function mount({ icons = null, panelId = 'kitchen', mayChange = true } = {}) {
+async function mount({ icons = null, panelId = 'kitchen', mayChange = true, face = null } = {}) {
   const { default: widget } = await import('./window.js');
   const dashboard = { id: 'kitchen', ...(icons ? { tile_icons: icons } : {}) };
-  const root = widget.render({ states: STATES, config: { tiles: TILES }, dashboard, panelId, mayChange: () => mayChange, api: {}, callService: () => {} });
+  const root = widget.render({ states: STATES, config: { tiles: TILES, ...(face ? { face } : {}) }, dashboard, panelId, mayChange: () => mayChange, api: {}, callService: () => {} });
   document.body.append(root);
   mounted.push(root);
   return root;
@@ -112,5 +112,13 @@ describe('a tile’s icon', () => {
     // The fan's own sheet.
     expect(top(root)?.textContent).toContain('On');
     expect(top(root)?.textContent).not.toContain('Change icon');
+  });
+
+  it('the phone face’s Quick tiles wear it too (#313)', async () => {
+    const root = await mount({ icons: { 'fan:fan.f': 'fire' }, face: 'phone' });
+    const fan = [...root.querySelectorAll('.hd-ph__tile')].find((node) => node.textContent.includes('Fan'));
+    expect(drawn(fan)).toBe(ICONS.fire.d);
+    const plain = await mount({ face: 'phone' });
+    expect(drawn([...plain.querySelectorAll('.hd-ph__tile')].find((node) => node.textContent.includes('Fan')))).toBe(ICONS.fan.d);
   });
 });

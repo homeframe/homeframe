@@ -1,0 +1,657 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- German, machine-drafted with the words the screens' catalog uses (frontend/src/i18n/de); native review welcome. docs/TRANSLATING.md -->
+<resources>
+    <string name="key_service_desc">Lässt die Lautstärketasten der Fernbedienung den Raum-Lautsprecher steuern, solange Musik läuft.</string>
+    <!-- Home (HomeUi.kt): docs/TRANSLATING.md -->
+    <string name="home_up_next">Als Nächstes</string>
+    <string name="home_at_home">Zuhause</string>
+    <string name="home_weather_loading">Wetter wird geladen</string>
+    <string name="home_ha_offline">Home Assistant offline</string>
+    <!-- What a screen reader (TalkBack) says for controls drawn as a glyph or a mark (Spoken.kt, #133) -->
+    <string name="a11y_previous">Vorheriger Titel</string>
+    <string name="a11y_next">Nächster Titel</string>
+    <string name="a11y_play">Wiedergabe</string>
+    <string name="a11y_pause">Pause</string>
+    <string name="a11y_volume_up">Lauter</string>
+    <string name="a11y_volume_down">Leiser</string>
+    <string name="a11y_shuffle">Zufallswiedergabe</string>
+    <string name="a11y_delete">Löschen</string>
+    <string name="a11y_settings">Einstellungen</string>
+    <!-- %1$s: the light's name -->
+    <string name="a11y_brightness">Helligkeit %1$s</string>
+    <!-- %1$s: the camera's name; it is one of this TV's favorite cameras -->
+    <string name="a11y_favorite_camera">%1$s, Favorit</string>
+    <!-- Setting up a TV nobody has set up (PairUi.kt, #213) -->
+    <string name="pair_title">Homeframe einrichten</string>
+    <string name="pair_nothing_answered">Kein Homeframe-Server in diesem Netzwerk gefunden.</string>
+    <string name="pair_looking">Suche nach deinem Homeframe-Server in diesem Netzwerk…</string>
+    <string name="pair_which_server">Mehrere Homeframe-Server haben geantwortet. Welcher ist deiner?</string>
+    <!-- %1$s: the server's name, %2$s: its address -->
+    <string name="pair_server_choice">%1$s · %2$s</string>
+    <string name="pair_type_address">Adresse eingeben</string>
+    <string name="pair_no_server_yet">Noch kein Homeframe-Server?</string>
+    <string name="pair_try_demo">Demo-Haus ausprobieren</string>
+    <string name="pair_bad_address">Das ist keine Adresse. Versuche es mit z. B. 192.168.0.20:8080.</string>
+    <string name="pair_address">Gib die Adresse ein, unter der du die Homeframe-Verwaltung öffnest.</string>
+    <string name="pair_connect">Verbinden</string>
+    <string name="pair_search_again">Erneut suchen</string>
+    <!-- %1$s: the server's address -->
+    <string name="pair_cant_reach">%1$s nicht erreichbar. Neuer Versuch…</string>
+    <string name="pair_lost_server">Server kurz verloren. Neuer Code wird angefordert…</string>
+    <string name="pair_code_how">Öffne in der Homeframe-Verwaltung Bildschirme → Bildschirm hinzufügen. Wähle diesen TV unter „Im Netzwerk gefunden“ oder gib diesen Code ein:</string>
+    <!-- %1$s: the server's address -->
+    <string name="pair_server">Server: %1$s</string>
+    <string name="pair_other_server">Anderen Server verwenden</string>
+    <!-- Alerts over other apps (OverlayAccess.kt) -->
+    <string name="overlay_title">Hinweise über anderen Apps</string>
+    <string name="overlay_allowed">"✓  Auf diesem TV erlaubt"</string>
+    <string name="overlay_not_allowed">Noch nicht erlaubt</string>
+    <string name="overlay_what">Während du eine andere App nutzt, kann Homeframe die Türklingel, eine Kamera, einen Timer oder eine Nachricht darüber anzeigen und eine Kamera oder das Zuhause in den Vordergrund holen, wenn das Haus es verlangt. Android nennt das „Über anderen Apps anzeigen“. Nur die Einstellungen des TV können es einschalten.</string>
+    <string name="overlay_without">Ohne diese Berechtigung funktionieren die Bildschirme von Homeframe wie gewohnt: Zuhause, Wetter, Lichter, Musik und Kameras. Hinweise erscheinen, solange Homeframe auf dem Bildschirm ist. Nur was über einer anderen App erscheinen würde, entfällt.</string>
+    <string name="overlay_how">Wähle in der geöffneten Liste Homeframe und schalte es ein. Drücke dann Zurück, um hierher zurückzukehren. (Einstellungen → Apps → Spezieller App-Zugriff → Über anderen Apps anzeigen.)</string>
+    <!-- %1$s: the adb command, left to right -->
+    <string name="overlay_no_page">Die Einstellungen dieses TV haben keine Seite „Über anderen Apps anzeigen“, daher kann Homeframe sie hier nicht anfragen. Ein Computer im selben Netzwerk kann es per ADB einschalten: %1$s</string>
+    <string name="overlay_open">Einstellung öffnen</string>
+    <string name="overlay_not_now">Nicht jetzt</string>
+    <string name="overlay_done">Fertig</string>
+    <string name="overlay_ok">OK</string>
+    <string name="overlay_not_in_build">Nicht in dieser Version von Homeframe</string>
+    <string name="overlay_amazon">Die Amazon-Appstore-Version von Homeframe enthält das nicht, daher lässt es sich hier nicht einschalten, auch nicht per ADB. Die Version, die ein Homeframe-Server auf dem TV installiert, hat es.</string>
+    <!-- The weather screen (WeatherUi.kt) -->
+    <string name="weather_unavailable">Das Wetter ist gerade nicht verfügbar.</string>
+    <string name="weather_high_low">"Max. %1$s°  ·  Min. %2$s°"</string>
+    <string name="weather_feels_like">Gefühlt %1$s°</string>
+    <string name="weather_humidity">Luftfeuchtigkeit %1$s%%</string>
+    <!-- %1$s: the speed, %2$s: its unit -->
+    <string name="weather_wind">Wind %1$s %2$s</string>
+    <string name="weather_next_hours">Nächste Stunden</string>
+    <string name="weather_this_week">Diese Woche</string>
+    <string name="weather_today">Heute</string>
+    <!-- An official weather alert's line (WeatherAlerts.kt): how severe, until when (%1$s: a time, with the weekday on another day), how many more -->
+    <string name="weather_alert_extreme">Extrem</string>
+    <string name="weather_alert_severe">Schwer</string>
+    <string name="weather_alert_moderate">Mäßig</string>
+    <string name="weather_alert_minor">Gering</string>
+    <string name="weather_alert_until">bis %1$s</string>
+    <string name="weather_alert_more">+%1$d weitere</string>
+    <!-- The full text of an official weather alert (WeatherAlertUi.kt): OK on its line on the weather screen opens it -->
+    <string name="weather_alert_read">OK drücken, um die ganze Warnung zu lesen</string>
+    <!-- %1$s: who sent the alert (the weather service's office) -->
+    <string name="weather_alert_from">Von %1$s</string>
+    <string name="weather_alert_what_to_do">Was zu tun ist</string>
+    <!-- %1$d: which alert this is, %2$d: how many there are -->
+    <string name="weather_alert_count">Warnung %1$d von %2$d</string>
+    <string name="weather_alert_keys">"Hoch und runter zum Scrollen  ·  Zurück zum Schließen"</string>
+    <string name="weather_alert_keys_more">"Hoch und runter zum Scrollen  ·  Links und rechts für die nächste Warnung  ·  Zurück zum Schließen"</string>
+    <string name="weather_alert_no_text">Der Wetterdienst hat zu dieser Warnung keinen weiteren Text gesendet.</string>
+    <!-- A slideshow photo's caption (Captions.kt): %1$s is a year -->
+    <string name="caption_this_day">An diesem Tag · %1$s</string>
+    <!-- %1$s: the day the photo was taken, %2$s: how long ago -->
+    <string name="caption_near">%1$s · %2$s</string>
+    <string name="caption_last_year">letztes Jahr</string>
+    <plurals name="caption_years_ago">
+        <item quantity="one">vor %1$s Jahr</item>
+        <item quantity="other">vor %1$s Jahren</item>
+    </plurals>
+    <!-- %1$s: a year -->
+    <string name="caption_week">Diese Woche in %1$s</string>
+    <!-- %1$s: a person's name -->
+    <string name="caption_birthday">Geburtstag von %1$s</string>
+    <!-- A child's drawing: %1$s whose it is, %2$s the month and year it was drawn -->
+    <string name="caption_drawing">%1$s · %2$s</string>
+    <!-- The sleep timer menu (SleepMenu.kt) -->
+    <string name="sleep_title">Einschlaf-Timer</string>
+    <!-- %1$s: minutes and seconds, 12:30 -->
+    <string name="sleep_off_in">TV schaltet sich in %1$s aus</string>
+    <string name="sleep_off_after">TV ausschalten nach…</string>
+    <string name="sleep_end_episode">"Ende dieser Folge  ·  %1$s Min."</string>
+    <string name="sleep_end_movie">"Ende dieses Films  ·  %1$s Min."</string>
+    <!-- 15, 30 or 45 -->
+    <string name="sleep_minutes">%1$s Minuten</string>
+    <string name="sleep_one_hour">1 Stunde</string>
+    <string name="sleep_hours">%1$s Std.</string>
+    <string name="sleep_hours_minutes">%1$s Std. %2$s Min.</string>
+    <string name="sleep_cancel">Timer abbrechen</string>
+    <!-- A remote hint: the Back button closes this -->
+    <string name="hint_back_close">"Zurück  schließen"</string>
+    <!-- The night board (NightUi.kt) and the morning brief (MorningUi.kt) -->
+    <string name="night_goodnight">Gute Nacht</string>
+    <!-- The names of who is home follow on the next line -->
+    <string name="night_goodnight_to">Gute Nacht,</string>
+    <!-- %1$s: the day and date -->
+    <string name="night_tomorrow_is">Morgen ist %1$s</string>
+    <string name="night_weather">Wetter morgen</string>
+    <string name="night_tomorrow">Morgen</string>
+    <string name="night_tonight">Heute Nacht</string>
+    <string name="brief_high_low">Max. %1$s° · Min. %2$s°</string>
+    <string name="brief_high_low_rain">Max. %1$s° · Min. %2$s° · %3$s%% Regen</string>
+    <string name="brief_nothing_on">Keine Termine</string>
+    <string name="brief_all_day">Ganztägig</string>
+    <string name="night_any_button">Beliebige Taste drücken, um fernzusehen</string>
+    <string name="morning_good_morning">Guten Morgen</string>
+    <string name="morning_good_afternoon">Guten Tag</string>
+    <string name="morning_good_evening">Guten Abend</string>
+    <!-- %1$s: the greeting; the names of who is home follow on the next line -->
+    <string name="morning_greeting_to">%1$s,</string>
+    <string name="morning_weather">Wetter</string>
+    <string name="morning_today">Heute</string>
+    <string name="morning_before_you_go">Bevor du gehst</string>
+    <string name="morning_any_button">Beliebige Taste drücken für den Startbildschirm</string>
+    <!-- Cameras (CamerasActivity.kt) -->
+    <string name="cameras_title">Kameras</string>
+    <string name="cameras_live">LIVE</string>
+    <string name="cameras_favorite_remove">Aus Favoriten entfernen</string>
+    <string name="cameras_favorite_add">Zu Favoriten hinzufügen</string>
+    <string name="cameras_full_screen">Im Vollbild ansehen</string>
+    <string name="cameras_sound_off">Ton aus</string>
+    <string name="cameras_sound_on">Ton an</string>
+    <!-- Remote hints under a full-screen camera -->
+    <string name="cameras_hint_mute">"◀ ▶  Kamera wechseln     OK  stummschalten     Zurück  alle Kameras"</string>
+    <string name="cameras_hint_unmute">"◀ ▶  Kamera wechseln     OK  Ton einschalten     Zurück  alle Kameras"</string>
+    <string name="cameras_reconnecting">Verbindung wird wiederhergestellt…</string>
+    <string name="cameras_connecting">Verbindung wird aufgebaut…</string>
+    <string name="cameras_cant_reach">Kamera nicht erreichbar</string>
+    <string name="cameras_recent">LETZTE AKTIVITÄT</string>
+    <string name="cameras_nothing_seen">Zuletzt nichts erkannt</string>
+    <string name="cameras_no_connection">Keine Kameraverbindung</string>
+    <!-- Said where a camera would be when the server has no Frigate connection (#240). -->
+    <string name="cameras_need_frigate">Kameras brauchen Frigate: Verbinde es in der Verwaltung unter Verbindungen.</string>
+    <!-- The built-in keyboard (Keyboard.kt) -->
+    <string name="key_space">Leerzeichen</string>
+    <string name="key_clear">Leeren</string>
+    <string name="key_search">Suchen</string>
+    <string name="key_on_phone">Stattdessen am Handy tippen</string>
+    <!-- A title in Plex (PlexHero.kt, HomeUi.kt) -->
+    <!-- %1$s: minutes left -->
+    <string name="plex_resume_left">"▶  Fortsetzen  ·  noch %1$s Min."</string>
+    <string name="plex_play">"▶  Abspielen"</string>
+    <string name="plex_trailer">Trailer</string>
+    <!-- An announcement and a camera alert over what is on (Announce.kt, Alerts.kt) -->
+    <string name="announce_title">Durchsage</string>
+    <!-- A remote hint: OK or the Back button closes this -->
+    <string name="hint_ok_back_close">"OK oder Zurück  schließen"</string>
+    <!-- A doorbell alert's quick replies, said at the door's speaker (Alerts.kt) -->
+    <string name="door_reply_label">An der Tür sagen</string>
+    <!-- %1$s is the reply that was said, such as "Be right there" -->
+    <string name="door_said">An der Tür gesagt: „%1$s“</string>
+    <string name="door_reply_wait">Warte einen Moment nach der letzten</string>
+    <string name="door_reply_over">Die Türklingel klingelt nicht mehr</string>
+    <string name="door_reply_failed">Der Lautsprecher an der Tür hat es nicht übernommen</string>
+    <!-- A pop-up chip's own words (ChipLogic.kt ChipWords, Alerts.kt) -->
+    <string name="chip_watch_live">Live ansehen</string>
+    <string name="chip_continue">Weiter</string>
+    <string name="chip_ok">OK</string>
+    <!-- A remote hint: OK or Back dismisses this chip -->
+    <string name="chip_hint_dismiss">"OK oder Zurück  ausblenden"</string>
+    <!-- A remote hint. %1$s: what OK does, such as "Lock" or "Watch live" -->
+    <string name="chip_hint_press">"OK  %1$s  ·  Zurück  ausblenden"</string>
+    <!-- %1$s: a button's name, such as "Lock" -->
+    <string name="chip_working">%1$s…</string>
+    <!-- A button that didn't work. %1$s: its name, such as "Lock" -->
+    <string name="chip_failed">"%1$s hat nicht geklappt  ·  OK für neuen Versuch"</string>
+    <!-- %1$s: the button's name; %2$s: why, in Home Assistant's words -->
+    <string name="chip_failed_why">"%1$s hat nicht geklappt (%2$s)  ·  OK für neuen Versuch"</string>
+    <!-- Stands for a button whose name is gone, in chip_failed -->
+    <string name="chip_that">Das</string>
+    <!-- On a chip shown over another Homeframe screen: act on it on the home screen -->
+    <string name="chip_on_home">Auf Start</string>
+    <!-- The doorbell's chip. %1$s: the door, in the household's words, such as "the front door" -->
+    <string name="door_someone">Jemand ist an %1$s</string>
+    <!-- A test ring from the settings. %1$s: door_someone -->
+    <string name="door_test">Test: %1$s</string>
+    <string name="door_kind">Türklingel</string>
+    <!-- A remote hint on the doorbell's picture-in-picture camera that has quick replies -->
+    <string name="door_pip_hint">"Runter  an der Tür sprechen  ·  OK oder Zurück  schließen"</string>
+    <!-- The connection notification (HubService.kt) -->
+    <string name="notify_channel">Verbindung zu deinem Zuhause</string>
+    <string name="notify_channel_desc">Wird angezeigt, solange Homeframe mit deinem Homeframe-Server verbunden ist.</string>
+    <string name="notify_demo">Demo-Haus wird angezeigt</string>
+    <string name="notify_connected">Homeframe ist mit deinem Zuhause verbunden</string>
+    <!-- The apps row, All apps and Settings (EditUi.kt) -->
+    <string name="icon_themed">Im Design</string>
+    <string name="icon_banner">App-Banner</string>
+    <string name="icon_custom">Eigenes Symbol</string>
+    <string name="apps_cameras">Kameras</string>
+    <string name="apps_search">Suchen</string>
+    <string name="apps_all">Alle Apps</string>
+    <string name="apps_move_hint">Mit ◀ ▶ verschieben · OK zum Beenden</string>
+    <string name="apps_move">Verschieben</string>
+    <string name="apps_remove_from_home">Vom Start entfernen</string>
+    <string name="apps_add_to_home">Zum Start hinzufügen</string>
+    <!-- %1$s: the icon style now, %2$s: the one OK changes it to -->
+    <string name="apps_icon_change">Symbol: %1$s → %2$s</string>
+    <string name="apps_info">App-Info</string>
+    <string name="apps_hold_ok">OK auf einer App gedrückt halten, um sie zum Start hinzuzufügen</string>
+    <string name="apps_hide_hidden">Ausgeblendete Apps verbergen</string>
+    <!-- %1$s: how many -->
+    <string name="apps_show_hidden">Ausgeblendete anzeigen (%1$s)</string>
+    <string name="apps_on_home">Auf dem Start</string>
+    <string name="apps_hidden">Ausgeblendet</string>
+    <string name="apps_unhide">Einblenden</string>
+    <string name="apps_hide">In Alle Apps ausblenden</string>
+    <string name="licences_title">Open-Source-Lizenzen</string>
+    <string name="licences_unreadable">Die Hinweise konnten nicht gelesen werden.</string>
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_leave_demo_home">"Demo beenden  ·  zurück zum eigenen Zuhause dieses TV"</string>
+    <string name="settings_leave_demo_setup">"Demo beenden  ·  zurück zur Einrichtung dieses TV"</string>
+    <string name="settings_on">An</string>
+    <string name="settings_off">Aus</string>
+    <string name="settings_layout">Layout</string>
+    <string name="settings_theme">Design</string>
+    <string name="settings_text_size">Textgröße</string>
+    <string name="settings_size_normal">Normal</string>
+    <string name="settings_size_large">Groß</string>
+    <string name="settings_size_larger">Größer</string>
+    <string name="settings_background">Hintergrund wechseln</string>
+    <string name="settings_never">Nie</string>
+    <string name="settings_every_min">Alle %1$s Min.</string>
+    <string name="settings_every_h">Alle %1$s Std.</string>
+    <string name="settings_next_background">Jetzt nächster Hintergrund</string>
+    <string name="settings_screensaver">Bildschirmschoner nach %1$s Min. · in der Verwaltung festgelegt</string>
+    <string name="settings_slideshow">Diashow starten</string>
+    <string name="settings_new_in_plex">Zeile „Neu in Plex“</string>
+    <string name="settings_coming_soon">Demnächst in der Plex-Zeile</string>
+    <string name="settings_house_info">Hausinfo</string>
+    <string name="settings_bedtime">Schlafenszeit-Modus</string>
+    <string name="settings_alerts">Pop-up-Hinweise</string>
+    <string name="settings_camera_alert">Beim Öffnen eines Kamerahinweises</string>
+    <string name="settings_camera_alert_pause">Sendung pausieren, Vollbild</string>
+    <string name="settings_camera_alert_pip">Kamera groß, weiterschauen</string>
+    <string name="settings_notes">Familiennotizen</string>
+    <string name="settings_overlay_allowed">"Hinweise über anderen Apps  ·  Erlaubt"</string>
+    <string name="settings_overlay_not_allowed">"Hinweise über anderen Apps  ·  Nicht erlaubt"</string>
+    <string name="settings_overlay_not_in_build">"Hinweise über anderen Apps  ·  Nicht in dieser Version"</string>
+    <string name="settings_all_apps">Alle Apps (hinzufügen, ausblenden, sortieren)</string>
+    <string name="settings_stock_home">Google-TV-Startbildschirm</string>
+    <string name="settings_restore_stock">Google-TV-Start wiederherstellen (App-Seite: Aktivieren)</string>
+    <string name="settings_android">Android-Einstellungen</string>
+    <string name="settings_back">Zurück</string>
+    <string name="settings_hub_connected">Hub verbunden</string>
+    <string name="settings_hub_offline">Hub offline</string>
+    <string name="settings_ha_connected">Home Assistant verbunden</string>
+    <string name="settings_ha_offline">Home Assistant offline</string>
+    <string name="settings_admin_note">Fotos, Alben, eigene Symbole, Kalender und Schnellsteuerung werden in der Homeframe-Verwaltung eingestellt.</string>
+    <string name="settings_saved_note">Änderungen hier werden auch im Hub gespeichert.</string>
+    <!-- Home: status lines, Up next, the Plex row (HomeUi.kt) -->
+    <string name="home_apps">Apps</string>
+    <string name="home_hub_offline">TV-Hub offline · Einstellungen evtl. veraltet</string>
+    <!-- %1$s: the time of the last reading -->
+    <string name="home_ha_offline_as_of">"Home Assistant offline  ·  Stand %1$s"</string>
+    <string name="home_today">Heute</string>
+    <string name="home_tomorrow">Morgen</string>
+    <string name="home_now">Jetzt</string>
+    <!-- %1$s: Today, Tomorrow or a weekday -->
+    <string name="home_day_all_day">"%1$s  ·  Ganztägig"</string>
+    <!-- %1$s: Today, Tomorrow or a weekday, %2$s: the time -->
+    <string name="home_day_time">"%1$s  ·  %2$s"</string>
+    <string name="home_plex_silent">Plex antwortet gerade nicht</string>
+    <string name="plex_tab_new">Neu in Plex</string>
+    <string name="plex_tab_continue">Weiter</string>
+    <string name="plex_tab_this_week">Diese Woche</string>
+    <string name="plex_tab_watchlist">Merkliste</string>
+    <string name="plex_tab_leaving">Bald weg</string>
+    <string name="plex_tab_downloading">Lädt herunter</string>
+    <string name="plex_tab_coming_soon">Demnächst</string>
+    <!-- %1$s: how many -->
+    <string name="plex_new_today">%1$s neu heute</string>
+    <string name="plex_still_downloading">Lädt noch herunter</string>
+    <string name="plex_not_yet">Noch nicht in Plex</string>
+    <string name="plex_request">Anfragen</string>
+    <!-- %1$s: the title, with its year -->
+    <string name="plex_request_title">%1$s anfragen?</string>
+    <string name="plex_requested">%1$s angefragt</string>
+    <string name="plex_request_failed">Anfrage gerade nicht möglich</string>
+    <string name="plex_cancel">Abbrechen</string>
+    <string name="plex_watch_trailer">Trailer ansehen</string>
+    <string name="plex_mark_watched">Als gesehen markieren</string>
+    <string name="plex_marked_watched">Als gesehen markiert</string>
+    <string name="plex_mark_unwatched">Als ungesehen markieren</string>
+    <string name="plex_marked_unwatched">Als ungesehen markiert</string>
+    <string name="plex_hide_from_new">Aus „Neu in Plex“ ausblenden</string>
+    <string name="plex_hidden_from_new">Aus „Neu in Plex“ ausgeblendet</string>
+    <string name="plex_open">Plex öffnen</string>
+    <string name="home_demo_label">"Demo-Haus  ·  erfundene Daten, nichts davon ist echt"</string>
+    <string name="home_opening_demo">Demo-Haus wird geöffnet…</string>
+    <string name="home_connecting">Verbindung zu deinem Zuhause wird aufgebaut…</string>
+    <!-- The music screen (MusicUi.kt) -->
+    <string name="music_title">Musik</string>
+    <string name="music_start_mode">Musikmodus starten</string>
+    <!-- %1$s: this room's name -->
+    <string name="music_here">Hier: %1$s</string>
+    <string name="music_everywhere">Überall</string>
+    <string name="music_cancel">Abbrechen</string>
+    <string name="music_tab_now">Läuft gerade</string>
+    <string name="music_tab_playlists">Playlists</string>
+    <string name="music_tab_mode">"♪  Musikmodus"</string>
+    <string name="music_tab_start_mode">"♪  Musikmodus starten"</string>
+    <string name="music_tab_search">Suchen</string>
+    <string name="music_tab_add">Songs hinzufügen</string>
+    <string name="music_mode_on">Musikmodus ist an</string>
+    <!-- The home screen's music mode chip while the music follows someone. %1$s: the person's name -->
+    <string name="music_mode_following">Musikmodus · folgt %1$s</string>
+    <!-- A temporary grant to this TV (#150), on the home screen: %1$s what it gives ("TV and music", "Porch light"), %2$s how long it has left ("42 min left", "until 9:00 PM") -->
+    <string name="grant_chip">%1$s · %2$s</string>
+    <!-- %1$d: whole minutes, rounded up -->
+    <string name="grant_minutes_left">noch %1$d Min.</string>
+    <!-- %1$s: a time in the TV's clock, "9:00 PM" -->
+    <string name="grant_until">bis %1$s</string>
+    <string name="grant_what_lights">Lichter</string>
+    <string name="grant_what_switches">Schalter</string>
+    <string name="grant_what_fans">Ventilatoren</string>
+    <string name="grant_what_covers">Jalousien und Rollos</string>
+    <string name="grant_what_climate">Heizen und Kühlen</string>
+    <string name="grant_what_media">TV und Musik</string>
+    <string name="grant_what_lists">Listen</string>
+    <string name="grant_what_calendars">Kalender</string>
+    <string name="grant_what_vacuums">Saugroboter</string>
+    <string name="grant_what_cameras">Kameras</string>
+    <string name="grant_what_music">Musik</string>
+    <string name="grant_what_other">Zusätzlicher Zugriff</string>
+    <string name="music_nothing_yet">Noch nichts abgespielt</string>
+    <!-- %1$s: the rooms, "Kitchen + Den" -->
+    <string name="music_playing_in">Läuft in %1$s</string>
+    <string name="music_open_mode">Musikmodus öffnen</string>
+    <string name="music_mode_there_full">"Räume, Lautstärke, Warteschlange, Suche und Beenden findest du dort.  Zurück  schließen"</string>
+    <string name="music_mode_there_guest">"Was läuft und die Warteschlange findest du dort.  Zurück  schließen"</string>
+    <string name="music_nothing_on_speakers">Auf den Lautsprechern läuft nichts</string>
+    <string name="music_pick_something">Wähle etwas aus Playlists oder Suche</string>
+    <string name="music_host_can_start">Dein Gastgeber kann die Musik starten.</string>
+    <!-- %1$s: the speakers, "Kitchen + Den" -->
+    <string name="music_now_playing_in">"LÄUFT GERADE  ·  %1$s"</string>
+    <string name="music_guest_can_add">Gast · du kannst Songs hinzufügen, solange der Musikmodus an ist</string>
+    <string name="music_not_available">Musik ist auf diesem Bildschirm nicht verfügbar</string>
+    <string name="music_speakers">LAUTSPRECHER</string>
+    <string name="music_speaker_playing">Läuft</string>
+    <string name="music_speaker_joined">"Dabei  ·  OK zum Entfernen"</string>
+    <string name="music_speaker_join">OK zum Hinzufügen</string>
+    <string name="music_move_here">Musik hierher verschieben</string>
+    <!-- Music that follows a person, on the music mode screen (MusicModeUi.kt FollowPanel) -->
+    <string name="music_follow_title">Musik, die einer Person folgt</string>
+    <string name="music_follow_open">Person begleiten</string>
+    <!-- %1$s: the person's name -->
+    <string name="music_follow_on">Folgt %1$s</string>
+    <!-- %1$s: the person's name -->
+    <string name="music_follow_start">%1$s folgen</string>
+    <string name="music_follow_stop">Nicht mehr folgen</string>
+    <string name="music_follow_resume">Fortsetzen</string>
+    <string name="music_follow_none">Noch niemand kann verfolgt werden. Homeframe braucht eine Uhr oder ein Handy, das meldet, in welchem Raum sich eine Person befindet.</string>
+    <string name="music_follow_keys">"OK  auswählen  ·  Zurück  schließen"</string>
+    <!-- %1$s: the person's name -->
+    <string name="music_follow_waiting_away">%1$s hat das Haus verlassen. Die Musik läuft hier noch einen Moment weiter.</string>
+    <string name="music_follow_waiting_lost">Homeframe hat %1$s verloren. Die Musik läuft hier noch einen Moment weiter.</string>
+    <string name="music_follow_paused_away">Pausiert, weil %1$s das Haus verlassen hat.</string>
+    <string name="music_follow_paused_lost">Pausiert, weil Homeframe %1$s verloren hat.</string>
+    <string name="music_follow_back">%1$s ist zurück. Wähle Fortsetzen, um wieder abzuspielen.</string>
+    <!-- %1$s: the person's name; %2$s: a room -->
+    <string name="music_follow_left">%1$s ist gegangen, daher wurde %2$s gestoppt. Die anderen Räume spielen weiter.</string>
+    <!-- %1$s: a room -->
+    <string name="music_follow_kept_no_speaker">Kein Lautsprecher zum Abspielen in %1$s.</string>
+    <string name="music_follow_kept_asleep">In %1$s schläft jemand.</string>
+    <string name="music_follow_kept_busy">In %1$s läuft etwas anderes.</string>
+    <!-- %1$s: the person's name; %2$s: a room -->
+    <string name="music_follow_kept_not_allowed">%1$s darf in %2$s keine Musik abspielen.</string>
+    <!-- %1$s: a room -->
+    <string name="music_follow_kept_night">%1$s ist ein Schlafzimmer, und es ist Nacht.</string>
+    <string name="music_follow_kept_excluded">Die Musik folgt nicht nach %1$s.</string>
+    <string name="music_follow_still_in">Läuft weiter in %1$s.</string>
+    <string name="music_follow_log">WOHIN DIE MUSIK GEGANGEN IST</string>
+    <!-- %1$s: the person's name; %2$s, %3$s: rooms -->
+    <string name="music_follow_move">%1$s ging von %2$s nach %3$s</string>
+    <!-- %1$s: the person's name; %2$s: a room -->
+    <string name="music_follow_move_first">%1$s ist in %2$s</string>
+    <!-- A short chip when the music follows someone into this TV's room. %1$s: the person's name -->
+    <string name="music_follow_here">Musik ist %1$s hierher gefolgt</string>
+    <!-- The home screen's music card while the music follows someone. %1$s: the person's name, %2$s: the rooms -->
+    <string name="room_now_following">"Läuft gerade  ·  folgt %1$s  ·  %2$s"</string>
+    <!-- The room on Home: now playing, the thermostat, the lights (RoomUi.kt) -->
+    <!-- %1$s: the rooms, "Kitchen + Den" -->
+    <string name="room_now_playing">"Läuft gerade  ·  %1$s"</string>
+    <string name="room_stop_here">Hier stoppen</string>
+    <string name="room_play_here_too">Auch hier abspielen</string>
+    <string name="room_move_music">Musik hierher verschieben</string>
+    <!-- %1$s: the temperature it would be set to -->
+    <string name="climate_warmer">"Wärmer  ·  %1$s°"</string>
+    <string name="climate_cooler">"Kühler  ·  %1$s°"</string>
+    <!-- A heat/cool range: low and high -->
+    <string name="climate_warmer_range">"Wärmer  ·  %1$s–%2$s°"</string>
+    <string name="climate_cooler_range">"Kühler  ·  %1$s–%2$s°"</string>
+    <string name="climate_turn_off">Ausschalten</string>
+    <!-- %1$s: the mode, in Home Assistant's own word (heat, cool) -->
+    <string name="climate_turn_on">Einschalten: %1$s</string>
+    <!-- %1$s: the room's name -->
+    <string name="lights_title">Lichter: %1$s</string>
+    <string name="lights_all_off">Alle ausschalten</string>
+    <string name="lights_all_on">Alle einschalten</string>
+    <string name="light_unavailable">Nicht verfügbar</string>
+    <string name="light_on">An</string>
+    <string name="light_on_percent">An · %1$s%%</string>
+    <string name="light_off">Aus</string>
+    <!-- Search (SearchUi.kt) -->
+    <string name="search_stopped">Zuhören beendet</string>
+    <string name="search_listening">"Ich höre zu… nenne einen Titel, Künstler oder Song  ·  OK zum Beenden"</string>
+    <string name="search_placeholder">Filme, Serien, Musik suchen…</string>
+    <string name="search_stop_listening">"■  Zuhören beenden"</string>
+    <string name="search_ask_speaker">"🎤  Lautsprecher fragen"</string>
+    <string name="search_how">Drücke OK auf dem Feld zum Tippen oder frage den Lautsprecher in diesem Raum.</string>
+    <string name="search_recent">Zuletzt</string>
+    <string name="search_clear">Leeren</string>
+    <string name="search_in_plex">In Plex</string>
+    <!-- %1$s: what was searched for -->
+    <string name="search_nothing_in_plex">Nichts in Plex für „%1$s“</string>
+    <string name="search_nothing_to_request">Nichts weiter anzufragen für „%1$s“</string>
+    <string name="search_every_season">Jede Staffel ist in Plex oder angefragt</string>
+    <string name="search_youtube">Auf YouTube nach „%1$s“ suchen</string>
+    <string name="search_music">Musik</string>
+    <!-- %1$s: Playlists, Artists, Albums, Songs or Radio -->
+    <string name="search_music_kind">Musik · %1$s</string>
+    <!-- %1$s: the title -->
+    <string name="search_already_in_plex">%1$s ist bereits in Plex</string>
+    <string name="search_show">Serie</string>
+    <string name="search_movie">Film</string>
+    <!-- %1$s: the next episode -->
+    <string name="search_next_episode">Nächste: %1$s</string>
+    <!-- The calendar page (#241): a week at a time -->
+    <string name="calendar_title">Kalender</string>
+    <!-- %1$s: the week's first day, %2$s: its last -->
+    <string name="calendar_range">%1$s – %2$s</string>
+    <string name="calendar_earlier">Früher</string>
+    <string name="calendar_this_week">Diese Woche</string>
+    <string name="calendar_later">Später</string>
+    <string name="calendar_free">Keine Termine</string>
+    <string name="calendar_more">+%1$d weitere</string>
+    <string name="calendar_none">Für diesen TV sind keine Kalender ausgewählt.</string>
+    <string name="calendar_unavailable">Der Kalender kann gerade nicht gelesen werden.</string>
+    <!-- The lists page (#241): the shopping list and the house's other lists -->
+    <string name="lists_title">Listen</string>
+    <string name="lists_loading">Listen werden geladen…</string>
+    <string name="lists_unavailable">Die Listen können gerade nicht gelesen werden.</string>
+    <string name="lists_none">Für diesen TV gibt es keine Listen.</string>
+    <string name="lists_empty">Nichts auf dieser Liste.</string>
+    <string name="lists_read_only">Auf diesem TV nur zum Ansehen.</string>
+    <string name="lists_due_overdue">Überfällig</string>
+    <string name="lists_due_today">Heute fällig</string>
+    <string name="lists_due_today_at">Heute fällig %1$s</string>
+    <string name="lists_due_tomorrow">Morgen fällig</string>
+    <string name="lists_due_tomorrow_at">Morgen fällig %1$s</string>
+    <string name="lists_due_on">Fällig %1$s</string>
+    <string name="lists_priority_high">Hohe Priorität</string>
+    <string name="lists_priority_medium">Mittlere Priorität</string>
+    <string name="lists_priority_low">Niedrige Priorität</string>
+    <string name="lists_waiting">Wartet auf Synchronisierung</string>
+    <string name="lists_details">Details</string>
+    <string name="lists_details_of">Details zu %1$s</string>
+    <string name="lists_details_due">Fällig</string>
+    <string name="lists_details_time">Uhrzeit</string>
+    <string name="lists_details_today">Heute</string>
+    <string name="lists_details_tomorrow">Morgen</string>
+    <string name="lists_details_no_date">Kein Fälligkeitsdatum</string>
+    <string name="lists_details_no_time">Keine Uhrzeit</string>
+    <string name="lists_details_day_earlier">Einen Tag früher</string>
+    <string name="lists_details_day_later">Einen Tag später</string>
+    <string name="lists_details_time_earlier">Früher</string>
+    <string name="lists_details_time_later">Später</string>
+    <string name="lists_details_priority">Priorität</string>
+    <string name="lists_details_no_priority">Keine</string>
+    <string name="lists_details_high">Hoch</string>
+    <string name="lists_details_medium">Mittel</string>
+    <string name="lists_details_low">Niedrig</string>
+    <string name="lists_details_parent">Unteraufgabe von</string>
+    <string name="lists_details_no_parent">Keine Unteraufgabe</string>
+    <string name="lists_details_hidden_parent">Eine nicht angezeigte Aufgabe</string>
+    <string name="lists_details_save">Speichern</string>
+    <string name="lists_details_cancel">Abbrechen</string>
+    <string name="lists_details_saving">Wird gespeichert…</string>
+    <string name="lists_details_failed">Die Aufgabe konnte nicht geändert werden.</string>
+    <string name="mm_looking">Suche nach dem Musikmodus…</string>
+    <string name="mm_ended">Musikmodus wurde beendet</string>
+    <string name="mm_back_home">"Zurück  Start"</string>
+    <string name="mm_end_confirm">Musikmodus beenden? Die Musik stoppt in allen Räumen.</string>
+    <string name="mm_keep_playing">Weiterspielen</string>
+    <string name="mm_end">Musikmodus beenden</string>
+    <string name="mm_caps">MUSIKMODUS</string>
+    <string name="mm_shuffle_on">Zufallswiedergabe · An</string>
+    <string name="mm_shuffle_off">Zufallswiedergabe · Aus</string>
+    <string name="mm_volume">Lautstärke</string>
+    <string name="mm_up_next">ALS NÄCHSTES</string>
+    <string name="mm_queue">Warteschlange</string>
+    <string name="mm_rooms_volume">Räume &amp; Lautstärke</string>
+    <string name="mm_keys_adjusting">"◀ ▶  Lautstärke ändern   ·   OK oder Zurück  fertig"</string>
+    <string name="mm_keys_volume">"OK  Lautstärke ändern   ·   die Lautstärketasten gehen auch"</string>
+    <string name="mm_keys_guest_add">"Gast · du kannst Songs hinzufügen   ·   OK  auswählen   ·   Zurück  Start"</string>
+    <string name="mm_keys_guest">"OK  Warteschlange ansehen   ·   Zurück  Start"</string>
+    <string name="mm_keys_full">"OK  auswählen   ·   Zurück  Start (die Musik läuft weiter)   ·   Medientasten gehen überall"</string>
+    <string name="mm_adjusting">"Wird angepasst  ·  OK zum Beenden"</string>
+    <string name="mm_rooms_keys_adjusting">"◀ ▶  Lautstärke  ·  OK / Zurück  fertig"</string>
+    <string name="mm_keys_select_close">"OK  auswählen  ·  Zurück  schließen"</string>
+    <string name="mm_every_room">Alle Räume</string>
+    <string name="mm_moves_together">Ändert alle zusammen</string>
+    <string name="mm_all">Alle</string>
+    <string name="mm_unmute_all">Ton bei allen an</string>
+    <string name="mm_mute_all">Alle stummschalten</string>
+    <string name="mm_unmute">Ton ein</string>
+    <string name="mm_mute">Stumm</string>
+    <string name="mm_unavailable">Nicht verfügbar</string>
+    <string name="mm_room_playing">"Läuft  ·  OK zum Entfernen"</string>
+    <string name="mm_room_not_in">"Nicht dabei  ·  OK zum Hinzufügen"</string>
+    <string name="mm_room_tv_sound">"  ·  TV-Ton"</string>
+    <string name="mm_this_tv">"  (dieser TV)"</string>
+    <string name="mm_keys_options_close">"OK  Optionen  ·  Zurück  schließen"</string>
+    <string name="mm_keys_close">"Zurück  schließen"</string>
+    <string name="mm_playing_now">Läuft jetzt</string>
+    <string name="mm_played">Gespielt</string>
+    <string name="mm_clear_queue">Warteschlange leeren</string>
+    <string name="mm_queue_empty_add">Noch nichts in der Warteschlange. Füge Songs hinzu, um zu starten.</string>
+    <string name="mm_queue_empty">Noch nichts in der Warteschlange.</string>
+    <string name="mm_clear_confirm">Warteschlange leeren? Der aktuelle Song bleibt.</string>
+    <string name="mm_keep_queue">Warteschlange behalten</string>
+    <string name="mm_keys_search_full">"OK  tippen / Optionen  ·  Zurück  schließen"</string>
+    <string name="mm_keys_search_guest">"OK  tippen / hinzufügen  ·  Zurück  schließen"</string>
+    <string name="mm_title">Musikmodus</string>
+    <string name="ml_not_playing_guest">Gerade läuft keine Musik. Dein Gastgeber kann sie starten.</string>
+    <string name="ml_guest_one">Gäste können Songs einzeln hinzufügen</string>
+    <string name="ml_play_next">Als Nächstes abspielen</string>
+    <string name="ml_add_queue">Zur Warteschlange</string>
+    <string name="ml_play_now">Jetzt abspielen</string>
+    <string name="ml_add_the_queue">Zur Warteschlange hinzufügen</string>
+    <string name="ml_play_mode">Im Musikmodus abspielen</string>
+    <string name="ml_next_mode">Im Musikmodus als Nächstes abspielen</string>
+    <string name="ml_add_mode">Zur Warteschlange des Musikmodus hinzufügen</string>
+    <string name="ml_play_here">Hier abspielen</string>
+    <string name="ml_no_playlists">Noch keine Playlists in Music Assistant</string>
+    <string name="ml_search">Musik suchen</string>
+    <string name="ml_type_or_mic">Tippen oder Mikrofon nutzen…</string>
+    <string name="ml_stopped_listening">Zuhören beendet</string>
+    <string name="ml_listening">"Ich höre zu… nenne einen Song, Künstler oder ein Album  ·  OK zum Beenden"</string>
+    <string name="ml_play_in">In %1$s abspielen</string>
+    <string name="ml_nothing_found">Nichts gefunden für „%1$s“</string>
+    <string name="room_leave_demo">Demo beenden</string>
+    <string name="room_bedtime_in">"Schlafenszeit in %1$s  ·  Abbrechen"</string>
+    <string name="room_lights_off_in">"Lichter aus in %1$s  ·  Abbrechen"</string>
+    <string name="room_timer">Timer %1$s</string>
+    <string name="room_press_again">Nochmal drücken: %1$s</string>
+    <string name="room_feed">%1$s füttern</string>
+    <string name="room_feed_pets">Haustiere füttern</string>
+    <string name="room_lights_on">Lichter an</string>
+    <string name="room_lights_off">Lichter aus</string>
+    <string name="room_goodnight_toast">Gute Nacht in 2 Minuten. Zum Abbrechen nochmal drücken.</string>
+    <!-- The home screen's "at home" lines (InfoPanel.kt, HomeUi.kt AtHome) -->
+    <string name="info_ago_minutes">vor %1$d Min.</string>
+    <string name="info_ago_hours">vor %1$d Std.</string>
+    <string name="info_ago_days">vor %1$d T.</string>
+    <string name="info_was_leaving">Ging um %1$s</string>
+    <string name="info_was_leaving_named">%1$s ging um %2$s</string>
+    <string name="info_leaving_in">Geht in %1$d Min. · %2$s</string>
+    <string name="info_leaving_in_named">%1$s geht in %2$d Min. · %3$s</string>
+    <string name="info_leave_by">Aufbruch bis %1$s</string>
+    <string name="brief_slept">Geschlafen: %1$s</string>
+    <string name="brief_slept_named">%1$s hat %2$s geschlafen</string>
+    <string name="brief_dur_h">%1$d Std.</string>
+    <string name="brief_dur_m">%1$d Min.</string>
+    <string name="brief_dur_hm">%1$d Std. %2$d Min.</string>
+    <string name="info_leave_by_named">%1$s bricht bis %2$s auf</string>
+    <string name="info_person_where">%1$s · %2$s</string>
+    <string name="info_home">zuhause</string>
+    <string name="info_away">unterwegs</string>
+    <string name="info_front_door">Haustür</string>
+    <string name="info_garage">Garage</string>
+    <string name="info_unlocked">%1$s entriegelt</string>
+    <string name="info_open">%1$s offen</string>
+    <string name="info_locked_up">Haus verschlossen</string>
+    <string name="info_pets">Haustiere</string>
+    <string name="info_breakfast_due">%1$s: Frühstück fällig</string>
+    <string name="info_dinner_due">%1$s: Abendessen fällig</string>
+    <string name="info_fed">%1$s hat %2$s gefüttert</string>
+    <string name="info_fed_by">%1$s von %3$s um %2$s gefüttert</string>
+    <plurals name="info_packages">
+        <item quantity="one">Paket an der Tür</item>
+        <item quantity="other">%1$d Pakete an der Tür</item>
+    </plurals>
+    <string name="info_washer_done">Waschmaschine ist fertig</string>
+    <string name="info_dryer_done">Trockner ist fertig</string>
+    <string name="info_timer">Timer %1$s</string>
+    <string name="info_timer_left">Timer %1$s · noch %2$d Min.</string>
+    <string name="info_sleep_timer_left">TV-Einschlaf-Timer · noch %1$d Min.</string>
+    <string name="info_severe_weather">Unwetterwarnung</string>
+    <string name="info_alarm">Wecker %1$s</string>
+    <string name="info_alarm_who">"Wecker %1$s  ·  %2$s"</string>
+    <string name="info_sunrise">Sonnenaufgang %1$s</string>
+    <string name="info_sunrise_tomorrow">Sonnenaufgang morgen %1$s</string>
+    <string name="info_sunset">Sonnenuntergang %1$s</string>
+    <string name="info_tomorrow">"Morgen %1$s° / %2$s°  %3$s"</string>
+    <string name="info_tomorrow_rain">"Morgen %1$s° / %2$s°  %3$s, %4$d%% Regen"</string>
+    <string name="info_rain_around">Regen wahrscheinlich gegen %1$s</string>
+    <string name="info_rain_soon">Bald Regen wahrscheinlich</string>
+    <!-- The morning and night boards' own rotating notes ({pets} names the pets; MorningUi.kt, NightUi.kt) -->
+    <string-array name="morning_notes">
+        <item>Hab einen wundervollen Tag.</item>
+        <item>Du machst dieses Haus zu einem Zuhause.</item>
+        <item>Erst Kaffee, dann den Tag erobern.</item>
+        <item>{pets} haben dich sehr lieb.</item>
+        <item>Heute wird ein guter Tag.</item>
+        <item>Ich bin stolz auf dich. Du schaffst das.</item>
+        <item>Vergesst nicht, euch zu umarmen, bevor ihr geht.</item>
+        <item>Kleine Schritte bringen dich trotzdem voran.</item>
+        <item>Du bist mehr geliebt, als du weißt.</item>
+        <item>Mach jemandem den Tag ein bisschen heller.</item>
+    </string-array>
+    <string-array name="night_notes">
+        <item>Schlaf gut.</item>
+        <item>Heute war ein guter Tag.</item>
+        <item>{pets} sind zugedeckt.</item>
+        <item>Ruh dich aus – morgen gehört dir.</item>
+        <item>Wir haben Glück, dieses Haus mit dir zu teilen.</item>
+        <item>Gute Nacht.</item>
+        <item>Was noch übrig ist, kann bis morgen warten.</item>
+        <item>Süße Träume.</item>
+    </string-array>
+    <string name="settings_live_tv">Live-TV-Reihe</string>
+    <string name="live_row">Live-TV</string>
+    <string name="live_next">Danach %1$s · %2$s</string>
+    <string name="live_season_episode">S%1$s · F%2$s</string>
+    <string name="live_episode">Folge %1$s</string>
+    <string name="live_nothing">Gerade läuft nichts</string>
+    <string name="live_break">Pause</string>
+    <string name="live_tuning">Wird eingeschaltet…</string>
+    <string name="live_keys">Hoch und runter wechselt den Sender · Zurück geht zum Start</string>
+    <string name="live_demo">Das Demo-Haus hat kein Tunarr, darum läuft hier nichts.</string>
+</resources>

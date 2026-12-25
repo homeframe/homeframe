@@ -22,5 +22,5 @@ def test_a_person_chooses_arabic_and_its_digits(admin_client) -> None:
     response = admin_client.put("/api/auth/me/locale", json={"locale": "AR_eg"})
     assert response.json()["user"]["locale"] == "ar-EG"
     # A language with no catalog, or a tag that is not one, is refused.
-    for bad in ("he", "de-DE", "ar-<script>", "x" * 40):
+    for bad in ("he", "pt-BR", "ar-<script>", "x" * 40):
         assert admin_client.put("/api/auth/me/locale", json={"locale": bad}).status_code == 422, bad

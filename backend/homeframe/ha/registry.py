@@ -14,9 +14,11 @@ Two subtleties this module exists to get right:
    room" and area auto-generation (FR-B-8).
 
 2. **The display name has a precedence chain.** `name` (the user's override)
-   beats `original_name` (the integration's name), which beats the live state's
-   `friendly_name`, which beats the entity id. Getting this order wrong means
-   the operator's renames don't show up.
+   beats the live state's `friendly_name` (what Home Assistant shows: the
+   device's name with the entity's, for an integration that names entities
+   after their device), which beats `original_name` (the integration's name),
+   which beats the entity id. Getting this order wrong means the operator's
+   renames don't show up, or a device's entities read as "Power" and ids.
 
 The snapshot is rebuilt wholesale on connect and on registry-change events.
 At our scale a full rebuild is a few milliseconds and it cannot drift, which
@@ -436,8 +438,8 @@ def build_snapshot(
         area_id = raw.get("area_id") or (device.area_id if device else None)
         area = areas.get(area_id) if area_id else None
 
-        name = raw.get("name") or raw.get("original_name") or entity_id
         attrs = attributes.get(entity_id) or {}
+        name = _entity_name(raw, attrs, device, entity_id)
         device_class = (
             raw.get("device_class") or raw.get("original_device_class") or attrs.get("device_class")
         )
@@ -474,3 +476,28 @@ def build_snapshot(
     return RegistrySnapshot(
         entities=entities, devices=devices, areas=areas, synced_at=time.time()
     )
+
+
+def _entity_name(raw: dict, attrs: dict, device: Any, entity_id: str) -> str:
+    """The name a person knows an entity by (module docstring, point 2).
+
+    The user's override first. Then Home Assistant's own `friendly_name`, which
+    is what it shows: an integration that names its entities after their
+    device (`has_entity_name`) leaves the main one's `original_name` empty and
+    calls the others "Power" or "Finish time", and the friendly name is the
+    device's name with the entity's (#313). Without a state, that join made
+    here, else the integration's name, then the id.
+    """
+    override = raw.get("name")
+    if override:
+        return str(override)
+    friendly = attrs.get("friendly_name")
+    if friendly:
+        return str(friendly)
+    original = raw.get("original_name")
+    if raw.get("has_entity_name"):
+        device_name = getattr(device, "name", None) if device is not None else None
+        joined = " ".join(part for part in (device_name, original) if part)
+        if joined:
+            return joined
+    return str(original or entity_id)

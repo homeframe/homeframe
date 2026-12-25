@@ -166,3 +166,27 @@ describe('EntityPicker browsing (#307)', () => {
     expect(screen.queryByRole('button', { name: /Kitchen/ })).toBeNull();
   });
 });
+
+describe('EntityPicker rows (#313)', () => {
+  it('name a device by the name Home Assistant shows, with its room, and its id only as small print', async () => {
+    mocked.searchEntities?.mockResolvedValue({
+      total: 3,
+      entities: [
+        { ...entity('sensor.dryer_status', 'Dryer'), area_id: 'laundry', area_name: 'Laundry' },
+        // A device-named entity whose own name is its id: the device's name.
+        { ...entity('sensor.washer', 'sensor.washer'), device_name: 'Washer' },
+        entity('switch.porch_light_2', ''),
+      ],
+    });
+    mocked.listHaGroups?.mockResolvedValue({ groups: {} });
+    await openPicker();
+    const dryer = await screen.findByRole('button', { name: /Dryer/ });
+    expect(dryer.querySelector('.hda-picker__name')?.textContent).toBe('Dryer');
+    expect(dryer.querySelector('.hda-picker__sub .hda-picker__where')?.textContent).toBe('Laundry');
+    expect(dryer.querySelector('.hda-picker__sub .hda-picker__id')?.textContent).toBe('sensor.dryer_status');
+    const names = [...document.querySelectorAll('.hda-picker__option .hda-picker__name')].map((n) => n.textContent);
+    expect(names).toContain('Washer');
+    expect(names).toContain('Porch light 2');
+    expect(names).not.toContain('sensor.washer');
+  });
+});

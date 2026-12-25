@@ -15,3 +15,7 @@ registerCatalogLoaders(import.meta.glob(['../i18n/*/ondemand.json', '!../i18n/en
 export function ondemandWords() {
   return loadCatalogs().catch(() => {});
 }
+
+// Asked for as the part loads: a screen in Arabic says its parts in Arabic
+// from their next paint, not in English until something else fetched them.
+ondemandWords();
