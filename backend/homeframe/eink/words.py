@@ -766,6 +766,8 @@ WORDS: dict[str, dict[str, str]] = {
         "closed": "Zu",
         "fan": "Lüfter",
         "playing": "Läuft",
+        "sports_vs": "{team} gegen {other}",
+        "sports_at": "{team} bei {other}",
         "unlocked": "Entriegelt",
         "doors_locks": "Türen & Schlösser",
         "all_secure": "Alles gesichert",
