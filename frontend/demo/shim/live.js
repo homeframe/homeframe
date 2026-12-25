@@ -16,7 +16,7 @@ export const LIVE_CHANNELS = [
 ];
 
 /** The tile the living room's board shows them on (backend api/window.py's `live_tv` candidate). */
-export const LIVE_TILE = { kind: 'live_tv', label: 'On TV now' };
+export const LIVE_TILE = { key: 'live_tv', kind: 'live_tv', label: 'On TV now' };
 
 function program([title, subtitle], start, stop, k) {
   return {

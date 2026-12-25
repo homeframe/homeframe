@@ -666,7 +666,8 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
       const config = built.pages?.[0]?.widgets?.find((w) => w.type === 'window')?.config ?? {};
       const byEntity = Object.fromEntries((plan.candidates ?? []).map((c) => [c.entity ?? c.camera ?? c.key, c.key]));
       plan.pick = {
-        tiles: (config.tiles ?? []).map((tile) => ({ key: byEntity[tile.entity ?? tile.camera] ?? tile.entity, label: tile.label })),
+        // A tile with no device (On TV now, Pets fed, Sports) goes by its own key, or its kind.
+        tiles: (config.tiles ?? []).map((tile) => ({ key: byEntity[tile.entity ?? tile.camera ?? tile.key ?? tile.kind] ?? tile.entity ?? tile.key ?? tile.kind, label: tile.label })),
         scenes: (config.scenes ?? []).map((sc) => sc.entity),
       };
     }
