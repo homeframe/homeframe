@@ -73,8 +73,6 @@ def test_the_teams_are_lines_the_game_on_first_and_boxed() -> None:
     ]
     # A quiet team (nothing this week) has no line.
     assert all("Fleet" not in line.label for line in lines)
-    assert sports.one_line(VIEW, NOW, True, "en-US") == "Kraken vs PHI  2–1 · 12:34 - 2nd"
-    assert sports.one_line({"teams": []}, NOW, True, "en-US") == ""
 
 
 def test_a_next_game_says_its_day_and_time_on_the_displays_clock() -> None:
@@ -212,8 +210,8 @@ def test_a_board_with_a_sports_tile_gets_the_games_line_on_its_screen() -> None:
     with_line, without = _esp(True), _esp(False)
     assert "sports_label" in _ids(with_line["lvgl"]["pages"][0])
     assert "sports_label" not in _ids(without["lvgl"]["pages"][0])
-    fetch = yaml.safe_dump(next(s for s in with_line["script"] if s["id"] == "fetch_state"))
-    assert 'root["sports"]' in fetch
+    fetch = str(next(s for s in with_line["script"] if s["id"] == "fetch_state"))
+    assert "id(sports_text) = root[" in fetch
     assert "sports_text" in {g["id"] for g in with_line["globals"]}
     assert "sports_text" not in {g["id"] for g in without["globals"]}
 
@@ -224,7 +222,7 @@ def test_the_line_fits_in_the_clocks_column(size) -> None:
         lay = layout_for(*size, controls=controls, sports=True)
         assert lay.info_needs <= lay.info_h, (size, controls)
         assert lay.info_needs == layout_for(*size, controls=controls).info_needs + (
-            lay.line_h + lay.gap
+            lay.lines * lay.line_h + lay.gap
         )
 
 
@@ -238,7 +236,7 @@ async def test_the_screen_is_sent_the_game_of_the_moment(monkeypatch) -> None:
     monkeypatch.setattr(esp_state, "screen_locale", lambda ctx, screen: "en-US")
     screen = EspScreen(id="kitchen-remote", name="Kitchen remote", model="guition_4848s040")
     out = await esp_state.state_for(SimpleNamespace(), screen, NOW)
-    assert out["sports"] == "Kraken vs PHI  2–1 · 12:34 - 2nd"
+    assert out["sports"] == "Kraken vs PHI 2–1 · 12:34 - 2nd"
 
     async def quiet(ctx, display, now, cjk=False):
         return Gathered(sample_face(now), Presence(), [], [], [])

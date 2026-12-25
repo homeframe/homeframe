@@ -314,13 +314,14 @@ class Layout:
     #: The lines the date and the weather may each wrap to (2 on a small panel,
     #: whose narrow clock column would cut them short).
     lines: int = 1
-    #: A line for the game of the moment under the weather (`Spec.sports`).
+    #: A line for the game of the moment under the weather (`Spec.sports`),
+    #: wrapping to `lines` as the date and the weather do.
     sports: bool = False
 
     @property
     def info_needs(self) -> int:
         """The height the clock, the date, the weather, the game and the alert take."""
-        game = self.line_h + self.gap if self.sports else 0
+        game = self.lines * self.line_h + self.gap if self.sports else 0
         return self.clock_h + 2 * self.lines * self.line_h + self.alert_h + 3 * self.gap + game
 
 
@@ -626,7 +627,8 @@ def _info(spec: Spec, lay: Layout) -> dict:
                 *([{"label": {
                     # The game of the moment (#316): one line, hidden while no team plays.
                     "id": Raw("sports_label"), "text": "", "hidden": True,
-                    "width": lay.info_w, "height": lay.line_h, "long_mode": Raw("DOT"),
+                    "width": lay.info_w, "height": lay.lines * lay.line_h,
+                    "long_mode": Raw("DOT"),
                     "text_color": Raw("${text}"), "text_align": text_align,
                     **edge, **(_lift(lay.body_font) if arabic else {}),
                 }}] if spec.sports else []),

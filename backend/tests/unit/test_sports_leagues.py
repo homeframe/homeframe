@@ -75,10 +75,14 @@ async def test_with_no_polls_the_list_is_by_name(tmp_path) -> None:
 
 def test_a_bowl_game_is_a_postseason_game() -> None:
     games = espn.games(load("ncaaf-schedule"), GEORGIA)
+    assert len(games) == 1
+    assert (games[0]["opponent"]["abbr"], games[0]["home"]) == ("BYU", True)
+    assert (games[0]["stage"], games[0]["round"], games[0]["network"]) == (
+        "postseason", "Bowls", "ABC",
+    )
+    # More than a week away: quiet, and the bowl game is next.
     shown = pick(games, AT)
-    assert (shown["show"], shown["game"]["opponent"]["abbr"]) == ("next", "BYU")
-    assert (shown["game"]["stage"], shown["game"]["round"]) == ("postseason", "Bowls")
-    assert shown["game"]["network"] == "ABC"
+    assert (shown["show"], shown["next"]["round"]) == ("quiet", "Bowls")
 
 
 def test_college_basketball_reads_as_the_nba_does() -> None:

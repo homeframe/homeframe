@@ -99,13 +99,3 @@ def lines(view: dict[str, Any] | None, now: datetime, hour12: bool, locale: str)
         if len(out) >= MAX_LINES:
             break
     return out
-
-
-def one_line(view: dict[str, Any] | None, now: datetime, hour12: bool, locale: str) -> str:
-    """The one line a small screen has room for (an ESP32 screen's sports
-    line): the team that matters most, "Kraken vs PHI  2–1 · 2nd"; empty
-    when no team plays this week."""
-    found = lines(view, now, hour12, locale)
-    if not found:
-        return ""
-    return f"{found[0].label}  {found[0].value}".strip()

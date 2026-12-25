@@ -141,7 +141,7 @@ async def state_for(ctx, screen: EspScreen, now: datetime | None = None) -> dict
         out["critical"] = live[0].severity == "critical"
     if gathered.sports:
         game = gathered.sports[0]
-        out["sports"] = sent(f"{game.label}  {game.value}".strip(), MAX_SPORTS, locale)
+        out["sports"] = sent(f"{game.label} {game.value}".strip(), MAX_SPORTS, locale)
     if gathered.presence.asleep is not None:
         out["night"] = bool(gathered.presence.asleep)
     return out
