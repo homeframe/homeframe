@@ -102,15 +102,16 @@ WORDS: dict[str, dict[str, str]] = {
         "grant.notKnown": "Only a grown-up I recognize can give access by voice.",
         "grant.sensitive": ("I can't give {thing} by voice. An admin can give that in "
                             "Homeframe's Permissions, with a confirmation."),
-        "grant.what": ("I can give the lights, the fans, the blinds, the heating, the TV, the music, "
-                       "the lists or the calendars by voice."),
+        "grant.what": ("I can give the lights, the fans, the blinds, the heating, the TV, "
+                       "the music, the lists or the calendars by voice."),
         "grant.howLong": "For how long?",
         "grant.tooLong": ("By voice, access can last up to a day. For longer, use Homeframe's "
                           "Permissions page."),
         "grant.whoUnknown": "I don't know who {who} is.",
         "grant.whoFor": "Who is it for?",
         "grant.already": "You can already do that.",
-        "grant.notNeeded": "{name} doesn't need it: only a kid or a guest is given access by voice.",
+        "grant.notNeeded": ("{name} doesn't need it: only a kid or a guest is given access "
+                            "by voice."),
         "grant.stayEnded": "{name}'s stay has ended. An admin can extend it in Homeframe.",
         "grant.denied": "An admin set that {name} may never have that, so I can't give it.",
         "grant.notLimited": "{place!c} isn't limited, so there's nothing to give.",
@@ -152,7 +153,8 @@ WORDS: dict[str, dict[str, str]] = {
         "notConnected": "{target} غير متصل الآن.",
         "camera.notFound": "لم أجد كاميرا باسم {name}.",
         "camera.on": "حسنًا، كاميرا {camera} على {target}.",
-        "show.what": "يمكنني عرض التقويم أو الطقس أو قائمة التسوق أو الكاميرات أو الصور أو موجز الصباح.",
+        "show.what": ("يمكنني عرض التقويم أو الطقس أو قائمة التسوق أو الكاميرات أو الصور "
+                      "أو موجز الصباح."),
         "show.cant": "لا يمكن عرض {view} على {target}.",
         "show.gapOff": "{view} متوقف على {target}.",
         "show.gapMissing": "{view} غير مُعدّ على {target}.",
@@ -185,11 +187,13 @@ WORDS: dict[str, dict[str, str]] = {
         "list.all": "{items}",
         "grant.notSetUp": "الأذونات غير مُعدّة.",
         "grant.notKnown": "لا يمنح الوصول بالصوت إلا شخص بالغ أتعرّف عليه.",
-        "grant.sensitive": "لا يمكنني منح {thing} بالصوت. يستطيع المسؤول منح ذلك في أذونات Homeframe، مع تأكيد.",
+        "grant.sensitive": ("لا يمكنني منح {thing} بالصوت. يستطيع المسؤول منح ذلك في "
+                            "أذونات Homeframe، مع تأكيد."),
         "grant.what": ("يمكنني أن أمنح بالصوت الأضواء أو المراوح أو الستائر أو التدفئة أو التلفاز "
                        "أو الموسيقى أو القوائم أو التقاويم."),
         "grant.howLong": "لأي مدة؟",
-        "grant.tooLong": "بالصوت، يمكن أن يدوم الوصول حتى يوم واحد. لمدة أطول، استخدم صفحة الأذونات في Homeframe.",
+        "grant.tooLong": ("بالصوت، يمكن أن يدوم الوصول حتى يوم واحد. لمدة أطول، استخدم "
+                          "صفحة الأذونات في Homeframe."),
         "grant.whoUnknown": "لا أعرف من هو {who}.",
         "grant.whoFor": "لمن هذا؟",
         "grant.already": "يمكنك فعل ذلك بالفعل.",

@@ -163,7 +163,8 @@ def events_speech(events: list[dict[str, Any]], name: str | None) -> str:
     for event in events[:SAID_EVENTS]:
         who = event.get("who")
         if event.get("all_day"):
-            said.append(Said("event.allDayFor" if who else "event.allDay", title=event["title"], who=who))
+            said.append(Said("event.allDayFor" if who else "event.allDay", title=event["title"],
+                             who=who))
         else:
             said.append(Said("event.atFor" if who else "event.at", title=event["title"],
                              time=clock(event.get("start")), who=who))
@@ -237,9 +238,11 @@ def find_screens(ctx: Any, said: str, here: str | None, near: str | None = None,
             # screen is a TV, the TV is the screen.
             theirs = []
         if not mine and not theirs:
-            return Target(problem=Said("screens.noTv" if kind == "tv" else "screens.noScreen", room=label))
+            return Target(problem=Said("screens.noTv" if kind == "tv" else "screens.noScreen",
+                                       room=label))
         word = "tv" if (kind == "tv" or not mine) else "screen"
-        return Target(mine, theirs, Said("target.room", room=label, kind=Said(f"target.kind.{word}")))
+        return Target(mine, theirs,
+                      Said("target.room", room=label, kind=Said(f"target.kind.{word}")))
 
     def main_of(room_id: str, kind: str | None = None) -> Target:
         """With no screen said, the room's main screen (#241) when the admin
