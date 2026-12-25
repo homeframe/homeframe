@@ -228,7 +228,7 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
       <Button size="sm" onClick={() => setNonce(nonce + 1)}>{t('admin.eink.preview.again')}</Button>
       <img
         className="max-w-full border"
-        alt={t('admin.eink.preview.alt', { width, height })}
+        alt={t('admin.eink.preview.alt', { width: String(width), height: String(height) })}
         src={withBase(previewUrl({ width, height, levels, room_id: room || undefined, board_id: board || undefined, sample, locale: locale || undefined }, nonce))}
       />
     </Section>
