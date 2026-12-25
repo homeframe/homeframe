@@ -3,6 +3,7 @@ package app.homeframe.tv
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.common.MediaItem
 import androidx.media3.datasource.DefaultDataSource
@@ -34,7 +35,13 @@ object Players {
         .setEnableDecoderFallback(true)
 
     @OptIn(UnstableApi::class)
-    fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx))
+    fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx)).setLoadControl(
+        // Media3 sizes a video buffer at 128 MB; a 4K movie on a channel filled a 192 MB app heap
+        // with it and the player died (OutOfMemoryError on a 4K HDR channel, 2026-12-25)
+        DefaultLoadControl.Builder().setTargetBufferBytes(BUFFER_BYTES).setPrioritizeTimeOverSizeThresholds(false).build())
+
+    /** At most this much of a stream is held ahead: tens of seconds of even a 4K movie. */
+    const val BUFFER_BYTES = 48 * 1024 * 1024
 
     /**
      * Media3 reads a Blu-ray-style DTS stream (MPEG-TS stream type 0x82, what Tunarr's direct mode
