@@ -81,13 +81,14 @@ describe('listening along with a room\'s TV sound', () => {
     expect(block.hidden).toBe(false);
     expect(block.textContent).toContain('Listen with Living Room');
     expect(block.querySelector('.hd-mm__listenchips').textContent).not.toContain('Living Room');
-    [...block.querySelectorAll('.hd-mm__listenchip')].find((c) => c.textContent === 'Kitchen').click();
-    expect(listen).toHaveBeenCalledWith('kitchen', 'living_room');
-    await wait(); // the tap's own answer lands first
     setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [{ room: 'kitchen', with: 'living_room', problem: 'join_failed' }] } });
     await wait();
     expect(block.querySelector('.hd-mm__listenproblem').textContent)
       .toBe("Kitchen's speaker couldn't join. Restarting that speaker usually fixes it.");
+    setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [] } });
+    await wait();
+    [...block.querySelectorAll('.hd-mm__listenchip')].find((c) => c.textContent === 'Kitchen').click();
+    expect(listen).toHaveBeenCalledWith('kitchen', 'living_room');
   });
 });
 
