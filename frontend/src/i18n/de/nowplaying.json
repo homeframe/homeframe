@@ -1,0 +1,20 @@
+{
+  "nowPlaying.label": "Läuft gerade",
+  "nowPlaying.open": "Musik öffnen: {title}",
+  "nowPlaying.openIn": "Musik öffnen: {title}, in {where}",
+  "nowPlaying.untitled": "Wiedergabe",
+  "nowPlaying.paused": "Pausiert",
+  "nowPlaying.thisTablet": "Dieses Tablet",
+  "nowPlaying.controls": "Wiedergabesteuerung",
+  "nowPlaying.play": "Abspielen",
+  "nowPlaying.pause": "Pause",
+  "nowPlaying.next": "Nächster Titel",
+  "nowPlaying.previous": "Vorheriger Titel",
+  "nowPlaying.volume": "Lautstärke in diesem Raum",
+  "nowPlaying.upNext": "Als Nächstes",
+  "nowPlaying.showQueue": "Zeigen, was als Nächstes kommt",
+  "nowPlaying.hideQueue": "Ausblenden, was als Nächstes kommt",
+  "nowPlaying.thisScreen": "Dieser Bildschirm",
+  "nowPlaying.openVideo": "Video zeigen: {title}",
+  "nowPlaying.stopVideo": "Video stoppen"
+}

@@ -33,7 +33,7 @@ def test_the_english_of_every_word_is_in_the_file_as_it_is_written(page: str) ->
 @pytest.mark.parametrize("page", sorted(PAGE_WORDS))
 def test_english_is_served_as_the_file(page: str) -> None:
     text = (PAGES_DIR / page).read_text(encoding="utf-8")
-    for locale in ("en-US", "en-GB", None, "de-DE"):
+    for locale in ("en-US", "en-GB", None, "pt-BR"):
         assert said(page, locale) == text
 
 

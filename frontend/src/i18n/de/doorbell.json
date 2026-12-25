@@ -1,0 +1,23 @@
+{
+  "doorbell.ring.someone": "{place}: Jemand ist da",
+  "doorbell.ring.named": "{place}: {name} ist da",
+  "doorbell.ring.namedMany": "{place}: {names} sind da",
+  "doorbell.who.package": "Ein Paket ist an der Tür",
+  "doorbell.test": "Testklingeln",
+  "doorbell.missed.none": "Kein Bild von diesem Moment",
+  "doorbell.missed.close": "Schließen",
+  "doorbell.missed.photo": "Kamera {place}, gegen {time}",
+  "doorbell.answer": "Ich geh hin",
+  "doorbell.dismiss": "Ausblenden",
+  "doorbell.done": "Fertig",
+  "doorbell.answered": "Du gehst an die Tür",
+  "doorbell.camera": "Kamera {place}",
+  "doorbell.ended.elsewhere": "{name} geht an die Tür",
+  "doorbell.ended.missed": "Verpasstes Klingeln: {place}",
+  "doorbell.missed.entry": "Klingel {place} · {time}",
+  "doorbell.missed.quiet": "Klingel {place} · {time} · während der Ruhezeit",
+  "doorbell.reply.label": "An der Tür sagen",
+  "doorbell.reply.said": "An der Tür gesagt: „{text}“",
+  "doorbell.reply.wait": "Warte kurz auf die letzte Ansage",
+  "doorbell.reply.failed": "Der Lautsprecher an der Tür hat es nicht angenommen"
+}

@@ -67,6 +67,18 @@ function kindName(domain: string): string {
   return words ? words[0]!.toUpperCase() + words.slice(1) : domain;
 }
 
+/**
+ * What a row calls an entity (#313): the household's name for it, else its
+ * device's, else words made from its id. Home Assistant's newer integrations
+ * name a device's main entity after the device and leave the entity's own
+ * name empty, and the list read as ids.
+ */
+export function entityLabel(entity: Pick<EntityInfo, 'entity_id' | 'name' | 'device_name'> | undefined, entityId: string): string {
+  const name = entity?.name?.trim();
+  if (name && name !== entityId) return name;
+  return entity?.device_name?.trim() || nameFromId(entityId);
+}
+
 /** The entities in groups, by room or by kind, the groups in name order (no room last). */
 export function browseGroups(list: EntityInfo[], view: 'room' | 'kind'): Array<{ id: string; name: string; entities: EntityInfo[] }> {
   const groups = new Map<string, { id: string; name: string; entities: EntityInfo[] }>();
@@ -264,7 +276,7 @@ export function EntityPicker({
   /** One row: the choice itself, and for a group the switch that opens it. */
   const row = (entityId: string, path: string, ancestors: readonly string[]) => {
     const entity = byId.get(entityId);
-    const name = entity?.name ?? entityId;
+    const name = entityLabel(entity, entityId);
     const domain = entity?.domain ?? entityId.split('.')[0] ?? '';
     const choosable = !domainSet || domainSet.has(domain);
     // A group that contains one of its own ancestors would open forever.
@@ -277,23 +289,26 @@ export function EntityPicker({
             type="button"
             aria-pressed={entityId === value}
             disabled={!choosable}
-            title={choosable ? undefined : `A ${domain} cannot be picked here`}
+            title={choosable ? undefined : t('admin.picker.notHere', { kind: kindName(domain) })}
             className={`hda-picker__option${entityId === value ? ' is-selected' : ''}`}
             onClick={() => choose(entityId)}
           >
+            {/* Its name and room first; the id only as small print under them (#313). */}
             <span className="hda-picker__who">
               <span className="hda-picker__name" dir="auto">{name}</span>
-              <span className="hda-picker__id">{entityId}</span>
+              <span className="hda-picker__sub">
+                {entity?.area_name && <bdi className="hda-picker__where">{entity.area_name}</bdi>}
+                <span className="hda-picker__id">{entityId}</span>
+              </span>
             </span>
             <Chip tone="plain" className="hda-picker__domain">{domain}</Chip>
-            {entity?.area_name && <span className="hda-picker__where" dir="auto">{entity.area_name}</span>}
           </button>
           {members.length > 0 && (
             <button
               type="button"
               className="hda-picker__expand"
               aria-expanded={isOpen}
-              aria-label={`${isOpen ? 'Hide' : 'Show'} the ${members.length} in ${isolate(name)}`}
+              aria-label={t(isOpen ? 'admin.picker.membersHide' : 'admin.picker.membersShow', { count: members.length, name: isolate(name) })}
               onClick={() => toggle(path)}
             >
               {members.length}
@@ -302,7 +317,7 @@ export function EntityPicker({
           )}
         </div>
         {isOpen && members.length > 0 && (
-          <ul className="hda-picker__members" aria-label={`In ${isolate(name)}`}>
+          <ul className="hda-picker__members" aria-label={t('admin.picker.membersOf', { name: isolate(name) })}>
             {members.map((member) => row(member, `${path}/${member}`, [...ancestors, entityId]))}
           </ul>
         )}
@@ -333,17 +348,17 @@ export function EntityPicker({
         {selected ? (
           // The household's name for it; the id only in the tooltip (§9.1).
           <span className="hda-picker__selected" title={selected.entity_id}>
-            <span className="hda-picker__name" dir="auto">{selected.name}</span>
+            <span className="hda-picker__name" dir="auto">{entityLabel(selected, selected.entity_id)}</span>
           </span>
         ) : value ? (
           // A dashboard can reference an entity that no longer exists (FR-HA-9);
           // show the id rather than pretending nothing is set.
           <span className="hda-picker__selected hda-picker__selected--missing">
-            <span className="hda-picker__name">Unknown entity</span>
+            <span className="hda-picker__name">{t('admin.picker.unknown')}</span>
             <span className="hda-picker__id">{value}</span>
           </span>
         ) : (
-          <span className="hda-picker__placeholder">Select an entity…</span>
+          <span className="hda-picker__placeholder">{t('admin.picker.placeholder')}</span>
         )}
         <svg className="hda-picker__caret" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
           <path d="M4 6l4 4 4-4" />
@@ -351,25 +366,25 @@ export function EntityPicker({
       </button>
 
       {open && (
-        <div className="hda-picker__panel" role="dialog" aria-label={`Choose ${label || 'an entity'}`}>
+        <div className="hda-picker__panel" role="dialog" aria-label={label ? t('admin.picker.choose', { label: isolate(label) }) : t('admin.picker.chooseAny')}>
           <div className="hda-picker__filters">
             <Input
               autoFocus
               size="sm"
               type="search"
-              aria-label="Search entities"
-              placeholder={loading ? 'Loading entities…' : `Search ${entities.length} entities…`}
+              aria-label={t('admin.picker.search')}
+              placeholder={loading ? t('admin.picker.loading') : t('admin.picker.searchCount', { count: entities.length })}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
             {view === 'search' && (
               <Select
                 className="hda-picker__area"
-                aria-label="Area"
+                aria-label={t('admin.picker.area')}
                 value={shownArea}
                 onChange={(event) => setAreaFilter(event.target.value)}
               >
-                <option value="">All areas</option>
+                <option value="">{t('admin.picker.allAreas')}</option>
                 {areas.map((area) => (
                   <option key={area.area_id} value={area.area_id}>
                     {area.name}
@@ -393,7 +408,7 @@ export function EntityPicker({
           <p className="hda-picker__meta" role="status">
             {t('admin.picker.matches', { count: matches.length })}
             {lastSearchMs !== null && ` · ${lastSearchMs.toFixed(1)} ms`}
-            {view === 'search' && matches.length > MAX_RENDERED && ` · showing first ${MAX_RENDERED}`}
+            {view === 'search' && matches.length > MAX_RENDERED && ` · ${t('admin.picker.showingFirst', { count: MAX_RENDERED })}`}
           </p>
 
           <ul className="hda-picker__list">
@@ -407,7 +422,7 @@ export function EntityPicker({
                     setOpen(false);
                   }}
                 >
-                  Clear selection
+                  {t('admin.picker.clear')}
                 </button>
               </li>
             )}
@@ -438,7 +453,7 @@ export function EntityPicker({
             })}
             {!loading && matches.length === 0 && (
               <li className="hda-picker__empty">
-                {loadError ? `Could not load the entities: ${loadError}` : entities.length === 0 ? 'No entities yet — is Home Assistant connected?' : 'No entities match'}
+                {loadError ? t('admin.picker.loadFailed', { error: loadError }) : entities.length === 0 ? t('admin.picker.none') : t('admin.picker.noMatch')}
               </li>
             )}
           </ul>
@@ -469,12 +484,12 @@ export function nameFromId(entityId: string): string {
  * costs one load.
  */
 export function EntityName({ id }: { id: string }) {
-  const [name, setName] = useState(() => entityCache?.find((entity) => entity.entity_id === id)?.name);
+  const [name, setName] = useState(() => labelIn(entityCache, id));
   useEffect(() => {
     if (name) return undefined;
     let live = true;
     ensureLoaded()
-      .then(() => { if (live) setName(entityCache?.find((entity) => entity.entity_id === id)?.name); })
+      .then(() => { if (live) setName(labelIn(entityCache, id)); })
       .catch(() => undefined);
     return () => { live = false; };
   }, [id, name]);
@@ -512,11 +527,11 @@ export function EntityListPicker({
         <ul className="m-0 flex list-none flex-wrap gap-xs p-0" aria-label={label}>
           {value.map((id) => (
             <li key={id} className="hda-chip" title={id}>
-              <bdi>{names[id] ?? id}</bdi>
+              <bdi>{names[id] ?? nameFromId(id)}</bdi>
               <button
                 type="button"
                 className="hda-chip__remove"
-                aria-label={`Remove ${isolate(names[id] ?? id)}`}
+                aria-label={t('admin.picker.remove', { name: isolate(names[id] ?? nameFromId(id)) })}
                 onClick={() => onChange(value.filter((other) => other !== id))}
               >
                 <X size={14} aria-hidden="true" />
@@ -527,7 +542,7 @@ export function EntityListPicker({
       )}
       <EntityPicker
         value={null}
-        label={value.length ? `Add another to ${label.toLowerCase()}` : label}
+        label={value.length ? t('admin.picker.addAnother', { label: isolate(label.toLowerCase()) }) : label}
         domains={domains}
         allowClear={false}
         onChange={(id) => { if (id && !value.includes(id)) onChange([...value, id]); }}
@@ -549,6 +564,12 @@ function useEntityNames(): Record<string, string> {
 
 function namesOf(list: EntityInfo[] | null): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const entity of list ?? []) out[entity.entity_id] = entity.name || entity.entity_id;
+  for (const entity of list ?? []) out[entity.entity_id] = entityLabel(entity, entity.entity_id);
   return out;
+}
+
+/** An entity's row name from the shared cache, or undefined before it is loaded or once it is gone. */
+function labelIn(list: EntityInfo[] | null, id: string): string | undefined {
+  const found = list?.find((entity) => entity.entity_id === id);
+  return found ? entityLabel(found, id) : undefined;
 }

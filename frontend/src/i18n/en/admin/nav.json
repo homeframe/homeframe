@@ -52,6 +52,7 @@
   "admin.nav.settings.tab.guide.label": "Guided setup",
   "admin.nav.account.label": "Account",
   "admin.nav.account.hint": "Your sign-in.",
+  "admin.nav.account.aria": "Your account ({name})",
   "admin.nav.settings.tab.sources.label": "Calendars & weather",
   "admin.nav.settings.tab.integrations.label": "API and assistants",
   "admin.nav.household.tab.countdowns.label": "Countdowns",
@@ -61,5 +62,14 @@
   "admin.nav.household.tab.inbox.label": "Inbox",
   "admin.nav.screensAttention": "{attention} of {total, plural, one {# screen} other {# screens}} {attention, plural, one {needs} other {need}} attention",
   "admin.nav.screensAllWorking": "{total, plural, one {# screen} other {# screens}} working",
-  "admin.nav.paletteNone": "Nothing matches “{query}”."
+  "admin.nav.paletteNone": "Nothing matches “{query}”.",
+  "admin.nav.skip": "Skip to the page",
+  "admin.nav.jump.short": "Jump to…",
+  "admin.nav.jump.label": "Jump to a page, a board or a screen",
+  "admin.nav.jump.dialog": "Jump to",
+  "admin.nav.ha.connected": "Home Assistant connected",
+  "admin.nav.ha.notConnected": "Home Assistant: not connected",
+  "admin.nav.phoneAreas": "Areas on a phone",
+  "admin.nav.moreAreas": "More areas",
+  "admin.nav.more": "More"
 }

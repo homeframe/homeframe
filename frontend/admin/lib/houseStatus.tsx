@@ -69,6 +69,11 @@ export function statusLine(screen: StatusScreen, now = Date.now()): string {
 
 /** What kind of screen it is, in the household's words. */
 export const KIND_WORDS: Record<StatusScreen['kind'], string> = {
-  wall: 'Wall screen', tablet: 'Tablet', phone: 'Phone', browser: 'Browser screen', tv: 'TV', eink: 'E-ink display',
+  get wall() { return t('admin.screen.kindWord.wall'); },
+  get tablet() { return t('admin.screen.kindWord.tablet'); },
+  get phone() { return t('admin.screen.kindWord.phone'); },
+  get browser() { return t('admin.screen.kindWord.browser'); },
+  get tv() { return t('admin.screen.kindWord.tv'); },
+  get eink() { return t('admin.screen.kindWord.eink'); },
   get touch() { return t('admin.esp.kindWord'); },
 };

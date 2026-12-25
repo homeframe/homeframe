@@ -48,6 +48,8 @@ export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-men
  * from the menu, in a house that keeps chores; fetched ahead in idle time. */
 export const choresPart = lazyPart('chores', () => import('./window-chores.js')
   .then(async (module) => { await module.styles(); return module; }));
+/* Push to talk to speakers (window-speaker-talk.js, #313): opened by a grown-up, seldom. */
+const speakerTalkPart = lazyPart('speaker talk', () => import('./window-speaker-talk.js'));
 /* The car (window-car.js): on few boards, opened by a person. */
 const carCode = lazyPart('car', () => import('./window-car.js'));
 /** How long an answer about the wall's sound stands before the menu asks again. */
@@ -358,6 +360,14 @@ export function installMenu(w) {
     w.openBuilt(intercomSheetPart.loaded.intercomSheet(w), { back: openHouse, route: 'intercom' });
   }
 
+  /* Push to talk to speakers (#313): a grown-up's screen with a microphone the
+   * page can use (the server refuses the rest too). */
+  const mayTalk = () => Boolean(w.live.mayChange?.() && globalThis.isSecureContext && globalThis.navigator?.mediaDevices?.getUserMedia);
+  function openSpeakerTalk() {
+    speakerTalkPart.load().then((m) => w.openBuilt(m.speakerTalkSheet(w), { back: openHouse, route: 'speaker-talk' }),
+      (error) => console.error('homeframe: push to talk could not be loaded', error));
+  }
+
   let calendarWaiting = false;
   function openCalendar() {
     // Its code is on demand (window-calendar.js), and in memory by now unless
@@ -507,6 +517,7 @@ export function installMenu(w) {
       entry('Watch', 'mediaPlayer', () => w.openWatch(), 'watch'),
       // Where this screen has a microphone to call with (the tablet app, a phone), or missed the doorbell.
       (getIntercom().canCall || getIntercom().missed?.length) && entry(getIntercom().missed?.length ? t('intercom.menu.missed', { count: getIntercom().missed.length }) : t('intercom.title'), 'phone', openIntercom, 'intercom'),
+      mayTalk() && entry(t('speakerTalk.title'), 'speaker', openSpeakerTalk, 'speaker-talk'),
       shown('dinner') && w.live.api?.dinnerReady && housePeople().length > 1 && entry(t('dinner.menu'), 'food', () => callDinner(w), 'dinner'),
       volumeNow !== null && entry(t('sound.title'), 'volumeHigh', openVolume, 'volume'),
       volumeNow === null && hasWallSound() && entry(t('sound.title'), 'volumeHigh', openWallSound, 'volume'),

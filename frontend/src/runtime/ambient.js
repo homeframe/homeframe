@@ -41,6 +41,7 @@ import { avatarStyle, loadPeople, onPeopleLoaded, personFor } from '../core/peop
 import { formatLocale } from '../core/i18n.js';
 import { onNowPlayingShown } from '../core/now-playing-pref.js';
 import { restPlaying } from './rest-playing.js';
+import { restCountdowns } from './rest-machines.js';
 
 /** How often the whole block moves, for burn-in. */
 const DRIFT_MS = 5 * 60 * 1000;
@@ -83,9 +84,11 @@ export class AmbientScreen {
    * @param {object} options
    * @param {() => object} options.getStates  the live entity map
    * @param {() => object} options.config     `ambient` block from the dashboard
+   * @param {() => object} [options.getDashboard] the board, for its machines' time left (#313)
    */
-  constructor({ getStates = () => ({}), config = () => ({}), api = null } = {}) {
+  constructor({ getStates = () => ({}), config = () => ({}), api = null, getDashboard = () => null } = {}) {
     this._getStates = getStates;
+    this._getDashboard = getDashboard;
     this._config = config;
     this._api = api;
     this._events = null;
@@ -121,10 +124,12 @@ export class AmbientScreen {
      */
     const playing = el('div', { class: 'hd-ambient__np' });
     const days = el('div', { class: 'hd-ambient__days' });
+    // A washer or dryer running, with its time left (#313): "Dryer 14 min".
+    const machines = el('div', { class: 'hd-ambient__machines' });
 
     const wrap = el('div', {
       class: 'hd-ambient__wrap',
-      children: [time, date, weather, people, aside, days, alerts, playing],
+      children: [time, date, weather, machines, people, aside, days, alerts, playing],
     });
 
     this._root = el('div', {
@@ -137,7 +142,7 @@ export class AmbientScreen {
         el('div', { class: 'hd-ambient__tapnote', text: 'Tap to wake' }),
       ],
     });
-    this._refs = { wrap, time, date, weather, people, alerts, aside, days, playing };
+    this._refs = { wrap, time, date, weather, machines, people, alerts, aside, days, playing };
 
     // The "what's playing" line auto-surfaces a player the same way the dock
     // does, so it owes the same house-wide ignore list — the car's player
@@ -227,6 +232,7 @@ export class AmbientScreen {
     );
 
     this._paintWeather(states, config);
+    this._paintMachines(states);
     this._paintPeople(states, config);
     this._paintAlerts();
     this._paintAside(states, config);
@@ -491,6 +497,13 @@ export class AmbientScreen {
    * The progress is a hairline under the words rather than a scrubber, for the
    * same reason: it reports, it does not offer.
    */
+  /** The board's running machines and their time left (#313), soonest first;
+   *  the window face's countdown (./rest-machines.js), on this face's minute. */
+  _paintMachines(states) {
+    const lines = restCountdowns(this._getDashboard?.(), states);
+    this._refs.machines.replaceChildren(...lines.map((text) => el('span', { class: 'hd-ambient__machine', text })));
+  }
+
   _paintPlaying(states) {
     // The pick, the ignore list and the screen's own switch (#202) are the
     // resting faces' shared rule (./rest-playing.js).

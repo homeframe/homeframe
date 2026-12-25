@@ -21,6 +21,11 @@
       "name": "مفتاح الإضاءة",
       "description": "مفتاح تشغيل وإيقاف كبير لمصباح أو قابس واحد، مع سطوعه.",
       "labels": { "lamp": "المصباح أو القابس المراد تشغيله" }
+    },
+    "de": {
+      "name": "Lichtschalter",
+      "description": "Ein großer Ein-/Aus-Schalter für eine Lampe oder Steckdose, mit Helligkeit.",
+      "labels": { "lamp": "Die Lampe oder Steckdose, die geschaltet wird" }
     }
   }
 }

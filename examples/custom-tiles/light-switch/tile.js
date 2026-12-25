@@ -10,7 +10,8 @@ var note = '';
 // `ar` or `en-GB`, looked up whole, then by its language, then English.
 var WORDS = {
   en: { on: 'On', off: 'Off', fallback: 'Switch', refused: 'Not allowed here', failed: 'Did not work' },
-  ar: { on: 'تشغيل', off: 'إيقاف', fallback: 'مفتاح', refused: 'غير مسموح هنا', failed: 'لم ينجح' }
+  ar: { on: 'تشغيل', off: 'إيقاف', fallback: 'مفتاح', refused: 'غير مسموح هنا', failed: 'لم ينجح' },
+  de: { on: 'Ein', off: 'Aus', fallback: 'Schalter', refused: 'Hier nicht erlaubt', failed: 'Hat nicht geklappt' }
 };
 var words = WORDS.en;
 

@@ -21,7 +21,7 @@ import re
 from typing import Literal
 
 #: Every language with a catalog (the folders of frontend/src/i18n; en/ is en-US and en-GB).
-CATALOGS: tuple[str, ...] = ("en-US", "en-GB", "ar", "ja", "zh", "zh-Hant")
+CATALOGS: tuple[str, ...] = ("en-US", "en-GB", "ar", "de", "ja", "zh", "zh-Hant")
 
 #: Languages written right to left (frontend core/i18n.js RTL_LANGUAGES).
 RTL_LANGUAGES = frozenset({"ar", "he", "iw", "fa", "ur", "ps", "sd", "ug", "yi", "ckb", "dv"})

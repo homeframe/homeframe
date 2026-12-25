@@ -28,7 +28,7 @@ import { createSlider } from '../core/slider.js';
 import { createRemote } from './window-media.js';
 import { HVAC_WORDS, chip, chips, hasNumber, label, optimistic, roomReadingOf, row, rowLevel, rowName, rows, section, sheetNote, stateWords, switchButton } from './window-parts.js';
 import { refusalWords } from '../core/access.js';
-import { formatLocale } from '../core/i18n.js';
+import { formatLocale, t } from '../core/i18n.js';
 import { getIntercom } from '../core/intercom.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
@@ -194,7 +194,7 @@ export function climateSheet(live, id, { reading = [] } = {}) {
         : wantedRange ? rangeText(wantedRange.value) : setPointText(a) ?? '—');
       stepper.querySelectorAll('.hd-win__chip').forEach((c) => { c.disabled = off || !(single || range); });
       sides.hidden = off || !range;
-      sides.replaceChildren(...(range ? [['low', 'Heat to'], ['high', 'Cool to']] : []).map(([key, word]) =>
+      sides.replaceChildren(...(range ? [['low', t('window.sheet.heatTo')], ['high', t('window.sheet.coolTo')]] : []).map(([key, word]) =>
         chip(word, () => { side = key; built.paint(live.states); }, { solid: side === key })));
       // With a room sensor: what it is here first, then the thermostat's own reading.
       const here = reading.length ? roomReadingOf(reading.map((r) => states?.[r])) : null;
@@ -298,7 +298,7 @@ export function timerSheet(live, id) {
     const s = states?.[id];
     const phase = s?.state ?? 'idle';
     setText(big.value, phase === 'idle' ? 'Ready' : clockText(remainingSeconds(s)));
-    setText(big.caption, phase === 'active' ? 'Running' : phase === 'paused' ? 'Paused' : 'Start one');
+    setText(big.caption, phase === 'active' ? 'Running' : phase === 'paused' ? 'Paused' : t('window.sheet.startOne'));
     pause.hidden = phase !== 'active';
     resume.hidden = phase !== 'paused';
     cancel.hidden = phase === 'idle';
@@ -317,7 +317,7 @@ export function timerSheet(live, id) {
 /** What an app is called on a screen: never a package id ("app.homeframe.tv"). */
 export function appLabel(app) {
   if (!app) return '';
-  if (/homeframe/i.test(app)) return 'Home screen';
+  if (/homeframe/i.test(app)) return t('window.media.home');
   if (!/^[a-z0-9_]+(\.[a-z0-9_]+)+$/i.test(app)) return app;
   const generic = new Set(['com', 'org', 'net', 'io', 'tv', 'android', 'app', 'apps', 'mobile', 'google', 'amazon']);
   const word = app.split('.').find((part) => !generic.has(part.toLowerCase()) && part.length > 2) ?? '';
@@ -326,7 +326,7 @@ export function appLabel(app) {
 export function tvSheet(live, id, { room = null } = {}) {
   const st = () => live.states?.[id];
   const big = bigValue();
-  const power = chip('Turn on', () => call(live, 'media_player', isOff() ? 'turn_on' : 'turn_off', id), { solid: true });
+  const power = chip(t('window.sheet.turnOn'), () => call(live, 'media_player', isOff() ? 'turn_on' : 'turn_off', id), { solid: true });
   const sources = chips([]);
   let drawnSources = null;
   const remote = room ? createRemote(live, room, null) : null;
@@ -353,11 +353,11 @@ export function tvSheet(live, id, { room = null } = {}) {
     const b = box();
     const off = isOff();
     const showing = b && !off
-      ? (b.screensaver ? 'Showing photos' : b.home ? 'Home screen' : b.foreground_label || 'On')
+      ? (b.screensaver ? t('window.media.photos') : b.home ? t('window.media.home') : b.foreground_label || 'On')
       : (a.media_title || appLabel(a.app_name || a.app_id) || a.source || 'On');
     setText(big.value, off ? 'Off' : isolate(showing));
     setText(big.caption, off ? '' : [playerPhase(s) === 'playing' ? 'Playing' : playerPhase(s) === 'paused' ? 'Paused' : '', isolate(a.source)].filter(Boolean).join(' · '));
-    setText(power.querySelector('span'), off ? 'Turn on' : 'Turn off');
+    setText(power.querySelector('span'), t(off ? 'window.sheet.turnOn' : 'window.sheet.turnOff'));
     const sig = JSON.stringify([off, a.source_list, a.source]);
     if (sig !== drawnSources) {
       drawnSources = sig;
@@ -450,7 +450,7 @@ function lockLine(live, id, contact = null, readOnly = false) {
       call(live, 'lock', 'unlock', id);
       return;
     }
-    setText(act.querySelector('span'), 'Tap again to unlock');
+    setText(act.querySelector('span'), t('window.sheet.tapUnlock'));
     act.classList.add('is-armed');
     armed = setTimeout(() => { armed = null; act.classList.remove('is-armed'); paint(live.states); }, 4000);
   });
@@ -480,7 +480,7 @@ function lockoutLine(live, id) {
   const hold = optimistic();
   // The switch is lit while the remotes work, as every other switch is lit when on.
   const known = (s) => s && s.state !== 'unavailable' && s.state !== 'unknown';
-  const sw = switchButton('Garage remotes', () => {
+  const sw = switchButton(t('window.sheet.garageRemotes'), () => {
     if (!known(live.states?.[id])) return;
     // From what the switch shows, so a quick second tap undoes the first rather than repeating it.
     const working = hold.shown(live.states?.[id]?.state !== 'locked');
@@ -488,11 +488,11 @@ function lockoutLine(live, id) {
     paint(live.states);
     call(live, 'lock', working ? 'lock' : 'unlock', id);
   });
-  const line = row([rowName('Garage remotes'), status, sw], ['hd-win__row--solo']);
+  const line = row([rowName(t('window.sheet.garageRemotes')), status, sw], ['hd-win__row--solo']);
   function paint(states) {
     const s = states?.[id];
     const working = hold.shown(s?.state !== 'locked');
-    setText(status, !known(s) ? '—' : working ? 'Working' : 'Locked out');
+    setText(status, !known(s) ? '—' : working ? 'Working' : t('window.sheet.lockedOut'));
     sw.classList.toggle('is-on', known(s) && working);
   }
   return { line, paint };
@@ -516,14 +516,14 @@ function garageLine(live, id, readOnly = false) {
       call(live, 'cover', 'open_cover', id);
       return;
     }
-    setText(act.querySelector('span'), 'Tap again to open');
+    setText(act.querySelector('span'), t('window.sheet.tapOpen'));
     act.classList.add('is-armed');
     armed = setTimeout(() => { armed = null; act.classList.remove('is-armed'); paint(live.states); }, 4000);
   });
   const line = row(readOnly ? [name, status] : [name, status, act], ['hd-win__row--solo']);
   function paint(states) {
     const s = states?.[id];
-    setText(name, friendlyName(s, {}, id).replace(/^garage door garage door$/i, 'Garage door'));
+    setText(name, friendlyName(s, {}, id).replace(/^garage door garage door$/i, t('window.sheet.garageDoor')));
     setText(status, stateWords(s));
     line.classList.toggle('is-attention', !shut(s?.state) && s?.state !== 'unavailable');
     if (!armed) setText(act.querySelector('span'), shut(s?.state) ? 'Open' : 'Close');

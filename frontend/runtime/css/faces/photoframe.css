@@ -184,4 +184,12 @@
   color: var(--scr-mid);
 }
 .hd-photoframe__playing:empty { display: none; }
+/* A machine's time left (#313), the playing line's size, over it. */
+.hd-photoframe__machines {
+  margin-top: calc(6px * var(--hd-scale));
+  font-size: calc(14px * var(--hd-scale) * var(--hd-text-scale, 1));
+  font-variant-numeric: tabular-nums;
+  color: var(--scr-mid);
+}
+.hd-photoframe__machines:empty { display: none; }
 
