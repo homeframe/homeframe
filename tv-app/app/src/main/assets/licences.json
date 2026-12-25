@@ -554,70 +554,70 @@
     },
     {
      "name": "androidx.media3:media3-common",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-container",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-database",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-datasource",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-decoder",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-exoplayer",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-exoplayer-hls",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-exoplayer-rtsp",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-extractor",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
     },
     {
      "name": "androidx.media3:media3-ui",
-     "version": "1.4.1",
+     "version": "1.5.0",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": ""
@@ -764,7 +764,7 @@
     },
     {
      "name": "com.google.guava:guava",
-     "version": "33.0.0-android",
+     "version": "33.3.1-android",
      "licence": "Apache-2.0",
      "copyright": "",
      "url": "https://github.com/google/guava"
@@ -824,6 +824,13 @@
      "licence": "Apache-2.0",
      "copyright": "",
      "url": "https://github.com/coil-kt/coil"
+    },
+    {
+     "name": "org.jetbrains.kotlin:kotlin-bom",
+     "version": "1.8.0",
+     "licence": "Apache-2.0",
+     "copyright": "",
+     "url": "https://kotlinlang.org/"
     },
     {
      "name": "org.jetbrains.kotlin:kotlin-stdlib",

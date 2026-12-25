@@ -659,6 +659,24 @@
     <string name="live_nothing">Nothing on</string>
     <string name="live_break">Break</string>
     <string name="live_tuning">Tuning in…</string>
-    <string name="live_keys">Up and down change channel · Back goes home</string>
+    <string name="live_no_sound">This channel\'s sound isn\'t supported on this TV</string>
+    <string name="live_keys">Up and down change channel · Menu opens the guide · Back goes home</string>
     <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
+    <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->
+    <string name="pages_empty">Nothing on this page the TV can switch</string>
+    <string name="settings_saver_face">Screensaver face</string>
+    <string name="saver_face_profile">As its screensaver</string>
+    <string name="saver_face_photos">Photos</string>
+    <string name="saver_face_classic">Time and date</string>
+    <string name="saver_face_big">Big time</string>
+    <string name="saver_face_analog">Analog</string>
+    <string name="saver_face_word">In words (English)</string>
+    <string name="saver_face_flip">Flip clock</string>
+    <string name="saver_face_night">Night: dim and warm</string>
+    <string name="settings_home_rows">Row order</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">Apps</string>
+    <string name="live_guide">Guide</string>
+    <string name="live_group_antenna">Antenna</string>
+    <string name="live_group_home">Home channels</string>
 </resources>

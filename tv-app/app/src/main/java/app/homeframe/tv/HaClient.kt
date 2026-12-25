@@ -536,6 +536,7 @@ fun subscribedEntities(c: TvConfig, room: String, lights: List<String> = emptyLi
     val e = c.entities
     val out = mutableSetOf(c.weather_entity, "sun.sun", c.sleep_entity)
     out += c.sensor_chips + c.quick_controls + c.calendars
+    out += c.pages.flatMap { p -> p.tiles.map { it.entity } }
     out += e.ids()
     if (!c.watchlist_card) out -= e.plex_watchlist
     if (c.climate_entity.isNotEmpty()) out += c.climate_entity

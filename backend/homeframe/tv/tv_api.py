@@ -13,6 +13,7 @@ messages, same status codes. A TV cannot tell which server it reached.
     GET /api/tv/plex/feed/{name}  the Plex rows / search results (seasons/feeds.py)
     GET /api/tv/live              the Live TV row: Tunarr's channels, now and next (tunarr/),
                                   and `groups`: the antenna's (hdhomerun/) then Tunarr's (#314)
+    GET /api/tv/live/guide        the Live TV guide grid: each channel's next hours (tunarr/)
     GET /seerr/poster/{file}  a request tile's poster, relayed from Overseerr's image proxy
     POST /api/tv/request      request a seasonal row's suggested title (seasons/requests.py)
     GET  /api/tv/seerr/search?q=      Search's "Not in your library · Request it"
@@ -47,6 +48,7 @@ from homeframe.core.errors import Invalid
 from homeframe.core.locale import house_locale, screen_language
 from homeframe.core.logging import get_logger
 from homeframe.core.screensavers import tv_block
+from homeframe.core.timezone import house_zone_name
 from homeframe.frigate.config import camera_label
 from homeframe.media.live_tv import groups_of
 from homeframe.models.appearance import Appearance
@@ -93,6 +95,10 @@ TV_EDITABLE = {
     "new_in_plex",
     "coming_soon",
     "live_tv",
+    # Its own screensaver face (#312): "" its screensaver's, "photos", or a clock face.
+    "clock_face",
+    # The order of its home screen's rows (#310): Plex, Live TV, apps.
+    "home_rows",
     "bedtime",
     "info_panel",
     "calendars",
@@ -350,6 +356,16 @@ def _room_photos(tv: dict[str, Any]) -> Any:
         return None
 
 
+def _board_pages(tv: dict[str, Any]) -> list[dict[str, Any]]:
+    """The named pages of this TV's room board (tv/board_pages.py), or []."""
+    ctx = getattr(permissions, "ctx", None)
+    if ctx is None:
+        return []
+    from homeframe.tv import board_pages
+
+    return board_pages.for_room(ctx, str(tv.get("room") or ""))
+
+
 def named_people() -> dict[str, str]:
     """What the house calls its people (People → the name), for those it renamed;
     the rest go by Home Assistant's name."""
@@ -362,6 +378,11 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
     # The TV's screensaver is its profile (models/screensaver.py), not its own block.
     profile = _screensavers().resolve(cfg.get("screensaver_id"))
     cfg["screensaver"] = tv_block(profile, cfg.get("screensaver"))
+    # The house's time zone for its clock faces (#312), as every screen's clock;
+    # "" when nobody chose one, and the TV keeps its own.
+    cfg["screensaver"]["time_zone"] = house_zone_name() or ""
+    cfg["clock_face"] = config.clock_face_of(cfg.get("clock_face"))
+    cfg["home_rows"] = config.home_rows_of(cfg.get("home_rows"))
     # Its photo filters (favorites only, a rating, archived left out: #122),
     # and its room's photos where the room has some (core/frames.py `room_plan`).
     photo_rules = getattr(profile, "rules", None) or PhotoRules()
@@ -389,6 +410,9 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
         **cfg["entities"]["names"],
     }
     cfg = config.effective_settings(cfg, defaults.found_settings(tv["room"]))
+    # Its room board's named pages (#309): the home screen's Pages row; none for a
+    # board of one page. Sent, not stored, so a change on the board shows at once.
+    cfg["pages"] = _board_pages(tv)
     # A Kid or Guest TV (#66): without the quick controls and buttons it may never use.
     from homeframe.tv import access as tv_access
 
@@ -870,6 +894,19 @@ async def live_channels(x_device_token: str | None = Header(None)) -> dict[str, 
         return {"configured": False, "channels": [], "read_at": 0, "error": "",
                 "now": now, "groups": groups}
     return {**live_tv.view(streams=True), "groups": groups}
+
+
+@router.get("/api/tv/live/guide")
+async def live_guide(
+    hours: float = 3.0, x_device_token: str | None = Header(None)
+) -> dict[str, Any]:
+    """The Live TV guide grid (#310): each channel's programs from the start of
+    this half hour for `hours` (up to the four the reader keeps), from the
+    guide already read; asking costs Tunarr nothing."""
+    tv_for_token(x_device_token)
+    if live_tv is None:
+        return {"configured": False, "channels": [], "start": 0, "end": 0, "now": 0}
+    return live_tv.guide_view(hours=hours, streams=True)
 
 
 @router.get("/seerr/poster/{name}")

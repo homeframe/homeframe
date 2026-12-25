@@ -14,6 +14,24 @@ from homeframe.core.languages import validate_screen_locale
 
 LAYOUTS = ["frame", "panel", "minimal"]
 THEMES = ["night", "frost", "warm", "mono"]
+#: The home screen's rows a TV can order (#310): New in Plex, Live TV, its apps.
+HOME_ROWS = ("plex", "live_tv", "apps")
+#: What a TV's screensaver can be on its own (#312): photos, or a clock face
+#: (models/clock_face.py); "" follows its screensaver profile.
+TV_CLOCK_FACES = ("photos", "classic", "big", "analog", "word", "flip", "night")
+
+
+def clock_face_of(value: Any) -> str:
+    """A TV's own screensaver pick, or "" (its screensaver's) for anything else."""
+    return value if isinstance(value, str) and value in TV_CLOCK_FACES else ""
+
+
+def home_rows_of(value: Any) -> list[str]:
+    """The rows in the TV's order: each known one once, then any it left out."""
+    listed = value if isinstance(value, list) else []
+    picked = [r for r in listed if isinstance(r, str) and r in HOME_ROWS]
+    ordered = list(dict.fromkeys(picked))
+    return ordered + [r for r in HOME_ROWS if r not in ordered]
 
 
 def qa(label: str, action: str, icon: str = "") -> dict[str, str]:
@@ -104,6 +122,12 @@ BASE: dict[str, Any] = {
     # The Live TV row (Tunarr's channels, #310): on, so connecting Tunarr is
     # all it takes; a TV with no Tunarr connected has no row to show.
     "live_tv": True,
+    # Its screensaver (#312): "" as its screensaver profile says (photos, or the
+    # profile's clock face), "photos", or a clock face of its own (CLOCK_FACES).
+    "clock_face": "",
+    # The order of the home screen's rows (#310), top first; a row it leaves
+    # out keeps its place after them (`home_rows_of`).
+    "home_rows": list(HOME_ROWS),
     "color_keys": {"red": "show_cameras"},
     "notes": True,
     # The morning brief's and the night board's rotating line, one picked a day

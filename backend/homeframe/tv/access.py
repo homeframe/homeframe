@@ -88,12 +88,18 @@ def _room_lights(ctx: Any, cfg: dict[str, Any], room: str) -> list[str]:
     return out
 
 
+def _page_entities(cfg: dict[str, Any]) -> list[str]:
+    """What the room board's pages name (#309, tv/board_pages.py)."""
+    return [str(t.get("entity")) for page in cfg.get("pages") or [] if isinstance(page, dict)
+            for t in page.get("tiles") or [] if isinstance(t, dict) and t.get("entity")]
+
+
 def candidates(ctx: Any, cfg: dict[str, Any], room: str) -> list[str]:
     """Every entity a TV could offer to switch."""
     ids = [*(cfg.get("quick_controls") or []), *_room_lights(ctx, cfg, room),
            *(cfg.get("music_players") or []), cfg.get("music_player") or "",
            cfg.get("climate_entity") or "", *(cfg.get("sensor_chips") or []),
-           *_ids(cfg.get("entities"))]
+           *_ids(cfg.get("entities")), *_page_entities(cfg)]
     return list(dict.fromkeys(i for i in ids if isinstance(i, str) and "." in i))
 
 
@@ -222,6 +228,15 @@ def shape_config(permissions: Any, tv: dict[str, Any], cfg: dict[str, Any]) -> d
     # What a live grant names is drawn while it lasts (#150), after the TV's own.
     out["quick_controls"] += [entity for entity in granted_things(permissions, tv["id"], policies)
                               if entity not in out["quick_controls"]]
+    # The room board's pages (#309) without what it may never switch: a page
+    # left with nothing on it is still a page, and says so on the TV.
+    out["pages"] = [
+        {**page, "tiles": [
+            t for t in page.get("tiles") or []
+            if isinstance(t, dict) and not blocked(policies, str(t.get("entity") or ""), facts)
+        ]}
+        for page in cfg.get("pages") or [] if isinstance(page, dict)
+    ]
     out["quick_actions"] = [qa for qa in cfg.get("quick_actions") or []
                             if isinstance(qa, dict) and _button_ok(
                                 policies, facts, cfg, room, str(qa.get("action") or ""))]

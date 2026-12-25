@@ -689,7 +689,7 @@
   "name": "androidx.media3:media3-common",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -707,7 +707,7 @@
   "name": "androidx.media3:media3-container",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -725,7 +725,7 @@
   "name": "androidx.media3:media3-database",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -743,7 +743,7 @@
   "name": "androidx.media3:media3-datasource",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -761,7 +761,7 @@
   "name": "androidx.media3:media3-decoder",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -779,7 +779,7 @@
   "name": "androidx.media3:media3-exoplayer",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -797,7 +797,7 @@
   "name": "androidx.media3:media3-exoplayer-hls",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -806,7 +806,7 @@
   "name": "androidx.media3:media3-exoplayer-rtsp",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -815,7 +815,7 @@
   "name": "androidx.media3:media3-extractor",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -833,7 +833,7 @@
   "name": "androidx.media3:media3-ui",
   "shipped": true,
   "url": "",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "where": "TV app (APK)"
  },
  {
@@ -1157,17 +1157,8 @@
   "name": "com.google.guava:guava",
   "shipped": true,
   "url": "https://github.com/google/guava",
-  "version": "33.0.0-android",
-  "where": "TV app (APK)"
- },
- {
-  "ecosystem": "gradle",
-  "licence": "Apache-2.0",
-  "name": "com.google.guava:guava",
-  "shipped": true,
-  "url": "https://github.com/google/guava",
   "version": "33.3.1-android",
-  "where": "tablet app (APK)"
+  "where": "TV app (APK), tablet app (APK)"
  },
  {
   "ecosystem": "gradle",
@@ -1356,7 +1347,7 @@
   "shipped": true,
   "url": "https://kotlinlang.org/",
   "version": "1.8.0",
-  "where": "tablet app (APK)"
+  "where": "TV app (APK), tablet app (APK)"
  },
  {
   "ecosystem": "gradle",

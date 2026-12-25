@@ -41,6 +41,11 @@ object HomeFocus {
     @Volatile var quickShown = false
     @Volatile var heroShown = false
     @Volatile var activeTab: String? = null
+    /** The room board's lit page while the Pages row is on screen (#309): Up from the tab row goes to it. */
+    @Volatile var pagesAt: Int? = null
+
+    /** Up from the tab row: the Pages row's lit page where it is shown, else what is on the left. */
+    fun aboveTabs(): FocusRequester = pagesAt?.let { req("page:$it") } ?: leftTarget(stay = false)
 
     /** The tab row's active tab (Up from the posters, Down from the preview). */
     fun tabTarget(): FocusRequester = activeTab?.let { req("tab:$it") } ?: FocusRequester.Default

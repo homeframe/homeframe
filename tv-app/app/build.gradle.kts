@@ -190,6 +190,8 @@ androidComponents {
     }
 }
 
+val media3 = "1.5.0"
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
@@ -206,10 +208,15 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.airbnb.android:lottie-compose:6.7.1")   // Meteocons weather icons (MIT, assets/meteocons)
-    implementation("androidx.media3:media3-exoplayer:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-rtsp:1.4.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.4.1")
-    implementation("androidx.media3:media3-ui:1.4.1")
+    implementation("androidx.media3:media3-exoplayer:$media3")
+    implementation("androidx.media3:media3-exoplayer-rtsp:$media3")
+    implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-ui:$media3")
+    // Software audio for what TVs can't decode (TrueHD, DTS) on Live TV: Players.kt. Jellyfin's
+    // prebuilt FFmpeg extension is GPL-3.0, so it is left out unless the build asks for it
+    // (-PffmpegAudio=true or ffmpegAudio=true in gradle.properties); its version follows media3's.
+    if (providers.gradleProperty("ffmpegAudio").orNull == "true")
+        implementation("org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1")
     implementation("androidx.security:security-crypto:1.1.0")
     // Installs the APK's baseline profile (src/main/baseline-prof.txt + the Compose libraries' own)
     // so ART compiles the UI code ahead of time; without it a sideloaded build ran interpreted /

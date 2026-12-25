@@ -26,8 +26,17 @@ dim warm ink on black. The night face is always dark.
 
 In the admin, go to **Design → Screensavers**, open a screensaver and set
 **On the walls and tablets** to **A clock face**. Then choose the
-**Clock face** and save. Every wall and tablet using that screensaver rests on
-it. TVs keep showing the screensaver's photos.
+**Clock face** and save. Every wall, tablet and TV using that screensaver
+rests on it.
+
+## Pick a face for one TV
+
+Under **Screens → the TV → Screensaver**, set **On this TV** to a face, or to
+**Photos** to keep photos whatever its screensaver shows. **As its
+screensaver** goes back to the screensaver's choice. The same choice is on
+the TV itself, under Settings → Screensaver face. The TV draws the face
+itself, once a minute, and moves it a little every minute so nothing is
+burned into the screen.
 
 ## Pick a face for one screen
 
@@ -42,5 +51,4 @@ choice.
   a touch wakes it as before.
 - A screen set to the **Night screen** at night shows its night buttons, as
   before.
-- Homeframe for TV has its own photo screensaver and does not show these faces
-  yet.
+- On a TV, any key still wakes it, and a face shows no weather line.

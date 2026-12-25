@@ -28,6 +28,7 @@ import { Button, Check, Chip, ChipAction, Empty, Field, Input, Note, Select, Sta
 import { Section } from './Shell';
 import { useAction } from './action';
 import { ScreensaverPicker } from './Screensavers';
+import { clockFaces } from './screen/clockFaces';
 import { THEMES, TvPreview } from './TvPreview';
 import { TvSetup } from './TvSetup';
 import { isolate } from '../../src/core/format.js';
@@ -82,6 +83,15 @@ const KEY_ACTIONS: [string, string][] = [
   ['start_screensaver', 'Slideshow'], ['go_home', 'Home'],
 ];
 const COLOR_KEYS = ['red', 'green', 'yellow', 'blue'];
+/** The home screen's row orders a TV can have (#310), top first: the server's names (tv/config.py HOME_ROWS). */
+const ROW_ORDERS = ['plex,live_tv,apps', 'live_tv,plex,apps', 'apps,plex,live_tv', 'apps,live_tv,plex'];
+
+/** The preset a TV's stored order is, else the usual one. */
+function rowOrderOf(rows: string[] | undefined): string {
+  const order = (rows ?? []).join(',');
+  return ROW_ORDERS.includes(order) ? order : 'plex,live_tv,apps';
+}
+
 const EXTRAS: [string, string][] = [
   ['new_in_plex', 'Plex row: New, Continue, This week, Watchlist, Leaving soon (opens straight into Plex)'],
   ['coming_soon', 'Coming soon in the Plex row: what was requested in Overseerr and is on its way'],
@@ -976,6 +986,16 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
               value={cfg.screensaver_id}
               onChange={(id) => setCfg((current) => (current ? { ...current, screensaver_id: id } : current))}
             />
+            {/* This TV's own face (#312): a clock instead of the screensaver's photos. */}
+            <div className="hda-fields hda-fields--pair">
+              <Field label={t('admin.tv.face.label')} hint={t('admin.tv.face.hint')}>
+                <Select value={cfg.clock_face ?? ''} onChange={(event) => set('clock_face', event.target.value)}>
+                  <option value="">{t('admin.tv.face.saver')}</option>
+                  <option value="photos">{t('admin.tv.face.photos')}</option>
+                  {clockFaces().map(([face, label]) => <option key={face} value={face}>{label}</option>)}
+                </Select>
+              </Field>
+            </div>
           </Section>
 
           <Section title="Morning screen" hint="Brought up by a rule or by Home Assistant (show_morning). The check-in at 7:45 says when it was expected and did not show; a TV that should go off after it is checked once its time is up.">
@@ -1020,6 +1040,14 @@ export function TvEditor({ id, onBack }: { id: string; onBack: () => void }) {
                 sounds: next.includes('sounds'),
               } : current))}
             />
+            {/* The order of the home screen's rows (#310). */}
+            <div className="hda-fields hda-fields--pair">
+              <Field label={t('admin.tv.rows.label')}>
+                <Select value={rowOrderOf(cfg.home_rows)} onChange={(event) => set('home_rows', event.target.value.split(','))}>
+                  {ROW_ORDERS.map((order) => <option key={order} value={order}>{t(`admin.tv.rows.${order.split(',').join('_')}`)}</option>)}
+                </Select>
+              </Field>
+            </div>
             {cfg.bedtime?.enabled && (
               <>
                 <div className="hda-fields hda-fields--pair">

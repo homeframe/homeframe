@@ -596,6 +596,24 @@
     <string name="live_nothing">لا شيء يُعرض</string>
     <string name="live_break">استراحة</string>
     <string name="live_tuning">جارٍ الضبط…</string>
-    <string name="live_keys">أعلى وأسفل لتغيير القناة · رجوع للعودة إلى الرئيسية</string>
+    <string name="live_no_sound">صوت هذه القناة غير مدعوم على هذا التلفاز</string>
+    <string name="live_keys">أعلى وأسفل لتغيير القناة · القائمة تفتح الدليل · رجوع للعودة إلى الرئيسية</string>
     <string name="live_demo">لا يوجد Tunarr في المنزل التجريبي، لذا لا يُعرض شيء هنا.</string>
+    <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->
+    <string name="pages_empty">لا شيء في هذه الصفحة يمكن للتلفاز تشغيله</string>
+    <string name="settings_saver_face">واجهة شاشة التوقف</string>
+    <string name="saver_face_profile">حسب شاشة التوقف</string>
+    <string name="saver_face_photos">الصور</string>
+    <string name="saver_face_classic">الوقت والتاريخ</string>
+    <string name="saver_face_big">وقت كبير</string>
+    <string name="saver_face_analog">عقارب</string>
+    <string name="saver_face_word">بالكلمات (بالإنجليزية)</string>
+    <string name="saver_face_flip">ساعة قلّابة</string>
+    <string name="saver_face_night">ليلي: خافت ودافئ</string>
+    <string name="settings_home_rows">ترتيب الصفوف</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">التطبيقات</string>
+    <string name="live_guide">الدليل</string>
+    <string name="live_group_antenna">الهوائي</string>
+    <string name="live_group_home">قنوات المنزل</string>
 </resources>

@@ -11,7 +11,12 @@ from homeframe.storage.json_store import JsonStore
 from homeframe.tunarr import guide
 from homeframe.tunarr.client import TunarrClient
 from homeframe.tunarr.config import TunarrAddressError, TunarrConfigStore, clean_address
-from homeframe.tunarr.service import AFTER_END_SECONDS, REFRESH_SECONDS, TunarrService
+from homeframe.tunarr.service import (
+    AFTER_END_SECONDS,
+    REFRESH_SECONDS,
+    TunarrService,
+    logo_url,
+)
 from tests.doubles.fake_tunarr import FakeTunarr, recorded
 
 
@@ -124,3 +129,39 @@ def test_reading_tunarr_never_starts_a_stream(tmp_path) -> None:
     service = _service(tmp_path, fake, recorded()["recorded_at"])
     asyncio.run(service.refresh())
     assert set(fake.asked) == {"/api/channels", "/api/guide/channels"}
+
+
+def test_a_channel_logo_is_an_address_on_tunarr_for_a_tv_only(tmp_path) -> None:
+    assert logo_url("http://tunarr.test:8000", "") == ""
+    assert logo_url("http://tunarr.test:8000/", "/images/uploads/a.png") == (
+        "http://tunarr.test:8000/images/uploads/a.png")
+    assert logo_url("http://tunarr.test:8000", "https://example.org/b.png") == "https://example.org/b.png"
+    assert logo_url("http://tunarr.test:8000", "c.png") == ""
+    fake = FakeTunarr()
+    fake.data["channels"][0]["icon"]["path"] = "http://tunarr.test:8000/images/uploads/harbor.png"
+    service = _service(tmp_path, fake, recorded()["recorded_at"])
+    asyncio.run(service.refresh())
+    tv = {c["name"]: c for c in service.view(streams=True)["channels"]}
+    assert tv["Harbor Lights"]["logo"] == "http://tunarr.test:8000/images/uploads/harbor.png"
+    # No icon of its own (Tunarr's empty path): no logo, the TV draws its initials.
+    assert "logo" not in tv["Saturday Matinee"]
+    # A screen is not given it either: it is an address on Tunarr.
+    assert all("logo" not in c for c in service.view()["channels"])
+
+
+def test_the_guide_grid_is_the_next_hours_from_this_half_hour(tmp_path) -> None:
+    data = recorded()
+    service = _service(tmp_path, FakeTunarr(), data["recorded_at"])
+    asyncio.run(service.refresh())
+    grid = service.guide_view(hours=3, streams=True)
+    assert grid["start"] % 1_800_000 == 0
+    assert grid["start"] <= grid["now"] < grid["start"] + 1_800_000
+    assert grid["end"] - grid["start"] == 3 * 3600_000
+    first = grid["channels"][0]
+    assert first["name"] == "Harbor Lights" and "now" not in first and first["stream"]
+    assert first["programs"], "programs in the window"
+    assert all(p["stop"] > grid["start"] and p["start"] < grid["end"] for p in first["programs"])
+    assert [p["start"] for p in first["programs"]] == sorted(p["start"] for p in first["programs"])
+    # Never past what was read, and a screen gets no addresses.
+    assert service.guide_view(hours=12)["end"] - grid["start"] <= 4 * 3600_000
+    assert "stream" not in service.guide_view()["channels"][0]
