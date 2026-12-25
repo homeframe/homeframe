@@ -392,8 +392,6 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
                     // a temporary grant to this TV (#150): how long it has left, by what it gives
                     Enter(5) { GrantChips(look) }
                     if (cfg.layout == "panel" && cfg.quick_controls.isNotEmpty()) Enter(4) { QuickControls(cfg, look, states) }
-                    // the room board's named pages (#309, BoardPagesUi.kt): none for a board of one page
-                    if (BoardPages.shown(cfg.pages) && !guest) Enter(4) { PagesRow(cfg.pages, look, states) }
                 }
             }
             SideEffect {
@@ -461,6 +459,10 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
         AnimatedVisibility(appsOpen, enter = if (ReduceMotion.on) fadeIn(tween(ReduceMotion.fade(300))) else fadeIn(tween(300)) + slideInVertically(tween(400)) { it / 4 },
             exit = fadeOut(tween(150))) {
             Column {
+                // the room board's named pages (#309, BoardPagesUi.kt), one line over the rows: none for a board of one page
+                if (BoardPages.shown(cfg.pages) && !guest) Enter(4) {
+                    Box(Modifier.padding(horizontal = SAFE_X).onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { PagesRow(cfg.pages, look, states) }
+                }
                 // in the TV's own order (#310, HomeRows): Plex, Live TV and the apps unless it chose another
                 for (row in HomeRows.order(cfg.home_rows)) key(row) { when (row) {
                     HomeRows.PLEX -> if (cfg.new_in_plex && !guest) Enter(4) { Box(Modifier.onFocusChanged { rowFocus = it.hasFocus }) { NewInPlex(look, states) } }
@@ -469,7 +471,7 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
                     HomeRows.APPS -> Enter(5) {
                         Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { AppRow(cfg, look, activity, firstApp, arr) }
                     }
-                } }
+                }; Unit }
             }
         }
     }

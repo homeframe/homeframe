@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -30,8 +31,8 @@ object BoardPages {
 }
 
 /**
- * A row of page names, the one shown lit; OK on one shows its tiles under the row (the room's
- * controls, [ControlTiles]). The first page is the calm one, as on the walls: the row goes back
+ * A line of page names over the home rows, the one shown lit; OK on one shows its tiles beside
+ * them (the room's controls, [ControlTiles]). The first page is the calm one, as on the walls: the row goes back
  * to it [TilePages.RETURN_MS] after a page was picked, and when Home is left.
  */
 @Composable
@@ -46,8 +47,11 @@ fun PagesRow(pages: List<BoardPage>, look: Look, states: Map<String, EntityState
         at = 0
     }
     val on = at.coerceIn(0, pages.size - 1)
-    Column(Modifier.padding(top = 16.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    val page = BoardPages.page(pages, on)
+    val ids = BoardPages.ids(page)
+    // one line: the page names, then the picked page's tiles beside them
+    Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             pages.forEachIndexed { i, p ->
                 val lit = i == on
                 Surface(onClick = { at = i; pickedAt = System.currentTimeMillis() },
@@ -65,13 +69,13 @@ fun PagesRow(pages: List<BoardPage>, look: Look, states: Map<String, EntityState
                 }
             }
         }
-        val page = BoardPages.page(pages, on)
-        val ids = BoardPages.ids(page)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.width(24.dp))
         // keyed by the page: a new page starts on its own first tiles
-        key(on) {
-            if (ids.isEmpty()) T(stringResource(R.string.pages_empty), 16, look.sub, modifier = Modifier.padding(start = 6.dp, top = 4.dp))
-            else ControlTiles(ids, look, states, BoardPages.labels(page))
+        Column(Modifier.weight(1f)) {
+            key(on) {
+                if (ids.isEmpty()) T(stringResource(R.string.pages_empty), 16, look.sub, modifier = Modifier.padding(start = 6.dp))
+                else ControlTiles(ids, look, states, BoardPages.labels(page))
+            }
         }
     }
 }
