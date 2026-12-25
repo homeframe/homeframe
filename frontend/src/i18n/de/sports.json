@@ -1,0 +1,14 @@
+{
+  "sports.tile.vs": "{team} – {opponent}",
+  "sports.tile.at": "{team} bei {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "Endstand",
+  "sports.tile.live": "Jetzt live",
+  "sports.tile.today": "Heute",
+  "sports.tile.tomorrow": "Morgen",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "Zeit offen",
+  "sports.tile.later": "Nächstes: {day}",
+  "sports.tile.none": "Bald keine Spiele",
+  "sports.tile.noTeams": "Noch keine Teams"
+}

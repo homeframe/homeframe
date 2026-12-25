@@ -33,7 +33,7 @@ from tests.conftest import AdminClient
         # A choice with no catalog any more is passed over, never sent.
         ("en-US", "xx-YY", None, "en-US"),
         ("en-US", "ar", "fr-FR", "ar"),
-        ("de-DE", None, None, "en-US"),
+        ("pt-BR", None, None, "en-US"),
     ],
 )
 def test_who_chooses_the_words(house, screen, person, said) -> None:
@@ -83,7 +83,7 @@ def test_a_screen_saves_its_language_and_switches_live(
     assert admin_client.patch("/api/panels/guest", json={"locale": ""}).json()["locale"] is None
 
     # A language with no catalog, or no tag at all, is refused and changes nothing.
-    for bad in ("de-DE", "he", "ar-<b>", "x" * 40):
+    for bad in ("pt-BR", "he", "ar-<b>", "x" * 40):
         refused = admin_client.patch("/api/panels/guest", json={"locale": bad})
         assert refused.status_code in (400, 422), bad
     assert admin_client.get("/api/panels/guest").json()["locale"] is None
@@ -138,7 +138,7 @@ def test_an_eink_display_keeps_its_own_language() -> None:
     assert EinkDisplay(**base, locale="AR-eg").locale == "ar-EG"
     assert EinkDisplay(**base, locale="").locale is None
     with pytest.raises(ValueError):
-        EinkDisplay(**base, locale="de-DE")
+        EinkDisplay(**base, locale="pt-BR")
 
 
 def test_an_eink_display_saves_its_language(admin_client: AdminClient, app) -> None:
@@ -149,7 +149,7 @@ def test_an_eink_display_saves_its_language(admin_client: AdminClient, app) -> N
     assert saved.json()["display"]["locale"] == "en-GB"
     cleared = admin_client.patch("/api/eink/displays/fridge", json={"locale": ""})
     assert cleared.json()["display"]["locale"] is None
-    refused = admin_client.patch("/api/eink/displays/fridge", json={"locale": "de-DE"})
+    refused = admin_client.patch("/api/eink/displays/fridge", json={"locale": "pt-BR"})
     assert refused.status_code == 422
 
 

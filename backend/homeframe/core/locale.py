@@ -48,6 +48,9 @@ _REGION_CURRENCY = {
     "ZA": "ZAR", "SA": "SAR", "AE": "AED", "EG": "EGP", "IL": "ILS", "SG": "SGD",
 }
 
+# A bare language (no region) whose houses mostly count in one money: German.
+_LANGUAGE_CURRENCY = {"de": "EUR"}
+
 
 def currency(appearance: Appearance | None, chosen: str | None = None) -> str:
     """The ISO 4217 code money is written in: the house's own choice when it
@@ -55,9 +58,12 @@ def currency(appearance: Appearance | None, chosen: str | None = None) -> str:
     dollars."""
     if chosen:
         return chosen
-    region = _region(house_locale(appearance)) if appearance is not None else None
+    tag = house_locale(appearance) if appearance is not None else "en-US"
+    region = _region(tag)
     if region in _EURO_REGIONS:
         return "EUR"
+    if region == "XX" and tag.split("-")[0] in _LANGUAGE_CURRENCY:
+        return _LANGUAGE_CURRENCY[tag.split("-")[0]]
     return _REGION_CURRENCY.get(region or "US", "USD")
 
 

@@ -278,6 +278,10 @@ what Homeframe does about it, and what stays out of reach:
   letters outside LVGL's table (some Urdu ones) show unjoined.
 - **Hebrew points** and cantillation are stripped the same way; a letter
   written with its point as one character (שׁ, U+FB2A) keeps its letter.
+- **German as the house's language**: the words are in `eink/words.py`
+  (`de`, machine-drafted, native review welcome), with dates as
+  "Samstag, 31. Oktober" and the 24-hour clock. Its letters (ä, ö, ü, ß) are
+  in the Latin glyph set every config already carries.
 - **Chinese and Japanese as the house's language**: the words are in
   `eink/words.py` for Simplified Chinese (`zh`), Traditional Chinese (`zh-TW`,
   `zh-HK`, `zh-MO` or the Hant script) and Japanese (`ja`), with dates as

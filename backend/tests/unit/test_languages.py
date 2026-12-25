@@ -55,10 +55,11 @@ def test_a_language_with_a_catalog_is_accepted_with_its_region_or_digits() -> No
     for tag in (
         "en-US", "en-GB", "en-AU", "ar", "ar-EG", "ar-SA", "ar-u-nu-arab", "ar-EG-u-nu-latn",
         "zh", "zh-CN", "zh-TW", "zh-Hant", "zh-Hant-HK", "ja", "ja-JP",
+        "de", "de-DE", "de-AT", "de-CH",
     ):
         assert is_supported(tag), tag
     for tag in (
-        "he", "fr", "de-DE", "", None, "ar-", "ar-u-ca-islamic", "en-US-x-private", "ar\n",
+        "he", "fr", "fr-FR", "", None, "ar-", "ar-u-ca-islamic", "en-US-x-private", "ar\n",
         "ar-XB", "en-XA", "ar-u-nu-thai",
     ):
         assert not is_supported(tag), tag
@@ -114,5 +115,6 @@ def test_the_basic_view_speaks_every_language_the_e_ink_words_have() -> None:
         assert catalog.split("-")[0] in WORDS, f"{catalog} has no words for the basic view"
     # British English is US English's words; another language falls back to English.
     assert word("en-GB", "basic_title") == word("en-US", "basic_title") == "Basic view"
-    assert word("de-DE", "basic_title") == "Basic view"
+    assert word("pt-BR", "basic_title") == "Basic view"
+    assert word("de-DE", "basic_title") == "Einfache Ansicht"
     assert word("ar", "basic_title") != "Basic view"
