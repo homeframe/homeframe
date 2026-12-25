@@ -110,7 +110,7 @@ private fun GuideScreen(from: String, play: (String) -> Unit) {
                     // now, as a line down the grid
                     val (nowX, _) = LiveTv.span(guide, LiveTv.Program("", "", start = now, stop = now + 1))
                     if (now in guide.start until guide.end)
-                        Box(Modifier.padding(start = CHANNEL_W).offset(x = gridW * nowX).width(2.dp).fillMaxHeight().background(look.accent))
+                        Box(Modifier.padding(start = CHANNEL_W).offset(x = gridW * nowX).width(2.dp).fillMaxHeight().background(look.accent.copy(alpha = .75f)))
                 }
                 LaunchedEffect(guide) { delay(80); runCatching { first.requestFocus() } }
             }

@@ -23,7 +23,8 @@ class ClockFacesTest {
     }
 
     @Test fun `the time in words to the nearest five minutes`() {
-        assertEquals(ClockFaces.Words("It’s", "quarter past ten", "in the evening"), ClockFaces.inWords(22, 14))
+        assertEquals(ClockFaces.Words("It’s", "quarter past eight", "in the evening"), ClockFaces.inWords(20, 14))
+        assertEquals(ClockFaces.Words("It’s", "quarter past ten", "at night"), ClockFaces.inWords(22, 14))
         assertEquals(ClockFaces.Words("It’s", "quarter to twelve", "in the morning"), ClockFaces.inWords(11, 45))
         assertEquals(ClockFaces.Words("It’s", "noon", ""), ClockFaces.inWords(11, 58))
         assertEquals(ClockFaces.Words("It’s", "midnight", ""), ClockFaces.inWords(0, 1))
