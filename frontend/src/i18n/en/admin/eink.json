@@ -4,7 +4,7 @@
   "admin.eink.largeText.label": "Large text",
   "admin.eink.largeText.hint": "Bigger lists, notes and footer, from its next wake. A long list shows fewer rows.",
   "admin.eink.pages.label": "Turn the page",
-  "admin.eink.pages.hint": "When the house list is longer than fits, it's shown a page at a time, starting with the first. A display with a button (TRMNL, reTerminal) shows the next page when you press it, then goes back to the first at its next wake. The page also turns on its own at the first wake after this long.",
+  "admin.eink.pages.hint": "When the house list is longer than fits, or the board has named pages, it's shown a page at a time, starting with the first. A display with a button (TRMNL, reTerminal) shows the next page when you press it, then goes back to the first at its next wake. The page also turns on its own at the first wake after this long.",
   "admin.eink.pages.never": "Never on its own",
   "admin.eink.pages.minutes": "Every {minutes} minutes",
   "admin.eink.pages.hours": "Every {hours, plural, one {hour} other {# hours}}",

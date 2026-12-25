@@ -2,7 +2,8 @@
 
 What the screen shows (ESPHome's LVGL component, LVGL 9):
 
-  the time (the device's own clock), the date, the weather line and the alert
+  the time (the device's own clock), the date, the weather line, the
+  household's game of the moment (a board with a Sports tile, #316) and the alert
   of the moment (from this server, once a minute: GET /api/esp/device/<id>/state,
   with the screen's key in an `X-Homeframe-Key` header);
   the room's controls, through ESPHome's native Home Assistant API: a Lights
@@ -26,7 +27,7 @@ import json
 import math
 import re
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlsplit
 
 from homeframe.esp.boards import BOARDS, ESPHOME_VERSION, Board
@@ -147,6 +148,9 @@ class Spec:
     words: ScreenWords = field(default_factory=ScreenWords)
     #: How the screen is mounted: 0, or 180 for upside down (esp/boards.py `rotations`).
     rotation: int = 0
+    #: The room's board has a Sports tile (#316): a line for the game of the
+    #: moment under the weather, empty and hidden while no team plays.
+    sports: bool = False
 
 
 # --- names -----------------------------------------------------------------------
@@ -310,11 +314,14 @@ class Layout:
     #: The lines the date and the weather may each wrap to (2 on a small panel,
     #: whose narrow clock column would cut them short).
     lines: int = 1
+    #: A line for the game of the moment under the weather (`Spec.sports`).
+    sports: bool = False
 
     @property
     def info_needs(self) -> int:
-        """The height the clock, the date, the weather and the alert take."""
-        return self.clock_h + 2 * self.lines * self.line_h + self.alert_h + 3 * self.gap
+        """The height the clock, the date, the weather, the game and the alert take."""
+        game = self.line_h + self.gap if self.sports else 0
+        return self.clock_h + 2 * self.lines * self.line_h + self.alert_h + 3 * self.gap + game
 
 
 #: The built-in LVGL icon font sizes (Montserrat), for the play/pause symbol.
@@ -358,9 +365,10 @@ def _compact(width: int, height: int, *, controls: bool) -> Layout:
     )
 
 
-def layout_for(width: int, height: int, *, controls: bool, tiles: int = MAX_TILES) -> Layout:
+def layout_for(width: int, height: int, *, controls: bool, tiles: int = MAX_TILES,
+               sports: bool = False) -> Layout:
     if min(width, height) < COMPACT_BELOW:
-        return _compact(width, height, controls=controls)
+        return replace(_compact(width, height, controls=controls), sports=sports)
     k = min(width, height) / 480
     pad, gap = round(16 * k), round(8 * k)
     body = round(20 * k)
@@ -381,6 +389,8 @@ def layout_for(width: int, height: int, *, controls: bool, tiles: int = MAX_TILE
         else:
             info_w = pane_w = width - 2 * pad
             info_h = round(clock * 1.2) + 2 * line_h + alert_h + 3 * gap
+            if sports:
+                info_h += line_h + gap
             pane_h = height - 2 * pad - gap - info_h
         # Four rows at most: the lights, two rows of tiles, the thermostat.
         row_h = min(round(64 * k), (pane_h - 3 * gap) // 4)
@@ -391,6 +401,7 @@ def layout_for(width: int, height: int, *, controls: bool, tiles: int = MAX_TILE
         clock_font=clock, body_font=body, big_font=round(30 * k), icon_font=icon,
         info_w=info_w, info_h=info_h, clock_h=round(clock * 1.2), line_h=line_h,
         alert_h=alert_h, pane_w=pane_w, pane_h=pane_h, row_h=row_h, tile_w=tile_w,
+        sports=sports,
     )
 
 
@@ -612,6 +623,13 @@ def _info(spec: Spec, lay: Layout) -> dict:
                 }},
                 line("date_label", spec.room, "${text}"),
                 line("weather_label", "", "${dim}"),
+                *([{"label": {
+                    # The game of the moment (#316): one line, hidden while no team plays.
+                    "id": Raw("sports_label"), "text": "", "hidden": True,
+                    "width": lay.info_w, "height": lay.line_h, "long_mode": Raw("DOT"),
+                    "text_color": Raw("${text}"), "text_align": text_align,
+                    **edge, **(_lift(lay.body_font) if arabic else {}),
+                }}] if spec.sports else []),
                 {"obj": {
                     "id": Raw("alert_box"), "hidden": True, "width": lay.info_w,
                     "height": lay.alert_h, "bg_color": Raw("${alert}"), "bg_opa": Raw("COVER"),
@@ -992,7 +1010,8 @@ def _scripts(spec: Spec, secret: str) -> list[dict]:
                         '  id(date_text) = root["date"] | "";\n'
                         '  id(weather_text) = root["weather"] | "";\n'
                         '  id(alert_text) = root["alert"] | "";\n'
-                        '  id(alert_critical) = root["critical"] | false;\n'
+                        + ('  id(sports_text) = root["sports"] | "";\n' if spec.sports else "")
+                        + '  id(alert_critical) = root["critical"] | false;\n'
                         '  id(night) = root["night"] | false;\n'
                         "  return true;\n"
                         "});"
@@ -1011,6 +1030,16 @@ def _scripts(spec: Spec, secret: str) -> list[dict]:
             {"lvgl.label.update": {
                 "id": Raw("weather_label"), "text": Lambda("return id(weather_text);"),
             }},
+            *([{"if": {
+                "condition": {"lambda": Raw("'return id(sports_text).empty();'")},
+                "then": [{"lvgl.widget.hide": Raw("sports_label")}],
+                "else": [
+                    {"lvgl.label.update": {
+                        "id": Raw("sports_label"), "text": Lambda("return id(sports_text);"),
+                    }},
+                    {"lvgl.widget.show": Raw("sports_label")},
+                ],
+            }}] if spec.sports else []),
             {"if": {
                 "condition": {"lambda": Raw("'return id(alert_text).empty();'")},
                 "then": [{"lvgl.widget.hide": Raw("alert_box")}],
@@ -1094,6 +1123,8 @@ def _globals(spec: Spec) -> list[dict]:
 
     out = [text("date_text"), text("weather_text"), text("alert_text"),
            flag("alert_critical"), flag("alert_woke"), flag("night"), flag("night_shown")]
+    if spec.sports:
+        out.append(text("sports_text"))
     if spec.home_assistant and spec.controls.climate:
         out.append({"id": Raw("climate_target"), "type": Raw("float"), "restore_value": False,
                     "initial_value": "NAN"})
@@ -1166,7 +1197,7 @@ def config_yaml(spec: Spec) -> str:
     controls = _labelled(spec.controls, spec.words) if with_ha else Controls()
     spec = Spec(**{**spec.__dict__, "controls": controls, "server": server,
                    "room": label(spec.room, "", spec.words, 32)})
-    lay = layout_for(board.width, board.height, controls=bool(controls))
+    lay = layout_for(board.width, board.height, controls=bool(controls), sports=spec.sports)
     secret = secret_name(spec.id)
     palette = spec.palette
     name = screen_text(spec.name, 64) or "Room screen"

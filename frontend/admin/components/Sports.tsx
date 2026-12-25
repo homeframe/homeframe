@@ -64,6 +64,17 @@ export function matching(teams: ListedTeam[], query: string): ListedTeam[] {
   });
 }
 
+/**
+ * What the list shows before a search: a college league's AP Top 25 (#316;
+ * the server puts them first, by rank) rather than every school, a few
+ * hundred; any other league, or a search, every team that matches.
+ */
+export function shortlist(teams: ListedTeam[], query: string): { teams: ListedTeam[]; top: boolean } {
+  const found = matching(teams, query);
+  const ranked = query.trim() ? [] : found.filter((team) => team.rank);
+  return ranked.length ? { teams: ranked, top: true } : { teams: found, top: false };
+}
+
 export function Sports() {
   const [followed, setFollowed] = useState<Followed | null>(null);
   const [leagues, setLeagues] = useState<League[]>([]);
@@ -97,7 +108,7 @@ export function Sports() {
     );
     return () => { gone = true; };
   }, [adding, league]);
-  const found = useMemo(() => matching(listed?.teams ?? [], query), [listed, query]);
+  const { teams: found, top } = useMemo(() => shortlist(listed?.teams ?? [], query), [listed, query]);
   if (followed === null) return null;
 
   const leagueName = leagues.find((entry) => entry.id === league)?.name ?? '';
@@ -151,25 +162,29 @@ export function Sports() {
           ) : listed.error ? (
             <Note tone="alert">{t('admin.sports.results.error')}</Note>
           ) : found.length ? (
-            <ul className="hda-rows" aria-label={t('admin.sports.results', { league: leagueName })}>
-              {found.map((team) => (
-                <li key={team.id} className="hda-rowitem">
-                  <span className="hda-rowitem__lead">
-                    <strong dir="auto">{team.name}</strong>
-                    {team.from_home_assistant ? <Chip tone="ok">{t('admin.sports.inHa')}</Chip> : null}
-                  </span>
-                  <span className="hda-rowitem__actions">
-                    {isFollowed(team) ? (
-                      <span className="hda-dim">{t('admin.sports.following')}</span>
-                    ) : (
-                      <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
-                        {t('admin.sports.follow')}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              {top ? <p className="hda-dim">{t('admin.sports.results.top')}</p> : null}
+              <ul className="hda-rows" aria-label={t('admin.sports.results', { league: leagueName })}>
+                {found.map((team) => (
+                  <li key={team.id} className="hda-rowitem">
+                    <span className="hda-rowitem__lead">
+                      <strong dir="auto">{team.name}</strong>
+                      {team.rank ? <Chip>{t('admin.sports.rank', { rank: team.rank })}</Chip> : null}
+                      {team.from_home_assistant ? <Chip tone="ok">{t('admin.sports.inHa')}</Chip> : null}
+                    </span>
+                    <span className="hda-rowitem__actions">
+                      {isFollowed(team) ? (
+                        <span className="hda-dim">{t('admin.sports.following')}</span>
+                      ) : (
+                        <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
+                          {t('admin.sports.follow')}
+                        </Button>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
             <p className="hda-dim" role="status">{t('admin.sports.results.none', { league: leagueName, query })}</p>
           )}

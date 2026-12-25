@@ -132,6 +132,7 @@ class _State:
     schedules: dict[str, _Read] = field(default_factory=dict)  # team key
     boards: dict[str, _Read] = field(default_factory=dict)  # league id
     catalog: dict[str, _Read] = field(default_factory=dict)  # league id
+    rankings: dict[str, _Read] = field(default_factory=dict)  # league id (college)
     ha: _Read = field(default_factory=_Read)
 
 
@@ -157,7 +158,9 @@ class SportsService:
         #: Finals the scoreboard showed before the schedule did, by team and game.
         self._finals: dict[str, dict[str, dict[str, Any]]] = {}
         #: How many reads went out, by kind: for the tests and the admin.
-        self.reads: dict[str, int] = {"schedule": 0, "scoreboard": 0, "teams": 0, "ha": 0}
+        self.reads: dict[str, int] = {
+            "schedule": 0, "fixtures": 0, "scoreboard": 0, "teams": 0, "rankings": 0, "ha": 0,
+        }
 
     # --- the household's teams ---------------------------------------------------
 
@@ -271,22 +274,30 @@ class SportsService:
 
     async def catalog(self, league_id: str) -> dict[str, Any]:
         """The league's teams for the picker: ESPN's list, and the teams a
-        TeamTracker sensor in Home Assistant follows (`from_home_assistant`)."""
+        TeamTracker sensor in Home Assistant follows (`from_home_assistant`).
+        A college league's top 25 (`rank`) come first, by rank (#316)."""
         league = leagues.get(league_id)
         if league is None:
             raise ValueError("Pick a league from the list.")
         read = self._s.catalog.setdefault(league_id, _Read())
+        polls = self._s.rankings.setdefault(league_id, _Read())
         async with self._lock:
             await self._read(read, espn.teams_url(league), "teams", TEAMS_SECONDS)
+            if league.college:
+                # The polls come out weekly; a day old is this week's.
+                await self._read(polls, espn.rankings_url(league), "rankings", TEAMS_SECONDS)
             sensors = await self._sensors(live=False)
         listed = {t["id"]: dict(t) for t in espn.teams(read.body or {})}
+        for team_id, rank in espn.ranks(polls.body or {}).items():
+            if team_id in listed:
+                listed[team_id]["rank"] = rank
         for sensor in sensors:
             sport, path, team_id = teamtracker.team_key(sensor.get("attributes") or {})
             if (sport, path) != (league.sport, league.path) or not team_id:
                 continue
             entry = listed.setdefault(team_id, teamtracker.team_of(sensor))
             entry["from_home_assistant"] = True
-        teams = sorted(listed.values(), key=lambda t: t["name"].lower())
+        teams = sorted(listed.values(), key=lambda t: (t.get("rank") or 99, t["name"].lower()))
         return {"teams": teams, "error": read.error if not read.body else None}
 
     def _hot(self, games: list[dict[str, Any]], now: datetime) -> bool:
@@ -318,6 +329,14 @@ class SportsService:
             await self._read(more, url, "schedule", ttl)
             seen = {g["id"] for g in games if g["id"]}
             games += [g for g in espn.games(more.body or {}, team.team_id) if g["id"] not in seen]
+        if league.sport == "soccer":
+            # A soccer schedule has the games played; the ones to come are its fixtures.
+            fixtures = self._s.schedules.setdefault(f"{team.key}#fixtures", _Read())
+            await self._read(fixtures, espn.fixtures_url(league, team.team_id), "fixtures", ttl)
+            seen = {g["id"] for g in games if g["id"]}
+            games += [
+                g for g in espn.games(fixtures.body or {}, team.team_id) if g["id"] not in seen
+            ]
         return self._with_finals(team, sorted(games, key=lambda g: g["start"]))
 
     async def _espn_games(

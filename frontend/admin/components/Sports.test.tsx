@@ -19,7 +19,7 @@ vi.mock('../api/sports', () => ({
 
 import { sportsApi } from '../api/sports';
 import type { FollowedTeam } from '../api/sports';
-import { matching, nowWords, Sports, when } from './Sports';
+import { matching, nowWords, shortlist, Sports, when } from './Sports';
 
 const mocked = sportsApi as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
@@ -127,5 +127,19 @@ describe('the words', () => {
     expect(when('2026-12-27T18:00:00Z', true, 'Nowhere/Else')).toMatch(/Dec 2[78]/);
     const next = { ...KRAKEN, show: 'next' as const, game: { ...KRAKEN.game!, state: 'pre' as const, start: '2026-12-27T18:00:00Z', time_known: true, network: 'CBS' } };
     expect(plain(nowWords(next, 'America/Los_Angeles'))).toContain('Sun, Dec 27, 10:00 AM');
+  });
+});
+
+describe('a college league (#316)', () => {
+  const SCHOOLS = [
+    { id: '61', name: 'Georgia Bulldogs', short: 'Georgia', abbr: 'UGA', rank: 1 },
+    { id: '254', name: 'Utah Utes', short: 'Utah', abbr: 'UTAH', rank: 2 },
+    { id: '333', name: 'Alabama Crimson Tide', short: 'Alabama', abbr: 'ALA' },
+  ];
+
+  it('shows the Top 25 before a search, and every school that matches one', () => {
+    expect(shortlist(SCHOOLS, '')).toEqual({ teams: SCHOOLS.slice(0, 2), top: true });
+    expect(shortlist(SCHOOLS, 'alabama')).toEqual({ teams: [SCHOOLS[2]], top: false });
+    expect(shortlist(NHL, '')).toEqual({ teams: NHL, top: false });
   });
 });

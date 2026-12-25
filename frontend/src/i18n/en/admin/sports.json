@@ -13,6 +13,8 @@
   "admin.sports.results.loading": "Reading the list of teams…",
   "admin.sports.results.error": "Couldn't read the list of teams from ESPN. Try again in a few minutes.",
   "admin.sports.inHa": "In Home Assistant",
+  "admin.sports.rank": "No. {rank}",
+  "admin.sports.results.top": "This week's AP Top 25. Search to find any other school.",
   "admin.sports.follow": "Follow",
   "admin.sports.follow.name": "Follow {name}",
   "admin.sports.following": "Following",

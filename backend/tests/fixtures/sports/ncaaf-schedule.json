@@ -1,0 +1,163 @@
+{
+ "_note": "GET football/college-football/teams/61/schedule on 2026-12-25 (Georgia: a bowl game to come)",
+ "timestamp": "2026-12-25T04:04:27Z",
+ "status": "success",
+ "season": {
+  "year": 2026,
+  "type": 3,
+  "name": "Postseason",
+  "displayName": "2026",
+  "half": 1
+ },
+ "team": {
+  "id": "61",
+  "abbreviation": "UGA",
+  "location": "Georgia",
+  "name": "Bulldogs",
+  "displayName": "Georgia Bulldogs",
+  "clubhouse": "https://www.espn.com/college-football/team/_/id/61/georgia-bulldogs",
+  "logoDark": "https://a.espncdn.com/i/teamlogos/ncaa/500-dark/61.png"
+ },
+ "events": [
+  {
+   "id": "401874342",
+   "date": "2027-01-01T21:00Z",
+   "name": "BYU Cougars at Georgia Bulldogs",
+   "shortName": "BYU VS UGA",
+   "season": {
+    "year": 2026,
+    "displayName": "2026"
+   },
+   "seasonType": {
+    "id": "3",
+    "type": 3,
+    "name": "Postseason",
+    "abbreviation": "post"
+   },
+   "week": {
+    "number": 1,
+    "text": "Bowls"
+   },
+   "timeValid": true,
+   "competitions": [
+    {
+     "id": "401874342",
+     "date": "2027-01-01T21:00Z",
+     "attendance": 0,
+     "type": {
+      "id": "40",
+      "text": "Major Bowl",
+      "abbreviation": "Major Bowl",
+      "slug": "major-bowl",
+      "type": "major-bowl"
+     },
+     "timeValid": true,
+     "neutralSite": true,
+     "boxscoreAvailable": false,
+     "ticketsAvailable": true,
+     "venue": {
+      "fullName": "Mercedes-Benz Stadium",
+      "address": {
+       "city": "Atlanta",
+       "state": "GA",
+       "zipCode": "30313",
+       "country": "USA"
+      }
+     },
+     "competitors": [
+      {
+       "id": "61",
+       "type": "team",
+       "order": 0,
+       "homeAway": "home",
+       "team": {
+        "id": "61",
+        "location": "Georgia",
+        "nickname": "Georgia",
+        "abbreviation": "UGA",
+        "displayName": "Georgia Bulldogs",
+        "shortDisplayName": "Georgia"
+       },
+       "curatedRank": {
+        "current": 1
+       }
+      },
+      {
+       "id": "252",
+       "type": "team",
+       "order": 1,
+       "homeAway": "away",
+       "team": {
+        "id": "252",
+        "location": "BYU",
+        "nickname": "BYU",
+        "abbreviation": "BYU",
+        "displayName": "BYU Cougars",
+        "shortDisplayName": "BYU"
+       },
+       "curatedRank": {
+        "current": 8
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ABC",
+        "darkLogo": "https://a.espncdn.com/guid/2acff74d-269f-36ac-96eb-9c66f8ba52ff/logos/default-dark.png"
+       },
+       "lang": "en",
+       "region": "us",
+       "partnered": false
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN",
+        "darkLogo": ""
+       },
+       "lang": "en",
+       "region": "us",
+       "partnered": false
+      }
+     ],
+     "status": {
+      "clock": 0.0,
+      "displayClock": "0:00",
+      "period": 0,
+      "type": {
+       "id": "1",
+       "name": "STATUS_SCHEDULED",
+       "state": "pre",
+       "completed": false,
+       "description": "Scheduled",
+       "detail": "Fri, January 1st at 4:00 PM EST",
+       "shortDetail": "1/1 - 4:00 PM EST"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "requestedSeason": {
+  "year": 2026,
+  "type": 3,
+  "name": "Postseason",
+  "displayName": "2026"
+ }
+}
