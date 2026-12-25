@@ -30,7 +30,7 @@
     <string name="pair_address">Type the address you open the Homeframe admin at.</string>
     <string name="pair_connect">Connect</string>
     <string name="pair_search_again">Search again</string>
-    <string name="pair_cant_reach">Can't reach %1$s. Trying again…</string>
+    <string name="pair_cant_reach">Can\'t reach %1$s. Trying again…</string>
     <string name="pair_lost_server">Lost the server for a moment. Asking for a new code…</string>
     <string name="pair_code_how">In the Homeframe admin, open Screens → Add a screen. Choose this TV under Found on your network, or enter this code:</string>
     <string name="pair_server">Server: %1$s</string>
@@ -120,7 +120,7 @@
     <string name="cameras_hint_unmute">"◀ ▶  switch camera     OK  unmute     Back  all cameras"</string>
     <string name="cameras_reconnecting">Reconnecting…</string>
     <string name="cameras_connecting">Connecting…</string>
-    <string name="cameras_cant_reach">Can't reach the camera</string>
+    <string name="cameras_cant_reach">Can\'t reach the camera</string>
     <string name="cameras_recent">RECENT ACTIVITY</string>
     <string name="cameras_nothing_seen">Nothing seen lately</string>
     <string name="cameras_no_connection">No camera connection</string>
