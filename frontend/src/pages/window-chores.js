@@ -238,7 +238,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
   let gone = false;
   let timer = null;
 
-  const strip = el('div', { class: 'hd-chores__people', attrs: { role: 'tablist', 'aria-label': 'Whose chores' } });
+  const strip = el('div', { class: 'hd-chores__people', attrs: { role: 'tablist', 'aria-label': t('chores.whose') } });
   const body = el('div', { class: 'hd-chores__body' });
   const root = el('div', { class: 'hd-chores', children: [strip, body] });
 
@@ -258,7 +258,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
     try {
       take(await io.today());
     } catch {
-      if (!view && !gone) body.replaceChildren(el('p', { class: 'hd-chores__empty', text: 'The chore chart did not answer' }));
+      if (!view && !gone) body.replaceChildren(el('p', { class: 'hd-chores__empty', text: t('chores.noAnswer') }));
       return;
     }
     // Asked for only in a house with wallets; a failure keeps what was last shown.
@@ -317,7 +317,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
     node.addEventListener('click', () => {
       if (!fresh(`chore:${chore.id}`)) return;
       node.classList.toggle('is-done', !done);
-      void act(node, () => io.done(chore.id, !done), 'That did not save');
+      void act(node, () => io.done(chore.id, !done), t('chores.notSaved'));
     });
     return node;
   }
@@ -332,11 +332,11 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
       node.addEventListener('click', () => {
         if (!fresh(`step:${routine.id}:${index}`)) return;
         node.classList.toggle('is-done', !step.done);
-        void act(node, () => io.step(routine.id, index, !step.done), 'That did not save');
+        void act(node, () => io.step(routine.id, index, !step.done), t('chores.notSaved'));
       });
       return node;
     });
-    const said = routine.done ? 'All done' : routine.waiting ? t('chores.homework.waiting')
+    const said = routine.done ? t('chores.allDone') : routine.waiting ? t('chores.homework.waiting')
       : [windowWords(routine.window), routine.points ? `+${routine.points}` : ''].filter(Boolean).join(' · ');
     // Homework a grown-up checks (#136): every subject ticked, then their OK.
     const check = routine.waiting
@@ -516,13 +516,13 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
   function confirmSpend(node, reward, person) {
     if (node.classList.contains('is-armed')) {
       node.classList.remove('is-armed');
-      void act(node, () => io.redeem(reward.id, person.id), 'That did not go through').then((ok) => {
+      void act(node, () => io.redeem(reward.id, person.id), t('chores.failed')).then((ok) => {
         if (ok && !gone) say(`${isolate(reward.name)} for ${isolate(person.name)}`);
       });
       return;
     }
     node.classList.add('is-armed');
-    node.querySelector('span').textContent = `Tap again to spend ${reward.cost}`;
+    node.querySelector('span').textContent = t('chores.tapSpend', { cost: reward.cost });
     setTimeout(() => {
       if (!node.classList.contains('is-armed')) return;
       node.classList.remove('is-armed');
@@ -675,7 +675,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
         if (gone) return;
         // A wrong PIN keeps the pad, emptied; anything else closes it.
         asking = error?.code === 'pin_wrong' ? { reward, trade, swap, check, person, digits: '' } : null;
-        say(error?.message && error.status < 500 ? error.message : 'That did not go through');
+        say(error?.message && error.status < 500 ? error.message : t('chores.failed'));
         draw();
       });
     };
@@ -712,14 +712,14 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
       attrs: { type: 'button', role: 'tab', 'data-control': '', 'aria-selected': String(person.id === chosen) },
       children: [face(person), el('span', { class: 'hd-chores__who', children: [
         el('b', { text: person.name, attrs: { ...NAME } }),
-        el('span', { text: person.due ? `${person.due} to do` : 'All done' }),
+        el('span', { text: person.due ? t('chores.due', { count: person.due }) : t('chores.allDone') }),
         person.streak ? el('span', { class: 'hd-chores__streak', text: streakWords(person.streak) }) : null,
       ].filter(Boolean) })],
       on: { click: () => { chosen = person.id; asking = null; trading = null; picking = false; stepping = null; swapping = null; draw(); } },
     })));
     const person = view.people.find((p) => p.id === chosen);
     if (!person) {
-      body.replaceChildren(el('p', { class: 'hd-chores__empty', text: 'No chores yet. They are set up in the admin, under Rooms & people.' }), ...petsBlock(null));
+      body.replaceChildren(el('p', { class: 'hd-chores__empty', text: t('chores.none') }), ...petsBlock(null));
       return;
     }
     if (asking) {
@@ -767,7 +767,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
       el('div', { class: 'hd-chores__total', children: [
         el('span', { class: 'hd-chores__points', text: String(person.points) }),
         el('span', { text: person.points === 1 ? 'point' : 'points' }),
-        allDone ? el('span', { class: 'hd-chores__cheer', text: 'Everything done today' }) : null,
+        allDone ? el('span', { class: 'hd-chores__cheer', text: t('chores.everythingDone') }) : null,
       ].filter(Boolean) }),
       streakNote(person.streak) ? el('p', { class: 'hd-chores__streak-note', text: streakNote(person.streak) }) : null,
       walletLine(person),
@@ -776,12 +776,12 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
       chores,
       swapChips(person),
       ...person.routines.map(routineBlock),
-      !chores && !person.routines.length ? el('p', { class: 'hd-chores__empty', text: 'Nothing to do today' }) : null,
+      !chores && !person.routines.length ? el('p', { class: 'hd-chores__empty', text: t('chores.nothingToday') }) : null,
       ...unlocks,
       grabs ? label(t('chores.grabs.title')) : null,
       grabs,
       ...petsBlock(person),
-      spend ? label('Spend points') : null,
+      spend ? label(t('chores.spendPoints')) : null,
       spend,
     ].filter(Boolean));
   }
