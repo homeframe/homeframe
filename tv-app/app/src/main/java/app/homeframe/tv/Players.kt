@@ -62,6 +62,15 @@ object Players {
         else ProgressiveMediaSource.Factory(data, DtsCore.Extractors(DefaultExtractorsFactory().setTsExtractorFlags(TS_FLAGS))).createMediaSource(item)
     }
 
+    /**
+     * A stream with a picture but no sound this TV can play ([groups]: each track group's type
+     * and whether it is supported): no sound track found at all (TrueHD in a transport stream),
+     * or only ones nothing here decodes (AC-4 on most TVs).
+     */
+    fun soundless(groups: List<Pair<Int, Boolean>>): Boolean =
+        groups.any { it.first == androidx.media3.common.C.TRACK_TYPE_VIDEO } &&
+            groups.none { it.first == androidx.media3.common.C.TRACK_TYPE_AUDIO && it.second }
+
     /** A debug build logs the player's tracks and decoders (Media3's EventLogger): which sound it picked, and with what. */
     @OptIn(UnstableApi::class)
     fun logged(player: ExoPlayer): ExoPlayer = player.apply {

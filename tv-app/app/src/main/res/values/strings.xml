@@ -652,6 +652,7 @@
     <string name="live_nothing">Nothing on</string>
     <string name="live_break">Break</string>
     <string name="live_tuning">Tuning in…</string>
+    <string name="live_no_sound">This channel\'s sound isn\'t supported on this TV</string>
     <string name="live_keys">Up and down change channel · Menu opens the guide · Back goes home</string>
     <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
     <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->

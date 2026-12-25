@@ -589,6 +589,7 @@
     <string name="live_nothing">لا شيء يُعرض</string>
     <string name="live_break">استراحة</string>
     <string name="live_tuning">جارٍ الضبط…</string>
+    <string name="live_no_sound">صوت هذه القناة غير مدعوم على هذا التلفاز</string>
     <string name="live_keys">أعلى وأسفل لتغيير القناة · القائمة تفتح الدليل · رجوع للعودة إلى الرئيسية</string>
     <string name="live_demo">لا يوجد Tunarr في المنزل التجريبي، لذا لا يُعرض شيء هنا.</string>
     <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->

@@ -23,4 +23,13 @@ class PlayersTest {
         // unit tests run the default build (no -PffmpegAudio=true)
         assertFalse(Players.softwareAudio)
     }
+
+    @Test fun `a picture with no sound it can play is said so`() {
+        val v = androidx.media3.common.C.TRACK_TYPE_VIDEO; val a = androidx.media3.common.C.TRACK_TYPE_AUDIO
+        assertFalse(Players.soundless(listOf(v to true, a to true)))
+        assertTrue(Players.soundless(listOf(v to true)))                 // TrueHD: no sound track found
+        assertTrue(Players.soundless(listOf(v to true, a to false)))     // AC-4 the TV can't decode
+        assertFalse(Players.soundless(listOf(v to true, a to false, a to true)))
+        assertFalse(Players.soundless(emptyList()))                      // nothing read yet
+    }
 }

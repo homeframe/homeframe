@@ -264,13 +264,14 @@ private fun Banner(c: LiveTv.Channel, look: Look, now: Long) {
     }
 }
 
-/** Tunarr's HLS stream in Media3's player, full screen; it tries again after a dropped stream. */
+/** A channel's stream (Tunarr's HLS, the antenna's MPEG-TS) in Media3's player, full screen; it tries again after a dropped stream. */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun LivePlayer(url: String, modifier: Modifier) {
     val ctx = LocalContext.current
     var errors by remember(url) { mutableIntStateOf(0) }
     var ready by remember(url) { mutableStateOf(false) }
+    var soundless by remember(url) { mutableStateOf(false) }
     val player = remember(url) {
         Players.logged(Players.builder(ctx).build()).apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
@@ -279,6 +280,9 @@ private fun LivePlayer(url: String, modifier: Modifier) {
             addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() { ready = true }
                 override fun onPlayerError(error: PlaybackException) { errors++ }
+                override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
+                    soundless = Players.soundless(tracks.groups.map { it.type to it.isSupported })
+                }
             })
             playWhenReady = true
             prepare()
@@ -297,5 +301,10 @@ private fun LivePlayer(url: String, modifier: Modifier) {
         } })
         if (!ready) T(stringResource(if (errors > 0) R.string.cameras_reconnecting else R.string.live_tuning), 20, Color.White.copy(alpha = .6f),
             modifier = Modifier.align(Alignment.Center))
+        // a picture whose sound this TV can't play (TrueHD on a Tunarr channel, AC-4 on an
+        // ATSC 3.0 station): say so, rather than leave a silence that looks like a fault
+        if (ready && soundless) T(stringResource(R.string.live_no_sound), 18, Color.White.copy(alpha = .85f),
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = SAFE_Y).clip(RoundedCornerShape(50))
+                .background(Color.Black.copy(alpha = .6f)).padding(18.dp, 8.dp))
     }
 }
