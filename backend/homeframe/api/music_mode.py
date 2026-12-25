@@ -177,7 +177,8 @@ def guest_refused(exc: Any, ctx: Any = None) -> HTTPException:
             language = language_of(house_locale(ctx.appearance.get()))
         except Exception:  # noqa: BLE001 - a refusal is never lost for want of a language
             language = ""
-    return HTTPException(exc.status, {"error": in_language(said_of(exc), language), "code": exc.code,
+    said = in_language(said_of(exc), language)
+    return HTTPException(exc.status, {"error": said, "code": exc.code,
                                       **({"reason": "guest_music"} if exc.code == "not_permitted"
                                          else {})})
 
