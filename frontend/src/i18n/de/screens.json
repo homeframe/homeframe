@@ -28,7 +28,7 @@
   "house.away.play": "Wiedergabe auf einem TV braucht Home Assistant, das nicht antwortet",
   "house.away.some": "Graue Elemente brauchen Home Assistant, das nicht antwortet",
   "glance.unknown": "Türen unbekannt",
-  "glance.allSecure": "Alles gesichert",
+  "glance.allSecure": "Alles zu",
   "glance.open": "{name} offen",
   "glance.unlocked": "{name} entriegelt",
   "glance.attention": "{more, plural, =0 {{name}} other {{name} +#}}",
