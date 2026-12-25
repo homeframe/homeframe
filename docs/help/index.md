@@ -27,7 +27,7 @@
 - [Cameras from Home Assistant](cameras-from-home-assistant.md) · [Frigate](frigate.md) · [go2rtc](go2rtc.md) · [Face recognition](face-recognition.md) · [Frigate+](frigate-plus.md) · [LLM Vision](llm-vision.md)
 
 ## Music, films and photos
-- [Music Assistant](music-assistant.md) · [Guest music](guest-music.md) · [Music that follows you](music-follow.md) · [A screen's sound in other rooms](screen-sound-in-rooms.md) · [Sonos](sonos.md) · [Speakers](speakers.md) · [Universal remotes](universal-remotes.md)
+- [Music Assistant](music-assistant.md) · [Guest music](guest-music.md) · [Music that follows you](music-follow.md) · [Listen along with a room's TV](music-listen-along.md) · [A screen's sound in other rooms](screen-sound-in-rooms.md) · [Sonos](sonos.md) · [Speakers](speakers.md) · [Universal remotes](universal-remotes.md)
 - [Plex and Seasons](plex.md) · [Watch on a wall screen](watch-on-a-wall-screen.md) · [YouTube on wall screens](youtube-on-wall-screens.md) · [Send to a screen](send-to-a-screen.md) · [Plex rows publisher](plex-rows-publisher.md) · [Overseerr](overseerr.md) · [Immich](immich.md) · [Mealie](mealie.md) · [HDHomeRun antenna TV](hdhomerun.md) · [Tunarr live TV](tunarr.md) · [Kroger cart](grocery-cart.md)
 
 ## Voice

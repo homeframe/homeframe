@@ -145,5 +145,8 @@
   "music.mode.pickNote": "One queue in any set of rooms. Pick where it plays.",
   "music.mode.startsEverywhere": "Starts in every room that can play.",
   "music.room.joinFailed": "{room}'s speaker couldn't join. Restarting that speaker usually fixes it.",
-  "music.room.joinUnseen": "{room}'s speaker can't see the other speakers. Restarting that speaker usually fixes it."
+  "music.room.joinUnseen": "{room}'s speaker can't see the other speakers. Restarting that speaker usually fixes it.",
+  "music.listen.title": "Listen along",
+  "music.listen.with": "Listen with {room}",
+  "music.listen.failed": "That room could not listen along"
 }

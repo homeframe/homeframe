@@ -35,6 +35,7 @@ import { createMusicModeController } from './controller.js';
 import { matchRooms } from './match.js';
 import { createFinders } from './find.js';
 import { createFollow } from './follow.js';
+import { createListenAlong } from './listen-along.js';
 import { createScreenSound, createScreenSoundStart } from './screen-sound.js';
 import { musicWords } from '../music/words.js';
 import { createLyrics, lyricsOf } from './lyrics.js';
@@ -246,6 +247,7 @@ export function createMusicModeView({
     // A wall screen's sound, started with nothing playing yet, in the rooms
     // picked here (./screen-sound.js): shown only where the household turned
     // it on and a screen can.
+    const listenAlong = limited || tier.layout === 'minimal' ? null : createListenAlong({ controller });
     const startSound = limited || tier.layout === 'minimal' ? null
       : createScreenSoundStart({ controller, rooms: () => [...(picked ?? [])] });
     const startView = el('div', {
@@ -253,7 +255,7 @@ export function createMusicModeView({
       // A guest cannot start the music: the start view only says so.
       children: limited
         ? [startTitle, startNote]
-        : [startTitle, startNote, startChips.root, el('div', { class: 'hd-mm__startacts', children: [everyRoom, startButton] }), startSound?.root],
+        : [startTitle, startNote, startChips.root, el('div', { class: 'hd-mm__startacts', children: [everyRoom, startButton] }), listenAlong?.root, startSound?.root],
     });
 
     // --- the live view.
@@ -492,6 +494,7 @@ export function createMusicModeView({
               : t('music.mode.startsEverywhere');
           startButton.disabled = !known || (rooms.length > 0 && !(picked?.size));
           startSound?.paint(known ? session : null);
+          listenAlong?.paint(session);
           return;
         }
 

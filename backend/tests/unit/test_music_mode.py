@@ -1665,3 +1665,83 @@ async def test_start_waits_for_music_assistants_group_and_joins_only_what_it_can
     music.command = command
     await mode.start(["office", "kitchen", "living"])
     assert link.joined[0] == ("p-office", ["p-living"])
+
+
+# --- listening with a room's TV sound ---------------------------------------------
+
+
+async def test_a_room_offers_its_tv_sound_only_while_a_home_theater_plays_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    await mode.snapshot()
+    assert mode.state()["listen_with"] == {"offers": [], "listening": []}
+    playing = {"p-office"}
+    link.speaker_plays_tv = lambda player: player in playing
+    assert mode.state()["listen_with"]["offers"] == [{"room": "office", "name": "Office"}]
+    playing.clear()
+    assert mode.state()["listen_with"]["offers"] == []
+
+
+async def test_listening_with_joins_to_the_theater_and_leaving_spares_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    state = await mode.listen_with("kitchen", "office")
+    assert link.joined == [("p-office", ["p-kitchen"])]
+    assert state["listen_with"]["listening"] == [
+        {"room": "kitchen", "with": "office", "problem": None}]
+    state = await mode.stop_listening("kitchen")
+    assert link.unjoined == ["p-kitchen"]
+    assert state["listen_with"]["listening"] == []
+
+
+async def test_listening_with_needs_a_tv_source_and_no_session(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    with pytest.raises(ModeError) as no_tv:
+        await mode.listen_with("office", "kitchen")
+    assert no_tv.value.code == "not_playing_tv"
+    await mode.start(["kitchen"])
+    with pytest.raises(ModeError) as busy:
+        await mode.listen_with("living", "office")
+    assert busy.value.code == "session_active"
+    assert mode.state()["listen_with"]["offers"] == []
+
+
+async def test_a_failed_listen_join_shows_why_and_backs_off(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    calls = []
+
+    async def refuse(leader, members):
+        calls.append(members)
+        return "Error on Office (UPnP error code 501): UPnP Error 501 received: Action Failed"
+
+    link.speaker_join = refuse
+    state = await mode.listen_with("kitchen", "office")
+    assert state["listen_with"]["listening"][0]["problem"] == "join_unseen"
+    entry = mode._listen["kitchen"]
+    assert entry["fails"] == 1
+    entry["task"].cancel()
+    await mode._listen_retry("kitchen", 0)
+    assert len(calls) == 2 and mode._listen["kitchen"]["fails"] == 2
+    mode._listen["kitchen"]["task"].cancel()
+    # The movie ends: nothing left to join, the failing entry goes.
+    link.speaker_plays_tv = lambda player: False
+    await mode._listen_retry("kitchen", 0)
+    assert "kitchen" not in mode._listen
+
+
+def test_a_home_theater_plays_tv_by_its_source_or_its_stream() -> None:
+    link = Link.__new__(Link)
+    seen: dict = {}
+    link._speaker_attributes = lambda player: seen
+    assert link.speaker_plays_tv("p") is False
+    seen.update(source="TV")
+    assert link.speaker_plays_tv("p") is True
+    seen.clear()
+    seen.update(source="Spotify", media_content_id="x-sonos-htastream:RINCON_1:spdif")
+    assert link.speaker_plays_tv("p") is True
+    seen.update(media_content_id="x-sonos-spotify:track")
+    assert link.speaker_plays_tv("p") is False

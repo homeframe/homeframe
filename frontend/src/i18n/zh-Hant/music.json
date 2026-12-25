@@ -138,5 +138,8 @@
   "music.mode.pickNote": "任意一組房間共用一個佇列。選擇在哪裡播放。",
   "music.mode.startsEverywhere": "在所有可以播放的房間開始。",
   "music.room.joinFailed": "{room}的喇叭無法加入。通常重新啟動該喇叭即可解決。",
-  "music.room.joinUnseen": "{room}的喇叭看不到其他喇叭。通常重新啟動該喇叭即可解決。"
+  "music.room.joinUnseen": "{room}的喇叭看不到其他喇叭。通常重新啟動該喇叭即可解決。",
+  "music.listen.title": "同步收聽",
+  "music.listen.with": "與{room}同步收聽",
+  "music.listen.failed": "該房間無法同步收聽"
 }

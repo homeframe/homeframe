@@ -67,5 +67,8 @@
   "music.youtube.none": "Um YouTube-Links auf den Lautsprechern abzuspielen, braucht Music Assistant YouTube Music.",
   "music.youtube.failed": "Music Assistant hat nicht geantwortet. Versuch es noch mal.",
   "music.room.joinFailed": "Der Lautsprecher von {room} konnte nicht beitreten. Meist hilft ein Neustart des Lautsprechers.",
-  "music.room.joinUnseen": "Der Lautsprecher von {room} sieht die anderen Lautsprecher nicht. Meist hilft ein Neustart des Lautsprechers."
+  "music.room.joinUnseen": "Der Lautsprecher von {room} sieht die anderen Lautsprecher nicht. Meist hilft ein Neustart des Lautsprechers.",
+  "music.listen.title": "Mithören",
+  "music.listen.with": "Mit {room} mithören",
+  "music.listen.failed": "Dieser Raum konnte nicht mithören"
 }

@@ -138,5 +138,8 @@
   "music.mode.pickNote": "どの部屋の組み合わせでも1つのキュー。再生する場所を選んでください。",
   "music.mode.startsEverywhere": "再生できるすべての部屋で開始します。",
   "music.room.joinFailed": "{room}のスピーカーはグループに参加できませんでした。スピーカーを再起動すると直ることが多いです。",
-  "music.room.joinUnseen": "{room}のスピーカーは他のスピーカーを検出できません。スピーカーを再起動すると直ることが多いです。"
+  "music.room.joinUnseen": "{room}のスピーカーは他のスピーカーを検出できません。スピーカーを再起動すると直ることが多いです。",
+  "music.listen.title": "一緒に聴く",
+  "music.listen.with": "{room}と一緒に聴く",
+  "music.listen.failed": "その部屋では一緒に聴けませんでした"
 }

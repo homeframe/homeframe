@@ -179,6 +179,7 @@ both listeners too.
 | POST | `/mute` | `{muted: bool, room?: id}` | that room; no `room` = every room ("Mute all", only from a control that says so) |
 | POST | `/play` | `{uri, enqueue: play\|next\|add\|replace}` | into the session queue |
 | POST | `/queue` | `{action: play_index\|move\|remove\|clear, item_id?, to?}` | |
+| POST | `/listen` | `{room, source?: id}` | join `room`'s speaker to `source`'s Sonos home theater TV sound (the theater leads); no `source`: that room leaves, the theater plays on. 409 `session_active`, `not_playing_tv`, `cannot_listen`. State: `listen_with: {offers, listening}` (`problem`: `join_failed`, `join_unseen`) |
 | POST | `/follow` | `{on: bool, person?: id}` | "Follow me" on or off for this session (below) |
 | POST | `/follow/resume` | – | play again after following paused for someone who left |
 | POST | `/end` | – | stop, ungroup, restore volumes and TVs, clear |
