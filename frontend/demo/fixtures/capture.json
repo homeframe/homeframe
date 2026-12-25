@@ -40124,6 +40124,7 @@
       "new_in_plex": false,
       "coming_soon": false,
       "live_tv": true,
+      "show_sports": true,
       "color_keys": {
        "red": "show_cameras"
       },
@@ -40322,6 +40323,7 @@
      "new_in_plex": false,
      "coming_soon": false,
      "live_tv": true,
+     "show_sports": true,
      "color_keys": {
       "red": "show_cameras"
      },
