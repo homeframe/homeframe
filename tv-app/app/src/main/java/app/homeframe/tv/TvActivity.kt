@@ -90,7 +90,11 @@ object TvActivity {
             val pos = ps?.position ?: -1L
             val now0 = System.currentTimeMillis()
             if (pos != lastPos) { lastPos = pos; posChangedAt = now0 }
-            val media = if (ps == null) "" else when (ps.state) {
+            // Live TV (#310) plays in our own app, with no media session: say so outright
+            val liveId = LiveTv.watching.value
+            val live = liveId?.let { id -> LiveTv.report(LiveTv.channels.value.firstOrNull { it.id == id }, id,
+                AppLanguage.wrap(ctx).getString(R.string.live_row), now0) }
+            val media = if (live != null) "playing" else if (ps == null) "" else when (ps.state) {
                 PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING -> "playing"
                 PlaybackState.STATE_PAUSED -> if (now0 - posChangedAt < 6_000) "seeking" else "paused"
                 PlaybackState.STATE_FAST_FORWARDING, PlaybackState.STATE_REWINDING,
@@ -100,19 +104,21 @@ object TvActivity {
             val home = Repo.homeVisible.value
             val state = when {
                 Repo.screensaverActive.value -> "screensaver"
+                live != null -> "playing"
                 home || app == ctx.packageName -> "home"
                 media == "playing" || media == "seeking" -> "playing"     // a skip isn't a pause
                 media == "paused" -> "paused"
                 else -> "idle"
             }
             val meta = session?.metadata
-            Repo.activity.value = mapOf("state" to state, "app" to (if (app.isEmpty()) "" else Apps.label(ctx, app)),
-                "title" to (meta?.description?.title?.toString() ?: ""))
+            val appName = live?.appName ?: if (app.isEmpty()) "" else Apps.label(ctx, app)
+            val title = live?.title ?: meta?.description?.title?.toString() ?: ""
+            Repo.activity.value = mapOf("state" to state, "app" to appName, "title" to title)
             val report = buildJsonObject {
                 put("room", Prefs.room); put("state", state); put("app", app)
-                put("app_name", if (app.isEmpty()) "" else Apps.label(ctx, app))
-                put("title", meta?.description?.title?.toString() ?: "")
-                put("subtitle", meta?.description?.subtitle?.toString() ?: "")
+                put("app_name", appName)
+                put("title", title)
+                put("subtitle", live?.subtitle ?: meta?.description?.subtitle?.toString() ?: "")
                 put("media_state", media); put("home_visible", JsonPrimitive(home))
                 put("display", displayState(ctx))
                 put("awake", JsonPrimitive((ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive))

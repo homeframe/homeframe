@@ -5,6 +5,9 @@
 ## What it adds
 
 - **A Live TV row on the TV home screen.** One card per channel: its number and name, what is on now with a thin bar for how far in it is, and what comes next. Press OK and the channel plays full screen in the Homeframe TV app. Up and Down (or the remote's channel keys) change channel; Back goes home.
+- **A guide.** The first card in the Live TV row opens a guide: the channels as rows and the next three hours across, in half hours, with a line at the time now. Move around it with the remote and press OK on a program to watch that channel. While a channel plays, the remote's Guide or Menu button opens it too.
+- **Channel logos.** A channel with its own icon in Tunarr (Tunarr → the channel → Properties → Icon) shows it on its card; one without shows its initials. The TV fetches each logo from Tunarr once and keeps it.
+- **The TV says it is watching.** While a channel plays, the TV's Activity in Home Assistant is "playing" with the program's name, like any other video, and screens that would take over the TV (the morning screen, the slideshow) wait for it.
 - **An On TV now tile** for a room's board on wall screens, tablets and phones. It lists the channels and what is on; tap one, then a TV, and it comes on there (the same chain as [Watch on TV](plex.md): the TV wakes and plays the channel in the Homeframe app).
 
 ## Channels cost nothing until someone watches
@@ -18,7 +21,8 @@ Homeframe itself only reads Tunarr's guide: about once a minute, and again just 
 1. Install Tunarr ([Tunarr's docs](https://tunarr.com/)) and connect it to your Plex, Jellyfin or Emby server there. Make a channel or two in Tunarr.
 2. In Homeframe: **Settings → Connections → Tunarr**, with Tunarr's address (for example `http://tunarr.local:8000`, the address its web page opens at, without `/web`). Homeframe asks Tunarr for its version and only saves the address when Tunarr answers.
 3. The Live TV row is on for every TV once Tunarr has channels. Turn it off for one TV under **Screens → the TV → Extras**, or on the TV under Settings.
-4. For the tile: **Rooms → a room → Tiles & scenes**, and add **On TV now**.
+4. The rows on the TV's home screen are Plex, then Live TV, then the apps. Change the order for one TV under **Screens → the TV → Extras → Order of the home screen's rows**, or on the TV under Settings → Row order.
+5. For the tile: **Rooms → a room → Tiles & scenes**, and add **On TV now**.
 
 The TVs play the channels straight from Tunarr, so the address you give must be one the TVs can reach too, not a name only the server knows (a container's name, `localhost`).
 

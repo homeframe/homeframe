@@ -24,6 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +98,8 @@ fun LiveTvRow(look: Look) {
         LazyRow(Modifier.fillMaxWidth().height(132.dp).rowEdges(enter = { mem.enter() }), state = rowState,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(vertical = 10.dp, horizontal = SAFE_X), verticalAlignment = Alignment.CenterVertically) {
+            // the guide grid first (#310, LiveGuideUi.kt)
+            item(key = "\u0000guide") { GuideCard(look, Modifier.homeFocus("live:guide").onFocusChanged { if (it.isFocused) mem.saw("\u0000guide", "live:guide") }) }
             items(shown, key = { it.id }) { c -> ChannelCard(c, look, now, Modifier.homeFocus("live:${c.id}")
                 .onFocusChanged { if (it.isFocused) mem.saw(c.id, "live:${c.id}") }) { LiveTvActivity.open(ctx, c.id) } }
         }
@@ -104,12 +108,15 @@ fun LiveTvRow(look: Look) {
 
 @Composable
 private fun ChannelCard(c: LiveTv.Channel, look: Look, now: Long, modifier: Modifier, onClick: () -> Unit) {
-    Card(onClick = onClick, modifier = modifier.width(300.dp).height(108.dp),
+    Card(onClick = onClick, modifier = modifier.width(340.dp).height(108.dp),
         shape = CardDefaults.shape(RoundedCornerShape(12.dp)),
         scale = CardDefaults.scale(focusedScale = 1.06f, pressedScale = 1.06f * PRESSED),
         border = CardDefaults.border(focusedBorder = Border(BorderStroke(look.ring(2.dp), look.accent))),
         colors = CardDefaults.colors(containerColor = look.glassFill, focusedContainerColor = look.cardFocused)) {
-        Column(Modifier.fillMaxSize().padding(14.dp, 10.dp)) {
+        Row(Modifier.fillMaxSize().padding(start = 12.dp, end = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        ChannelMark(c, look, 56.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 c.number?.let { T(it.toString(), 15, look.onAccent, FontWeight.Medium,
                     Modifier.clip(RoundedCornerShape(6.dp)).background(look.accent).padding(7.dp, 1.dp)) }
@@ -126,6 +133,23 @@ private fun ChannelCard(c: LiveTv.Channel, look: Look, now: Long, modifier: Modi
             val later = c.next
             if (later != null) T(stringResource(R.string.live_next, clockAt(later.start), titleOf(later)), 14, look.sub)
         }
+        }
+    }
+}
+
+/**
+ * The channel's logo, from Tunarr (the server sends its address; Coil keeps it in its memory and
+ * disk caches, so it is fetched once), on a soft tile; its initials there when it has none, or
+ * until the logo has loaded, or when it fails ([LiveTv.monogram]).
+ */
+@Composable
+private fun ChannelMark(c: LiveTv.Channel, look: Look, size: androidx.compose.ui.unit.Dp) {
+    val ctx = LocalContext.current
+    var loaded by remember(c.logo) { mutableStateOf(false) }
+    Box(Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(look.text.copy(alpha = .10f)), contentAlignment = Alignment.Center) {
+        if (!loaded) T(LiveTv.monogram(c.name, c.number), 20, look.text.copy(alpha = .85f), FontWeight.Medium)
+        if (c.logo.isNotBlank() && !Demo.active) AsyncImage(model = Images.cover(ctx, c.logo), contentDescription = null,
+            modifier = Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit, onSuccess = { loaded = true }, onError = { loaded = false })
     }
 }
 
@@ -137,7 +161,16 @@ private fun ChannelCard(c: LiveTv.Channel, look: Look, now: Long, modifier: Modi
 class LiveTvActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
 
-    override fun onResume() { super.onResume(); window.decorView.post { A11yQuiet.apply(this) } }
+    override fun onResume() {
+        super.onResume(); window.decorView.post { A11yQuiet.apply(this) }
+        LiveTv.watching.value = channel.value.ifEmpty { null }
+    }
+
+    override fun onPause() { LiveTv.watching.value = null; super.onPause() }
+
+    // A channel behind another screen (the morning brief, cameras, Home) is not watched, and
+    // its stream would keep Tunarr transcoding: it closes; the Live TV row opens it again.
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) finish() }
 
     private val channel = mutableStateOf("")
     private val banner = mutableLongStateOf(0L)
@@ -155,7 +188,7 @@ class LiveTvActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA)?.let { channel.value = it; banner.longValue = System.currentTimeMillis() }
+        intent.getStringExtra(EXTRA)?.let { channel.value = it; banner.longValue = System.currentTimeMillis(); LiveTv.watching.value = it }
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -163,9 +196,13 @@ class LiveTvActivity : ComponentActivity() {
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP, KeyEvent.KEYCODE_PAGE_UP -> 1
             KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN, KeyEvent.KEYCODE_PAGE_DOWN -> -1
             KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_INFO -> 0
+            // the guide grid (#310): the remote's Guide key, or Menu on a remote without one
+            KeyEvent.KEYCODE_GUIDE, KeyEvent.KEYCODE_MENU -> {
+                LiveGuideActivity.open(this, channel.value); return true
+            }
             else -> return super.onKeyDown(keyCode, event)
         }
-        if (delta != 0) LiveTv.step(LiveTv.channels.value, channel.value, delta)?.let { channel.value = it.id }
+        if (delta != 0) LiveTv.step(LiveTv.channels.value, channel.value, delta)?.let { channel.value = it.id; LiveTv.watching.value = it.id }
         banner.longValue = System.currentTimeMillis()
         return true
     }
@@ -254,6 +291,7 @@ private fun LivePlayer(url: String, modifier: Modifier) {
     Box(modifier) {
         AndroidView(modifier = Modifier.fillMaxSize(), factory = { PlayerView(it).apply {
             useController = false
+            keepScreenOn = true          // a channel on is somebody watching: no screensaver over it
             resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
             setShutterBackgroundColor(android.graphics.Color.BLACK)
             this.player = player

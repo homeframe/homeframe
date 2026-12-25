@@ -104,4 +104,7 @@ def tv_block(profile: Screensaver, current: dict[str, Any] | None) -> dict[str, 
         # Immich people whose photos it never shows (#83): left out here, by
         # the server, before the TV gets its list (tv/tv_api.py).
         "leave_out": list(getattr(profile, "leave_out", []) or []),
+        # The clock face it rests on (#308, #312) when the profile is a clock;
+        # "" for photos. A TV's own pick (its config's `clock_face`) wins.
+        "clock_face": profile.clock_face if profile.style == "clock" else "",
     }

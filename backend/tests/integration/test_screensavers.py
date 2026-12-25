@@ -104,6 +104,11 @@ def test_the_tvs_block_comes_from_the_profile_and_off_is_a_day_long_wait():
     # The admin's transition is the TV's, over whatever the TV had (#240).
     assert tv_block(Screensaver(id="t", name="T", effect="slide"),
                     {"effect": "crossfade_pan"})["effect"] == "slide"
+    # A clock screensaver gives the TV its face (#312); photos give it none.
+    clock = Screensaver(id="t", name="T", style="clock", clock_face="flip")
+    assert tv_block(clock, None)["clock_face"] == "flip"
+    photos = Screensaver(id="t", name="T", style="frame", clock_face="flip")
+    assert tv_block(photos, None)["clock_face"] == ""
 
 
 def test_the_photo_frame_list_is_stable():

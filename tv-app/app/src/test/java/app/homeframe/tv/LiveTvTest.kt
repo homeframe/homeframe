@@ -14,6 +14,7 @@ class LiveTvTest {
     private val body = """
     {"configured":true,"now":1000,"read_at":1,"error":"","channels":[
       {"id":"a","number":1,"name":"Harbor Lights","group":"","stream":"http://tunarr.test:8000/stream/channels/a.m3u8",
+       "logo":"http://tunarr.test:8000/images/uploads/a.png",
        "now":{"kind":"content","type":"episode","title":"The Lighthouse Keepers","subtitle":"The Long Tide","season":2,"episode":3,"start":0,"stop":2000},
        "next":{"kind":"content","type":"episode","title":"The Lighthouse Keepers","subtitle":"Fog Warning","season":2,"episode":4,"start":2000,"stop":4000}},
       {"id":"b","number":2,"name":"Saturday Matinee","stream":"http://tunarr.test:8000/stream/channels/b.m3u8",
@@ -92,5 +93,57 @@ class LiveTvTest {
             assertTrue("${c.name} is on now", on.start <= now && now < on.stop)
             assertEquals(on.stop, c.next?.start)
         }
+    }
+
+    @Test fun `a channel's logo is the server's address for it, or none`() {
+        val list = LiveTv.parse(body)
+        assertEquals("http://tunarr.test:8000/images/uploads/a.png", list[0].logo)
+        assertEquals("", list[1].logo)
+    }
+
+    @Test fun `a channel with no logo wears its initials`() {
+        assertEquals("CT", LiveTv.monogram("Comedy TV"))
+        assertEquals("SF", LiveTv.monogram("Sci-Fi & Fantasy"))
+        assertEquals("TM", LiveTv.monogram("Thrillers & Mystery"))
+        assertEquals("D", LiveTv.monogram("Drama"))
+        assertEquals("AS", LiveTv.monogram("always sunny"))
+        assertEquals("7", LiveTv.monogram("—", 7))
+        assertEquals("·", LiveTv.monogram(""))
+    }
+
+    @Test fun `watching a channel is reported as playing what is on`() {
+        val list = LiveTv.parse(body)
+        val r = LiveTv.report(list[0], "a", "Live TV", 1000)
+        assertEquals("Live TV", r.appName)
+        assertEquals("The Lighthouse Keepers", r.title)
+        assertEquals("Harbor Lights", r.subtitle)
+        // past the end of what was on: the next program, before the next read
+        assertEquals("The Lighthouse Keepers", LiveTv.report(list[0], "a", "Live TV", 2500).title)
+        // a channel the list no longer has: its id, nothing more
+        assertEquals("gone", LiveTv.report(null, "gone", "Live TV", 0).title)
+        // a break with no title: the channel's name
+        assertEquals("Comet TV", LiveTv.report(list[2], "c", "Live TV", 100).title)
+    }
+
+    @Test fun `the guide grid, each channel's programs placed in the next hours`() {
+        val g = LiveTv.parseGuide("""
+        {"configured":true,"start":0,"end":10800000,"now":600000,"channels":[
+          {"id":"a","number":1,"name":"Harbor Lights","stream":"s","programs":[
+            {"kind":"content","title":"Second","start":1800000,"stop":5400000},
+            {"kind":"content","title":"First","start":-600000,"stop":1800000}]},
+          {"id":"b","name":"Comet TV","programs":[]},
+          {"name":"No id"}
+        ]}""".trimIndent())
+        assertNotNull(g)
+        g!!
+        assertEquals(listOf("a", "b"), g.rows.map { it.channel.id })
+        assertEquals(listOf("First", "Second"), g.rows[0].programs.map { it.title })
+        assertEquals(6, LiveTv.halfHours(g).size)
+        // started before the grid: drawn from its left edge
+        assertEquals(0f to 1f / 6, LiveTv.span(g, g.rows[0].programs[0]))
+        val (x, w) = LiveTv.span(g, g.rows[0].programs[1])
+        assertEquals(1f / 6, x, 1e-6f); assertEquals(2f / 6, w, 1e-6f)
+        assertNull(LiveTv.parseGuide("not json"))
+        assertNull(LiveTv.parseGuide("""{"start":5,"end":5,"channels":[]}"""))
     }
 }

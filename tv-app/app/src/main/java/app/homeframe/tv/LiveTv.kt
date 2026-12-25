@@ -22,7 +22,7 @@ object LiveTv {
                        val episode: Int? = null, val year: Int? = null, val start: Long, val stop: Long)
 
     data class Channel(val id: String, val number: Int?, val name: String, val now: Program?, val next: Program?,
-                       val stream: String = "")
+                       val stream: String = "", val logo: String = "")
 
     val channels = MutableStateFlow<List<Channel>>(emptyList())
     private val http = OkHttpClient.Builder().addInterceptor(DemoNet).callTimeout(java.time.Duration.ofSeconds(8)).build()
@@ -46,9 +46,39 @@ object LiveTv {
             val o = e as? JsonObject ?: return@mapNotNull null
             val id = o.s("id") ?: return@mapNotNull null
             Channel(id, o.n("number")?.toInt(), o.s("name") ?: id, program(o["now"] as? JsonObject),
-                program(o["next"] as? JsonObject), o.s("stream").orEmpty())
+                program(o["next"] as? JsonObject), o.s("stream").orEmpty(), o.s("logo").orEmpty())
         }
     }.getOrDefault(emptyList())
+
+    /**
+     * The channel open full screen now (LiveTvActivity, while it is in front), else null. The
+     * TV's activity report says it is playing ([report]), and a screen that would take over
+     * waits for it as for any other app's playback (HubService's user-active gate).
+     */
+    val watching = MutableStateFlow<String?>(null)
+
+    /** What the TV says it is doing while [watching] [c]: playing, the channel, what is on. */
+    data class Report(val appName: String, val title: String, val subtitle: String)
+
+    fun report(c: Channel?, id: String, appName: String, now: Long): Report {
+        val on = c?.let { at(listOf(it), now).first().now }
+        return Report(appName, on?.title?.takeIf { it.isNotBlank() } ?: c?.name ?: id, c?.name.orEmpty())
+    }
+
+    /**
+     * A channel's mark where it has no logo: the first letters of its first two words ("Comedy
+     * TV": "CT", "Sci-Fi & Fantasy": "SF"), one for a one-word name ("Drama": "D"), its number
+     * for a name with no letter at all.
+     */
+    fun monogram(name: String, number: Int? = null): String {
+        val words = name.split(Regex("[\\s\\-–—/&+,.:]+")).filter { w -> w.any { it.isLetterOrDigit() } }
+        val letters = words.take(2).mapNotNull { w -> w.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() }
+        return when {
+            letters.isNotEmpty() -> letters.joinToString("")
+            number != null -> number.toString()
+            else -> "·"
+        }
+    }
 
     /** How far through [p] it is at [now], 0..1. */
     fun progress(p: Program?, now: Long): Float {
@@ -82,6 +112,50 @@ object LiveTv {
         if (p.subtitle.isNotBlank()) add(p.subtitle)
         else if (se.isNullOrBlank()) p.year?.let { add(it.toString()) }
     }.joinToString(" · ")
+
+    /** The guide grid (#310): each channel's programs from [start] to [end] (epoch ms). */
+    data class GuideRow(val channel: Channel, val programs: List<Program>)
+    data class Guide(val start: Long, val end: Long, val rows: List<GuideRow>)
+
+    val guide = MutableStateFlow<Guide?>(null)
+    @Volatile private var guideAt = 0L
+    /** How often the open guide reads again: a few minutes is plenty for a grid of half hours. */
+    const val GUIDE_EVERY_MS = 5 * 60_000L
+
+    /** GET /api/tv/live/guide's answer; one that is not one is no guide. */
+    fun parseGuide(body: String): Guide? = runCatching {
+        val top = json.parseToJsonElement(body).jsonObject
+        val start = top.n("start") ?: return@runCatching null
+        val end = top.n("end") ?: return@runCatching null
+        if (end <= start) return@runCatching null
+        val rows = top["channels"]?.jsonArray.orEmpty().mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val id = o.s("id") ?: return@mapNotNull null
+            val programs = o["programs"]?.jsonArray.orEmpty().mapNotNull { program(it as? JsonObject) }.sortedBy { it.start }
+            GuideRow(Channel(id, o.n("number")?.toInt(), o.s("name") ?: id, null, null, o.s("stream").orEmpty(), o.s("logo").orEmpty()), programs)
+        }
+        Guide(start, end, rows)
+    }.getOrNull()
+
+    /** The half-hour marks across the grid, [start] first. */
+    fun halfHours(g: Guide): List<Long> = generateSequence(g.start) { it + 1_800_000L }.takeWhile { it < g.end }.toList()
+
+    /** A program's place on the grid, as shares of its width: where it starts and how wide, clipped to the grid. */
+    fun span(g: Guide, p: Program): Pair<Float, Float> {
+        val total = (g.end - g.start).toFloat()
+        val from = (maxOf(p.start, g.start) - g.start) / total
+        val to = (minOf(p.stop, g.end) - g.start) / total
+        return from.coerceIn(0f, 1f) to (to - from).coerceIn(0f, 1f)
+    }
+
+    suspend fun loadGuide(force: Boolean = false) = withContext(Dispatchers.IO) {
+        if (!force && System.currentTimeMillis() - guideAt < GUIDE_EVERY_MS && guide.value != null) return@withContext
+        runCatching {
+            val body = http.newCall(PlexSource.request("/api/tv/live/guide?hours=3")).execute().use { if (it.isSuccessful) it.body?.string() else null }
+                ?: return@runCatching
+            parseGuide(body)?.let { guide.value = it; guideAt = System.currentTimeMillis() }
+        }
+    }
 
     suspend fun load(force: Boolean = false) = withContext(Dispatchers.IO) {
         if (!force && System.currentTimeMillis() - loadedAt < 20_000) return@withContext

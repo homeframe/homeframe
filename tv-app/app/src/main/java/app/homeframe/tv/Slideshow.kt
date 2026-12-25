@@ -23,7 +23,9 @@ import coil.request.ImageRequest
  * Compose lifecycle. Two ImageViews cross-fade, or slide when the admin chose
  * Slide ([PhotoChange]); time, date and weather in a corner that moves every
  * few minutes against burn-in. Which
- * picture comes next is [PhotoRound]'s (the house's photo rules, #240).
+ * picture comes next is [PhotoRound]'s (the house's photo rules, #240). Where the TV rests on
+ * a clock face instead (#312: its own pick, else its screensaver's), [ClockFaceView] covers it
+ * all and no photo is loaded.
  */
 class SlideshowView(ctx: Context) : FrameLayout(ctx) {
     private val a = ImageView(ctx).apply { scaleType = ImageView.ScaleType.CENTER_CROP }
@@ -179,12 +181,29 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         time.setShadowLayer(0f, 0f, 0f, 0); sub.setShadowLayer(0f, 0f, 0f, 0)
     }
 
+    /** A clock face over everything instead of the photos (#312), while the TV rests on one. */
+    private var clockFace: ClockFaceView? = null
+
     fun start() {
+        val bundle = Repo.bundle.value
+        val face = ClockFaces.pick(bundle.config.clock_face, bundle.config.screensaver.clock_face, Fmt.locale().language)
+        if (face != null) {
+            val view = clockFace?.takeIf { it.tag == face } ?: ClockFaceView(context, face, bundle.config.screensaver.time_zone).also { v ->
+                clockFace?.let { removeView(it) }
+                v.tag = face
+                addView(v, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+                clockFace = v
+            }
+            view.start()
+            return
+        }
+        clockFace?.let { it.stop(); removeView(it) }
+        clockFace = null
         runCatching { wearTheme() }
         round = PhotoRound(if (Repo.bundle.value.screensaver_show.no_repeats) SeenPhotos.load(context) else emptyList())
         handler.post(tick); handler.post(next)
     }
-    fun stop() { handler.removeCallbacksAndMessages(null) }
+    fun stop() { handler.removeCallbacksAndMessages(null); clockFace?.stop() }
 }
 
 /** The words a slideshow caption is said in (Captions.kt), in the app's language. */

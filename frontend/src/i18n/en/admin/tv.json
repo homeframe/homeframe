@@ -12,5 +12,14 @@
   "admin.tv.info.trash": "Trash day (the evening before and the day)",
   "admin.tv.cameras.notInFrigate": "{camera} (not in Frigate)",
   "admin.tv.cameras.notInHa": "{camera} (not in Home Assistant)",
-  "admin.tv.liveTvRow": "Live TV row: Tunarr channels with what is on now (plays in the Homeframe app)"
+  "admin.tv.liveTvRow": "Live TV row: Tunarr channels with what is on now (plays in the Homeframe app)",
+  "admin.tv.face.label": "On this TV",
+  "admin.tv.face.hint": "A clock face instead of photos, for this TV only.",
+  "admin.tv.face.saver": "As its screensaver",
+  "admin.tv.face.photos": "Photos",
+  "admin.tv.rows.label": "Order of the home screen's rows",
+  "admin.tv.rows.plex_live_tv_apps": "Plex, then Live TV, then apps",
+  "admin.tv.rows.live_tv_plex_apps": "Live TV, then Plex, then apps",
+  "admin.tv.rows.apps_plex_live_tv": "Apps, then Plex, then Live TV",
+  "admin.tv.rows.apps_live_tv_plex": "Apps, then Live TV, then Plex"
 }
