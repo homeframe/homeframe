@@ -53,6 +53,10 @@ private fun seasonEpisode(p: LiveTv.Program): String? = when {
     else -> null
 }
 
+/** What is on [c] now; an antenna station with no guide shows its network (docs/LIVE-TV-API.md). */
+@Composable
+private fun nowOf(c: LiveTv.Channel): String = if (c.now == null && c.affiliate.isNotBlank()) c.affiliate else titleOf(c.now)
+
 /** What a program is called on a card: its title, else the words for a break or a hand-over. */
 @Composable
 private fun titleOf(p: LiveTv.Program?): String = when {
@@ -123,7 +127,7 @@ private fun ChannelCard(c: LiveTv.Channel, look: Look, now: Long, modifier: Modi
                 T(c.name, 15, look.sub)
             }
             Spacer(Modifier.height(4.dp))
-            T(titleOf(c.now), 19, look.text, FontWeight.Medium)
+            T(nowOf(c), 19, look.text, FontWeight.Medium)
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(50)).background(look.text.copy(alpha = .18f))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(LiveTv.progress(c.now, now)).background(look.accent))
@@ -225,7 +229,7 @@ private fun LiveScreen(id: String, bannerAt: Long) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (c != null && c.stream.isNotBlank() && !Demo.active) key(c.stream) { LivePlayer(c.stream, Modifier.fillMaxSize()) }
         else if (c != null) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            T(titleOf(c.now), 44, look.text, FontWeight.Medium)
+            T(nowOf(c), 44, look.text, FontWeight.Medium)
             if (Demo.active) T(stringResource(R.string.live_demo), 20, look.sub, modifier = Modifier.padding(top = 12.dp))
         }
         AnimatedVisibility(showing && c != null, Modifier.align(Alignment.BottomStart).fillMaxWidth(),
@@ -246,7 +250,7 @@ private fun Banner(c: LiveTv.Channel, look: Look, now: Long) {
             T(c.name, 22, look.sub)
         }
         Spacer(Modifier.height(8.dp))
-        T(titleOf(c.now), 36, look.text, FontWeight.Medium)
+        T(nowOf(c), 36, look.text, FontWeight.Medium)
         c.now?.let { p ->
             val more = LiveTv.detail(p, seasonEpisode(p))
             if (more.isNotBlank()) T(more, 20, look.sub)
