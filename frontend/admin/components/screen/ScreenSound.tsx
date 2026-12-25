@@ -430,6 +430,11 @@ function Voice({ panel, voice, muted, onChanged }: {
       {voice.status?.service === 'running' && voice.status.hearing?.deaf ? (
         <p className="m-0 max-w-(--measure) text-sm" data-sound-voice-deaf="">{t('admin.sound.voice.deaf')}</p>
       ) : null}
+      {voice.status?.restarts ? (
+        <p className="hda-dim m-0 max-w-(--measure) text-sm" data-sound-voice-restarts={voice.status.restarts}>
+          {t(voice.status.restart_why === 'deaf' ? 'admin.sound.voice.restarts.deaf' : 'admin.sound.voice.restarts.disconnected', { count: voice.status.restarts })}
+        </p>
+      ) : null}
       <div className="hda-frow">
         <label className="hda-frow__label" htmlFor="sound-wake">{t('admin.sound.voice.word')}</label>
         <div className="hda-frow__control">

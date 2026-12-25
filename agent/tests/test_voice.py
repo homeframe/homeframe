@@ -536,6 +536,7 @@ def test_the_report_says_whether_it_hears_and_when_it_last_woke(tmp_path: Path) 
     connected; the report says what the agent's own listen last heard and
     when the wake word was last heard, so a deaf screen shows."""
     world = World(tmp_path)
+    world.service._listen = lambda: None        # no follower thread: the test says the state
     heard = {"result": "zeros", "peak_db": -90.3, "at": 1, "linked": True, "deaf": True}
     world.service._hearing = lambda: heard
     world.service.apply_settings(ON)
@@ -555,3 +556,65 @@ def test_the_report_says_whether_it_hears_and_when_it_last_woke(tmp_path: Path) 
     world.service._hearing = lambda: 1 / 0
     world.service.not_heard()
     assert world.service.report_fields()["voice"]["hearing"] is None
+
+
+def test_a_satellite_left_disconnected_from_home_assistant_is_restarted(tmp_path: Path) -> None:
+    """#327, the kitchen screen 12-24: the satellite said it was disconnected
+    and waited for Home Assistant, which never came back, for 22 hours. Now
+    it is restarted after a while, with a growing gap, and the report says so."""
+    world = World(tmp_path)
+    world.service._listen = lambda: None        # no follower thread: the test says the state
+    clock = [1000.0]
+    world.service._clock = lambda: clock[0]
+    world.service.apply_settings(ON)
+    world.service._set("running")
+    world.service.heard(json.dumps({"event": "lva_status", "data": {"status": "connected"}}))
+    world.service.ensure()
+    world.service.heard(json.dumps({"event": "lva_status", "data": {"status": "disconnected"}}))
+    world.service.ensure()
+    assert world.killed == [] and world.service.report_fields()["voice"]["disconnected_at"]
+    clock[0] += voice.DISCONNECTED_RESTART_S - 1
+    world.service.ensure()
+    assert world.killed == []
+    clock[0] += 2
+    world.service.ensure()
+    assert len(world.killed) == 1
+    said = world.service.report_fields()["voice"]
+    assert (said["restarts"], said["restart_why"]) == (1, "disconnected")
+    # Still disconnected: again only after a full window and the gap.
+    clock[0] += voice.DISCONNECTED_RESTART_S
+    world.service.ensure()
+    world.service.ensure()
+    assert len(world.killed) == 2
+    clock[0] += voice.DISCONNECTED_RESTART_S + 1
+    world.service.ensure()
+    world.service.ensure()
+    assert len(world.killed) == 2              # the gap doubled
+    clock[0] += 2 * voice.RESTART_GAP_S
+    world.service.ensure()
+    assert len(world.killed) == 3
+    # Connected again: the watch stands down.
+    world.service.heard(json.dumps({"event": "lva_status", "data": {"status": "connected"}}))
+    clock[0] += 10 * voice.RESTART_MAX_GAP_S
+    world.service.ensure()
+    assert len(world.killed) == 3 and world.service.report_fields()["voice"]["disconnected_at"] is None
+
+
+def test_a_satellite_whose_microphone_stays_deaf_is_restarted(tmp_path: Path) -> None:
+    world = World(tmp_path)
+    world.service._listen = lambda: None        # no follower thread: the test says the state
+    clock = [1000.0]
+    world.service._clock = lambda: clock[0]
+    heard = {"deaf": True, "result": "no_data"}
+    world.service._hearing = lambda: heard
+    world.service.apply_settings(ON)
+    world.service._set("running")
+    world.service.ensure()
+    clock[0] += voice.DEAF_RESTART_S
+    world.service.ensure()
+    assert len(world.killed) == 1 and world.service.restart_why == "deaf"
+    # Hears again: nothing more.
+    heard["deaf"] = False
+    clock[0] += 10 * voice.RESTART_MAX_GAP_S
+    world.service.ensure()
+    assert len(world.killed) == 1

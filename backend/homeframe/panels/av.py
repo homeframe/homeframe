@@ -152,6 +152,10 @@ class AvReport(BaseModel):
 #: How old the agent's last listen may be and still say whether the
 #: satellite hears (the agent listens every 5 minutes while it runs).
 HEARING_FRESH_S = 20 * 60
+#: How long a running satellite may say it is disconnected from Home
+#: Assistant before the screen needs attention (its agent restarts it after
+#: 10 minutes, agent voice.py `DISCONNECTED_RESTART_S`).
+DISCONNECTED_ALERT_S = 15 * 60
 
 
 class VoiceHearing(BaseModel):
@@ -191,6 +195,13 @@ class VoiceReport(BaseModel):
     hearing: VoiceHearing | None = None
     # When it last heard its wake word, Unix time.
     woke_at: int | None = Field(default=None, ge=0)
+    # Since when it has said it is disconnected from Home Assistant, Unix time.
+    disconnected_at: int | None = Field(default=None, ge=0)
+    # The agent's watchdog: restarts in this run of the agent, why the last
+    # (`disconnected`, `deaf`) and when.
+    restarts: int | None = Field(default=None, ge=0)
+    restart_why: str | None = Field(default=None, max_length=32, pattern=r"^[a-z_]+$")
+    restarted_at: int | None = Field(default=None, ge=0)
 
 
 class SoundSetup(BaseModel):
@@ -361,19 +372,26 @@ def heard(ctx: AppContext, panel: Panel, av: Any, voice: Any, sound_setup: Any =
                               result=status["hearing"]["result"] if status["hearing"] else None)
 
 
-def deaf(ctx: AppContext, panel: Panel, now: float | None = None) -> bool | None:
-    """Whether this wall's voice satellite runs and can't hear (#327): its
-    agent's last listen, while recent, found a microphone that sends nothing.
-    None when nothing recent says either way (an older agent, voice off, a
-    restarted server that has not heard yet): unknown is never a fault."""
+def trouble(ctx: AppContext, panel: Panel, now: float | None = None) -> str | None:
+    """What keeps this wall's running voice satellite from answering (#327):
+    `deaf` (its agent's last listen, while recent, found a microphone that
+    sends no sound) or `disconnected` (it has said it is disconnected from
+    Home Assistant for `DISCONNECTED_ALERT_S`, while Home Assistant may still
+    show it as fine). None when nothing recent says so (an older agent, voice
+    off, a restarted server that has not heard yet): unknown is never a fault."""
     status = ctx.av.get(panel.id, {}).get("voice") or {}
+    if status.get("service") != "running":
+        return None
+    now = now if now is not None else time.time()
     hearing = status.get("hearing") or {}
     at = hearing.get("at")
-    if status.get("service") != "running" or not isinstance(at, int):
-        return None
-    if abs((now if now is not None else time.time()) - at) > HEARING_FRESH_S:
-        return None
-    return bool(hearing.get("deaf"))
+    if isinstance(at, int) and abs(now - at) <= HEARING_FRESH_S and hearing.get("deaf"):
+        return "deaf"
+    gone = status.get("disconnected_at")
+    if status.get("connected") is False and isinstance(gone, int) \
+            and now - gone >= DISCONNECTED_ALERT_S:
+        return "disconnected"
+    return None
 
 
 def _names(devices: dict[str, Any]) -> set[str]:

@@ -561,7 +561,7 @@ def test_a_satellite_that_cannot_hear_is_shown_and_said(admin_client: AdminClien
     status = admin_client.get("/api/panels/kitchen/av").json()["voice"]["status"]
     assert status["hearing"] == deaf and status["woke_at"] == now - 3600
     listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
-    assert listed["kitchen"]["voice_deaf"] is True
+    assert listed["kitchen"]["voice_trouble"] == "deaf"
     events = admin_client.get("/api/panels/kitchen/events").json()
     events = events if isinstance(events, list) else events.get("events", [])
     assert any(e["kind"] == "voice_hearing" and e["deaf"] is True for e in events)
@@ -569,11 +569,20 @@ def test_a_satellite_that_cannot_hear_is_shown_and_said(admin_client: AdminClien
     _report(admin_client, token, voice={**running, "hearing": {**deaf, "result": "good",
                                                                "peak_db": -40.0, "deaf": False}})
     listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
-    assert listed["kitchen"]["voice_deaf"] is False
-    # An old listen says nothing either way; so does a satellite that is not running.
+    assert "voice_trouble" not in listed["kitchen"]
+    # An old listen says nothing either way.
+    _report(admin_client, token, voice={**running, "hearing": deaf})
     monkeypatch.setattr(av, "HEARING_FRESH_S", -1)
     listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
-    assert "voice_deaf" not in listed["kitchen"]
+    assert "voice_trouble" not in listed["kitchen"]
+    # Disconnected from Home Assistant for a while, with the watchdog's restarts.
+    _report(admin_client, token, voice={**running, "connected": False,
+                                        "disconnected_at": now - 3600, "restarts": 2,
+                                        "restart_why": "disconnected", "restarted_at": now})
+    listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
+    assert listed["kitchen"]["voice_trouble"] == "disconnected"
+    status = admin_client.get("/api/panels/kitchen/av").json()["voice"]["status"]
+    assert (status["restarts"], status["restart_why"]) == (2, "disconnected")
     # A hearing in a shape this server does not know: the rest is kept.
     _report(admin_client, token, voice={**running, "volume": 40, "hearing": {"result": "LOUD!"}})
     status = admin_client.get("/api/panels/kitchen/av").json()["voice"]["status"]

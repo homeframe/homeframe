@@ -103,7 +103,7 @@ def listing(ctx: AppContext) -> list[dict]:
             **_voice_held(ctx, panel),
             **_speaker_status(ctx, panel),
             **_voice_status(ctx, panel),
-        **_wall_voice_deaf(ctx, panel),
+        **_wall_voice_trouble(ctx, panel),
             **_bluetooth_proxy_status(ctx, panel),
             **_gesture_status(ctx, panel),
             **looking_camera.public(ctx, panel),
@@ -145,7 +145,7 @@ def public(ctx: AppContext, panel: Panel) -> dict:
         **_voice_held(ctx, panel),
         **_speaker_status(ctx, panel),
         **_voice_status(ctx, panel),
-        **_wall_voice_deaf(ctx, panel),
+        **_wall_voice_trouble(ctx, panel),
         **_bluetooth_proxy_status(ctx, panel),
         **_gesture_status(ctx, panel),
         **looking_camera.public(ctx, panel),
@@ -189,19 +189,19 @@ def _speaker_status(ctx: AppContext, panel: Panel) -> dict:
     return {"speaker_status": android.speaker_status(ctx, panel)}
 
 
-def _wall_voice_deaf(ctx: AppContext, panel: Panel) -> dict:
-    """`voice_deaf`: a wall's voice satellite runs and its microphone sends
-    no sound (panels/av.py `deaf`, #327), so the screen needs attention.
-    Absent when nothing recent says either way, and for other screens."""
+def _wall_voice_trouble(ctx: AppContext, panel: Panel) -> dict:
+    """`voice_trouble`: a wall's running voice satellite can't hear (`deaf`)
+    or has been disconnected from Home Assistant too long (`disconnected`)
+    (panels/av.py `trouble`, #327). Absent otherwise, and for other screens."""
     from homeframe.panels import av
 
     if not av.is_wall(panel):
         return {}
     try:
-        deaf = av.deaf(ctx, panel)
+        trouble = av.trouble(ctx, panel)
     except Exception:  # noqa: BLE001 - a list of screens never fails over it
         return {}
-    return {} if deaf is None else {"voice_deaf": deaf}
+    return {"voice_trouble": trouble} if trouble else {}
 
 
 def _voice_status(ctx: AppContext, panel: Panel) -> dict:

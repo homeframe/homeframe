@@ -152,11 +152,13 @@ describe('ScreenSound', () => {
     mocks.get.mockResolvedValue(view({
       voice: { ...view().voice, enabled: true, status: {
         service: 'running', connected: true,
-        hearing: { result: 'zeros', peak_db: -90.3, at: 1, linked: true, deaf: true } } },
+        hearing: { result: 'zeros', peak_db: -90.3, at: 1, linked: true, deaf: true },
+        restarts: 2, restart_why: 'disconnected' } },
     }));
     const { container, unmount } = render(<ScreenSound panel={kitchen} />);
     await waitFor(() => expect(container.querySelector('[data-sound-voice-deaf]')).not.toBeNull());
     expect(container.textContent).toContain('its microphone sends no sound');
+    expect(container.textContent).toContain('restarted it 2 times since Homeframe last started on the screen, last because it had lost its connection');
     unmount();
     mocks.get.mockResolvedValue(view({ voice: { ...view().voice, enabled: true, status: null } }));
     const later = render(<ScreenSound panel={kitchen} />);

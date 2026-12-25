@@ -186,10 +186,11 @@ def test_a_voice_assistant_that_cannot_hear_needs_attention() -> None:
     sends no sound): said, since nothing else does. Not known is no fault."""
     wall = dict(agent_last_seen=iso(5), last_seen=iso(5), browser_last_seen=iso(3),
                 screen_connected=True)
-    s = ss.panel_status(panel(**wall, voice_deaf=True, platform="pc"), NOW)
+    s = ss.panel_status(panel(**wall, voice_trouble="deaf", platform="pc"), NOW)
     assert (s.state, s.tone) == ("attention", "warn")
     assert "voice assistant on this mini PC can’t hear" in s.detail
-    assert ss.panel_status(panel(**wall, voice_deaf=False), NOW).state == "working"
+    s = ss.panel_status(panel(**wall, voice_trouble="disconnected"), NOW)
+    assert s.state == "attention" and "lost its connection to Home Assistant" in s.detail
     assert ss.panel_status(panel(**wall), NOW).state == "working"
 
 

@@ -4115,6 +4115,8 @@
   "admin.sound.voice.status.error": "Läuft nicht: {why}",
   "admin.sound.voice.status.unknown": "An. Wartet darauf, dass der Bildschirm meldet, wie es dem Sprachassistenten geht.",
   "admin.sound.voice.deaf": "Er hört nichts: Sein Mikrofon liefert keinen Ton, deshalb reagiert er nicht auf sein Aktivierungswort. Ziehe das Mikrofon ab und stecke es wieder ein, oder starte den Bildschirm neu.",
+  "admin.sound.voice.restarts.disconnected": "Homeframe hat ihn seit dem letzten Start von Homeframe auf dem Bildschirm {count, plural, one {einmal} other {#-mal}} neu gestartet, zuletzt, weil er die Verbindung zu Home Assistant verloren hatte.",
+  "admin.sound.voice.restarts.deaf": "Homeframe hat ihn seit dem letzten Start von Homeframe auf dem Bildschirm {count, plural, one {einmal} other {#-mal}} neu gestartet, zuletzt, weil sein Mikrofon keinen Ton lieferte.",
   "admin.sound.voice.why.unsupported": "der Computer dieses Bildschirms ist 32-Bit, und der Sprachassistent braucht einen 64-Bit-Computer.",
   "admin.sound.voice.why.bad_settings": "das Aktivierungswort oder der Name ist keins, das dieser Bildschirm hat.",
   "admin.sound.voice.why.download_failed": "der Bildschirm konnte ihn nicht herunterladen. Prüfe seine Internetverbindung.",

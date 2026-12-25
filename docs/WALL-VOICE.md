@@ -176,6 +176,19 @@ row; a USB voice source that is deaf is put right by root as after a start
 page, records `voice_hearing` in the screen's history, and Device health
 says the screen needs attention while a recent listen says deaf.
 
+The satellite's watchdog (`agent/hadash_agent/voice.py`, #327). The kitchen
+screen's satellite logged "Disconnected from Home Assistant; waiting for
+reconnection" on 12-24 and heard nothing for 22 hours: it is the ESPHome
+server and waits for Home Assistant to connect again, and Home Assistant
+kept it as loaded and idle and never did. A restart of the satellite made
+Home Assistant connect at once. So the agent, which hears `lva_status` on
+the peripheral socket, restarts a running satellite that has said it is
+disconnected for 10 minutes (`DISCONNECTED_RESTART_S`), or whose microphone
+has been deaf for 15 (`DEAF_RESTART_S`); the gap between two restarts
+starts at 10 minutes and doubles up to 4 hours. The voice report says
+`disconnected_at`, `restarts`, `restart_why` and `restarted_at`; Device
+health says the screen needs attention after 15 minutes disconnected.
+
 ## Who's looking, from the screen's own camera (`agent/hadash_agent/looking.py`)
 
 A tablet says "Hello" to whoever walks up because its camera is a Frigate

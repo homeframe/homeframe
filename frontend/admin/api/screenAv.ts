@@ -83,6 +83,12 @@ export interface WallVoiceStatus {
   hearing?: WallVoiceHearing | null;
   /** When it last heard its wake word, Unix seconds. */
   woke_at?: number | null;
+  /** Since when it has said it is disconnected from Home Assistant, Unix seconds. */
+  disconnected_at?: number | null;
+  /** The screen's watchdog: restarts since the agent started, and why the last. */
+  restarts?: number | null;
+  restart_why?: string | null;
+  restarted_at?: number | null;
 }
 export interface WallVoiceHearing {
   result: string;
