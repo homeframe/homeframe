@@ -64,5 +64,20 @@
   "tileMenu.icon.wifi": "Wi-Fi",
   "tileMenu.icon.phone": "Phone",
   "tileMenu.icon.airplane": "Travel",
-  "car.cable.in": "Plugged in"
+  "car.cable.in": "Plugged in",
+  "speakerTalk.loading": "Finding the speakers…",
+  "speakerTalk.hint": "Hold to talk, up to {seconds} seconds. Let go and it plays on the speakers picked. It's deleted once it has played.",
+  "speakerTalk.hold": "Hold to talk",
+  "speakerTalk.listening": "Listening… let go to send",
+  "speakerTalk.pick": "Pick a speaker to talk on.",
+  "speakerTalk.ready": "Hold the button and talk on {names}.",
+  "speakerTalk.recording": "Talking on {names}…",
+  "speakerTalk.inRoom": "{name}, {room}",
+  "speakerTalk.tooShort": "Hold the button while you talk.",
+  "speakerTalk.sending": "Sending…",
+  "speakerTalk.played": "Playing on {names}.",
+  "speakerTalk.failed": "That didn't reach the speakers. Try again.",
+  "speakerTalk.noMic": "This screen can't use its microphone.",
+  "speakerTalk.noAddress": "The speakers can't reach Homeframe yet. Ask an adult to add its address under Settings, Network.",
+  "speakerTalk.none": "There are no speakers to talk on."
 }

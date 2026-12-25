@@ -96,6 +96,7 @@ NAMES: tuple[str, ...] = (
     "send",
     "setup",
     "sleep",
+    "speaker_talk",
     "sports",
     "standalone",
     "starter",

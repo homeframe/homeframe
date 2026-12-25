@@ -64,5 +64,20 @@
   "tileMenu.icon.wifi": "واي فاي",
   "tileMenu.icon.phone": "هاتف",
   "tileMenu.icon.airplane": "السفر",
-  "car.cable.in": "موصول بالشاحن"
+  "car.cable.in": "موصول بالشاحن",
+  "speakerTalk.loading": "جارٍ البحث عن مكبّرات الصوت…",
+  "speakerTalk.hint": "اضغط مطوّلًا للتحدث، حتى {seconds} ثانية. ارفع إصبعك فيُشغَّل على مكبّرات الصوت المختارة. ويُحذف بعد تشغيله.",
+  "speakerTalk.hold": "اضغط مطوّلًا للتحدث",
+  "speakerTalk.listening": "جارٍ الاستماع… ارفع إصبعك للإرسال",
+  "speakerTalk.pick": "اختر مكبّر صوت للتحدث عبره.",
+  "speakerTalk.ready": "اضغط مطوّلًا على الزر وتحدّث عبر {names}.",
+  "speakerTalk.recording": "تتحدث عبر {names}…",
+  "speakerTalk.inRoom": "{name}، {room}",
+  "speakerTalk.tooShort": "أبقِ الزر مضغوطًا أثناء الكلام.",
+  "speakerTalk.sending": "جارٍ الإرسال…",
+  "speakerTalk.played": "يُشغَّل على {names}.",
+  "speakerTalk.failed": "لم يصل ذلك إلى مكبّرات الصوت. حاول مرة أخرى.",
+  "speakerTalk.noMic": "لا تستطيع هذه الشاشة استخدام الميكروفون.",
+  "speakerTalk.noAddress": "لا تستطيع مكبّرات الصوت الوصول إلى Homeframe بعد. اطلب من شخص بالغ إضافة عنوانه في الإعدادات، الشبكة.",
+  "speakerTalk.none": "لا توجد مكبّرات صوت للتحدث عبرها."
 }
