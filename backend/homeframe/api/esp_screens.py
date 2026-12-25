@@ -36,7 +36,8 @@ from homeframe.core.locale import hour12 as clock_hour12
 from homeframe.core.logging import get_logger
 from homeframe.core.ratelimit import RateLimiter
 from homeframe.core.timezone import house_zone_name
-from homeframe.eink.data import room_name
+from homeframe.eink.data import board_for, room_name, window_config
+from homeframe.eink.sports import has_sports_tile
 from homeframe.esp import config as esp_config
 from homeframe.esp.boards import BOARDS, ESPHOME_VERSION
 from homeframe.esp.config import Controls, Palette, Spec, tiles_of
@@ -163,6 +164,7 @@ async def spec_for(ctx: AppContext, screen: EspScreen, server: str) -> Spec:
         room=room_name(ctx, screen.room_id), hour12=clock_hour12(ctx.appearance.get(), locale),
         home_assistant=with_ha, controls=controls, palette=palette_for(ctx, screen),
         version=__version__, timezone=house_zone_name(), words=words, rotation=screen.rotation,
+        sports=has_sports_tile(window_config(ctx, board_for(ctx, screen))),
     )
 
 

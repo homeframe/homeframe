@@ -17,6 +17,10 @@
   trash     trash day, from the evening before and on the day (standalone/trash.py)
   okwake    the ok-to-wake clock of the room (#136, rules/okwake.py): a child's
             who sleeps there, else a screen's own in the same room
+  sports    the household's teams, where the board has a Sports tile (#316,
+            sports/service.py; worded by eink/sports.py)
+  pages     the board's named pages (#305): a house list for each, the first
+            the home page (eink/pages.py says which one a picture shows)
 
 The alerts also go back with the face, as `Watched` (eink/refresh.py): what is
 live for this room, and which rule alerts are counting down to being live, so
@@ -40,9 +44,11 @@ from homeframe.core.calendar_filter import shown
 from homeframe.core.locale import hour12 as clock_hour12
 from homeframe.core.locale import house_locale, weather_units
 from homeframe.core.logging import get_logger
+from homeframe.eink import sports as sports_lines
 from homeframe.eink.face import (
     Event,
     Face,
+    NamedList,
     OkWake,
     Person,
     State,
@@ -79,6 +85,9 @@ class Gathered:
     alerts: list[Watched] = field(default_factory=list)
     # When the room's ok-to-wake picture changes next (#136, eink/refresh.py).
     changes: list[tuple[datetime, str | None]] = field(default_factory=list)
+    # The household's teams' lines, where the board has a Sports tile (#316):
+    # an ESP32 screen shows the first (esp/state.py).
+    sports: list[State] = field(default_factory=list)
 
 
 def _id_of(value: Any) -> str | None:
@@ -87,6 +96,19 @@ def _id_of(value: Any) -> str | None:
     if isinstance(value, dict) and isinstance(value.get("entity"), str):
         return value["entity"]
     return None
+
+
+def named_pages_for(ctx, board_id: str | None) -> list[dict[str, Any]]:
+    """The board's named pages (#305) as [{name, tiles}], or none: fewer than
+    two is the board as one set (panels/basic_face.py `named_pages_of`)."""
+    if not board_id:
+        return []
+    board = ctx.dashboards.get_published(board_id)
+    named = getattr(board, "named_pages", None) if board is not None else None
+    pages = list(named.pages) if named is not None else []
+    if len(pages) < 2:
+        return []
+    return [{"name": page.name, "tiles": list(page.tiles)} for page in pages]
 
 
 def window_config(ctx, board_id: str | None) -> dict[str, Any] | None:
@@ -342,21 +364,85 @@ def doors_from(states: dict, locks: dict | None, locale: str = "en-US") -> list[
     return problems or [State(word(locale, "doors_locks"), word(locale, "all_secure"))]
 
 
+def tile_lines(
+    states: dict, config: dict, locale: str = "en-US", now: datetime | None = None,
+    sports: list[State] | None = None,
+) -> list[tuple[str, list[State]]]:
+    """The board's tiles that make a line, in its order, by tile key (the
+    arrangement's, else the generated one, as the walls key them): a Sports
+    tile is the household's teams (`sports`), the others one line or none."""
+    tiles = [t for t in config.get("tiles") or [] if isinstance(t, dict)]
+    keys = arrange.tile_keys(tiles)
+    # "Only show when..." (#121), decided as the walls decide it.
+    visible = {id(t) for t in arrange.visible(tiles, states, now or datetime.now())}
+    out: list[tuple[str, list[State]]] = []
+    for generated, tile in zip(keys, tiles, strict=True):
+        if id(tile) not in visible:
+            continue
+        key = str(tile.get("key") or generated)
+        if tile.get("kind") == "sports":
+            if sports:
+                out.append((key, list(sports)))
+            continue
+        line = _tile_state(states, tile, locale)
+        if line is not None:
+            out.append((key, [line]))
+    return out
+
+
+def _attention_first(lines: list[State]) -> list[State]:
+    # The ones wanting a look first, the rest in the board's order.
+    return sorted(lines, key=lambda line: not line.attention)[:MAX_STATES]
+
+
 def states_from(
-    states: dict, config: dict, locale: str = "en-US", now: datetime | None = None
+    states: dict, config: dict, locale: str = "en-US", now: datetime | None = None,
+    sports: list[State] | None = None,
 ) -> list[State]:
     out = doors_from(states, config.get("locks"), locale)
-    tiles = [t for t in config.get("tiles") or [] if isinstance(t, dict)]
-    # "Only show when..." (#121), decided as the walls decide it.
-    tiles = arrange.visible(tiles, states, now or datetime.now())
-    for tile in tiles:
-        if isinstance(tile, dict):
-            line = _tile_state(states, tile, locale)
-            if line is not None:
-                out.append(line)
-    # The ones wanting a look first, the rest in the board's order.
-    out.sort(key=lambda line: not line.attention)
-    return out[:MAX_STATES]
+    for _key, lines in tile_lines(states, config, locale, now, sports):
+        out.extend(lines)
+    return _attention_first(out)
+
+
+def named_lists(
+    states: dict, config: dict, pages: list[dict[str, Any]], locale: str = "en-US",
+    now: datetime | None = None, sports: list[State] | None = None,
+) -> list[NamedList]:
+    """A house list per named page (#305): each page's tiles; a tile no page
+    names is on the first, as on the walls (core/named-pages.js). The first
+    is home: the doors and locks are on it, and so is every line on another
+    page that wants a look, so the home page never hides an open door. A page
+    with no line to draw (only cameras, say) is left out."""
+    keyed = tile_lines(states, config, locale, now, sports)
+    claimed = {key for page in pages for key in page["tiles"]}
+    lists: list[list[State]] = [[] for _ in pages]
+    for key, lines in keyed:
+        for at, page in enumerate(pages):
+            if key in page["tiles"] or (at == 0 and key not in claimed):
+                lists[at].extend(lines)
+    home = doors_from(states, config.get("locks"), locale) + lists[0]
+    home += [line for other in lists[1:] for line in other
+             if line.attention and line not in home]
+    out = [NamedList(pages[0]["name"], _attention_first(home))]
+    out += [NamedList(page["name"], _attention_first(lines))
+            for page, lines in zip(pages[1:], lists[1:], strict=True) if lines]
+    return out
+
+
+async def sports_for(ctx, config: dict, now: datetime, hour12: bool, locale: str) -> list[State]:
+    """The teams' lines for a board with a Sports tile (#316); none without
+    one, or when the scores cannot be had right now."""
+    if not sports_lines.has_sports_tile(config):
+        return []
+    try:
+        from homeframe.sports.service import sports_of
+
+        view = await asyncio.wait_for(sports_of(ctx).view(), HA_TIMEOUT)
+    except Exception as exc:  # noqa: BLE001 - no scores is no lines, never a blank face
+        log.info("eink_sports_unread", error=str(exc))
+        return []
+    return sports_lines.lines(view, now, hour12, locale)
 
 
 def _for_room(alert: dict, room_id: str | None) -> bool:
@@ -588,7 +674,8 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         return Gathered(face, Presence(), watched, changes)
     states = {s["entity_id"]: s for s in raw or [] if isinstance(s, dict) and "entity_id" in s}
 
-    config = window_config(ctx, board_for(ctx, display))
+    board_id = board_for(ctx, display)
+    config = window_config(ctx, board_id)
     if config is None:
         from homeframe.core.window_plan import house_context
         from homeframe.ha import vehicles
@@ -639,6 +726,9 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
     if isinstance(got_forecast, BaseException):
         got_forecast = []
     states, got_forecast = in_screen_units(states, weather_id, got_forecast, appearance, locale)
+    teams = await sports_for(ctx, config, now, hour12, locale)
+    pages = named_pages_for(ctx, board_id)
+    named = named_lists(states, config, pages, locale, now, teams) if pages else []
 
     face = Face(
         title=title,
@@ -648,7 +738,8 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         weather=weather_from(states, weather_id, got_forecast, locale),
         events=events_from(got_events, now, hour12, locale),
         people=people_from(states, (config.get("people") or {}).get("entities") or []),
-        states=states_from(states, config, locale, now),
+        states=named[0].states if named else states_from(states, config, locale, now, teams),
+        named=named,
         alerts=alerts,
         note=note,
         daily_note=daily,
@@ -659,4 +750,4 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         problem=problem,
     )
     return Gathered(face, presence_from(ctx, states, config, display.room_id), watched,
-                    changes)
+                    changes, teams)

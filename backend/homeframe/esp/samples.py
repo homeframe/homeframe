@@ -137,11 +137,11 @@ CASES: dict[str, tuple[str, Controls, bool, bool]] = {
 #: `screen_words("ar-EG")`; a test holds the two the same). Everything else
 #: is an English house.
 GLYPHS_ZH = (
-    "一三上下乐二云五今低供光六冰午四在场多大天夹局常异报日明星景晴暖暴月期气灯现电"
+    "一三上下乐二云五今低供光六冰午四在场多大天夹客对局常异报日明星景晴暖暴月期气灯现电"
     "警部雨雪雷雹雾音风高"
 )
 GLYPHS_JA = (
-    "々ぞみりれシンー今低前午告土大常強後房日明時晴暖曇曜最月木楽気水火照異警象金雨雪"
+    "々ぞみりれシンー今低前午告土大対常強後房日明時晴暖曇曜最月木楽気水火照異警象金雨雪"
     "雷雹霧音風高"
 )
 ARABIC_WORDS = ScreenWords(
@@ -183,6 +183,8 @@ def samples() -> dict[str, Spec]:
                 palette=LIGHT_THEME if case == "one-light" else Palette(), version="0.0.0",
                 timezone="America/Chicago" if case in ("one-light", "standalone") else None,
                 words=WORDS.get(case, ScreenWords()),
+                # A board with a Sports tile (#316): the game's line under the weather.
+                sports=case in ("full", "arabic", "ja"),
             )
     # The same full room, mounted upside down, on every board.
     for board in BOARDS:

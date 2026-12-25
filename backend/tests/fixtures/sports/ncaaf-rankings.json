@@ -1,0 +1,371 @@
+{
+ "_note": "GET football/college-football/rankings on 2026-12-25, each poll trimmed to its first six",
+ "rankings": [
+  {
+   "id": "21",
+   "name": "Playoff Committee Rankings",
+   "shortName": "CFP Rankings",
+   "type": "cfp",
+   "headline": "2026 NCAA Football Rankings - CFP Rankings Week 15",
+   "ranks": [
+    {
+     "current": 1,
+     "previous": 1,
+     "team": {
+      "id": "61",
+      "location": "Georgia",
+      "name": "Bulldogs",
+      "nickname": "Georgia",
+      "abbreviation": "UGA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "SEC",
+     "firstRoundBye": false,
+     "seed": 1
+    },
+    {
+     "current": 2,
+     "previous": 2,
+     "team": {
+      "id": "254",
+      "location": "Utah",
+      "name": "Utes",
+      "nickname": "Utah",
+      "abbreviation": "UTAH"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "Big 12",
+     "firstRoundBye": false,
+     "seed": 2
+    },
+    {
+     "current": 3,
+     "previous": 4,
+     "team": {
+      "id": "87",
+      "location": "Notre Dame",
+      "name": "Fighting Irish",
+      "nickname": "Notre Dame",
+      "abbreviation": "ND"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "FBS Indep.",
+     "firstRoundBye": false,
+     "seed": 3
+    },
+    {
+     "current": 4,
+     "previous": 7,
+     "team": {
+      "id": "154",
+      "location": "Wake Forest",
+      "name": "Demon Deacons",
+      "nickname": "Wake Forest",
+      "abbreviation": "WAKE"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "ACC",
+     "firstRoundBye": false,
+     "seed": 4
+    },
+    {
+     "current": 5,
+     "previous": 3,
+     "team": {
+      "id": "251",
+      "location": "Texas",
+      "name": "Longhorns",
+      "nickname": "Texas",
+      "abbreviation": "TEX"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "SEC",
+     "firstRoundBye": false,
+     "seed": 5
+    },
+    {
+     "current": 6,
+     "previous": 5,
+     "team": {
+      "id": "2633",
+      "location": "Tennessee",
+      "name": "Volunteers",
+      "nickname": "Tennessee",
+      "abbreviation": "TENN"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T21:44Z",
+     "conference": "SEC",
+     "firstRoundBye": false,
+     "seed": 6
+    }
+   ]
+  },
+  {
+   "id": "22",
+   "name": "College Football Playoff Seedings",
+   "shortName": "CFP Seedings",
+   "type": "tournament",
+   "headline": "2026 NCAA Football Rankings - CFP Seedings Week 15",
+   "ranks": [
+    {
+     "current": 1,
+     "previous": 0,
+     "team": {
+      "id": "61",
+      "location": "Georgia",
+      "name": "Bulldogs",
+      "nickname": "Georgia",
+      "abbreviation": "UGA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    },
+    {
+     "current": 2,
+     "previous": 0,
+     "team": {
+      "id": "254",
+      "location": "Utah",
+      "name": "Utes",
+      "nickname": "Utah",
+      "abbreviation": "UTAH"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    },
+    {
+     "current": 3,
+     "previous": 0,
+     "team": {
+      "id": "87",
+      "location": "Notre Dame",
+      "name": "Fighting Irish",
+      "nickname": "Notre Dame",
+      "abbreviation": "ND"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    },
+    {
+     "current": 4,
+     "previous": 0,
+     "team": {
+      "id": "154",
+      "location": "Wake Forest",
+      "name": "Demon Deacons",
+      "nickname": "Wake Forest",
+      "abbreviation": "WAKE"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    },
+    {
+     "current": 5,
+     "previous": 0,
+     "team": {
+      "id": "251",
+      "location": "Texas",
+      "name": "Longhorns",
+      "nickname": "Texas",
+      "abbreviation": "TEX"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    },
+    {
+     "current": 6,
+     "previous": 0,
+     "team": {
+      "id": "2633",
+      "location": "Tennessee",
+      "name": "Volunteers",
+      "nickname": "Tennessee",
+      "abbreviation": "TENN"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-19T23:42Z"
+    }
+   ]
+  },
+  {
+   "id": "1",
+   "name": "AP Top 25",
+   "shortName": "AP Poll",
+   "type": "ap",
+   "headline": "2026 NCAA Football Rankings - AP Poll Week 15",
+   "ranks": [
+    {
+     "current": 1,
+     "previous": 1,
+     "team": {
+      "id": "61",
+      "location": "Georgia",
+      "name": "Bulldogs",
+      "nickname": "Georgia",
+      "abbreviation": "UGA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    },
+    {
+     "current": 2,
+     "previous": 2,
+     "team": {
+      "id": "254",
+      "location": "Utah",
+      "name": "Utes",
+      "nickname": "Utah",
+      "abbreviation": "UTAH"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    },
+    {
+     "current": 3,
+     "previous": 3,
+     "team": {
+      "id": "87",
+      "location": "Notre Dame",
+      "name": "Fighting Irish",
+      "nickname": "Notre Dame",
+      "abbreviation": "ND"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    },
+    {
+     "current": 4,
+     "previous": 7,
+     "team": {
+      "id": "154",
+      "location": "Wake Forest",
+      "name": "Demon Deacons",
+      "nickname": "Wake Forest",
+      "abbreviation": "WAKE"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    },
+    {
+     "current": 5,
+     "previous": 5,
+     "team": {
+      "id": "251",
+      "location": "Texas",
+      "name": "Longhorns",
+      "nickname": "Texas",
+      "abbreviation": "TEX"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    },
+    {
+     "current": 6,
+     "previous": 4,
+     "team": {
+      "id": "2390",
+      "location": "Miami",
+      "name": "Hurricanes",
+      "nickname": "Miami",
+      "abbreviation": "MIA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T19:12Z"
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "name": "AFCA Coaches Poll",
+   "shortName": "AFCA Coaches Poll",
+   "type": "usa",
+   "headline": "2026 NCAA Football Rankings - AFCA Coaches Poll Week 15",
+   "ranks": [
+    {
+     "current": 1,
+     "previous": 1,
+     "team": {
+      "id": "61",
+      "location": "Georgia",
+      "name": "Bulldogs",
+      "nickname": "Georgia",
+      "abbreviation": "UGA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    },
+    {
+     "current": 2,
+     "previous": 2,
+     "team": {
+      "id": "254",
+      "location": "Utah",
+      "name": "Utes",
+      "nickname": "Utah",
+      "abbreviation": "UTAH"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    },
+    {
+     "current": 3,
+     "previous": 3,
+     "team": {
+      "id": "87",
+      "location": "Notre Dame",
+      "name": "Fighting Irish",
+      "nickname": "Notre Dame",
+      "abbreviation": "ND"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    },
+    {
+     "current": 4,
+     "previous": 7,
+     "team": {
+      "id": "154",
+      "location": "Wake Forest",
+      "name": "Demon Deacons",
+      "nickname": "Wake Forest",
+      "abbreviation": "WAKE"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    },
+    {
+     "current": 5,
+     "previous": 6,
+     "team": {
+      "id": "2633",
+      "location": "Tennessee",
+      "name": "Volunteers",
+      "nickname": "Tennessee",
+      "abbreviation": "TENN"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    },
+    {
+     "current": 6,
+     "previous": 4,
+     "team": {
+      "id": "2390",
+      "location": "Miami",
+      "name": "Hurricanes",
+      "nickname": "Miami",
+      "abbreviation": "MIA"
+     },
+     "date": "2026-12-06T08:00Z",
+     "lastUpdated": "2026-12-06T20:07Z"
+    }
+   ]
+  }
+ ]
+}

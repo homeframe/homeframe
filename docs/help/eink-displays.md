@@ -26,6 +26,16 @@ The house list (the board's tiles, the doors and locks) shows as many lines as f
 
 A small display (2.9-inch) shows one line, so it has no pages.
 
+### Named pages
+
+If the display's board has named pages (like **Home**, **Kids** and **Outside**), the display shows them one at a time, each under its own name, and turns between them the same two ways: a press of its button, or on its own at the time you set in **Turn the page**. Set it to **Never on its own** to keep the first page up and only change it with the button.
+
+The first page also shows anything on the other pages that wants a look, so an open garage door on **Outside** is never hidden. A page with nothing an e-ink display can show (only cameras, say) is skipped.
+
+### Sports
+
+If the board has a **Sports** tile, your teams are lines in the list: the score while a game is on (in a black box, so it reads across the room), the final for about a day after, and the next game's day and time. A team with no game this week is left out. Pick your teams under **Household → Sports**.
+
 ## Common problems
 
 - **"Home Assistant is not reachable"** on the picture: Homeframe drew it while Home Assistant was down; it fixes itself on the next refresh.

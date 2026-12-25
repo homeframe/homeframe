@@ -3,6 +3,12 @@
     https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/teams
     https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/teams/<id>/schedule
     https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/scoreboard
+    https://site.api.espn.com/apis/site/v2/sports/<sport>/<league>/rankings
+
+A soccer team's schedule lists the games played only; its games still to come
+are the same URL with `?fixture=true` (`fixtures_url`), read beside it. The
+rankings (college leagues only) are the week's polls: the AP Top 25 is the one
+the picker shows (`ranks`).
 
 No key and no account, and also no documentation and no promise: ESPN can
 change or close it at any time. So everything here reads defensively (a field
@@ -64,8 +70,23 @@ class SourceError(Exception):
         self.retry_after = retry_after
 
 
+#: How many teams a college league's list is asked for: every school (ESPN
+#: answers 50 without it). College football lists about 760.
+COLLEGE_LIMIT = 1000
+
+
 def teams_url(league: League) -> str:
-    return f"{BASE}/{league.sport}/{league.path}/teams"
+    url = f"{BASE}/{league.sport}/{league.path}/teams"
+    return f"{url}?limit={COLLEGE_LIMIT}" if league.college else url
+
+
+def fixtures_url(league: League, team_id: str) -> str:
+    """A soccer team's games still to come (its schedule has the ones played)."""
+    return f"{BASE}/{league.sport}/{league.path}/teams/{team_id}/schedule?fixture=true"
+
+
+def rankings_url(league: League) -> str:
+    return f"{BASE}/{league.sport}/{league.path}/rankings"
 
 
 def schedule_url(league: League, team_id: str, season_type: int | None = None) -> str:
@@ -143,6 +164,30 @@ def teams(body: dict[str, Any]) -> list[dict[str, str]]:
                 if team["id"] and team["name"]:
                     found.append(team)
     return sorted(found, key=lambda t: t["name"].lower())
+
+
+#: The poll the picker ranks by, first that the answer has; else its first poll.
+_POLLS = ("ap", "cfp")
+
+
+def ranks(body: dict[str, Any]) -> dict[str, int]:
+    """Team id -> this week's rank, from a `/rankings` answer: the AP Top 25
+    where there is one (college football's playoff committee ranks only part
+    of the season)."""
+    polls = [p for p in body.get("rankings") or [] if isinstance(p, dict) and p.get("ranks")]
+    if not polls:
+        return {}
+    poll = next((p for kind in _POLLS for p in polls if p.get("type") == kind), polls[0])
+    found: dict[str, int] = {}
+    for entry in poll.get("ranks") or []:
+        if not isinstance(entry, dict):
+            continue
+        rank = _int(entry.get("current"))
+        team = entry.get("team") if isinstance(entry.get("team"), dict) else {}
+        team_id = _text(str(team.get("id") or ""))
+        if team_id and rank and 0 < rank <= 25:
+            found.setdefault(team_id, rank)
+    return found
 
 
 def _score(value: Any) -> str | None:

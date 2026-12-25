@@ -18,6 +18,8 @@ export interface ListedTeam {
   short: string;
   abbr: string;
   from_home_assistant?: boolean;
+  /** This week's AP Top 25 rank, in a college league (#316); such teams come first. */
+  rank?: number;
 }
 
 export interface Opponent {
