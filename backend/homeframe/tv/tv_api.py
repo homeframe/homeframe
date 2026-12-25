@@ -11,7 +11,8 @@ messages, same status codes. A TV cannot tell which server it reached.
     GET /plex/poster/{key}    a seasonal row's poster (seasons/), relayed from Plex once
     GET /plex/image/{key}/{kind}  a publisher row's poster or backdrop (seasons/feeds.py)
     GET /api/tv/plex/feed/{name}  the Plex rows / search results (seasons/feeds.py)
-    GET /api/tv/live              the Live TV row: Tunarr's channels, now and next (tunarr/)
+    GET /api/tv/live              the Live TV row: Tunarr's channels, now and next (tunarr/),
+                                  and `groups`: the antenna's (hdhomerun/) then Tunarr's (#314)
     GET /seerr/poster/{file}  a request tile's poster, relayed from Overseerr's image proxy
     POST /api/tv/request      request a seasonal row's suggested title (seasons/requests.py)
     GET  /api/tv/seerr/search?q=      Search's "Not in your library · Request it"
@@ -47,6 +48,7 @@ from homeframe.core.locale import house_locale, screen_language
 from homeframe.core.logging import get_logger
 from homeframe.core.screensavers import tv_block
 from homeframe.frigate.config import camera_label
+from homeframe.media.live_tv import groups_of
 from homeframe.models.appearance import Appearance
 from homeframe.models.panel import clean_last_restart, clean_restarts, sane_vital
 from homeframe.models.screensaver import Screensaver
@@ -194,6 +196,9 @@ plex_feeds: Any = None
 plex_rows: Any = None
 # Tunarr's live channels (tunarr/service.TunarrService), bound at startup; none in a bare TV app.
 live_tv: Any = None
+# The antenna's channels (hdhomerun/service.HdhrService), bound at startup: the
+# row's first group (#314).
+antenna: Any = None
 # The household's camera names (Connections → Camera names), bound at startup.
 camera_names: Any = None
 # The names given under People, by entity id (`named_people`), bound at startup.
@@ -851,12 +856,20 @@ async def plex_feed(name: str, x_device_token: str | None = Header(None)) -> Res
 @router.get("/api/tv/live")
 async def live_channels(x_device_token: str | None = Header(None)) -> dict[str, Any]:
     """The Live TV row (#310): each Tunarr channel, what is on now and next, and
-    where to play it. Empty, `configured: false`, with no Tunarr connected."""
+    where to play it. Empty, `configured: false`, with no Tunarr connected.
+
+    `groups` (#314): every connected source, the antenna first, each in the same
+    shape, with each channel's `source` and stream address (the tuner's own: the
+    TV plays it straight from the tuner). The top-level fields stay Tunarr's, for
+    a TV app from before the antenna. The contract: docs/LIVE-TV-API.md."""
     tv_for_token(x_device_token)
+    now = int(time.time() * 1000)
+    pairs = [(s, r) for s, r in (("antenna", antenna), ("tunarr", live_tv)) if r is not None]
+    groups = groups_of(pairs, streams=True)
     if live_tv is None:
         return {"configured": False, "channels": [], "read_at": 0, "error": "",
-                "now": int(time.time() * 1000)}
-    return live_tv.view(streams=True)
+                "now": now, "groups": groups}
+    return {**live_tv.view(streams=True), "groups": groups}
 
 
 @router.get("/seerr/poster/{name}")

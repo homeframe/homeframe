@@ -106,7 +106,9 @@ export function sportsValue(view, index = 0, now = Date.now()) {
   }
   if (team.show === 'next' && game) {
     const time = game.time_known === false ? t('sports.tile.tbd') : timeWords(game.start, zone);
-    const where = game.network ? t('sports.tile.on', { time, network: game.network }) : time;
+    // An antenna channel it is on (#314): "CBS 7.1", by the HDHomeRun's network map.
+    const network = game.network && game.antenna?.number ? t('sports.tile.network', { network: game.network, channel: game.antenna.number }) : game.network;
+    const where = network ? t('sports.tile.on', { time, network }) : time;
     // A playoff game says its round over the time, which has no room for it ("Wild Card · Patriots at NYJ").
     const who = against(team, game);
     const label = game.round ? t('sports.tile.round', { round: game.round, rest: who }) : who;

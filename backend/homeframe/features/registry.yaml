@@ -643,6 +643,18 @@ dependencies:
       configured: {method: service_record, record: tunarr}
       working: {method: server_check, check: tunarr_guide_read}
 
+  - id: hdhomerun
+    name: HDHomeRun tuner
+    kind: service
+    core: false
+    what_it_is: A network TV tuner from SiliconDust that plays free over-the-air channels from an antenna to any device on your home network.
+    why_you_might_want_it: Watch local channels and games like ordinary TV, in the TV home screen's Live TV row and from a wall screen's "On TV now" tile.
+    setup_link: https://www.silicondust.com/
+    help_article: hdhomerun
+    detect:
+      configured: {method: service_record, record: hdhomerun}
+      working: {method: server_check, check: hdhomerun_lineup_read}
+
   - id: immich
     name: Immich
     kind: service
@@ -2371,18 +2383,19 @@ features:
     maturity_note: >-
       The Live TV row has played a real Tunarr channel in the TV emulator, but has not yet
       run for weeks on a real TV, and the On TV now tile has not yet put a channel on a real
-      TV. Tell us how it went in an issue on GitHub.
+      TV. Antenna channels from an HDHomeRun have been read from a real tuner, but the TV app
+      does not show them yet. Tell us how it went in an issue on GitHub.
     standalone: full
-    summary: Tunarr's channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
+    summary: Antenna channels from an HDHomeRun and your own Tunarr channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
     devices: [tv, wall, tablet, phone]
     builds_on: [tv_app]
     enable:
-      admin: "Settings → Connections → Tunarr (the row: Screens → the TV → Extras; the tile: Rooms → a room → Tiles & scenes)"
+      admin: "Settings → Connections → HDHomeRun or Tunarr (the row: Screens → the TV → Extras; the tile: Rooms → a room → Tiles & scenes)"
     help_article: tunarr
     depends_on:
-      - id: tunarr
+      - any_of: [hdhomerun, tunarr]
         required: true
-        user_explanation: Needs a Tunarr server with at least one channel, connected by its address.
+        user_explanation: Needs an HDHomeRun tuner with antenna channels, or a Tunarr server with at least one channel, connected by its address.
         when_missing: No Live TV row and no On TV now tile.
 
   - id: requests
