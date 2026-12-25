@@ -70,5 +70,6 @@
   "admin.nav.ha.connected": "Home Assistant connected",
   "admin.nav.ha.notConnected": "Home Assistant: not connected",
   "admin.nav.phoneAreas": "Areas on a phone",
-  "admin.nav.moreAreas": "More areas"
+  "admin.nav.moreAreas": "More areas",
+  "admin.nav.more": "More"
 }

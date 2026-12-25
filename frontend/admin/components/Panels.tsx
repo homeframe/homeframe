@@ -463,11 +463,11 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
           <Table className={SCREENS_TABLE}>
             <thead>
               <tr>
-                <th scope="col">Screen</th>
-                <th scope="col">Room</th>
-                <th scope="col">Status</th>
-                <th scope="col">Shows</th>
-                <th scope="col"><span className="hda-sr-only">Actions</span></th>
+                <th scope="col">{t('admin.screen.list.col.screen')}</th>
+                <th scope="col">{t('admin.screen.list.col.room')}</th>
+                <th scope="col">{t('admin.screen.list.col.status')}</th>
+                <th scope="col">{t('admin.screen.list.col.shows')}</th>
+                <th scope="col"><span className="hda-sr-only">{t('admin.screen.list.col.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -490,14 +490,14 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
                         <span key={hint.text} data-health-hint={hint.tone} className={`hda-table__meta${hint.tone === 'warn' ? ' text-warn' : ''}`}>{hint.text}</span>
                       ))}
                     </td>
-                    <td data-label="Room">{panel.room_id ? roomName(panel.room_id) : t('admin.screen.list.noRoom')}</td>
-                    <td data-label="Status" className={STATUS_CELL}>
+                    <td data-label={t('admin.screen.list.col.room')}>{panel.room_id ? roomName(panel.room_id) : t('admin.screen.list.noRoom')}</td>
+                    <td data-label={t('admin.screen.list.col.status')} className={STATUS_CELL}>
                       <ScreenStatusCell source="panel" id={panel.id} sentenceClassName={STATUS_SENTENCE} />
                     </td>
-                    <td data-label="Shows">{shows}</td>
+                    <td data-label={t('admin.screen.list.col.shows')}>{shows}</td>
                     <td>
                       <div className={ACTIONS}>
-                        <a className="hda-btn hda-btn--sm" href={href} aria-label={t('admin.screen.list.open', { name: panel.name })}>Open</a>
+                        <a className="hda-btn hda-btn--sm" href={href} aria-label={t('admin.screen.list.open', { name: panel.name })}>{t('admin.screen.list.openButton')}</a>
                       </div>
                     </td>
                   </tr>
@@ -509,11 +509,11 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
                     <a className="hda-table__name block text-base" href={screen.href} dir="auto">{screen.name}</a>
                     <span className="hda-table__meta">{KIND_WORDS[screen.kind]}</span>
                   </td>
-                  <td data-label="Room">{screen.room_id ? roomName(screen.room_id) : t('admin.esp.row.noRoom')}</td>
-                  <td data-label="Status" className={STATUS_CELL}>
+                  <td data-label={t('admin.screen.list.col.room')}>{screen.room_id ? roomName(screen.room_id) : t('admin.esp.row.noRoom')}</td>
+                  <td data-label={t('admin.screen.list.col.status')} className={STATUS_CELL}>
                     <ScreenStatusCell source="esp" id={screen.id} sentenceClassName={STATUS_SENTENCE} />
                   </td>
-                  <td data-label="Shows">{t('admin.esp.shows')}</td>
+                  <td data-label={t('admin.screen.list.col.shows')}>{t('admin.esp.shows')}</td>
                   <td>
                     <div className={ACTIONS}>
                       <a className="hda-btn hda-btn--sm" href={screen.href} aria-label={t('admin.esp.openNamed', { name: screen.name })}>{t('admin.esp.open')}</a>

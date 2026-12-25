@@ -433,7 +433,7 @@ export function Shell({
         ))}
         <button type="button" aria-expanded={more} aria-controls="hda-more" aria-current={inMore ? 'page' : undefined} onClick={() => setMore((open) => !open)}>
           <Ellipsis aria-hidden="true" />
-          <span>More</span>
+          <span>{t('admin.nav.more')}</span>
         </button>
       </nav>
       {more ? (

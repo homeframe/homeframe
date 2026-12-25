@@ -209,5 +209,11 @@
   "admin.screen.list.nothing": "Nothing yet",
   "admin.screen.list.fully": "Tablet (Fully Kiosk)",
   "admin.screen.list.noRoom": "No room",
-  "admin.screen.list.open": "Open {name}"
+  "admin.screen.list.open": "Open {name}",
+  "admin.screen.list.col.screen": "Screen",
+  "admin.screen.list.col.room": "Room",
+  "admin.screen.list.col.status": "Status",
+  "admin.screen.list.col.shows": "Shows",
+  "admin.screen.list.col.actions": "Actions",
+  "admin.screen.list.openButton": "Open"
 }
