@@ -113,6 +113,10 @@ fun AppRow(cfg: TvConfig, look: Look, activity: HomeActivity, first: FocusReques
         saveFavorites(favs + rest)
     }
 
+    val channels by LiveTv.channels.collectAsState()
+    val states by Repo.states.collectAsState()
+    val liveTile = LiveTv.tileShown(cfg.live_tv, channels.isNotEmpty(),
+        guest = states[cfg.entities.guest_mode]?.state == "on" && cfg.guest_hide_personal)
     val rtl = isRtl()
     LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(arr.rowGap.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = SAFE_X),
         modifier = Modifier.rowEdges(enter = { mem.enter() }).onPreviewKeyEvent { e ->
@@ -139,8 +143,14 @@ fun AppRow(cfg: TvConfig, look: Look, activity: HomeActivity, first: FocusReques
                 if (moving == null) Apps.launch(ctx, f.`package`)
             }
         }
+        // Live TV as an app of its own, like Plex's tile (#310): straight to the full-screen guide
+        if (liveTile) item(key = "_live") {
+            TextTile(stringResource(R.string.live_row), "live_tv", look, (if (favs.isEmpty()) Modifier.focusRequester(first) else Modifier).homeFocus("app:live").kept("_live", "app:live"), arr) {
+                LiveGuideActivity.open(ctx)
+            }
+        }
         if (cfg.cameras.isNotEmpty()) item(key = "_cameras") {
-            TextTile(stringResource(R.string.apps_cameras), "cameras", look, (if (favs.isEmpty()) Modifier.focusRequester(first) else Modifier).homeFocus("app:cameras").kept("_cameras", "app:cameras"), arr) {
+            TextTile(stringResource(R.string.apps_cameras), "cameras", look, (if (favs.isEmpty() && !liveTile) Modifier.focusRequester(first) else Modifier).homeFocus("app:cameras").kept("_cameras", "app:cameras"), arr) {
                 Repo.command(Command("", "show_cameras", emptyMap()))
             }
         }

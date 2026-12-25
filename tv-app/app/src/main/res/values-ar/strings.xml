@@ -606,4 +606,6 @@
     <string name="rows_plex">Plex</string>
     <string name="rows_apps">التطبيقات</string>
     <string name="live_guide">الدليل</string>
+    <string name="live_group_antenna">الهوائي</string>
+    <string name="live_group_home">قنوات المنزل</string>
 </resources>

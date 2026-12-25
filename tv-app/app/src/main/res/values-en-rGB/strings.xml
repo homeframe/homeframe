@@ -553,4 +553,6 @@
     <string name="rows_plex">Plex</string>
     <string name="rows_apps">Apps</string>
     <string name="live_guide">Guide</string>
+    <string name="live_group_antenna">Aerial</string>
+    <string name="live_group_home">Home channels</string>
 </resources>

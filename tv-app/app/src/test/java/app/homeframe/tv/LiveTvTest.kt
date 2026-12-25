@@ -28,7 +28,7 @@ class LiveTvTest {
         val list = LiveTv.parse(body)
         assertEquals(listOf("a", "b", "c"), list.map { it.id })
         val first = list[0]
-        assertEquals(1, first.number)
+        assertEquals("1", first.number)
         assertEquals("The Lighthouse Keepers", first.now?.title)
         assertEquals("Fog Warning", first.next?.subtitle)
         assertEquals("http://tunarr.test:8000/stream/channels/a.m3u8", first.stream)
@@ -107,7 +107,7 @@ class LiveTvTest {
         assertEquals("TM", LiveTv.monogram("Thrillers & Mystery"))
         assertEquals("D", LiveTv.monogram("Drama"))
         assertEquals("AS", LiveTv.monogram("always sunny"))
-        assertEquals("7", LiveTv.monogram("—", 7))
+        assertEquals("7", LiveTv.monogram("—", "7"))
         assertEquals("·", LiveTv.monogram(""))
     }
 
@@ -145,5 +145,55 @@ class LiveTvTest {
         assertEquals(1f / 6, x, 1e-6f); assertEquals(2f / 6, w, 1e-6f)
         assertNull(LiveTv.parseGuide("not json"))
         assertNull(LiveTv.parseGuide("""{"start":5,"end":5,"channels":[]}"""))
+    }
+
+    private val withAntenna = """
+    {"configured":true,"channels":[{"id":"t1","number":1,"name":"Harbor Lights"}],"groups":[
+      {"id":"antenna","configured":true,"channels":[
+        {"id":"antenna:7.1","source":"antenna","number":"7.1","name":"KCCC","affiliate":"CBS","stream":"http://tuner/auto/v7.1",
+         "now":{"kind":"content","title":"Evening News","start":0,"stop":1800000},"next":null},
+        {"id":"antenna:13.1","source":"antenna","number":"13.1","name":"KDDD","affiliate":"FOX","now":null,"next":null}]},
+      {"id":"tunarr","configured":true,"channels":[{"id":"t1","source":"tunarr","number":1,"name":"Harbor Lights","now":{},"next":{}}]},
+      {"id":"later","configured":false,"channels":[{"id":"x","name":"X"}]}
+    ]}""".trimIndent()
+
+    @Test fun `channel groups in the server's order, the antenna first, numbers as sent`() {
+        val groups = LiveTv.parseGroups(withAntenna)
+        assertEquals(listOf("antenna", "tunarr"), groups.map { it.id })
+        val news = groups[0].channels[0]
+        assertEquals("7.1", news.number); assertEquals("CBS", news.affiliate); assertEquals("antenna", news.source)
+        assertEquals("Evening News", news.now?.title); assertNull(news.next)
+        assertEquals("1", groups[1].channels[0].number)
+        assertEquals("tunarr", groups[1].channels[0].source)
+        assertEquals(listOf("antenna:7.1", "antenna:13.1", "t1"), LiveTv.parse(withAntenna).map { it.id })
+        // a server from before the antenna: its channels are Tunarr's, one group
+        val old = LiveTv.parseGroups("""{"configured":true,"channels":[{"id":"t1","number":1,"name":"Harbor Lights"}]}""")
+        assertEquals(listOf("tunarr"), old.map { it.id })
+        assertEquals("tunarr", old[0].channels[0].source)
+        assertEquals(emptyList<LiveTv.Group>(), LiveTv.parseGroups("""{"configured":false,"channels":[]}"""))
+    }
+
+    @Test fun `the guide's rows follow the groups, the antenna with its now and next`() {
+        val groups = LiveTv.parseGroups(withAntenna)
+        val g = LiveTv.parseGuide("""{"start":0,"end":10800000,"channels":[
+          {"id":"t1","number":1,"name":"Harbor Lights","programs":[{"kind":"content","title":"Keepers","start":0,"stop":3600000}]},
+          {"id":"t9","number":9,"name":"Not listed","programs":[]}]}""")!!
+        val rows = LiveTv.rows(g, groups)
+        assertEquals(listOf("antenna:7.1", "antenna:13.1", "t1", "t9"), rows.map { it.channel.id })
+        assertEquals(listOf("Evening News"), rows[0].programs.map { it.title })
+        assertTrue(rows[1].programs.isEmpty())
+        assertEquals("FOX", rows[1].channel.affiliate)
+        assertEquals(listOf("Keepers"), rows[2].programs.map { it.title })
+        assertEquals(listOf("antenna", "tunarr"), LiveTv.sections(rows).map { it.first })
+        assertEquals(2, LiveTv.sections(rows)[0].second.size)
+        // Tunarr alone: one run, no headings drawn
+        assertEquals(1, LiveTv.sections(LiveTv.rows(g, groups.drop(1))).size)
+    }
+
+    @Test fun `the Live TV tile shows where the row would`() {
+        assertTrue(LiveTv.tileShown(on = true, anyChannels = true, guest = false))
+        assertEquals(false, LiveTv.tileShown(on = false, anyChannels = true, guest = false))
+        assertEquals(false, LiveTv.tileShown(on = true, anyChannels = false, guest = false))
+        assertEquals(false, LiveTv.tileShown(on = true, anyChannels = true, guest = true))
     }
 }

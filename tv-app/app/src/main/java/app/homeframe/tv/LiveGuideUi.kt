@@ -27,11 +27,15 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * The Live TV guide (#310): Tunarr's channels as rows, the next three hours across in half
- * hours, from the guide the server already read (GET /api/tv/live/guide). Read when it opens and
+ * The Live TV guide (#310): every source's channels as rows, a heading over each source where
+ * there is more than one (the antenna first, then the house's own Tunarr channels, as the
+ * server orders them: docs/LIVE-TV-API.md), the next three hours across in half hours. Tunarr's
+ * programs come from the guide the server already read (GET /api/tv/live/guide); a channel it
+ * doesn't cover shows its now and next from GET /api/tv/live. Read when it opens and
  * again every few minutes while it is open ([LiveTv.GUIDE_EVERY_MS]). The remote moves through
  * the grid; a line marks now; OK on a program plays its channel. Opened from the Guide card at
- * the start of the Live TV row, and with the Guide or Menu key while a channel plays.
+ * the start of the Live TV row, the Live TV tile in the apps row, and with the Guide or Menu key
+ * while a channel plays.
  */
 class LiveGuideActivity : ComponentActivity() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
@@ -67,9 +71,10 @@ private val ROW_H = 76.dp
 private fun GuideScreen(from: String, play: (String) -> Unit) {
     val look = LocalLook.current
     val g by LiveTv.guide.collectAsState()
+    val groups by LiveTv.groups.collectAsState()
     LaunchedEffect(Unit) {
-        LiveTv.loadGuide(force = true)
-        while (true) { delay(LiveTv.GUIDE_EVERY_MS); LiveTv.loadGuide(force = true) }
+        LiveTv.load(); LiveTv.loadGuide(force = true)
+        while (true) { delay(LiveTv.GUIDE_EVERY_MS); LiveTv.load(force = true); LiveTv.loadGuide(force = true) }
     }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(30_000); now = System.currentTimeMillis() } }
@@ -81,7 +86,8 @@ private fun GuideScreen(from: String, play: (String) -> Unit) {
         }
         Spacer(Modifier.height(14.dp))
         val guide = g
-        if (guide == null || guide.rows.isEmpty()) {
+        val rows = remember(guide, groups) { guide?.let { LiveTv.rows(it, groups) }.orEmpty() }
+        if (guide == null || rows.isEmpty()) {
             T(stringResource(if (guide == null) R.string.live_tuning else R.string.live_nothing), 22, look.sub)
             return@Column
         }
@@ -99,12 +105,19 @@ private fun GuideScreen(from: String, play: (String) -> Unit) {
                     }
                 }
                 val first = remember(guide) { FocusRequester() }
-                val startRow = guide.rows.indexOfFirst { it.channel.id == from }.coerceAtLeast(0)
+                val startRow = rows[rows.indexOfFirst { it.channel.id == from }.coerceAtLeast(0)]
+                val sections = remember(rows) { LiveTv.sections(rows) }
                 Box {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(guide.rows, key = { it.channel.id }) { row ->
-                            GuideRowView(row, guide, look, now, gridW,
-                                if (row === guide.rows[startRow]) first else null) { play(row.channel.id) }
+                        for ((source, run) in sections) {
+                            if (sections.size > 1) item(key = "\u0000$source") {
+                                T(stringResource(if (source == LiveTv.ANTENNA) R.string.live_group_antenna else R.string.live_group_home),
+                                    18, look.sub, FontWeight.Medium, Modifier.padding(top = 10.dp, bottom = 2.dp))
+                            }
+                            items(run, key = { it.channel.id }) { row ->
+                                GuideRowView(row, guide, look, now, gridW,
+                                    if (row === startRow) first else null) { play(row.channel.id) }
+                            }
                         }
                     }
                     // now, as a line down the grid
@@ -151,7 +164,17 @@ private fun GuideRowView(row: LiveTv.GuideRow, g: LiveTv.Guide, look: Look, now:
                     }
                 }
             }
-            if (row.programs.isEmpty()) T(stringResource(R.string.live_nothing), 16, look.sub, modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp))
+            // an antenna station with no guide: its network, not "nothing on" (docs/LIVE-TV-API.md)
+            // still a place to land and press OK: the channel plays without a guide
+            if (row.programs.isEmpty()) Surface(onClick = onPlay,
+                modifier = Modifier.width(gridW - 4.dp).fillMaxHeight().then(if (focus != null) Modifier.focusRequester(focus) else Modifier),
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = look.text.copy(alpha = .07f), focusedContainerColor = look.cardFocused),
+                border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(look.ring(2.dp), look.accent), shape = RoundedCornerShape(8.dp))),
+                scale = ClickableSurfaceDefaults.scale(focusedScale = 1f, pressedScale = PRESSED)) {
+                T(c.affiliate.ifBlank { stringResource(R.string.live_nothing) }, 16, look.sub,
+                    modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp))
+            }
         }
     }
 }

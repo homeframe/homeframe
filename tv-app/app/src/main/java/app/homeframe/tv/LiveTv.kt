@@ -21,8 +21,23 @@ object LiveTv {
     data class Program(val kind: String, val title: String, val subtitle: String = "", val season: Int? = null,
                        val episode: Int? = null, val year: Int? = null, val start: Long, val stop: Long)
 
-    data class Channel(val id: String, val number: Int?, val name: String, val now: Program?, val next: Program?,
-                       val stream: String = "", val logo: String = "")
+    /**
+     * [number] as the source gives it: Tunarr's "1", the antenna's "7.1". [source] is the group
+     * it came in ("antenna", "tunarr"); [affiliate] is an antenna station's network, shown when
+     * its guide has nothing.
+     */
+    data class Channel(val id: String, val number: String?, val name: String, val now: Program?, val next: Program?,
+                       val stream: String = "", val logo: String = "", val source: String = TUNARR,
+                       val affiliate: String = "")
+
+    /** A source's channels, in the order to show them (docs/LIVE-TV-API.md: the antenna first). */
+    data class Group(val id: String, val channels: List<Channel>)
+
+    const val ANTENNA = "antenna"
+    const val TUNARR = "tunarr"
+
+    /** Every group the server sent, in its order; [channels] is them all, one after another. */
+    val groups = MutableStateFlow<List<Group>>(emptyList())
 
     val channels = MutableStateFlow<List<Channel>>(emptyList())
     private val http = OkHttpClient.Builder().addInterceptor(DemoNet).callTimeout(java.time.Duration.ofSeconds(8)).build()
@@ -39,16 +54,36 @@ object LiveTv {
             o.n("episode")?.toInt(), o.n("year")?.toInt(), start, stop)
     }
 
-    /** The server's answer as channels; an answer that is not one is no channels. */
-    fun parse(body: String): List<Channel> = runCatching {
+    private fun channel(e: kotlinx.serialization.json.JsonElement, group: String): Channel? {
+        val o = e as? JsonObject ?: return null
+        val id = o.s("id") ?: return null
+        return Channel(id, o.s("number")?.takeIf { it.isNotBlank() }, o.s("name") ?: id, program(o["now"] as? JsonObject),
+            program(o["next"] as? JsonObject), o.s("stream").orEmpty(), o.s("logo").orEmpty(),
+            o.s("source")?.takeIf { it.isNotBlank() } ?: group, o.s("affiliate").orEmpty())
+    }
+
+    /**
+     * The server's answer as groups of channels. A server with the antenna sends `groups` (in the
+     * order to show them); an older one only Tunarr's `channels`, which is then the one group.
+     * An answer that is not one is no groups.
+     */
+    fun parseGroups(body: String): List<Group> = runCatching {
         val top = json.parseToJsonElement(body).jsonObject
-        top["channels"]?.jsonArray.orEmpty().mapNotNull { e ->
-            val o = e as? JsonObject ?: return@mapNotNull null
+        val sent = top["groups"] as? kotlinx.serialization.json.JsonArray
+        if (sent != null) sent.mapNotNull { g ->
+            val o = g as? JsonObject ?: return@mapNotNull null
             val id = o.s("id") ?: return@mapNotNull null
-            Channel(id, o.n("number")?.toInt(), o.s("name") ?: id, program(o["now"] as? JsonObject),
-                program(o["next"] as? JsonObject), o.s("stream").orEmpty(), o.s("logo").orEmpty())
-        }
+            if (o["configured"]?.jsonPrimitive?.contentOrNull == "false") return@mapNotNull null
+            Group(id, o["channels"]?.jsonArray.orEmpty().mapNotNull { channel(it, id) })
+        }.filter { it.channels.isNotEmpty() }
+        else listOf(Group(TUNARR, top["channels"]?.jsonArray.orEmpty().mapNotNull { channel(it, TUNARR) })).filter { it.channels.isNotEmpty() }
     }.getOrDefault(emptyList())
+
+    /** The apps row's Live TV tile: where the row would show (Live TV on, channels to watch, no guest hiding it). */
+    fun tileShown(on: Boolean, anyChannels: Boolean, guest: Boolean) = on && anyChannels && !guest
+
+    /** The server's answer as channels, every group's one after another. */
+    fun parse(body: String): List<Channel> = parseGroups(body).flatMap { it.channels }
 
     /**
      * The channel open full screen now (LiveTvActivity, while it is in front), else null. The
@@ -70,12 +105,12 @@ object LiveTv {
      * TV": "CT", "Sci-Fi & Fantasy": "SF"), one for a one-word name ("Drama": "D"), its number
      * for a name with no letter at all.
      */
-    fun monogram(name: String, number: Int? = null): String {
+    fun monogram(name: String, number: String? = null): String {
         val words = name.split(Regex("[\\s\\-–—/&+,.:]+")).filter { w -> w.any { it.isLetterOrDigit() } }
         val letters = words.take(2).mapNotNull { w -> w.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar() }
         return when {
             letters.isNotEmpty() -> letters.joinToString("")
-            number != null -> number.toString()
+            !number.isNullOrBlank() -> number
             else -> "·"
         }
     }
@@ -117,6 +152,33 @@ object LiveTv {
     data class GuideRow(val channel: Channel, val programs: List<Program>)
     data class Guide(val start: Long, val end: Long, val rows: List<GuideRow>)
 
+    /**
+     * The grid's rows, group by group in the server's order: a channel the guide read has its
+     * programs; one it doesn't cover (the antenna, whose guide is now and next only) has those two.
+     * Channels the guide has that no group lists (an older server) follow at the end.
+     */
+    fun rows(g: Guide, groups: List<Group>): List<GuideRow> {
+        val read = g.rows.associateBy { it.channel.id }
+        val listed = groups.flatMap { grp ->
+            grp.channels.map { c ->
+                read[c.id]?.let { r -> r.copy(channel = r.channel.copy(source = c.source, affiliate = c.affiliate)) }
+                    ?: GuideRow(c, listOfNotNull(c.now, c.next).filter { it.stop > g.start && it.start < g.end })
+            }
+        }
+        val ids = listed.map { it.channel.id }.toSet()
+        return listed + g.rows.filter { it.channel.id !in ids }
+    }
+
+    /** The grid's rows in runs of one source each, in order: a heading goes over each run where there is more than one. */
+    fun sections(rows: List<GuideRow>): List<Pair<String, List<GuideRow>>> {
+        val out = mutableListOf<Pair<String, MutableList<GuideRow>>>()
+        for (r in rows) {
+            if (out.lastOrNull()?.first == r.channel.source) out.last().second.add(r)
+            else out.add(r.channel.source to mutableListOf(r))
+        }
+        return out
+    }
+
     val guide = MutableStateFlow<Guide?>(null)
     @Volatile private var guideAt = 0L
     /** How often the open guide reads again: a few minutes is plenty for a grid of half hours. */
@@ -132,7 +194,8 @@ object LiveTv {
             val o = e as? JsonObject ?: return@mapNotNull null
             val id = o.s("id") ?: return@mapNotNull null
             val programs = o["programs"]?.jsonArray.orEmpty().mapNotNull { program(it as? JsonObject) }.sortedBy { it.start }
-            GuideRow(Channel(id, o.n("number")?.toInt(), o.s("name") ?: id, null, null, o.s("stream").orEmpty(), o.s("logo").orEmpty()), programs)
+            GuideRow(Channel(id, o.s("number")?.takeIf { it.isNotBlank() }, o.s("name") ?: id, null, null, o.s("stream").orEmpty(),
+                o.s("logo").orEmpty(), o.s("source")?.takeIf { it.isNotBlank() } ?: TUNARR), programs)
         }
         Guide(start, end, rows)
     }.getOrNull()
@@ -162,7 +225,9 @@ object LiveTv {
         runCatching {
             val body = http.newCall(PlexSource.request("/api/tv/live")).execute().use { if (it.isSuccessful) it.body?.string() else null }
                 ?: return@runCatching
-            channels.value = parse(body)
+            val read = parseGroups(body)
+            groups.value = read
+            channels.value = read.flatMap { it.channels }
             loadedAt = System.currentTimeMillis()
         }
     }
