@@ -114,21 +114,11 @@ describe('a tile’s icon', () => {
     expect(top(root)?.textContent).not.toContain('Change icon');
   });
 
-  it('the phone face’s Quick tiles wear it too, and a hold there changes it (#313)', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const fetch = vi.fn(async () => ({ ok: true, json: async () => ({ icons: { 'fan:fan.f': 'snowflake' } }) }));
-    vi.stubGlobal('fetch', fetch);
+  it('the phone face’s Quick tiles wear it too (#313)', async () => {
     const root = await mount({ icons: { 'fan:fan.f': 'fire' }, face: 'phone' });
-    // The phone's sheets open over the page, not inside the face.
-    const sheet = () => document.querySelector('.hd-win__overlay:not(.is-closing):not(.is-under)');
     const fan = [...root.querySelectorAll('.hd-ph__tile')].find((node) => node.textContent.includes('Fan'));
     expect(drawn(fan)).toBe(ICONS.fire.d);
-    hold(fan);
-    await vi.waitFor(() => expect(sheet()?.textContent).toContain('Change icon'));
-    sheet().querySelector('.hd-win__row-open').click();
-    await vi.waitFor(() => expect(sheet()?.querySelector('[aria-label="Cold"]')).not.toBeNull());
-    sheet().querySelector('[aria-label="Cold"]').click();
-    await vi.waitFor(() => expect(drawn(fan)).toBe(ICONS.snowflake.d));
-    expect(JSON.parse(saved(fetch)[0][1].body).key).toBe('fan:fan.f');
+    const plain = await mount({ face: 'phone' });
+    expect(drawn([...plain.querySelectorAll('.hd-ph__tile')].find((node) => node.textContent.includes('Fan')))).toBe(ICONS.fan.d);
   });
 });

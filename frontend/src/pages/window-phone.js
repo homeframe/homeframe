@@ -472,16 +472,14 @@ export function installPhone(w, doc = globalThis.document) {
   }
 
   /* Each board tile's key (core/arrange.js), for the icon a screen changed (#307):
-   * the phone's grid wears it as the wall's row does (#313), and a hold changes it. */
+   * the phone's grid wears it as the wall's row does (#313). */
   const keys = tileKeys(config.tiles ?? []);
   /** One tile of the Quick grid, its painter added to `into`. */
   function quickTile(tile, into) {
     const at = (config.tiles ?? []).indexOf(tile);
     const key = tile.key ?? (at >= 0 ? keys[at] : null);
     const icon = key ? w.live?.dashboard?.tile_icons?.[key] : null;
-    const hold = key && w.holdTile && w.live?.panelId && w.live.mayChange?.() ? () => w.holdTile(built, key, tile) : null;
-    const built = tileButton(icon ? { ...tile, icon } : tile, () => w.activate(tile), 'hd-ph__tile', sayAway, hold);
-    const { node, value, gate, label } = built;
+    const { node, value, gate, label } = tileButton(icon ? { ...tile, icon } : tile, () => w.activate(tile), 'hd-ph__tile', sayAway);
     into.push((states) => {
       gate.paint();
       // "Only show when..." (#121), as the wall decides it; undecided keeps what it showed.

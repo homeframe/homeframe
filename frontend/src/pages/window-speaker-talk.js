@@ -11,7 +11,7 @@
  * when the entry is pressed.
  */
 
-import { el, setText } from '../core/dom.js';
+import { setText } from '../core/dom.js';
 import { withBase } from '../core/base.js';
 import { isolate } from '../core/format.js';
 import { formatList, t } from '../core/i18n.js';
@@ -55,7 +55,7 @@ export function speakerTalkSheet(w, {
 } = {}) {
   const picked = new Set();
   let list = [];
-  const pickers = el('div', { class: 'hd-win__chips' });
+  const pickers = chips([]);
   const note = sheetNote(t('speakerTalk.loading'));
   const hint = sheetNote(t('speakerTalk.hint', { seconds: LONGEST_S }));
   const say = (text) => setText(note, text);
