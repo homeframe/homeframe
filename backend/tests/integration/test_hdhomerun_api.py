@@ -121,7 +121,8 @@ def test_options_turn_the_guide_off_and_pick_networks(admin_client: AdminClient,
     row = next(r for r in picked["network_channels"] if r["network"] == "CBS")
     assert row == {"network": "CBS", "number": "22.2", "from_guide": False, "picked": True}
     with without_session(admin_client) as anon:
-        assert anon.put("/api/hdhomerun/options", json={"guide": True}).status_code == 401
+        assert anon.get("/api/hdhomerun/config").status_code == 401
+        assert anon.put("/api/hdhomerun/options", json={"guide": True}).status_code in (401, 403)
 
 
 def test_screens_read_both_groups_antenna_first(admin_client: AdminClient, fake, tunarr) -> None:

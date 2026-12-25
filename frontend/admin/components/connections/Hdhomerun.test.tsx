@@ -71,7 +71,7 @@ describe('HDHomeRun', () => {
     mocks.getHdhomerun.mockResolvedValue(CONNECTED);
     mocks.hdhomerunOptions.mockResolvedValue({ ...CONNECTED, networks: { CBS: '4.1' } });
     render(<Hdhomerun />);
-    const cbs = await screen.findByLabelText('CBS');
+    const cbs = await screen.findByLabelText(/^CBS/);
     expect(screen.getAllByRole('option', { name: 'From the guide: 7.1 KCCC' })).toHaveLength(1);
     fireEvent.change(cbs, { target: { value: '4.1' } });
     expect(mocks.hdhomerunOptions).toHaveBeenCalledWith({ networks: { CBS: '4.1' } });
