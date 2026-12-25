@@ -25,6 +25,8 @@ class PhotoRound(seen: Collection<String> = emptyList(), private val pick: (Int)
     private val seen = LinkedHashSet(seen)
     private var at = -1
     private var sinceDrawing = 0
+    /** Shown early, as the second of a pair, in a walk that remembers nothing: passed over once when its turn comes. */
+    private val early = HashSet<String>()
 
     /** What has been shown this round, oldest first (for [SeenPhotos]). */
     val remembered: List<String> get() = seen.toList()
@@ -33,7 +35,10 @@ class PhotoRound(seen: Collection<String> = emptyList(), private val pick: (Int)
     fun next(refs: List<String>, show: SaverShow = SaverShow()): String? {
         if (refs.isEmpty()) return null
         if (!show.no_repeats) {
+            early.retainAll(refs.toSet())
             at = if (at < 0) (if (show.ordered) 0 else pick(refs.size).coerceIn(0, refs.size - 1)) else at + 1
+            // at most once round: with every one shown early, the walk goes on from here
+            repeat(refs.size) { if (early.remove(refs[at % refs.size])) at++ }
             return refs[at % refs.size]
         }
         // a picture taken out of the albums is forgotten with them
@@ -56,7 +61,35 @@ class PhotoRound(seen: Collection<String> = emptyList(), private val pick: (Int)
         return ref
     }
 
+    /**
+     * The next few photos after [ref] (what [next] just gave) that could share the screen with it:
+     * still to be shown this round, no drawing among them (one is shown whole, by itself).
+     */
+    fun ahead(refs: List<String>, ref: String, show: SaverShow = SaverShow()): List<String> {
+        val drawn = show.whole.toSet()
+        fun free(r: String) = r != ref && r !in drawn
+        if (!show.no_repeats) {
+            if (at < 0 || refs.isEmpty()) return emptyList()
+            return (1 until refs.size).map { refs[(at + it) % refs.size] }.filter { free(it) && it !in early }.distinct().take(LOOKAHEAD)
+        }
+        val fresh = refs.filter { it !in seen && free(it) }
+        if (show.ordered || fresh.isEmpty()) return fresh.take(LOOKAHEAD)
+        // no order of the server's: a few of them from anywhere, so it is not always the list's first
+        val from = pick(fresh.size).coerceIn(0, fresh.size - 1)
+        return (fresh.drop(from) + fresh.take(from)).take(LOOKAHEAD)
+    }
+
+    /** [ref] was shown as the second of a pair: it has had its turn. */
+    fun shownBeside(ref: String, show: SaverShow = SaverShow()) {
+        if (!show.no_repeats) { early.add(ref); return }
+        seen.remove(ref)
+        seen.add(ref)
+        sinceDrawing++
+    }
+
     companion object {
+        /** How far ahead to look for a second portrait, as the walls do (pages/frame-order.js). */
+        const val LOOKAHEAD = 6
         /** A drawing comes round again after this many photos (the server spreads them the same, pictures/drawings.py). */
         const val DRAWING_EVERY = 4
     }

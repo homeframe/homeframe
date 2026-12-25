@@ -65,6 +65,51 @@ class PhotoRoundTest {
         assertEquals(listOf("u/x", "u/y", "u/x"), walk(PhotoRound(), only, 3, listOf("u/x", "u/y")))
     }
 
+    @Test fun theSecondOfAPairHasHadItsTurn() {
+        // no rule: passed over once when the walk comes to it, then back in its place
+        val round = PhotoRound(pick = { 0 })
+        assertEquals("u/a", round.next(refs))
+        assertEquals(listOf("u/b", "u/c", "u/d"), round.ahead(refs, "u/a"))
+        round.shownBeside("u/c")
+        assertEquals(listOf("u/b", "u/d", "u/a", "u/b", "u/c"), walk(round, SaverShow(), 5))
+        // no repeats: not again until the next round
+        val show = SaverShow(no_repeats = true, ordered = true)
+        val kept = PhotoRound()
+        assertEquals("u/a", kept.next(refs, show))
+        kept.shownBeside("u/c", show)
+        assertEquals(listOf("u/a", "u/c"), kept.remembered)
+        assertEquals(listOf("u/b", "u/d", "u/a"), walk(kept, show, 3))
+    }
+
+    @Test fun theSecondOfAPairIsLookedForAmongTheNextFewPhotos() {
+        val many = (1..20).map { "u/$it" }
+        assertEquals((2..7).map { "u/$it" }, PhotoRound(pick = { 0 }).run { next(many); ahead(many, "u/1") })
+        // never a drawing, never one shown this round, none at the round's end
+        val show = SaverShow(no_repeats = true, ordered = true, whole = listOf("u/b"))
+        val round = PhotoRound(listOf("u/c"))
+        assertEquals("u/a", round.next(refs, show))
+        assertEquals(listOf("u/d"), round.ahead(refs, "u/a", show))
+        round.shownBeside("u/d", show)
+        assertEquals("u/b", round.next(refs, show))
+        assertTrue(round.ahead(refs, "u/b", show).isEmpty())
+        // in an order of its own it looks from anywhere, not always from the list's first
+        val any = PhotoRound(pick = { it - 1 })
+        assertEquals("u/20", any.next(many, SaverShow(no_repeats = true)))
+        assertEquals("u/19", any.ahead(many, "u/20", SaverShow(no_repeats = true)).first())
+        // one photo alone has nothing beside it
+        assertTrue(PhotoRound().run { next(listOf("u/a")); ahead(listOf("u/a"), "u/a") }.isEmpty())
+    }
+
+    @Test fun aWalkWithEveryPhotoShownEarlyStillGoesOn() {
+        val two = listOf("u/a", "u/b")
+        val round = PhotoRound(pick = { 0 })
+        repeat(6) {
+            val ref = round.next(two)!!
+            round.ahead(two, ref).firstOrNull()?.let { round.shownBeside(it) }
+        }
+        assertTrue(round.next(two) in two)
+    }
+
     @Test fun theBundleSaysHowToWalkItAndAnOlderServerSaysNothing() {
         val said = decodeBundle("""{"screensaver":["u/a"],"screensaver_show":{"no_repeats":true,"ordered":true,"whole":["u/a"]}}""")!!
         assertEquals(SaverShow(no_repeats = true, ordered = true, whole = listOf("u/a")), said.screensaver_show)
