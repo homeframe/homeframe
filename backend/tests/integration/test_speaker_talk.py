@@ -51,8 +51,8 @@ def screen(admin_client: AdminClient, ha: MockHA, monkeypatch) -> tuple[AdminCli
 def send(admin: AdminClient, token: str, to: list[str], body: bytes | None = None):
     with without_session(admin) as anon:
         headers = {**as_panel(anon, token), "Content-Type": "audio/wav"}
-        return anon.post("/api/speaker-talk", params={"to": to}, content=wav() if body is None else body,
-                         headers=headers)
+        content = wav() if body is None else body
+        return anon.post("/api/speaker-talk", params={"to": to}, content=content, headers=headers)
 
 
 def test_a_grown_up_s_screen_talks_on_the_speakers_it_picks(screen, ha) -> None:  # noqa: F811

@@ -136,7 +136,8 @@ async def talk(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such speaker")
     wav = await request.body()
     if not wav or len(wav) > MAX_CLIP_BYTES or wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Send a WAV of 20 seconds or less")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT,
+                            "Send a WAV of 20 seconds or less")
     base = effects.speaker_base(ctx.settings)
     if base is None:
         raise HTTPException(
