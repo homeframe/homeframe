@@ -28,7 +28,7 @@ No board gets the tile by itself. One tile shows all your teams.
 - **After a game:** the final score, for about a day.
 - **Nothing this week:** a small line with the day of the next game ("Next: Jan 10"), or "No games soon" in the off-season.
 
-- **In the playoffs:** the round, such as "Wild Card · 1:30 PM · CBS". Once the regular season has no game left, Homeframe also reads the playoff schedule, so the next playoff game shows as soon as ESPN lists it. After the preseason, the first regular-season game shows the same way.
+- **In the playoffs:** the round before the teams, such as "Wild Card · Patriots at NYJ". Once the regular season has no game left, Homeframe also reads the playoff schedule, so the next playoff game shows as soon as ESPN lists it. After the preseason, the first regular-season game shows the same way.
 
 With more than one team, the tile shows the most important game first: a game being played, then a final, then the next game. Tap the tile to see the next team.
 

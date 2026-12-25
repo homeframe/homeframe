@@ -106,10 +106,11 @@ export function sportsValue(view, index = 0, now = Date.now()) {
   }
   if (team.show === 'next' && game) {
     const time = game.time_known === false ? t('sports.tile.tbd') : timeWords(game.start, zone);
-    const on = game.network ? t('sports.tile.on', { time, network: game.network }) : time;
-    // A playoff game says its round ("Wild Card · 1:30 PM · CBS").
-    const where = game.round ? t('sports.tile.round', { round: game.round, rest: on }) : on;
-    return { label: against(team, game), value: dayWords(game.start, now, zone), unit: ` ${where}`, team: team.key, ...watch };
+    const where = game.network ? t('sports.tile.on', { time, network: game.network }) : time;
+    // A playoff game says its round over the time, which has no room for it ("Wild Card · Patriots at NYJ").
+    const who = against(team, game);
+    const label = game.round ? t('sports.tile.round', { round: game.round, rest: who }) : who;
+    return { label, value: dayWords(game.start, now, zone), unit: ` ${where}`, team: team.key, ...watch };
   }
   const later = team.next ? t('sports.tile.later', { day: dayWords(team.next.start, now, zone) }) : t('sports.tile.none');
   return { label: team.short || team.name, value: '', unit: later, team: team.key };

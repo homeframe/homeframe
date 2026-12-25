@@ -222,7 +222,8 @@ describe('Watch on a TV, from the Sports tile', () => {
 
   it('a playoff game says its round', () => {
     const wild = { ...PATRIOTS, game: { ...PATRIOTS.game, round: 'Wild Card' } };
-    expect(plain(sportsValue(view(wild), 0, NOW).unit)).toBe(' Wild Card · 10:00 AM · CBS');
+    const v = sportsValue(view(wild), 0, NOW);
+    expect([v.label, plain(v.unit)]).toEqual(['Wild Card · Patriots at NYJ', ' 10:00 AM · CBS']);
   });
 
   it('offers each TV’s apps that carry the game, and a press opens that one', async () => {
