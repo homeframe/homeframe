@@ -4,6 +4,7 @@
   "sports.tile.score": "{team}–{opponent}",
   "sports.tile.final": "已結束",
   "sports.tile.live": "直播中",
+  "sports.tile.live": "正在直播",
   "sports.tile.today": "今天",
   "sports.tile.tomorrow": "明天",
   "sports.tile.on": "{time} · {network}",
@@ -24,5 +25,8 @@
   "sports.watch.opening": "正在{tv}上開啟{app}…",
   "sports.watch.opened": "{app}正在{tv}上開啟。",
   "sports.watch.failed": "無法連線到電視，請再試一次。",
-  "sports.watch.next": "下一支球隊"
+  "sports.watch.next": "下一支球隊",
+  "sports.tile.later": "下一場:{day}",
+  "sports.tile.none": "近期沒有比賽",
+  "sports.tile.noTeams": "還沒有球隊"
 }

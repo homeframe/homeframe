@@ -24,5 +24,13 @@
   "sports.watch.opening": "{tv}で{app}を開いています…",
   "sports.watch.opened": "{tv}で{app}を開いています。",
   "sports.watch.failed": "テレビに接続できませんでした。もう一度お試しください。",
-  "sports.watch.next": "次のチーム"
+  "sports.watch.next": "次のチーム",
+  "sports.tile.live": "ライブ中",
+  "sports.tile.today": "今日",
+  "sports.tile.tomorrow": "明日",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "時刻未定",
+  "sports.tile.later": "次: {day}",
+  "sports.tile.none": "まもなくの試合はありません",
+  "sports.tile.noTeams": "チームがありません"
 }

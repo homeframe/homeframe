@@ -3,6 +3,9 @@
   "sports.tile.at": "{team} خارج أرضه ضد {opponent}",
   "sports.tile.score": "{team}–{opponent}",
   "sports.tile.final": "النتيجة النهائية",
+  "sports.tile.at": "{team} في {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "النهاية",
   "sports.tile.live": "مباشر الآن",
   "sports.tile.today": "اليوم",
   "sports.tile.tomorrow": "غدًا",
@@ -24,5 +27,9 @@
   "sports.watch.opening": "جارٍ فتح {app} على {tv}…",
   "sports.watch.opened": "يُفتح {app} على {tv}.",
   "sports.watch.failed": "تعذّر الوصول إلى التلفزيون. حاول مرة أخرى.",
-  "sports.watch.next": "الفريق التالي"
+  "sports.watch.next": "الفريق التالي",
+  "sports.tile.tbd": "الوقت لم يُحدَّد",
+  "sports.tile.later": "التالية: {day}",
+  "sports.tile.none": "لا مباريات قريبًا",
+  "sports.tile.noTeams": "لا فرق بعد"
 }

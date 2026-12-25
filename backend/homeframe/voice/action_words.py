@@ -209,6 +209,9 @@ WORDS: dict[str, dict[str, str]] = {
             "The queue already has {count} songs from guests. Add another once one has played."),
         "guestRefused.endOnly": "Guests can add songs to the end of the queue",
         "guestRefused.notNow": "Guests can add songs to the queue, not play them now",
+        "guestRefused.playingRoom": "Guests can add songs to a room that is already playing",
+        "guestRefused.nothingThere": "Nothing is playing there. Ask your host to start the music.",
+        "guestRefused.notActive": "Music is not playing right now",
         # Where a guest's song landed ("3rd in line").
         "ordinal.st": "{n}st",
         "ordinal.nd": "{n}nd",
@@ -387,6 +390,9 @@ WORDS: dict[str, dict[str, str]] = {
             "في قائمة الانتظار {count} أغنية من الضيوف بالفعل. أضف أغنية أخرى بعد أن تُشغَّل واحدة."),
         "guestRefused.endOnly": "يمكن للضيوف إضافة الأغاني إلى نهاية قائمة الانتظار",
         "guestRefused.notNow": "يمكن للضيوف إضافة الأغاني إلى قائمة الانتظار، لا تشغيلها الآن",
+        "guestRefused.playingRoom": "يمكن للضيوف إضافة الأغاني إلى غرفة تُشغَّل فيها الموسيقى بالفعل",
+        "guestRefused.nothingThere": "لا شيء يُشغَّل هناك. اطلب من المضيف بدء الموسيقى.",
+        "guestRefused.notActive": "الموسيقى غير مُشغَّلة الآن",
         "ordinal.st": "رقم {n}",
         "ordinal.nd": "رقم {n}",
         "ordinal.rd": "رقم {n}",
@@ -575,6 +581,11 @@ WORDS: dict[str, dict[str, str]] = {
         "guestRefused.endOnly": "Gäste können Songs ans Ende der Warteschlange stellen",
         "guestRefused.notNow": (
             "Gäste können Songs zur Warteschlange hinzufügen, aber nicht sofort abspielen"),
+        "guestRefused.playingRoom": (
+            "Gäste können Songs zu einem Raum hinzufügen, in dem schon Musik läuft"),
+        "guestRefused.nothingThere": (
+            "Dort läuft gerade nichts. Bitte den Gastgeber, die Musik zu starten."),
+        "guestRefused.notActive": "Gerade läuft keine Musik",
         "ordinal.st": "Platz {n}",
         "ordinal.nd": "Platz {n}",
         "ordinal.rd": "Platz {n}",

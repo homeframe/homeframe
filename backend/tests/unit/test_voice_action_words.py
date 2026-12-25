@@ -238,3 +238,18 @@ def test_the_realtime_assistant_refuses_in_the_language() -> None:
 
     assert SENSITIVE_SPEECH == "I can't do that by voice. Use the app or the screen."
     assert in_language(SENSITIVE_SPEECH, "de").startswith("Das kann ich nicht per Sprache")
+
+
+def test_the_glass_gets_a_guest_refusal_in_the_house_language() -> None:
+    from types import SimpleNamespace
+
+    from homeframe.api.music_mode import guest_refused
+    from homeframe.music.guest import GuestRefused
+
+    refused = GuestRefused(Said("guestRefused.notActive"), code="not_active")
+    assert guest_refused(refused).detail["error"] == "Music is not playing right now"
+    # No usable context: English, never lost.
+    assert guest_refused(refused, SimpleNamespace()).detail["error"] == (
+        "Music is not playing right now")
+    assert in_language(Said("guestRefused.playingRoom"), "de").startswith("Gäste können Songs zu")
+    assert in_language(Said("guestRefused.nothingThere"), "ar").startswith("لا شيء")

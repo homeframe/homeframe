@@ -24,5 +24,8 @@
   "sports.watch.opening": "正在{tv}上打开{app}…",
   "sports.watch.opened": "{app}正在{tv}上打开。",
   "sports.watch.failed": "无法连接电视，请重试。",
-  "sports.watch.next": "下一支球队"
+  "sports.watch.next": "下一支球队",
+  "sports.tile.later": "下一场:{day}",
+  "sports.tile.none": "近期没有比赛",
+  "sports.tile.noTeams": "还没有球队"
 }
