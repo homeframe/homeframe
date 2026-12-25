@@ -99,13 +99,13 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
   const list: Concern[] = [];
   if (state.haConfigured === false) {
     list.push({
-      key: 'ha', tone: 'alert', title: 'Connect Home Assistant',
-      detail: 'Nothing can show or control the house until it is connected.', href: '#/settings',
+      key: 'ha', tone: 'alert', title: t('admin.home.ha.connect.title'),
+      detail: t('admin.home.ha.connect.detail'), href: '#/settings',
     });
   } else if (state.haConnected === false) {
     list.push({
-      key: 'ha', tone: 'alert', title: 'Home Assistant is not connected',
-      detail: 'Screens show their last known state until it is back.', href: '#/settings',
+      key: 'ha', tone: 'alert', title: t('admin.home.ha.down.title'),
+      detail: t('admin.home.ha.down.detail'), href: '#/settings',
     });
   }
   for (const alert of state.alerts) {
@@ -115,7 +115,7 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
       title: alert.text,
       // `house:<key>`: raised from Home Assistant (the integration's alert
       // service or a house_alert event), not by one of Homeframe's rules.
-      detail: alert.rule_id.startsWith('house:') ? 'Raised by Home Assistant.' : 'Raised by an alert rule.',
+      detail: alert.rule_id.startsWith('house:') ? t('admin.home.alert.fromHa') : t('admin.home.alert.fromRule'),
       href: '#/automations',
     });
   }
@@ -126,8 +126,8 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
       key: `${screen.source}-${screen.id}`,
       tone: verdict === 'setup' ? 'idle' : screen.status.tone === 'warn' ? 'warn' : 'alert',
       title: verdict === 'setup'
-        ? `Finish setting up ${screen.name}`
-        : verdict === 'offline' ? `${screen.name} isn’t responding` : `${screen.name} needs attention`,
+        ? t('admin.home.screen.setup', { name: screen.name })
+        : t(verdict === 'offline' ? 'admin.home.screen.offline' : 'admin.home.screen.attention', { name: screen.name }),
       detail: statusLine(screen, now),
       href: screen.href,
     });
@@ -138,7 +138,7 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
   for (const item of state.features ?? []) {
     list.push({
       key: `feature-${item.feature}-${item.dependency ?? ''}`, tone: 'alert',
-      title: item.text, detail: item.detail || item.fix || 'Open it to see what to do.',
+      title: item.text, detail: item.detail || item.fix || t('admin.home.feature.open'),
       href: `#/features/${item.feature}`,
     });
   }
@@ -184,8 +184,8 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
     const shown = problems.slice(0, 2).join('; ');
     list.push({
       key: 'checkin', tone: 'warn',
-      title: `This morning's TV check-in found ${problems.length === 1 ? 'a problem' : `${problems.length} problems`}`,
-      detail: problems.length > 2 ? `${shown}; and ${problems.length - 2} more.` : `${shown}.`,
+      title: t('admin.home.checkin.title', { count: problems.length }),
+      detail: problems.length > 2 ? t('admin.home.checkin.more', { shown, count: problems.length - 2 }) : `${shown}.`,
       href: '#/screens/health',
     });
   }
@@ -194,8 +194,8 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
   const setup = state.setup;
   if (setup?.started_at && !setup.finished_at) {
     list.push({
-      key: 'setup', tone: 'idle', title: 'Finish setting up',
-      detail: `The guided setup stopped at ${setupStep(setup.current_step).label}. It picks up where you left off.`,
+      key: 'setup', tone: 'idle', title: t('admin.home.setup.title'),
+      detail: t('admin.home.setup.stopped', { step: setupStep(setup.current_step).label }),
       href: '#/settings/guide',
     });
   } else if (setup?.finished_at) {
@@ -203,8 +203,8 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
     if (skipped.length) {
       list.push({
         key: 'setup', tone: 'idle',
-        title: `${skipped.length === 1 ? 'One optional step' : `${skipped.length} optional steps`} skipped during setup`,
-        detail: `${skipped.map((step) => step.label).join(', ')}. Set ${skipped.length === 1 ? 'it' : 'them'} up whenever you like.`,
+        title: t('admin.home.setup.skipped', { count: skipped.length }),
+        detail: t('admin.home.setup.skippedDetail', { steps: skipped.map((step) => step.label).join(', '), count: skipped.length }),
         href: '#/settings/guide',
       });
     }
@@ -214,8 +214,8 @@ export function concerns(state: HouseState, now = Date.now()): Concern[] {
     const names = offered.slice(0, 3).map((feature) => feature.name).join(', ');
     list.push({
       key: 'recommended', tone: 'idle',
-      title: offered.length === 1 ? `Turn on ${offered[0]!.name}` : `${offered.length} recommended features are off`,
-      detail: offered.length === 1 ? offered[0]!.summary : `${names}${offered.length > 3 ? ', and more' : ''}. Turn on what you want.`,
+      title: offered.length === 1 ? t('admin.home.recommended.one', { name: offered[0]!.name }) : t('admin.home.recommended.many', { count: offered.length }),
+      detail: offered.length === 1 ? offered[0]!.summary : t(offered.length > 3 ? 'admin.home.recommended.namesMore' : 'admin.home.recommended.names', { names }),
       href: '#/features',
     });
   }
@@ -276,7 +276,7 @@ export function Home() {
         ports: ports.status === 'fulfilled' ? ports.value?.moved ?? [] : [],
         haPlace: place.status === 'fulfilled' ? place.value ?? null : null,
         browserZone: browserZone(),
-        unread: [[alerts, 'the alerts'], [tvHealth, 'the TV check-in']]
+        unread: [[alerts, t('admin.home.unread.alerts')], [tvHealth, t('admin.home.unread.checkin')]]
           .filter(([result]) => (result as PromiseSettledResult<unknown>).status === 'rejected')
           .map(([, name]) => name as string),
       });
@@ -287,9 +287,9 @@ export function Home() {
   }, []);
 
   if (house === undefined && houseError) {
-    return <Status status={{ tone: 'error', message: `Could not read the screens: ${houseError}. Trying again every 30 seconds.` }} />;
+    return <Status status={{ tone: 'error', message: t('admin.home.readError', { error: houseError }) }} />;
   }
-  if (state === null || house === undefined) return <p className="hda-empty" data-nothing-to-do="">Looking at the house…</p>;
+  if (state === null || house === undefined) return <p className="hda-empty" data-nothing-to-do="">{t('admin.home.looking')}</p>;
 
   const list = concerns({
     ...state,
@@ -308,7 +308,7 @@ export function Home() {
     <>
       <div className="hda-home-status">
         <p className="hda-home-status__head">
-          {problems === 0 ? 'Everything’s working' : `${problems} ${problems === 1 ? 'thing needs' : 'things need'} attention`}
+          {problems === 0 ? t('admin.home.allWorking') : t('admin.home.problems', { count: problems })}
         </p>
         <p className="hda-home-status__facts">
           {counts.total > 0 ? (
@@ -318,7 +318,7 @@ export function Home() {
           ) : null}
           {house.ha.configured ? (
             <StatusWord tone={house.ha.connected ? 'ok' : 'alert'}>
-              {house.ha.connected ? 'Home Assistant connected' : 'Home Assistant not connected'}
+              {t(house.ha.connected ? 'admin.home.haConnected' : 'admin.home.haNotConnected')}
             </StatusWord>
           ) : null}
         </p>
@@ -326,25 +326,25 @@ export function Home() {
       <IntegrationsBanner view={services} />
       {noScreens ? (
         <EmptyState
-          title="Add your first screen"
-          action={<a className="hda-btn hda-btn--primary" href="#/screens/add">Add a screen</a>}
+          title={t('admin.home.firstScreen.title')}
+          action={<a className="hda-btn hda-btn--primary" href="#/screens/add">{t('admin.home.firstScreen.action')}</a>}
         >
-          Any tablet, TV, phone or spare monitor can be one. It shows your home’s rooms, lights and cameras.
+          {t('admin.home.firstScreen.body')}
         </EmptyState>
       ) : null}
-      <Section title="Needs attention">
+      <Section title={t('admin.home.needsAttention')}>
         {state.unread?.length ? (
-          <Status status={{ tone: 'error', message: `Could not read ${state.unread.join(', ')}. What is below leaves those out.` }} />
+          <Status status={{ tone: 'error', message: t('admin.home.unread', { what: state.unread.join(', ') }) }} />
         ) : null}
         {list.length === 0 && !state.unread?.length ? (
-          <p className="hda-empty" data-nothing-to-do="">Nothing needs attention.</p>
+          <p className="hda-empty" data-nothing-to-do="">{t('admin.home.nothing')}</p>
         ) : (
           <ul className="m-0 flex list-none flex-col p-0">
             {list.map((item) => {
               const body = (
                 <>
                   <Chip tone={item.tone} className="mt-0.5 w-22 shrink-0 justify-center">
-                    {item.tone === 'alert' ? 'Problem' : item.tone === 'warn' ? 'Check' : 'To do'}
+                    {t(`admin.home.tone.${item.tone}`)}
                   </Chip>
                   <span className="min-w-0">
                     <span className="block font-semibold">{item.title}</span>

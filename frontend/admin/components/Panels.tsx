@@ -34,7 +34,6 @@ import { useUnsaved } from '../hooks/useUnsavedGuard';
 import { ScreensaverPicker } from './Screensavers';
 import { TvRow } from './Tvs';
 import { TokenReveal, type Issued } from './TokenReveal';
-import { isolate } from '../../src/core/format.js';
 import { kioskKindLine } from '../lib/kiosk';
 import { isRestTablet } from './screen/AdoptedExtras';
 import { OK_TO_WAKE_DEFAULTS, OkToWakeFields, okToWakeNeedsStart } from './screen/OkToWakeFields';
@@ -44,9 +43,9 @@ import { clockFaces } from './screen/clockFaces';
 
 /** What the resting screen wears. Dark by default — a resting screen is a screen at rest. */
 const IDLE_APPEARANCES: { value: 'dark' | 'auto' | 'light'; label: string }[] = [
-  { value: 'dark', label: 'Always dark' },
-  { value: 'auto', label: 'Follow the theme' },
-  { value: 'light', label: 'Always light' },
+  { value: 'dark', get label() { return t('admin.screen.idle.dark'); } },
+  { value: 'auto', get label() { return t('admin.screen.idle.auto'); } },
+  { value: 'light', get label() { return t('admin.screen.idle.light'); } },
 ];
 
 /** A comma-separated list of state values. */
@@ -58,10 +57,10 @@ const percent = (typed: string, fallback: number): number =>
   Math.min(100, Math.max(1, Math.round(Number(typed) || fallback)));
 
 const NIGHT_MODES: { value: string; label: string }[] = [
-  { value: 'off', label: 'Screen off' },
-  { value: 'night', label: 'Night screen' },
-  { value: 'dim', label: 'Dimmed' },
-  { value: 'black', label: 'Dark screen' },
+  { value: 'off', get label() { return t('admin.screen.nightMode.off'); } },
+  { value: 'night', get label() { return t('admin.screen.nightMode.night'); } },
+  { value: 'dim', get label() { return t('admin.screen.nightMode.dim'); } },
+  { value: 'black', get label() { return t('admin.screen.nightMode.black'); } },
 ];
 
 /**
@@ -132,7 +131,7 @@ export function ScreenPolicyEditor({
   // Changed and not saved yet: leaving asks (hooks/useUnsavedGuard.ts).
   const [initial, setInitial] = useState(draft);
   const [initialSaver, setInitialSaver] = useState(screensaver);
-  useUnsaved(JSON.stringify(draft) !== JSON.stringify(initial) || screensaver !== initialSaver, `${isolate(panel.name)}'s night settings`);
+  useUnsaved(JSON.stringify(draft) !== JSON.stringify(initial) || screensaver !== initialSaver, t('admin.screen.night.unsaved', { name: panel.name }));
   const saving = status?.tone === 'busy';
 
   // Both-or-neither is the model's rule: half a night window is said under
@@ -165,13 +164,13 @@ export function ScreenPolicyEditor({
       setInitial(draft);
       setInitialSaver(screensaver);
       onSaved();
-      return `${isolate(panel.name)} updated. The screen picks it up within a minute, with no restart.`;
+      return t('admin.screen.night.saved', { name: panel.name });
     });
 
   return (
     <RowForm
-      title="Night and resting"
-      hint="When the glass rests, what it wears while it does, and what it does at night."
+      title={t('admin.screen.night.title')}
+      hint={t('admin.screen.night.hint')}
       data-testid="screen-policy-editor"
     >
 
@@ -185,9 +184,9 @@ export function ScreenPolicyEditor({
             screen at rest, and a bright rectangle on a wall is not rest.
             "Follow the theme" is the artifact's per-theme behavior, kept as
             the opt-in. */}
-        <Labelled label="Resting palette">
+        <Labelled label={t('admin.screen.night.palette')}>
           <Segmented
-            label="Resting palette"
+            label={t('admin.screen.night.palette')}
             value={draft.idle_appearance}
             options={IDLE_APPEARANCES}
             onChange={(value) => set({ idle_appearance: value })}
@@ -203,35 +202,35 @@ export function ScreenPolicyEditor({
 
       <div className={FIELD_FLOW}>
         <div className="hda-fields hda-fields--pair flex-[0_1_20rem]">
-          <Field label="Night from">
+          <Field label={t('admin.screen.night.from')}>
             <Input type="time" value={draft.night_start} onChange={(e) => set({ night_start: e.target.value })} />
           </Field>
-          <Field label="until" error={halfNight ? 'Give both times, or neither.' : undefined}>
+          <Field label={t('admin.screen.night.until')} error={halfNight ? t('admin.screen.night.bothTimes') : undefined}>
             <Input type="time" value={draft.night_end} onChange={(e) => set({ night_end: e.target.value })} />
           </Field>
         </div>
-        <Labelled label="At night">
+        <Labelled label={t('admin.screen.night.atNight')}>
           <Segmented
-            label="At night"
+            label={t('admin.screen.night.atNight')}
             value={draft.night_mode}
             options={NIGHT_MODES}
             onChange={(value) => set({ night_mode: value })}
           />
         </Labelled>
         <Field
-          label="Night follows"
-          hint="Goes dark when this says the house is asleep, whatever the clock says, and wakes early when somebody gets up. Otherwise the window above decides."
+          label={t('admin.screen.night.follows')}
+          hint={t('admin.screen.night.followsHint')}
           as="div"
         >
           <EntityPicker
-            label="Sleep signal"
+            label={t('admin.screen.night.signal')}
             domains={['input_select', 'sensor', 'binary_sensor', 'input_boolean']}
             value={draft.night_follows || null}
             onChange={(id) => set({ night_follows: id ?? '' })}
           />
         </Field>
         {draft.night_follows.trim() && (
-          <Field label="Night states" hint="Comma-separated, e.g. asleep — or drowsy, asleep for a bedroom.">
+          <Field label={t('admin.screen.night.states')} hint={t('admin.screen.night.statesHint')}>
             <Input
               type="text"
               mono
@@ -241,7 +240,7 @@ export function ScreenPolicyEditor({
           </Field>
         )}
         {draft.night_follows.trim() && (
-          <Field label="Up states" hint="Set after the night window opened, these mean somebody got up and end the night early. Anything else keeps the window.">
+          <Field label={t('admin.screen.night.upStates')} hint={t('admin.screen.night.upStatesHint')}>
             <Input
               type="text"
               mono
@@ -266,7 +265,7 @@ export function ScreenPolicyEditor({
         )}
         {draft.night_mode === 'dim' && (
           <Field
-            label="Night brightness %"
+            label={t('admin.screen.night.brightness')}
             hint={isRestTablet(panel) ? t('admin.kiosk.rest.brightness.hint') : undefined}
           >
             <Input
@@ -282,31 +281,31 @@ export function ScreenPolicyEditor({
 
       <div className={FIELD_FLOW}>
         <Field
-          label="Wake when someone is here"
-          hint="Wakes the screen when one of these sees somebody. An mmWave sensor sees someone walk in before they reach the screen."
+          label={t('admin.screen.wake.title')}
+          hint={t('admin.screen.wake.hint')}
           as="div"
         >
           <EntityListPicker
-            label="Presence or motion sensors"
+            label={t('admin.screen.wake.sensors')}
             domains={['binary_sensor']}
             value={draft.wake_on}
             onChange={(ids) => set({ wake_on: ids })}
           />
         </Field>
-        <Field label="Presence at night" as="div">
+        <Field label={t('admin.screen.wake.atNight')} as="div">
           <Check
-            label="Wakes it at night too"
+            label={t('admin.screen.wake.atNightToo')}
             checked={draft.wake_on_during_night}
             onChange={(e) => set({ wake_on_during_night: e.target.checked })}
           />
         </Field>
         <Field
-          label="While someone is there"
+          label={t('admin.screen.wake.while')}
           as="div"
-          hint="Holds the board up while any wake sensor reads on. A sensor stuck on pins the screen at full brightness."
+          hint={t('admin.screen.wake.whileHint')}
         >
           <Check
-            label="Stay awake while present"
+            label={t('admin.screen.wake.stay')}
             checked={draft.stay_awake_while_present}
             onChange={(e) => set({ stay_awake_while_present: e.target.checked })}
           />
@@ -423,7 +422,7 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
     else setPanels((current) => current ?? []);
     if (screens.status === 'fulfilled') setTvs(screens.value);
     const failed = [walls, screens].find((result) => result.status === 'rejected');
-    setLoadError(failed ? `Could not read the screens: ${(failed.reason as Error).message}` : null);
+    setLoadError(failed ? t('admin.screen.list.readError', { error: (failed.reason as Error).message }) : null);
   }, [refreshHouse]);
   useEffect(() => {
     void refresh();
@@ -448,27 +447,27 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
     <>
       <Section
         id="screens"
-        title="All screens"
+        title={t('admin.screen.list.title')}
       >
         {loadError ? <Status status={{ tone: 'error', message: loadError }} /> : null}
         {panels === null ? (
-          <p className="hda-empty">Loading screens…</p>
+          <p className="hda-empty">{t('admin.screen.list.loading')}</p>
         ) : panels.length === 0 && tvs.length === 0 && touchscreens.length === 0 ? (
           <EmptyState
-            title="No screens yet"
-            action={<a className="hda-btn hda-btn--primary" href="#/screens/add">Add a screen</a>}
+            title={t('admin.screen.list.none')}
+            action={<a className="hda-btn hda-btn--primary" href="#/screens/add">{t('admin.screen.list.add')}</a>}
           >
-            Any tablet, TV, phone or spare monitor can be one.
+            {t('admin.screen.list.noneBody')}
           </EmptyState>
         ) : (
           <Table className={SCREENS_TABLE}>
             <thead>
               <tr>
-                <th scope="col">Screen</th>
-                <th scope="col">Room</th>
-                <th scope="col">Status</th>
-                <th scope="col">Shows</th>
-                <th scope="col"><span className="hda-sr-only">Actions</span></th>
+                <th scope="col">{t('admin.screen.list.col.screen')}</th>
+                <th scope="col">{t('admin.screen.list.col.room')}</th>
+                <th scope="col">{t('admin.screen.list.col.status')}</th>
+                <th scope="col">{t('admin.screen.list.col.shows')}</th>
+                <th scope="col"><span className="hda-sr-only">{t('admin.screen.list.col.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -479,26 +478,26 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
                 const href = `#/screens/panel/${encodeURIComponent(panel.id)}`;
                 // A Frame shows its photos, whatever board it once had.
                 const shows = panel.frame ? 'Frame' : panel.dashboard_id
-                  ? (dashboards.find((board) => board.id === panel.dashboard_id)?.name ?? 'A retired board')
-                  : roomBoardName(panel.room_id) ? `${isolate(roomBoardName(panel.room_id))} (the room's)` : 'Nothing yet';
+                  ? (dashboards.find((board) => board.id === panel.dashboard_id)?.name ?? t('admin.screen.list.retired'))
+                  : roomBoardName(panel.room_id) ? t('admin.screen.list.roomBoard', { name: roomBoardName(panel.room_id) }) : t('admin.screen.list.nothing');
                 return (
                   <tr key={panel.id} data-panel={panel.id}>
                     <td className={NAME_CELL}>
                       {/* The name is the way in: every screen has its page (ScreenPage). */}
                       <a className="hda-table__name block text-base" href={href} dir="auto">{panel.name}</a>
-                      <span className="hda-table__meta">{fully ? 'Tablet (Fully Kiosk)' : panel.kind === 'kiosk' ? kioskKindLine(panel) : KIND_WORDS[screenOf(house, 'panel', panel.id)?.kind ?? (tablet ? (panel.form === 'phone' ? 'phone' : 'tablet') : 'wall')]}</span>
+                      <span className="hda-table__meta">{fully ? t('admin.screen.list.fully') : panel.kind === 'kiosk' ? kioskKindLine(panel) : KIND_WORDS[screenOf(house, 'panel', panel.id)?.kind ?? (tablet ? (panel.form === 'phone' ? 'phone' : 'tablet') : 'wall')]}</span>
                       {rowHints(panel).map((hint) => (
                         <span key={hint.text} data-health-hint={hint.tone} className={`hda-table__meta${hint.tone === 'warn' ? ' text-warn' : ''}`}>{hint.text}</span>
                       ))}
                     </td>
-                    <td data-label="Room">{panel.room_id ? roomName(panel.room_id) : 'No room'}</td>
-                    <td data-label="Status" className={STATUS_CELL}>
+                    <td data-label={t('admin.screen.list.col.room')}>{panel.room_id ? roomName(panel.room_id) : t('admin.screen.list.noRoom')}</td>
+                    <td data-label={t('admin.screen.list.col.status')} className={STATUS_CELL}>
                       <ScreenStatusCell source="panel" id={panel.id} sentenceClassName={STATUS_SENTENCE} />
                     </td>
-                    <td data-label="Shows">{shows}</td>
+                    <td data-label={t('admin.screen.list.col.shows')}>{shows}</td>
                     <td>
                       <div className={ACTIONS}>
-                        <a className="hda-btn hda-btn--sm" href={href} aria-label={`Open ${isolate(panel.name)}`}>Open</a>
+                        <a className="hda-btn hda-btn--sm" href={href} aria-label={t('admin.screen.list.open', { name: panel.name })}>{t('admin.screen.list.openButton')}</a>
                       </div>
                     </td>
                   </tr>
@@ -510,11 +509,11 @@ export function ScreenList({ dashboards }: { dashboards: DashboardSummary[] }) {
                     <a className="hda-table__name block text-base" href={screen.href} dir="auto">{screen.name}</a>
                     <span className="hda-table__meta">{KIND_WORDS[screen.kind]}</span>
                   </td>
-                  <td data-label="Room">{screen.room_id ? roomName(screen.room_id) : t('admin.esp.row.noRoom')}</td>
-                  <td data-label="Status" className={STATUS_CELL}>
+                  <td data-label={t('admin.screen.list.col.room')}>{screen.room_id ? roomName(screen.room_id) : t('admin.esp.row.noRoom')}</td>
+                  <td data-label={t('admin.screen.list.col.status')} className={STATUS_CELL}>
                     <ScreenStatusCell source="esp" id={screen.id} sentenceClassName={STATUS_SENTENCE} />
                   </td>
-                  <td data-label="Shows">{t('admin.esp.shows')}</td>
+                  <td data-label={t('admin.screen.list.col.shows')}>{t('admin.esp.shows')}</td>
                   <td>
                     <div className={ACTIONS}>
                       <a className="hda-btn hda-btn--sm" href={screen.href} aria-label={t('admin.esp.openNamed', { name: screen.name })}>{t('admin.esp.open')}</a>

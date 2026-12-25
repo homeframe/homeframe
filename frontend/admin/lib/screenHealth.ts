@@ -10,6 +10,7 @@
  */
 
 import type { PanelInfo } from '../api';
+import { t } from '../../src/core/i18n.js';
 
 /**
  * Below this many MB free a screen's disk is "almost full". The backend's
@@ -88,9 +89,9 @@ export function clockWords(skew: number): string {
 /** What a screen's row says about its disk and clock: nothing, when both are fine or unknown. */
 export function rowHints(panel: PanelInfo): HealthHint[] {
   const hints: HealthHint[] = [];
-  if (diskLow(diskFree(panel))) hints.push({ tone: 'warn', text: 'Disk almost full' });
+  if (diskLow(diskFree(panel))) hints.push({ tone: 'warn', text: t('admin.screen.hint.diskFull') });
   const skew = clockSkew(panel);
   const tone = clockTone(skew);
-  if (skew !== null && tone) hints.push({ tone, text: `Clock is ${offsetWords(skew)} off` });
+  if (skew !== null && tone) hints.push({ tone, text: t('admin.screen.hint.clockOff', { offset: offsetWords(skew) }) });
   return hints;
 }

@@ -29,7 +29,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Blocks, DoorOpen, Ellipsis, House, Monitor, Palette, Search, Settings as SettingsIcon, Sofa, Users, Zap, type LucideIcon } from 'lucide-react';
 import { isOn, useFeatures } from './features/useFeatures';
-import { isolate } from '../../src/core/format.js';
 import { registerCatalog, registerCatalogLoaders, setSurface, t } from '../../src/core/i18n.js';
 import adminWords from '../../src/i18n/en/admin';
 
@@ -338,7 +337,7 @@ export function Shell({
 
   return (
     <div className="hda-shell">
-      <a className="hda-skip" href="#hda-main">Skip to the page</a>
+      <a className="hda-skip" href="#hda-main">{t('admin.nav.skip')}</a>
       <nav className="hda-rail" aria-label="Areas">
         <a className="hda-wordmark" href="#/home" onClick={go('home')}>
           <Mark />
@@ -350,11 +349,11 @@ export function Shell({
           onClick={() => setJumping(true)}
           aria-haspopup="dialog"
           aria-expanded={jumping}
-          aria-label="Jump to a page, a board or a screen"
+          aria-label={t('admin.nav.jump.label')}
           aria-keyshortcuts="Meta+K Control+K"
         >
           <Search aria-hidden="true" />
-          <span>Jump to…</span>
+          <span>{t('admin.nav.jump.short')}</span>
           {/* The key is drawn, not written (data-keys, primitives.css): its letter would be
               visible text the name lacks (WCAG 2.5.3, axe label-content-name-mismatch);
               aria-keyshortcuts says it instead. */}
@@ -382,7 +381,7 @@ export function Shell({
         <div className="hda-rail__foot">
           {vitals.haConnected === undefined || vitals.haConnected === null ? null : (
             <span className={`hda-depstate ${vitals.haConnected ? 'hda-depstate--ok' : 'hda-depstate--alert'}`}>
-              <span>{vitals.haConnected ? 'Home Assistant connected' : 'Home Assistant: not connected'}</span>
+              <span>{t(vitals.haConnected ? 'admin.nav.ha.connected' : 'admin.nav.ha.notConnected')}</span>
             </span>
           )}
           {vitals.screens === undefined ? null : attention > 0 ? (
@@ -409,11 +408,11 @@ export function Shell({
           <span>Homeframe</span>
         </a>
         <div className="hda-topbar__end">
-          <button type="button" className="hda-btn hda-btn--quiet hda-btn--icon" aria-label="Jump to a page, a board or a screen" onClick={() => setJumping(true)}>
+          <button type="button" className="hda-btn hda-btn--quiet hda-btn--icon" aria-label={t('admin.nav.jump.label')} onClick={() => setJumping(true)}>
             <Search aria-hidden="true" />
           </button>
           {vitals.account ? (
-            <a className="hda-btn hda-btn--quiet hda-btn--icon" href="#/account" onClick={go('account')} aria-label={`Your account (${isolate(vitals.account.name)})`}>
+            <a className="hda-btn hda-btn--quiet hda-btn--icon" href="#/account" onClick={go('account')} aria-label={t('admin.nav.account.aria', { name: vitals.account.name })}>
               <span className="hda-avatar" aria-hidden="true">{vitals.account.name.slice(0, 1).toUpperCase()}</span>
             </a>
           ) : null}
@@ -424,7 +423,7 @@ export function Shell({
         {children}
       </main>
 
-      <nav className="hda-bottombar" aria-label="Areas on a phone">
+      <nav className="hda-bottombar" aria-label={t('admin.nav.phoneAreas')}>
         {SECTIONS.filter((entry) => BOTTOM_BAR.includes(entry.id)).map((entry) => (
           <a key={entry.id} href={`#/${entry.id}`} aria-current={entry.id === section ? 'page' : undefined} onClick={go(entry.id)}>
             {icon(entry)}
@@ -434,12 +433,12 @@ export function Shell({
         ))}
         <button type="button" aria-expanded={more} aria-controls="hda-more" aria-current={inMore ? 'page' : undefined} onClick={() => setMore((open) => !open)}>
           <Ellipsis aria-hidden="true" />
-          <span>More</span>
+          <span>{t('admin.nav.more')}</span>
         </button>
       </nav>
       {more ? (
         <div className="hda-more__scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) setMore(false); }}>
-          <ul className="hda-more" id="hda-more" aria-label="More areas" onKeyDown={(event) => { if (event.key === 'Escape') setMore(false); }}>
+          <ul className="hda-more" id="hda-more" aria-label={t('admin.nav.moreAreas')} onKeyDown={(event) => { if (event.key === 'Escape') setMore(false); }}>
             {[...areas.filter((entry) => !BOTTOM_BAR.includes(entry.id)), ...SECTIONS.filter((entry) => entry.rail === false)].map((entry) => (
               <li key={entry.id}>
                 <a href={`#/${entry.id}`} aria-current={entry.id === section ? 'page' : undefined} onClick={go(entry.id)}>
@@ -538,12 +537,12 @@ export function JumpPalette({
 
   return (
     <div className="hda-palette__scrim" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <div className="hda-palette" role="dialog" aria-modal="true" aria-label="Jump to" onKeyDown={onKey}>
+      <div className="hda-palette" role="dialog" aria-modal="true" aria-label={t('admin.nav.jump.dialog')} onKeyDown={onKey}>
         <input
           ref={inputRef}
           className="hda-palette__input"
           type="text"
-          placeholder="Jump to a page, a board or a screen"
+          placeholder={t('admin.nav.jump.label')}
           value={query}
           onChange={(event) => { setQuery(event.target.value); setCursor(0); }}
           role="combobox"
