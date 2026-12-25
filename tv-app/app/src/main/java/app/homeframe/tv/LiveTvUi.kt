@@ -32,7 +32,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -276,7 +275,7 @@ private fun LivePlayer(url: String, modifier: Modifier) {
         Players.logged(Players.builder(ctx).build()).apply {
             setAudioAttributes(androidx.media3.common.AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            setMediaItem(MediaItem.fromUri(url))
+            setMediaSource(Players.liveSource(ctx, url))
             addListener(object : Player.Listener {
                 override fun onRenderedFirstFrame() { ready = true }
                 override fun onPlayerError(error: PlaybackException) { errors++ }

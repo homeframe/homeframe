@@ -4,7 +4,15 @@ import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.common.MediaItem
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.hls.DefaultHlsExtractorFactory
+import androidx.media3.exoplayer.hls.HlsMediaSource
+import androidx.media3.exoplayer.source.MediaSource
+import androidx.media3.exoplayer.source.ProgressiveMediaSource
+import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
 
 /**
  * Every player in the app starts here. Movies on a Tunarr channel keep their own sound (Tunarr's
@@ -27,6 +35,25 @@ object Players {
 
     @OptIn(UnstableApi::class)
     fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx))
+
+    /**
+     * Media3 reads a Blu-ray-style DTS stream (MPEG-TS stream type 0x82, what Tunarr's direct mode
+     * passes on from a DTS movie) only when asked: without this the channel had no sound track at
+     * all, decoder or not (seen with Media3's EventLogger on a DTS channel, 2026-12-25).
+     */
+    const val TS_FLAGS = DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS
+
+    /** Is [url] an HLS playlist (Tunarr's channels) rather than a plain stream (the antenna's MPEG-TS)? */
+    fun isHls(url: String): Boolean = url.substringBefore('?').substringBefore('#').lowercase().endsWith(".m3u8")
+
+    /** A live channel's source: HLS or a plain transport stream, each reading DTS soundtracks. */
+    @OptIn(UnstableApi::class)
+    fun liveSource(ctx: Context, url: String): MediaSource {
+        val data = DefaultDataSource.Factory(ctx)
+        val item = MediaItem.fromUri(url)
+        return if (isHls(url)) HlsMediaSource.Factory(data).setExtractorFactory(DefaultHlsExtractorFactory(TS_FLAGS, true)).createMediaSource(item)
+        else ProgressiveMediaSource.Factory(data, DefaultExtractorsFactory().setTsExtractorFlags(TS_FLAGS)).createMediaSource(item)
+    }
 
     /** A debug build logs the player's tracks and decoders (Media3's EventLogger): which sound it picked, and with what. */
     @OptIn(UnstableApi::class)
