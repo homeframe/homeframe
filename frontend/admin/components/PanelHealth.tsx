@@ -101,12 +101,12 @@ export function tabletRungs(device: FullyHealth): Rung[] {
     typeof screen === 'boolean'
       // Off is not a fault: it is what a night window or an idle timeout asked
       // for, and the panel obeying its own policy is the system working.
-      ? { name: 'Screen', text: screen ? 'Screen on' : 'Screen off', level: 'ok' }
+      ? { name: 'Screen', text: t(screen ? 'admin.screen.rung.screenOn' : 'admin.screen.rung.screenOff'), level: 'ok' }
       : known('Screen', null),
     typeof page === 'boolean'
       ? {
           name: 'Page',
-          text: page ? 'Board loaded' : 'Not showing its board',
+          text: t(page ? 'admin.screen.rung.boardLoaded' : 'admin.screen.rung.noBoard'),
           level: page ? 'ok' : 'danger',
         }
       // The common case, and the one that must not be read as a fault: real
