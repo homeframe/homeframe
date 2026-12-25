@@ -1,0 +1,564 @@
+{
+ "note": "A real HDHomeRun FLEX 4K's answers (firmware 20261224), trimmed to 11 channels; call signs, titles, the address, DeviceID and DeviceAuth made up.",
+ "recorded_at": 1798164751000,
+ "discover": {
+  "FriendlyName": "HDHomeRun FLEX 4K",
+  "ModelNumber": "HDFX-4K",
+  "FirmwareName": "hdhomerun_dvr_atsc3",
+  "FirmwareVersion": "20261224",
+  "DeviceID": "1234ABCD",
+  "DeviceAuth": "dummy-device-auth-000000",
+  "BaseURL": "http://192.0.2.20",
+  "LineupURL": "http://192.0.2.20/lineup.json",
+  "TunerCount": 4
+ },
+ "lineup": [
+  {
+   "GuideNumber": "4.1",
+   "GuideName": "KAAA",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v4.1"
+  },
+  {
+   "GuideNumber": "4.2",
+   "GuideName": "Comet",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "URL": "http://192.0.2.20:5004/auto/v4.2"
+  },
+  {
+   "GuideNumber": "5.1",
+   "GuideName": "KBBB-HD",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v5.1"
+  },
+  {
+   "GuideNumber": "7.1",
+   "GuideName": "KCCC",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v7.1"
+  },
+  {
+   "GuideNumber": "7.2",
+   "GuideName": "COZI",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "URL": "http://192.0.2.20:5004/auto/v7.2"
+  },
+  {
+   "GuideNumber": "9.1",
+   "GuideName": "KEEEHD",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v9.1"
+  },
+  {
+   "GuideNumber": "10.4",
+   "GuideName": "NTD SD",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "URL": "http://192.0.2.20:5004/auto/v10.4"
+  },
+  {
+   "GuideNumber": "13.1",
+   "GuideName": "Fox3",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v13.1"
+  },
+  {
+   "GuideNumber": "22.2",
+   "GuideName": "Fox3",
+   "VideoCodec": "MPEG2",
+   "AudioCodec": "AC3",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v22.2"
+  },
+  {
+   "GuideNumber": "104.1",
+   "GuideName": "KAAA",
+   "VideoCodec": "HEVC",
+   "AudioCodec": "AC4",
+   "HD": 1,
+   "URL": "http://192.0.2.20:5004/auto/v104.1",
+   "DashStreamURL": "http://192.0.2.20:5004/auto/v104.1?format=dashstream"
+  },
+  {
+   "GuideNumber": "107.1",
+   "GuideName": "KCCC",
+   "VideoCodec": "HEVC",
+   "AudioCodec": "AC4",
+   "HD": 1,
+   "DRM": 1,
+   "DashStreamURL": "http://192.0.2.20:5004/auto/v107.1?format=dashstream"
+  }
+ ],
+ "status": [
+  {
+   "Resource": "tuner0"
+  },
+  {
+   "Resource": "tuner1"
+  },
+  {
+   "Resource": "tuner2"
+  },
+  {
+   "Resource": "tuner3"
+  }
+ ],
+ "guide": [
+  {
+   "GuideNumber": "4.1",
+   "GuideName": "KAAADT",
+   "Affiliate": "ABC",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798167600,
+     "Title": "Evening News",
+     "First": 1,
+     "SeriesID": "C100000EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100000EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Garden Hour",
+     "EpisodeNumber": "S44E74",
+     "EpisodeTitle": "Fog Warning",
+     "First": 1,
+     "SeriesID": "C100001EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100001EN.jpg"
+    },
+    {
+     "StartTime": 1798169400,
+     "EndTime": 1798171200,
+     "Title": "The Quiz Wall",
+     "EpisodeNumber": "S43E74",
+     "EpisodeTitle": "Second Helpings",
+     "First": 1,
+     "SeriesID": "C100002EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100002EN.jpg"
+    }
+   ]
+  },
+  {
+   "GuideNumber": "4.2",
+   "GuideName": "KAAADT2",
+   "Affiliate": "COMET",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798160400,
+     "EndTime": 1798167600,
+     "Title": "Late Show With Nobody",
+     "SeriesID": "C100003EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100003EN.jpg",
+     "Filter": [
+      "Movies"
+     ],
+     "Synopsis": "A made-up program for the tests."
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798171200,
+     "Title": "Harbor Patrol",
+     "EpisodeNumber": "S03E07",
+     "EpisodeTitle": "Rising Dough",
+     "SeriesID": "C100004EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100004EN.jpg",
+     "Filter": [
+      "Drama"
+     ],
+     "Synopsis": "A made-up program for the tests."
+    },
+    {
+     "StartTime": 1798171200,
+     "EndTime": 1798174800,
+     "Title": "Morning Bakers",
+     "EpisodeNumber": "S03E08",
+     "EpisodeTitle": "The Long Tide",
+     "SeriesID": "C100005EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100005EN.jpg",
+     "Filter": [
+      "Drama"
+     ],
+     "Synopsis": "A made-up program for the tests."
+    }
+   ]
+  },
+  {
+   "GuideNumber": "5.1",
+   "GuideName": "KBBBDT",
+   "Affiliate": "NBC",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Old West Stories",
+     "EpisodeNumber": "S02E333",
+     "EpisodeTitle": "Fog Warning",
+     "First": 1,
+     "SeriesID": "C100006EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100006EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Science Corner",
+     "First": 1,
+     "SeriesID": "C100007EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100007EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Kitchen Table",
+     "First": 1,
+     "SeriesID": "C100008EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100008EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    }
+   ]
+  },
+  {
+   "GuideNumber": "7.1",
+   "GuideName": "KCCCDT",
+   "Affiliate": "CBS",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Night Desk",
+     "First": 1,
+     "SeriesID": "C100009EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100009EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Mountain Rescue",
+     "EpisodeNumber": "S2026E358",
+     "EpisodeTitle": "The Long Tide",
+     "First": 1,
+     "SeriesID": "C100010EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100010EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Big Game Preview",
+     "First": 1,
+     "SeriesID": "C100011EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100011EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    }
+   ]
+  },
+  {
+   "GuideNumber": "7.2",
+   "GuideName": "KCCCDT2",
+   "Affiliate": "COZITV",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Classic Comedy Hour",
+     "EpisodeNumber": "S03E11",
+     "EpisodeTitle": "Second Helpings",
+     "SeriesID": "C100012EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100012EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Wild Coasts",
+     "EpisodeNumber": "S04E11",
+     "EpisodeTitle": "Snail Mail",
+     "SeriesID": "C100013EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100013EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Courtroom Nine",
+     "EpisodeNumber": "S07E11",
+     "EpisodeTitle": "Rising Dough",
+     "SeriesID": "C100014EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100014EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    }
+   ]
+  },
+  {
+   "GuideNumber": "9.1",
+   "GuideName": "KEEEDT",
+   "Affiliate": "PBS",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798167600,
+     "Title": "Evening News",
+     "EpisodeNumber": "S53E127",
+     "EpisodeTitle": "The Long Tide",
+     "SeriesID": "C100015EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100015EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Garden Hour",
+     "EpisodeNumber": "S48E07",
+     "EpisodeTitle": "Fog Warning",
+     "SeriesID": "C100016EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100016EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    },
+    {
+     "StartTime": 1798169400,
+     "EndTime": 1798171200,
+     "Title": "The Quiz Wall",
+     "EpisodeNumber": "S25E07",
+     "EpisodeTitle": "Second Helpings",
+     "SeriesID": "C100017EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100017EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    }
+   ]
+  },
+  {
+   "GuideNumber": "10.4",
+   "GuideName": "NTDA",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Late Show With Nobody",
+     "SeriesID": "C100018EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100018EN.jpg"
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Harbor Patrol",
+     "SeriesID": "C100019EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100019EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798194600,
+     "Title": "Morning Bakers",
+     "SeriesID": "C100020EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100020EN.jpg",
+     "Synopsis": "A made-up program for the tests."
+    }
+   ]
+  },
+  {
+   "GuideNumber": "13.1",
+   "GuideName": "KDDDDT",
+   "Affiliate": "FOX",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Old West Stories",
+     "First": 1,
+     "SeriesID": "C100021EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100021EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Science Corner",
+     "First": 1,
+     "SeriesID": "C100022EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100022EN.jpg",
+     "Filter": [
+      "Sports"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Kitchen Table",
+     "First": 1,
+     "SeriesID": "C100023EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100023EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    }
+   ]
+  },
+  {
+   "GuideNumber": "22.2",
+   "GuideName": "KFFFDT2",
+   "Affiliate": "FOX",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Night Desk",
+     "First": 1,
+     "SeriesID": "C100024EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100024EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Mountain Rescue",
+     "First": 1,
+     "SeriesID": "C100025EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100025EN.jpg",
+     "Filter": [
+      "Sports"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Big Game Preview",
+     "First": 1,
+     "SeriesID": "C100026EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100026EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    }
+   ]
+  },
+  {
+   "GuideNumber": "104.1",
+   "GuideName": "KAAADT",
+   "Affiliate": "ABC",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798167600,
+     "Title": "Classic Comedy Hour",
+     "First": 1,
+     "SeriesID": "C100027EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100027EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "Wild Coasts",
+     "EpisodeNumber": "S44E74",
+     "EpisodeTitle": "Snail Mail",
+     "First": 1,
+     "SeriesID": "C100028EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100028EN.jpg"
+    },
+    {
+     "StartTime": 1798169400,
+     "EndTime": 1798171200,
+     "Title": "Courtroom Nine",
+     "EpisodeNumber": "S43E74",
+     "EpisodeTitle": "Rising Dough",
+     "First": 1,
+     "SeriesID": "C100029EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100029EN.jpg"
+    }
+   ]
+  },
+  {
+   "GuideNumber": "107.1",
+   "GuideName": "KCCCDT",
+   "Affiliate": "CBS",
+   "ImageURL": "https://img.hdhomerun.com/channels/US00000.png",
+   "Guide": [
+    {
+     "StartTime": 1798164000,
+     "EndTime": 1798165800,
+     "Title": "Evening News",
+     "First": 1,
+     "SeriesID": "C100030EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100030EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798165800,
+     "EndTime": 1798167600,
+     "Title": "Garden Hour",
+     "EpisodeNumber": "S2026E358",
+     "EpisodeTitle": "Fog Warning",
+     "First": 1,
+     "SeriesID": "C100031EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100031EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    },
+    {
+     "StartTime": 1798167600,
+     "EndTime": 1798169400,
+     "Title": "The Quiz Wall",
+     "First": 1,
+     "SeriesID": "C100032EN",
+     "ImageURL": "https://img.hdhomerun.com/titles/C100032EN.jpg",
+     "Filter": [
+      "News"
+     ]
+    }
+   ]
+  }
+ ]
+}

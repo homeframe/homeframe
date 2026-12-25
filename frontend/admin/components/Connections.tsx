@@ -34,6 +34,7 @@ export { Overseerr } from './connections/Overseerr';
 export { Plex } from './connections/Plex';
 export { Mealie } from './connections/Mealie';
 export { Tunarr } from './connections/Tunarr';
+export { Hdhomerun } from './connections/Hdhomerun';
 export { MusicAssistant } from './connections/MusicAssistant';
 export { WatchTargets } from './connections/WatchTargets';
 export { Mqtt } from './connections/Mqtt';

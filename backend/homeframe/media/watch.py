@@ -481,7 +481,7 @@ class WatchOrchestrator:
     async def watch_live(
         self, target: WatchTarget, channel: dict[str, Any], *, caller: str = ""
     ) -> tuple[bool, list[WatchStep]]:
-        """A live TV channel (Tunarr, #310) on a Homeframe TV: (power) → wake →
+        """A live TV channel (Tunarr #310, or the antenna #314) on a Homeframe TV: (power) → wake →
         wait → play, the same chain as a Plex title through the TV's app, and
         the TV plays the channel in its own player. Only a target with a
         Homeframe TV can: a Plex client cannot tune a channel."""
@@ -532,9 +532,16 @@ class WatchOrchestrator:
             steps.append(WatchStep("check", True, f"{target.name}'s TV app is connected"))
         send = getattr(tvs, "command", None)
         name = str(channel.get("name") or "")
-        sent = bool(send) and await send(target.tv_id, "play_live", {
-            "channel": str(channel.get("id") or ""), "name": name,
-        })
+        data = {"channel": str(channel.get("id") or ""), "name": name}
+        # #314: which source, its number, and where to play it, so a TV app
+        # plays an antenna channel straight from the tuner (docs/LIVE-TV-API.md).
+        # Only a channel read through both sources (media/live_tv.py) has them.
+        if channel.get("source"):
+            data["source"] = str(channel["source"])
+            for key in ("number", "stream"):
+                if channel.get(key) is not None:
+                    data[key] = channel[key]
+        sent = bool(send) and await send(target.tv_id, "play_live", data)
         if not sent:
             steps.append(WatchStep("play", False, "The TV did not take it"))
             return False, steps

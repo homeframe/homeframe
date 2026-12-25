@@ -10,5 +10,7 @@
   "liveTv.starting": "Putting it on {tv}…",
   "liveTv.started": "{channel} is on {tv}.",
   "liveTv.failed": "{tv} didn't take it. Check that the TV is on.",
-  "liveTv.empty": "Tunarr has no channels yet."
+  "liveTv.empty": "No channels yet.",
+  "liveTv.group.antenna": "Antenna",
+  "liveTv.group.tunarr": "Your channels"
 }
