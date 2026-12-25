@@ -51,8 +51,8 @@ object Players {
     fun liveSource(ctx: Context, url: String): MediaSource {
         val data = DefaultDataSource.Factory(ctx)
         val item = MediaItem.fromUri(url)
-        return if (isHls(url)) HlsMediaSource.Factory(data).setExtractorFactory(DefaultHlsExtractorFactory(TS_FLAGS, true)).createMediaSource(item)
-        else ProgressiveMediaSource.Factory(data, DefaultExtractorsFactory().setTsExtractorFlags(TS_FLAGS)).createMediaSource(item)
+        return if (isHls(url)) HlsMediaSource.Factory(data).setExtractorFactory(DtsCore.Hls(DefaultHlsExtractorFactory(TS_FLAGS, true))).createMediaSource(item)
+        else ProgressiveMediaSource.Factory(data, DtsCore.Extractors(DefaultExtractorsFactory().setTsExtractorFlags(TS_FLAGS))).createMediaSource(item)
     }
 
     /** A debug build logs the player's tracks and decoders (Media3's EventLogger): which sound it picked, and with what. */
