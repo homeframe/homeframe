@@ -47,6 +47,9 @@ fun PagesRow(pages: List<BoardPage>, look: Look, states: Map<String, EntityState
         at = 0
     }
     val on = at.coerceIn(0, pages.size - 1)
+    // Up from the tab row under it lands on the lit page (HomeFocus.aboveTabs)
+    SideEffect { HomeFocus.pagesAt = on }
+    DisposableEffect(Unit) { onDispose { HomeFocus.pagesAt = null } }
     val page = BoardPages.page(pages, on)
     val ids = BoardPages.ids(page)
     // one line: the page names, then the picked page's tiles beside them

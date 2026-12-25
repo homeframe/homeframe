@@ -837,7 +837,7 @@ private fun NewInPlexRow(look: Look, s: EntityState, tabItems: Map<String, List<
         wash.copy(alpha = wash.alpha * .50f))))) {
     // one row, several lists: highlight a name to switch (keeps the photo visible). Coming in
     // from above or below lands on the list showing, so passing through switches nothing.
-    Row(Modifier.padding(start = SAFE_X - 8.dp, bottom = 2.dp).tabRow(HomeFocus.req("tab:$tab"), up = { HomeFocus.leftTarget(stay = false) }), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(start = SAFE_X - 8.dp, bottom = 2.dp).tabRow(HomeFocus.req("tab:$tab"), up = { HomeFocus.aboveTabs() }), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEach { name ->
             val label = when (name) {
                 // the lists Homeframe names itself; a season's row keeps the name the server gave it
