@@ -522,7 +522,7 @@ export function choresSheet(io = choresIo, { say = () => {} } = {}) {
       return;
     }
     node.classList.add('is-armed');
-    node.querySelector('span').textContent = t('chores.tapSpend', { cost: reward.cost });
+    node.querySelector('span').textContent = t('chores.tapSpend', { cost: String(reward.cost) });
     setTimeout(() => {
       if (!node.classList.contains('is-armed')) return;
       node.classList.remove('is-armed');
