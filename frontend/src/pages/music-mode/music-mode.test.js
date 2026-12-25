@@ -71,7 +71,7 @@ describe('starting', () => {
 
 describe('listening along with a room\'s TV sound', () => {
   it('offers only what the server offers, joins on a tap, and says why a join failed', async () => {
-    const listen = vi.spyOn(server.api, 'musicModeListen').mockResolvedValue(undefined);
+    const listen = vi.spyOn(server.api, 'musicModeListen');
     const view = mount();
     await wait();
     expect(view.root.querySelector('.hd-mm__listen').hidden).toBe(true);
@@ -85,7 +85,7 @@ describe('listening along with a room\'s TV sound', () => {
     expect(listen).toHaveBeenCalledWith('kitchen', 'living_room');
     setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [{ room: 'kitchen', with: 'living_room', problem: 'join_failed' }] } });
     await wait();
-    expect(block.querySelector('.hd-mm__roomproblem').textContent)
+    expect(block.querySelector('.hd-mm__listenproblem').textContent)
       .toBe("Kitchen's speaker couldn't join. Restarting that speaker usually fixes it.");
   });
 });

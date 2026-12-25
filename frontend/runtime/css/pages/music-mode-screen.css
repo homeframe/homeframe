@@ -633,7 +633,7 @@
 .hd-mm__listenchip { min-height: 2.75rem; padding: 0 calc(16px * var(--hd-scale)); border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; }
 .hd-mm__listenchip.is-on { background: var(--hd-text-dim); color: var(--hd-bg, #000); }
 .hd-mm__listenchip.is-failing { border-style: dashed; }
-.hd-mm__roomproblem { grid-column: 1 / -1; color: var(--hd-alert-ink, var(--hd-text-dim)); font-size: 0.875rem; }
+.hd-mm__listenproblem, .hd-mm__roomproblem { grid-column: 1 / -1; color: var(--hd-alert-ink, var(--hd-text-dim)); font-size: 0.875rem; }
 .hd-mm__room.is-failing .hd-mm__roomstate { color: var(--hd-alert-ink, var(--hd-text-dim)); }
 
 .hd-mm__lyrics p {

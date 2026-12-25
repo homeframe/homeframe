@@ -42,7 +42,7 @@ export function createListenAlong({ controller }) {
       });
       const problems = block.listening.filter((entry) => entry.with === sourceId && entry.problem).map((entry) => {
         const room = rooms.find((r) => r.id === entry.room);
-        return el('p', { class: 'hd-mm__roomproblem', attrs: { role: 'status' },
+        return el('p', { class: 'hd-mm__listenproblem', attrs: { role: 'status' },
           text: roomProblem({ in: true, name: room?.name ?? entry.room, problem: entry.problem }) });
       });
       return el('div', { class: 'hd-mm__listenrow', children: [

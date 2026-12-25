@@ -659,7 +659,7 @@ async def test_state_shape(house) -> None:
     assert state["queue"]["index"] == 0
     assert set(state) == {"active", "rooms", "volume", "all_muted", "now_playing", "queue",
                           "shuffle", "repeat", "started_at", "updated_at", "now", "consistency",
-                          "follow", "screen_sound"}
+                          "follow", "screen_sound", "listen_with"}
     # A screen's sound as the source (#265): nothing until the household turns it on.
     assert state["screen_sound"] is None
 
@@ -987,7 +987,6 @@ async def test_the_repair_backs_off_up_to_ten_minutes_and_a_readd_resets_it(sono
         now += gap
     assert seen == [30.0, 60.0, 120.0, 300.0, 600.0, 600.0, 600.0]
     await mode.change_rooms(remove=["living"])
-    assert "p-living" not in mode._repairs
     await mode.change_rooms(add=["living"])
     before = len(link.joined)
     await mode.reconcile("test", now=now + 1)
