@@ -659,7 +659,7 @@ async def test_state_shape(house) -> None:
     assert state["queue"]["index"] == 0
     assert set(state) == {"active", "rooms", "volume", "all_muted", "now_playing", "queue",
                           "shuffle", "repeat", "started_at", "updated_at", "now", "consistency",
-                          "follow", "screen_sound"}
+                          "follow", "screen_sound", "listen_with"}
     # A screen's sound as the source (#265): nothing until the household turns it on.
     assert state["screen_sound"] is None
 
@@ -938,11 +938,60 @@ async def test_a_refused_join_is_backed_off_and_stays_reported(sonos) -> None:
     assert state["consistency"]["ok"] is False
     assert state["consistency"]["drift"][0]["failed"] >= 1
     assert by_room(state)["living"]["playing"] is False
-    await mode.reconcile("test", now=1011.0)                  # the first backoff is over
+    await mode.reconcile("test", now=1031.0)                  # the first backoff is over
     assert len(link.joined) == tries + 2
     house.refuse_join = False
-    await mode.reconcile("test", now=1100.0)
+    await mode.reconcile("test", now=1200.0)
     assert mode.state()["consistency"]["ok"] is True
+    assert by_room(mode.state())["living"]["problem"] is None
+    assert by_room(mode.state())["living"]["playing"] is True
+
+
+async def test_a_room_that_cannot_join_says_why_and_stays_chosen(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+    state = await mode.start(["office", "living"])
+    living = by_room(state)["living"]
+    assert living["in"] is True and living["playing"] is False
+    assert living["problem"] == "join_failed"
+    assert by_room(state)["office"]["problem"] is None
+
+
+async def test_a_sonos_501_says_the_speaker_cannot_see_the_others(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+
+    async def refuse(leader, members):
+        link.joined.append((leader, list(members)))
+        return "Error on Office (UPnP error code 501): UPnP Error 501 received: Action Failed"
+
+    link.speaker_join = refuse
+    state = await mode.start(["office", "living"])
+    assert by_room(state)["living"]["problem"] == "join_unseen"
+
+
+async def test_the_repair_backs_off_up_to_ten_minutes_and_a_readd_resets_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+    await mode.start(["office", "living"])
+    now = 1000.0
+    seen = []
+    for _ in range(7):
+        before = len(link.joined)
+        await mode.reconcile("test", now=now)
+        assert len(link.joined) == before + 1
+        gap = mode._repairs["p-living"]["next"] - now
+        seen.append(gap)
+        await mode.reconcile("test", now=now + gap - 1)          # still backing off
+        assert len(link.joined) == before + 1
+        now += gap
+    assert seen == [30.0, 60.0, 120.0, 300.0, 600.0, 600.0, 600.0]
+    await mode.change_rooms(remove=["living"])
+    await mode.change_rooms(add=["living"])
+    before = len(link.joined)
+    await mode.reconcile("test", now=now + 1)
+    assert len(link.joined) == before + 1                       # not waiting out the old backoff
+    assert mode._repairs["p-living"]["next"] - (now + 1) == 30.0
 
 
 async def test_the_ticker_reconciles_while_a_session_is_on(sonos) -> None:
@@ -1615,3 +1664,83 @@ async def test_start_waits_for_music_assistants_group_and_joins_only_what_it_can
     music.command = command
     await mode.start(["office", "kitchen", "living"])
     assert link.joined[0] == ("p-office", ["p-living"])
+
+
+# --- listening with a room's TV sound ---------------------------------------------
+
+
+async def test_a_room_offers_its_tv_sound_only_while_a_home_theater_plays_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    await mode.snapshot()
+    assert mode.state()["listen_with"] == {"offers": [], "listening": []}
+    playing = {"p-office"}
+    link.speaker_plays_tv = lambda player: player in playing
+    assert mode.state()["listen_with"]["offers"] == [{"room": "office", "name": "Office"}]
+    playing.clear()
+    assert mode.state()["listen_with"]["offers"] == []
+
+
+async def test_listening_with_joins_to_the_theater_and_leaving_spares_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    state = await mode.listen_with("kitchen", "office")
+    assert link.joined == [("p-office", ["p-kitchen"])]
+    assert state["listen_with"]["listening"] == [
+        {"room": "kitchen", "with": "office", "problem": None}]
+    state = await mode.stop_listening("kitchen")
+    assert link.unjoined == ["p-kitchen"]
+    assert state["listen_with"]["listening"] == []
+
+
+async def test_listening_with_needs_a_tv_source_and_no_session(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    with pytest.raises(ModeError) as no_tv:
+        await mode.listen_with("office", "kitchen")
+    assert no_tv.value.code == "not_playing_tv"
+    await mode.start(["kitchen"])
+    with pytest.raises(ModeError) as busy:
+        await mode.listen_with("living", "office")
+    assert busy.value.code == "session_active"
+    assert mode.state()["listen_with"]["offers"] == []
+
+
+async def test_a_failed_listen_join_shows_why_and_backs_off(sonos) -> None:
+    mode, music, link, _, house = sonos
+    link.speaker_plays_tv = lambda player: player == "p-office"
+    await mode.snapshot()
+    calls = []
+
+    async def refuse(leader, members):
+        calls.append(members)
+        return "Error on Office (UPnP error code 501): UPnP Error 501 received: Action Failed"
+
+    link.speaker_join = refuse
+    state = await mode.listen_with("kitchen", "office")
+    assert state["listen_with"]["listening"][0]["problem"] == "join_unseen"
+    entry = mode._listen["kitchen"]
+    assert entry["fails"] == 1
+    entry["task"].cancel()
+    await mode._listen_retry("kitchen", 0)
+    assert len(calls) == 2 and mode._listen["kitchen"]["fails"] == 2
+    mode._listen["kitchen"]["task"].cancel()
+    # The movie ends: nothing left to join, the failing entry goes.
+    link.speaker_plays_tv = lambda player: False
+    await mode._listen_retry("kitchen", 0)
+    assert "kitchen" not in mode._listen
+
+
+def test_a_home_theater_plays_tv_by_its_source_or_its_stream() -> None:
+    link = Link.__new__(Link)
+    seen: dict = {}
+    link._speaker_attributes = lambda player: seen
+    assert link.speaker_plays_tv("p") is False
+    seen.update(source="TV")
+    assert link.speaker_plays_tv("p") is True
+    seen.clear()
+    seen.update(source="Spotify", media_content_id="x-sonos-htastream:RINCON_1:spdif")
+    assert link.speaker_plays_tv("p") is True
+    seen.update(media_content_id="x-sonos-spotify:track")
+    assert link.speaker_plays_tv("p") is False

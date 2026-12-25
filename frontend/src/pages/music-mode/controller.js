@@ -127,6 +127,17 @@ export function createMusicModeController({ api, notify = () => {} } = {}) {
       }, () => api.musicModeRooms(on ? { add: [id] } : { remove: [id] }));
     },
 
+    /** A room's speaker listens along with `source`'s TV sound, or (no source) stops. */
+    listenWith(id, source = null) {
+      return run(t('music.listen.failed'), (draft) => {
+        const block = draft.listen_with ?? { offers: [], listening: [] };
+        block.listening = block.listening.filter((entry) => entry.room !== id);
+        if (source) block.listening.push({ room: id, with: source, problem: null });
+        draft.listen_with = block;
+        return draft;
+      }, () => api.musicModeListen(id, source), { key: `listen-${id}` });
+    },
+
     toggle() {
       const now = getMusicMode().now_playing;
       const playing = sessionPhase(now) === 'playing';

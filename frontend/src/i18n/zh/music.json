@@ -136,5 +136,10 @@
   "music.mode.pickFor": "选择要播放{name}的房间。",
   "music.mode.it": "它",
   "music.mode.pickNote": "任意一组房间共用一个队列。选择在哪里播放。",
-  "music.mode.startsEverywhere": "在所有可以播放的房间开始。"
+  "music.mode.startsEverywhere": "在所有可以播放的房间开始。",
+  "music.room.joinFailed": "{room}的扬声器无法加入。通常重启该扬声器即可解决。",
+  "music.room.joinUnseen": "{room}的扬声器看不到其他扬声器。通常重启该扬声器即可解决。",
+  "music.listen.title": "同步收听",
+  "music.listen.with": "与{room}同步收听",
+  "music.listen.failed": "该房间无法同步收听"
 }

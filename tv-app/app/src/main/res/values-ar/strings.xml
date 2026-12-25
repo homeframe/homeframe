@@ -464,6 +464,7 @@
     <string name="mm_mute">كتم</string>
     <string name="mm_unavailable">غير متاح</string>
     <string name="mm_room_playing">"يعمل  ·  موافق للإزالة"</string>
+    <string name="mm_room_cannot_join">"تعذر الانضمام  ·  أعد تشغيل المكبر"</string>
     <string name="mm_room_not_in">"غير منضمة  ·  موافق للإضافة"</string>
     <string name="mm_room_tv_sound">"  ·  صوت التلفزيون"</string>
     <string name="mm_this_tv">"  (هذا التلفزيون)"</string>

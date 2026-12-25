@@ -44,6 +44,12 @@ class RoomsBody(BaseModel):
     remove: list[str] = Field(default_factory=list, max_length=64)
 
 
+class ListenBody(BaseModel):
+    room: str = Field(max_length=200)
+    # The room whose TV sound to join; None: stop listening along.
+    source: str | None = Field(default=None, max_length=200)
+
+
 class TransportBody(BaseModel):
     action: Literal["play", "pause", "toggle", "next", "previous", "seek"]
     position: float | None = Field(default=None, ge=0)
@@ -240,6 +246,14 @@ def _session_routes(router: APIRouter, service: Callable[..., MusicMode],
                     by: Any = Depends(principal)) -> dict:
         return await checked(request, mode, by, "rooms", body.model_dump(),
                              lambda: mode.change_rooms(add=body.add, remove=body.remove))
+
+    @router.post("/listen")
+    async def listen(body: ListenBody, request: Request, mode: MusicMode = Depends(service),
+                     by: Any = Depends(principal)) -> dict:
+        return await checked(
+            request, mode, by, "listen", body.model_dump(),
+            lambda: (mode.listen_with(body.room, body.source) if body.source
+                     else mode.stop_listening(body.room)))
 
     @router.post("/transport")
     async def transport(body: TransportBody, request: Request,

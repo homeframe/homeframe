@@ -143,5 +143,10 @@
   "music.mode.pickFor": "Wähle die Räume, in denen {name} laufen soll.",
   "music.mode.it": "es",
   "music.mode.pickNote": "Eine Warteschlange in beliebig vielen Räumen. Wähle, wo sie läuft.",
-  "music.mode.startsEverywhere": "Startet in jedem Raum, der abspielen kann."
+  "music.mode.startsEverywhere": "Startet in jedem Raum, der abspielen kann.",
+  "music.room.joinFailed": "Der Lautsprecher von {room} konnte nicht beitreten. Meist hilft ein Neustart des Lautsprechers.",
+  "music.room.joinUnseen": "Der Lautsprecher von {room} sieht die anderen Lautsprecher nicht. Meist hilft ein Neustart des Lautsprechers.",
+  "music.listen.title": "Mithören",
+  "music.listen.with": "Mit {room} mithören",
+  "music.listen.failed": "Dieser Raum konnte nicht mithören"
 }

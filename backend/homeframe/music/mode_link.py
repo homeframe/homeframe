@@ -249,6 +249,14 @@ class Link:
         source = (self._speaker_attributes(player_id) or {}).get("source")
         return source if isinstance(source, str) else None
 
+    def speaker_plays_tv(self, player_id: str) -> bool:
+        """A Sonos home theater playing its set's sound now: its source is "TV",
+        or what it plays is the home theater stream (`x-sonos-htastream`)."""
+        attributes = self._speaker_attributes(player_id) or {}
+        if attributes.get("source") == "TV":
+            return True
+        return str(attributes.get("media_content_id") or "").startswith("x-sonos-htastream")
+
     async def watch_speakers(self, player_ids: list[str], on_change: Any) -> None:
         """Hold the speakers' Sonos entities (so `speaker_members` can read
         them) and call `on_change()` when one of them changes."""
