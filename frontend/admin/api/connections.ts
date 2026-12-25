@@ -111,6 +111,7 @@ export const serviceConnectionsApi = {
   getTunarr: () => request<TunarrStatus>('GET', '/api/tunarr/config'),
   saveTunarr: (body: { base_url: string }) => request<TunarrStatus & { channels: number }>('PUT', '/api/tunarr/config', body),
   forgetTunarr: () => request<TunarrStatus>('DELETE', '/api/tunarr/config'),
+  tunarrOptions: (body: { convert_sound?: boolean }) => request<TunarrStatus>('PUT', '/api/tunarr/options', body),
   /** HDHomeRun (#314): antenna channels. No sign-in: saving asks the tuner for its discover.json, and saves only then. */
   getHdhomerun: () => request<HdhrStatus>('GET', '/api/hdhomerun/config'),
   saveHdhomerun: (body: { base_url: string }) => request<HdhrStatus>('PUT', '/api/hdhomerun/config', body),
@@ -259,6 +260,10 @@ export interface TunarrStatus {
   configured: boolean;
   base_url: string;
   version: string;
+  /** The TVs play the channels through Homeframe, sound made AC-3 so every TV plays it (on unless turned off). */
+  convert_sound?: boolean;
+  /** This server has ffmpeg, so it can convert. */
+  sound_available?: boolean;
 }
 
 /** GET /api/mealie/config — the token is never in this shape, only `has_token`. */

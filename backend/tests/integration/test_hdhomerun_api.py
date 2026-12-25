@@ -165,7 +165,7 @@ def test_a_tv_gets_both_groups_and_plays_straight_from_the_tuner(
     tv = TestClient(server.create_tv_app())
     body = tv.get("/api/tv/live", headers=headers).json()
     # a TV app from before the antenna reads Tunarr's channels where it always did
-    assert body["configured"] is True and body["channels"][0]["stream"].endswith(".m3u8")
+    assert body["configured"] is True and ".m3u8" in body["channels"][0]["stream"]
     antenna = body["groups"][0]
     assert antenna["id"] == "antenna" and antenna["guide_error"] == ""
     seven = next(c for c in antenna["channels"] if c["number"] == "7.1")

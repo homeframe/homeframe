@@ -14,6 +14,9 @@ messages, same status codes. A TV cannot tell which server it reached.
     GET /api/tv/live              the Live TV row: Tunarr's channels, now and next (tunarr/),
                                   and `groups`: the antenna's (hdhomerun/) then Tunarr's (#314)
     GET /api/tv/live/guide        the Live TV guide grid: each channel's next hours (tunarr/)
+    GET /api/tv/live/sound/{id}.m3u8?t=   a Tunarr channel through Homeframe, its sound made
+                                  AC-3 so every TV plays it (tunarr/sound.py)
+    GET /api/tv/live/sound/{id}/segment.ts?src=&t=   one program of it, from one ffmpeg
     GET /seerr/poster/{file}  a request tile's poster, relayed from Overseerr's image proxy
     POST /api/tv/request      request a seasonal row's suggested title (seasons/requests.py)
     GET  /api/tv/seerr/search?q=      Search's "Not in your library · Request it"
@@ -38,8 +41,16 @@ import time
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Header, HTTPException, Query, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, Response
+from fastapi import (
+    APIRouter,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
 
 from homeframe.core import asked_restarts
@@ -57,6 +68,9 @@ from homeframe.models.screensaver import Screensaver
 from homeframe.overseerr.client import OverseerrError
 from homeframe.pictures import library
 from homeframe.pictures.rules import PhotoRules
+from homeframe.tunarr import sound as live_sound
+from homeframe.tunarr.client import TunarrError
+from homeframe.tunarr.service import stream_url as tunarr_stream_url
 from homeframe.tv import (
     activity,
     config,
@@ -877,28 +891,47 @@ async def plex_feed(name: str, x_device_token: str | None = Header(None)) -> Res
     return Response(body, media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
+def _converting() -> bool:
+    """Tunarr's channels go through this server, their sound converted (tunarr/sound.py)."""
+    return live_tv is not None and live_tv.config.convert_sound and live_sound.available()
+
+
+def _with_sound(view: dict[str, Any], request: Request, token: str) -> dict[str, Any]:
+    """`view` with each Tunarr channel's stream on this server, when converting."""
+    if not _converting():
+        return view
+    return {**view, "channels": live_sound.with_sound(
+        view.get("channels") or [], str(request.base_url), token)}
+
+
 @router.get("/api/tv/live")
-async def live_channels(x_device_token: str | None = Header(None)) -> dict[str, Any]:
+async def live_channels(
+    request: Request, x_device_token: str | None = Header(None)
+) -> dict[str, Any]:
     """The Live TV row (#310): each Tunarr channel, what is on now and next, and
     where to play it. Empty, `configured: false`, with no Tunarr connected.
 
     `groups` (#314): every connected source, the antenna first, each in the same
     shape, with each channel's `source` and stream address (the tuner's own: the
-    TV plays it straight from the tuner). The top-level fields stay Tunarr's, for
-    a TV app from before the antenna. The contract: docs/LIVE-TV-API.md."""
+    TV plays it straight from the tuner). A Tunarr channel's address is this
+    server's, its sound converted, unless the admin turned that off. The top-level
+    fields stay Tunarr's, for a TV app from before the antenna. The contract:
+    docs/LIVE-TV-API.md."""
     tv_for_token(x_device_token)
+    token = x_device_token or ""
     now = int(time.time() * 1000)
     pairs = [(s, r) for s, r in (("antenna", antenna), ("tunarr", live_tv)) if r is not None]
-    groups = groups_of(pairs, streams=True)
+    groups = [_with_sound(g, request, token) if g["id"] == "tunarr" else g
+              for g in groups_of(pairs, streams=True)]
     if live_tv is None:
         return {"configured": False, "channels": [], "read_at": 0, "error": "",
                 "now": now, "groups": groups}
-    return {**live_tv.view(streams=True), "groups": groups}
+    return {**_with_sound(live_tv.view(streams=True), request, token), "groups": groups}
 
 
 @router.get("/api/tv/live/guide")
 async def live_guide(
-    hours: float = 3.0, x_device_token: str | None = Header(None)
+    request: Request, hours: float = 3.0, x_device_token: str | None = Header(None)
 ) -> dict[str, Any]:
     """The Live TV guide grid (#310): each channel's programs from the start of
     this half hour for `hours` (up to the four the reader keeps), from the
@@ -906,7 +939,61 @@ async def live_guide(
     tv_for_token(x_device_token)
     if live_tv is None:
         return {"configured": False, "channels": [], "start": 0, "end": 0, "now": 0}
-    return live_tv.guide_view(hours=hours, streams=True)
+    return _with_sound(live_tv.guide_view(hours=hours, streams=True), request, x_device_token or "")
+
+
+def _tunarr_channel(channel_id: str) -> str:
+    """Tunarr's address, once `channel_id` is one of its channels."""
+    base = live_tv.config.url() if live_tv is not None else ""
+    if not base or not any(c["id"] == channel_id for c in live_tv.channels()):
+        raise HTTPException(404, "That channel is not on Tunarr any more")
+    return base
+
+
+@router.get("/api/tv/live/sound/{channel_id}.m3u8")
+async def live_sound_playlist(
+    channel_id: str, t: str | None = None, x_device_token: str | None = Header(None)
+) -> Response:
+    """A Tunarr channel's playlist, each program in it converted here. With
+    converting turned off since the TV last read, Tunarr's own playlist."""
+    tv_for_token(x_device_token or t)
+    base = _tunarr_channel(channel_id)
+    source = tunarr_stream_url(base, channel_id)
+    if not _converting():
+        return RedirectResponse(source, status_code=307)
+    try:
+        text = await live_tv.client.playlist(channel_id)
+    except TunarrError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    body = live_sound.rewrite_playlist(
+        text, playlist_url=source, channel_id=channel_id, token=x_device_token or t or "")
+    return Response(
+        body, media_type=live_sound.PLAYLIST_TYPE, headers={"Cache-Control": "no-store"})
+
+
+@router.get("/api/tv/live/sound/{channel_id}/segment.ts")
+async def live_sound_segment(
+    channel_id: str, src: str = "", t: str | None = None,
+    x_device_token: str | None = Header(None),
+) -> Response:
+    """One program of a channel, its picture as it is and its sound AC-3: one
+    ffmpeg for this TV, ended when the TV leaves. With every conversion slot
+    taken (or converting turned off), Tunarr's own segment, sound as it is."""
+    tv = tv_for_token(x_device_token or t)
+    base = _tunarr_channel(channel_id)
+    path = live_sound.clean_source(src)
+    if path is None:
+        raise HTTPException(400, "Not a Tunarr segment")
+    source = f"{base.rstrip('/')}{path}"
+    if not _converting():
+        return RedirectResponse(source, status_code=307)
+    try:
+        return await live_sound.CONVERTER.open(source, channel=channel_id)
+    except live_sound.ConversionsFull:
+        log.warning("live_sound_direct", tv=tv["id"], channel=channel_id)
+        return RedirectResponse(source, status_code=307)
+    except live_sound.ConversionFailed as exc:
+        raise HTTPException(502, str(exc)) from exc
 
 
 @router.get("/seerr/poster/{name}")
