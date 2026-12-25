@@ -728,7 +728,10 @@ def _pane(spec: Spec, lay: Layout) -> dict:
                 },
             }])
 
-        name_w = lay.pane_w - 3 * small - 3 * lay.gap
+        # The setpoint ("21.5°") is five glyphs at the big font, about 2.7 em:
+        # three ems keep it on one line, whatever the board's size (#318).
+        set_w = max(small, round(3 * lay.big_font))
+        name_w = lay.pane_w - 2 * small - set_w - 3 * lay.gap
         # On a narrow pane the thermostat's name would be a dot or two: it
         # goes, and the setpoint takes its room.
         named = name_w >= MIN_NAME_W
@@ -748,8 +751,8 @@ def _pane(spec: Spec, lay: Layout) -> dict:
                     "text_color": Raw("${text}"),
                     **({"height": round(lay.big_font * 1.25), **_lift(lay.big_font)}
                        if spec.words.indic else {}),
-                    "width": small if named else lay.pane_w - 2 * small - 2 * lay.gap,
-                    "text_align": Raw("CENTER"),
+                    "width": set_w if named else lay.pane_w - 2 * small - 2 * lay.gap,
+                    "long_mode": Raw("CLIP"), "text_align": Raw("CENTER"),
                 }},
                 step("climate_up", "+", "+"),
             ],

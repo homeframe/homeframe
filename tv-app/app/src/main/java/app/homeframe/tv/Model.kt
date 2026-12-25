@@ -71,6 +71,8 @@ data class TvConfig(
     val coming_soon: Boolean = false,
     /** The Live TV row: Tunarr's channels, now and next (LiveTvUi.kt); shown only once Tunarr has some. */
     val live_tv: Boolean = true,
+    /** A followed team's game in the home screen's info card (Sports.kt); this TV can hide it. */
+    val show_sports: Boolean = true,
     /** Its own screensaver (#312): "" its screensaver's, "photos", or a clock face (ClockFaces). */
     val clock_face: String = "",
     /** The home screen's rows, top first (#310): "plex", "live_tv", "apps" (HomeRows). */

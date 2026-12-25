@@ -122,6 +122,8 @@ BASE: dict[str, Any] = {
     # The Live TV row (Tunarr's channels, #310): on, so connecting Tunarr is
     # all it takes; a TV with no Tunarr connected has no row to show.
     "live_tv": True,
+    # A followed team's game in the home screen's info card (#311): on, a TV can hide it.
+    "show_sports": True,
     # Its screensaver (#312): "" as its screensaver profile says (photos, or the
     # profile's clock face), "photos", or a clock face of its own (CLOCK_FACES).
     "clock_face": "",

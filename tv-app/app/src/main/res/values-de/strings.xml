@@ -660,6 +660,7 @@
     <string name="sports_final">%1$s · Endstand, %2$s</string>
     <string name="sports_final_plain">%1$s · Endstand</string>
     <string name="sports_tbd">Zeit offen</string>
+    <string name="settings_sports">Sport auf dem Startbildschirm</string>
     <string name="live_no_sound">Der Ton dieses Senders wird auf diesem Fernseher nicht unterstützt</string>
     <string name="pages_empty">Auf dieser Seite gibt es nichts, was der Fernseher schalten kann</string>
     <string name="settings_saver_face">Bildschirmschoner</string>

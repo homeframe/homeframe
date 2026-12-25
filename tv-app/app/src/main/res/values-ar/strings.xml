@@ -589,6 +589,7 @@
     </string-array>
     <!-- Live TV (Tunarr, #310) -->
     <string name="settings_live_tv">صف البث المباشر</string>
+    <string name="settings_sports">الرياضة على الشاشة الرئيسية</string>
     <string name="live_row">بث مباشر</string>
     <string name="live_next">التالي %1$s · %2$s</string>
     <string name="live_season_episode">م%1$s · ح%2$s</string>

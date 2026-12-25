@@ -109,6 +109,7 @@ TV_EDITABLE = {
     "new_in_plex",
     "coming_soon",
     "live_tv",
+    "show_sports",
     # Its own screensaver face (#312): "" its screensaver's, "photos", or a clock face.
     "clock_face",
     # The order of its home screen's rows (#310): Plex, Live TV, apps.

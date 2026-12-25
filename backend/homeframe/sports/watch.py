@@ -80,8 +80,8 @@ SERVICES: dict[str, Service] = {
         Service(
             "netflix", "Netflix", ("com.netflix.ninja", "com.netflix.mediaclient"), ("netflix",)
         ),
-        Service("max", "HBO Max", ("com.wbd.stream", "com.hbo.hbonow"), ("hbo max", "max")),
-        Service("fox", "FOX One", (), ("fox one", "fox sports")),
+        Service("max", "HBO Max", ("com.wbd.stream",), ("hbo max", "max")),
+        Service("fox", "FOX One", ("com.fox.foxone",), ("fox one", "fox sports")),
         Service("nfl", "NFL", ("com.gotv.nflgamecenter.us.lite",), ("nfl", "nfl+")),
         Service("nba", "NBA", ("com.nbaimd.gametime.nba2011",), ("nba",)),
         Service("mlb", "MLB", ("com.bamnetworks.mobile.android.gameday.atbat",), ("mlb",)),
@@ -95,11 +95,11 @@ SERVICES: dict[str, Service] = {
             "youtube_tv", "YouTube TV", ("com.google.android.youtube.tvunplugged",), ("youtube tv",)
         ),
         Service("sling", "Sling TV", ("com.sling",), ("sling", "sling tv")),
-        Service("fubo", "Fubo", ("com.fubo.firetv.screen", "com.fubotv.android"), ("fubo",)),
+        Service("fubo", "Fubo", ("com.fubo.firetv.screen", "tv.fubo.mobile"), ("fubo",)),
         Service(
             "directv",
             "DIRECTV",
-            ("com.att.tv", "com.att.tv.openvideo"),
+            ("com.att.tv",),
             ("directv", "directv stream"),
         ),
     )

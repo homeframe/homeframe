@@ -306,3 +306,13 @@ def test_last_nights_final_on_the_tile_and_tonights_game_on_the_tv() -> None:
     assert [(t["state"], t["opponent"], t["start"]) for t in lines] == [
         ("pre", "PHI", "2026-12-24T03:00:00Z")
     ]
+
+
+def test_package_ids_are_the_play_store_ones():
+    # Checked against play.google.com listings (#316): FOX One's id was missing, and
+    # the ids below were not listed there at all.
+    assert watch.SERVICES["fox"].packages == ("com.fox.foxone",)
+    for service in watch.SERVICES.values():
+        assert not {"com.fubotv.android", "com.att.tv.openvideo", "com.hbo.hbonow"} & set(
+            service.packages
+        )

@@ -21,5 +21,6 @@
   "admin.tv.rows.plex_live_tv_apps": "Plex, then Live TV, then apps",
   "admin.tv.rows.live_tv_plex_apps": "Live TV, then Plex, then apps",
   "admin.tv.rows.apps_plex_live_tv": "Apps, then Plex, then Live TV",
-  "admin.tv.rows.apps_live_tv_plex": "Apps, then Live TV, then Plex"
+  "admin.tv.rows.apps_live_tv_plex": "Apps, then Live TV, then Plex",
+  "admin.tv.sportsLine": "Sports on the home screen: a followed team's game, when one is on or today"
 }

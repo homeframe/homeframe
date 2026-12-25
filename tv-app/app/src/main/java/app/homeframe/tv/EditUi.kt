@@ -393,6 +393,8 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
                     onPrev = { patch { put("live_tv", !c.live_tv) } }, onNext = { patch { put("live_tv", !c.live_tv) } })
             }
             item {
+                ChoiceRow(stringResource(R.string.settings_sports), stringResource(if (c.show_sports) R.string.settings_on else R.string.settings_off), look,
+                    onPrev = { patch { put("show_sports", !c.show_sports) } }, onNext = { patch { put("show_sports", !c.show_sports) } })
                 // the order of the home screen's rows (#310, HomeRows)
                 val orders = listOf(
                     listOf(HomeRows.PLEX, HomeRows.LIVE, HomeRows.APPS), listOf(HomeRows.LIVE, HomeRows.PLEX, HomeRows.APPS),
