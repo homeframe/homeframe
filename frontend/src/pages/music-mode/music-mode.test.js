@@ -83,6 +83,7 @@ describe('listening along with a room\'s TV sound', () => {
     expect(block.querySelector('.hd-mm__listenchips').textContent).not.toContain('Living Room');
     [...block.querySelectorAll('.hd-mm__listenchip')].find((c) => c.textContent === 'Kitchen').click();
     expect(listen).toHaveBeenCalledWith('kitchen', 'living_room');
+    await wait(); // the tap's own answer lands first
     setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [{ room: 'kitchen', with: 'living_room', problem: 'join_failed' }] } });
     await wait();
     expect(block.querySelector('.hd-mm__listenproblem').textContent)
