@@ -654,4 +654,10 @@
     <string name="live_tuning">Wird eingeschaltet…</string>
     <string name="live_keys">Hoch und runter wechselt den Sender · Zurück geht zum Start</string>
     <string name="live_demo">Das Demo-Haus hat kein Tunarr, darum läuft hier nichts.</string>
+    <string name="sports_vs">%1$s gegen %2$s</string>
+    <string name="sports_at">%1$s bei %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · Endstand, %2$s</string>
+    <string name="sports_final_plain">%1$s · Endstand</string>
+    <string name="sports_tbd">Zeit offen</string>
 </resources>
