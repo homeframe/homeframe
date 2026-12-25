@@ -6,6 +6,7 @@ import { createMockMusicServer } from './mock.js';
 import { parseLyrics } from './lyrics.js';
 import { matchRooms, musicModeTier, musicModeScreen, openMusicMode, closeMusicMode } from './index.js';
 import { createMusicModeView, END_MESSAGE } from './view.js';
+import { t } from '../../core/i18n.js';
 import { WALL_ZOOM } from './tier.js';
 import { sessionRoomsFor } from '../music/playback.js';
 
@@ -243,9 +244,9 @@ describe('a running session', () => {
     view.root.querySelector('.hd-mm__end').click();
     const confirm = view.root.querySelector('.hd-mm__confirm');
     expect(confirm.hidden).toBe(false);
-    expect(confirm.textContent).toContain(END_MESSAGE);
-    expect(END_MESSAGE).toMatch(/volume/);
-    expect(END_MESSAGE).toMatch(/TV/);
+    expect(confirm.textContent).toContain(t(END_MESSAGE));
+    expect(t(END_MESSAGE)).toMatch(/volume/);
+    expect(t(END_MESSAGE)).toMatch(/TV/);
     confirm.querySelector('.hd-mm__danger').click();
     expect(end).toHaveBeenCalled();
     await wait();

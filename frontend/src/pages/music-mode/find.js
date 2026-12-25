@@ -17,6 +17,8 @@ import { clock } from '../../core/music-mode.js';
 import { KIND_LABELS, SEARCH_DEBOUNCE_MS, subtitleFor } from '../music/model.js';
 import { iconButton, row as listRow, textButton } from './parts.js';
 import { t } from '../../core/i18n.js';
+// Its words are music.json's (English registered on import).
+import '../music/words.js';
 
 export const SEARCH_KINDS = ['', 'tracks', 'albums', 'artists', 'playlists'];
 /** YouTube Music's own filter, offered where Music Assistant has it (backend music/youtube_music.py). */
@@ -58,19 +60,19 @@ function resultRow(item, { controller, chooser, extra = [], guest = null }) {
   if (guest) return guestRow(item, { controller, guest });
   const title = nameOf(item);
   const sub = item.kind ? subtitleFor(item) : [isolate(item.artist), item.duration ? clock(item.duration) : ''].filter(Boolean).join(' · ');
-  const bar = el('div', { class: 'hd-mm__verbs', attrs: { role: 'group', 'aria-label': `Options for ${isolate(title)}` } });
+  const bar = el('div', { class: 'hd-mm__verbs', attrs: { role: 'group', 'aria-label': t('music.guest.options', { name: isolate(title) }) } });
   bar.hidden = true;
   const isTrack = !item.kind || item.kind === 'track';
   const fillBar = () => {
     bar.replaceChildren(
-      textButton('Play now', () => controller.play(item, 'play'), 'is-primary'),
-      textButton('Play next', () => controller.play(item, 'next')),
-      textButton('Add to queue', () => controller.play(item, 'add')),
-      isTrack && item.uri ? textButton('Add to playlist', () => chooser.open(item, bar)) : null,
+      textButton(t('music.list.playNow'), () => controller.play(item, 'play'), 'is-primary'),
+      textButton(t('music.guest.playNext'), () => controller.play(item, 'next')),
+      textButton(t('music.guest.addToQueue'), () => controller.play(item, 'add')),
+      isTrack && item.uri ? textButton(t('music.list.addToPlaylist'), () => chooser.open(item, bar)) : null,
       ...extra.map(([label, fn]) => textButton(label, fn)),
     );
   };
-  const more = iconButton('dotsVertical', `More for ${isolate(title)}`, () => {
+  const more = iconButton('dotsVertical', t('music.guest.more', { name: isolate(title) }), () => {
     const opening = bar.hidden;
     // One bar open at a time in a list: the others close.
     for (const other of row.parentElement?.querySelectorAll?.('.hd-mm__verbs') ?? []) other.hidden = true;
@@ -85,7 +87,7 @@ function resultRow(item, { controller, chooser, extra = [], guest = null }) {
     sub,
     image: item.image,
     round: item.kind === 'artist',
-    label: `Play ${isolate(title)} now`,
+    label: t('music.list.playNamedNow', { name: isolate(title) }),
     onOpen: () => controller.play(item, 'play'),
     acts: [more],
     after: bar,
@@ -150,15 +152,15 @@ function createChooser({ api, playlists, notify }) {
     async open(item, bar) {
       const field = el('input', {
         class: 'hd-mm__input',
-        attrs: { type: 'text', placeholder: 'New playlist', 'aria-label': 'New playlist name', enterkeyhint: 'done' },
+        attrs: { type: 'text', placeholder: t('music.list.newPlaylist'), 'aria-label': t('music.list.newPlaylistName'), enterkeyhint: 'done' },
       });
       const add = async (playlist) => {
-        bar.replaceChildren(el('span', { class: 'hd-mm__status', text: `Adding to ${isolate(playlist.name)}…` }));
+        bar.replaceChildren(el('span', { class: 'hd-mm__status', text: t('music.list.addingTo', { name: isolate(playlist.name) }) }));
         try {
           await api.musicPlaylistAdd(playlist.id, [item.uri]);
-          bar.replaceChildren(el('span', { class: 'hd-mm__status', dataset: { tone: 'ok' }, text: `Added to ${isolate(playlist.name)}` }));
+          bar.replaceChildren(el('span', { class: 'hd-mm__status', dataset: { tone: 'ok' }, text: t('music.list.addedTo', { name: isolate(playlist.name) }) }));
         } catch (error) {
-          bar.replaceChildren(el('span', { class: 'hd-mm__status', dataset: { tone: 'error' }, text: error?.message || 'Could not add that' }));
+          bar.replaceChildren(el('span', { class: 'hd-mm__status', dataset: { tone: 'error' }, text: error?.message || t('music.guest.couldNotAdd') }));
         }
       };
       const create = async () => {
@@ -170,13 +172,13 @@ function createChooser({ api, playlists, notify }) {
           playlists.load(true).catch(() => {});
           if (playlist?.id !== undefined) await add({ id: playlist.id, name });
         } catch (error) {
-          notify(error?.message || 'Could not make that playlist', 'error');
+          notify(error?.message || t('music.list.couldNotMake'), 'error');
         }
       };
       field.addEventListener('keydown', (event) => {
         if (event.key === 'Enter') create();
       });
-      bar.replaceChildren(el('span', { class: 'hd-mm__status', text: 'Loading playlists…' }));
+      bar.replaceChildren(el('span', { class: 'hd-mm__status', text: t('music.list.loadingPlaylists') }));
       let list = [];
       try {
         list = (await playlists.load()).filter((playlist) => playlist.editable !== false);
@@ -185,7 +187,7 @@ function createChooser({ api, playlists, notify }) {
       }
       bar.replaceChildren(
         ...list.map((playlist) => nameButton(textButton(playlist.name, () => add(playlist)))),
-        el('span', { class: 'hd-mm__newlist', children: [field, textButton('Create', create, 'is-primary')] }),
+        el('span', { class: 'hd-mm__newlist', children: [field, textButton(t('music.list.create'), create, 'is-primary')] }),
       );
     },
   };
@@ -193,10 +195,10 @@ function createChooser({ api, playlists, notify }) {
 
 export function createSearch({ api, controller, chooser, guest = null }) {
   const { row: searchRow, field, note } = searchBox({
-    placeholder: guest ? t('music.guest.search') : 'Search songs, albums, artists, playlists',
-    label: 'Search music',
+    placeholder: guest ? t('music.guest.search') : t('music.list.searchPlaceholder'),
+    label: t('music.find.label'),
   });
-  const kinds = el('div', { class: 'hd-mm__kinds', attrs: { role: 'group', 'aria-label': 'Narrow the results' } });
+  const kinds = el('div', { class: 'hd-mm__kinds', attrs: { role: 'group', 'aria-label': t('music.find.narrow') } });
   const results = el('div', { class: 'hd-mm__results' });
   // A guest adds songs one at a time (#67): songs are all it is shown.
   let kind = guest ? 'tracks' : '';
@@ -226,7 +228,7 @@ export function createSearch({ api, controller, chooser, guest = null }) {
     kinds.replaceChildren(...offered.map((k) => el('button', {
       class: 'hd-mm__kind',
       attrs: { type: 'button', 'aria-pressed': String(k === kind) },
-      text: k === YOUTUBE ? t('music.youtube.kind') : k ? KIND_LABELS[k] : 'All',
+      text: k === YOUTUBE ? t('music.youtube.kind') : k ? KIND_LABELS[k] : t('music.list.all'),
       on: {
         click: () => {
           const was = kind;
@@ -293,17 +295,17 @@ export function createSearch({ api, controller, chooser, guest = null }) {
       paintResults();
       return;
     }
-    note.textContent = 'Searching…';
+    note.textContent = t('music.list.searching');
     try {
       const found = kind === YOUTUBE ? await api.musicYoutubeSearch(query) : await api.musicSearch(query, { limit: 12 });
       if (mine !== run) return;
       groups = found?.results ?? {};
       const any = SEARCH_KINDS.some((k) => k && (!guest || k === kind) && groups[k]?.length);
-      note.textContent = any ? '' : `Nothing found for “${isolate(query)}”`;
+      note.textContent = any ? '' : t('music.list.nothingFound', { query: isolate(query) });
       paintResults();
     } catch (error) {
       if (mine !== run) return;
-      note.textContent = error?.message || 'Search is not answering';
+      note.textContent = error?.message || t('music.list.searchDown');
     }
   };
 
@@ -355,54 +357,54 @@ export function createPlaylists({ api, controller, notify, playlists, chooser })
   const status = el('p', { class: 'hd-mm__status' });
   const field = el('input', {
     class: 'hd-mm__input',
-    attrs: { type: 'text', placeholder: 'New playlist', 'aria-label': 'New playlist name', enterkeyhint: 'done' },
+    attrs: { type: 'text', placeholder: t('music.list.newPlaylist'), 'aria-label': t('music.list.newPlaylistName'), enterkeyhint: 'done' },
   });
   const create = async () => {
     const name = field.value.trim();
     if (!name) return field.focus();
-    status.textContent = `Making ${isolate(name)}…`;
+    status.textContent = t('music.list.making', { name: isolate(name) });
     try {
       await api.musicPlaylistCreate(name);
       field.value = '';
       status.textContent = '';
       await showList(true);
     } catch (error) {
-      status.textContent = error?.message || 'Could not make that playlist';
+      status.textContent = error?.message || t('music.list.couldNotMake');
       status.dataset.tone = 'error';
     }
   };
   field.addEventListener('keydown', (event) => { if (event.key === 'Enter') create(); });
-  const make = el('div', { class: 'hd-mm__newlist', children: [field, textButton('Create', create, 'is-primary')] });
+  const make = el('div', { class: 'hd-mm__newlist', children: [field, textButton(t('music.list.create'), create, 'is-primary')] });
   const head = el('div', { class: 'hd-mm__plhead' });
   const root = el('div', { class: 'hd-mm__playlists', children: [head, status, list] });
 
   async function showList(force = false) {
     head.replaceChildren(make);
-    status.textContent = 'Loading playlists…';
+    status.textContent = t('music.list.loadingPlaylists');
     delete status.dataset.tone;
     list.replaceChildren();
     try {
       const all = await playlists.load(force);
-      status.textContent = all.length ? '' : 'No playlists yet. Make one above.';
+      status.textContent = all.length ? '' : t('music.list.noPlaylists');
       list.replaceChildren(...all.map((playlist) => {
         const count = Number(playlist.track_count ?? playlist.tracks);
         return listRow({
           title: playlist.name,
-          sub: Number.isFinite(count) ? `${count} ${count === 1 ? 'track' : 'tracks'}` : '',
+          sub: Number.isFinite(count) ? t('music.list.tracks', { count }) : '',
           image: playlist.image,
-          label: `Open ${isolate(playlist.name)}`,
+          label: t('music.list.open', { name: isolate(playlist.name) }),
           onOpen: () => openPlaylist(playlist),
-          acts: [iconButton('play', `Play ${isolate(playlist.name)}`, () => controller.play({ ...playlist, kind: 'playlist' }, 'play'))],
+          acts: [iconButton('play', t('music.list.playNamed', { name: isolate(playlist.name) }), () => controller.play({ ...playlist, kind: 'playlist' }, 'play'))],
         });
       }));
     } catch (error) {
-      status.textContent = error?.message || 'Playlists are not answering';
+      status.textContent = error?.message || t('music.list.playlistsDown');
       status.dataset.tone = 'error';
     }
   }
 
   async function openPlaylist(playlist) {
-    const back = textButton('← Playlists', () => showList());
+    const back = textButton(t('music.list.backToPlaylists'), () => showList());
     const asItem = { ...playlist, kind: 'playlist' };
     head.replaceChildren(
       back,
@@ -410,23 +412,23 @@ export function createPlaylists({ api, controller, notify, playlists, chooser })
       el('span', {
         class: 'hd-mm__placts',
         children: [
-          textButton('Play', () => controller.play(asItem, 'play'), 'is-primary'),
-          textButton('Add to queue', () => controller.play(asItem, 'add')),
+          textButton(t('music.list.play'), () => controller.play(asItem, 'play'), 'is-primary'),
+          textButton(t('music.guest.addToQueue'), () => controller.play(asItem, 'add')),
         ],
       }),
     );
-    status.textContent = 'Loading tracks…';
+    status.textContent = t('music.list.loadingTracks');
     delete status.dataset.tone;
     list.replaceChildren();
     let tracks = [];
     const paint = () => {
-      status.textContent = tracks.length ? '' : 'This playlist is empty.';
+      status.textContent = tracks.length ? '' : t('music.list.emptyPlaylist');
       list.replaceChildren(...tracks.map((track, i) => resultRow(
         { ...track, kind: 'track', name: nameOf(track) },
         {
           controller,
           chooser,
-          extra: playlist.editable === false ? [] : [['Remove from playlist', () => removeAt(i)]],
+          extra: playlist.editable === false ? [] : [[t('music.list.remove'), () => removeAt(i)]],
         },
       )));
     };
@@ -442,7 +444,7 @@ export function createPlaylists({ api, controller, notify, playlists, chooser })
       } catch (error) {
         tracks = before;
         paint();
-        notify(error?.message || 'Could not remove that', 'error');
+        notify(error?.message || t('music.list.couldNotRemove'), 'error');
       }
     };
     try {
@@ -450,7 +452,7 @@ export function createPlaylists({ api, controller, notify, playlists, chooser })
       tracks = Array.isArray(body) ? body : body?.tracks ?? body?.items ?? [];
       paint();
     } catch (error) {
-      status.textContent = error?.message || 'Could not open that playlist';
+      status.textContent = error?.message || t('music.list.couldNotOpen');
       status.dataset.tone = 'error';
     }
   }
