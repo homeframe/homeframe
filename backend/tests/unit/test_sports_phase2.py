@@ -74,8 +74,10 @@ def test_the_next_part_of_the_season_is_read_once_this_one_is_over() -> None:
 
 
 def _wild_card_still_to_come() -> dict[str, Any]:
-    """The recorded postseason with its Wild Card game set back to "scheduled" (by hand)."""
+    """The recorded postseason as it stood before its first game: the Wild Card game
+    set back to "scheduled" by hand, and the rounds not yet known left out."""
     body = load("nfl-schedule-postseason")
+    body["events"] = body["events"][:1]
     first = body["events"][0]["competitions"][0]
     first["status"]["type"].update(state="pre", completed=False, shortDetail="1/11 - 8:15 PM EST")
     for c in first["competitors"]:

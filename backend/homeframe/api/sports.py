@@ -85,6 +85,8 @@ async def league_teams(
 
 
 async def _listing(ctx: AppContext) -> dict[str, Any]:
+    from homeframe.core.timezone import house_zone_name
+
     service = sports_of(ctx)
     view = await service.view() if service.teams() else {"teams": []}
     return {
@@ -103,6 +105,8 @@ async def _listing(ctx: AppContext) -> dict[str, Any]:
             for t in view["teams"]
         ],
         "on": _on(ctx),
+        # The house's zone: the admin says game times on the house's clock (#311).
+        "zone": house_zone_name(),
     }
 
 
@@ -241,5 +245,10 @@ async def for_tv(x_device_token: str | None = Header(None)) -> dict[str, Any]:
     ctx = tv_ctx
     if ctx is None or not _on(ctx):
         return {"teams": [], "ask_again": 900, "zone": zone}
-    view = await sports_of(ctx).view()
-    return {"teams": today(view, zone), "ask_again": view["ask_again"], "zone": zone}
+    service = sports_of(ctx)
+    view = await service.view()
+    return {
+        "teams": today(view, zone, service.now()),
+        "ask_again": view["ask_again"],
+        "zone": zone,
+    }

@@ -9,6 +9,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from unittest.mock import ANY
 
 import pytest
 
@@ -105,7 +106,7 @@ def test_teams_are_picked_from_the_list_and_switch_the_feature(house) -> None:
     client, asked = house
     leagues = client.get("/api/sports/leagues").json()["leagues"]
     assert {"id": "mls", "name": "MLS", "sport": "soccer"} in leagues
-    assert client.get("/api/sports/teams").json() == {"teams": [], "on": False}
+    assert client.get("/api/sports/teams").json() == {"teams": [], "on": False, "zone": ANY}
     off = client.get("/api/sports").json()
     assert off["teams"] == [] and off["on"] is False and "zone" in off
 
@@ -139,7 +140,7 @@ def test_teams_are_picked_from_the_list_and_switch_the_feature(house) -> None:
 
     for key in ("nhl-124292", "nfl-17", "mls-9726"):
         assert client.delete(f"/api/sports/teams/{key}").status_code == 200
-    assert client.get("/api/sports/teams").json() == {"teams": [], "on": False}
+    assert client.get("/api/sports/teams").json() == {"teams": [], "on": False, "zone": ANY}
     assert client.delete("/api/sports/teams/nfl-17").status_code == 404
 
 

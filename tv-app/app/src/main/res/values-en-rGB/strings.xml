@@ -523,6 +523,13 @@
     <string name="info_sunrise">Sunrise %1$s</string>
     <string name="info_sunrise_tomorrow">Sunrise tomorrow %1$s</string>
     <string name="info_sunset">Sunset %1$s</string>
+    <!-- Sports on the home screen's info card (#311, Sports.kt) -->
+    <string name="sports_vs">%1$s vs %2$s</string>
+    <string name="sports_at">%1$s at %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · final, %2$s</string>
+    <string name="sports_final_plain">%1$s · final</string>
+    <string name="sports_tbd">time TBD</string>
     <string name="info_tomorrow">"Tomorrow %1$s° / %2$s°  %3$s"</string>
     <string name="info_tomorrow_rain">"Tomorrow %1$s° / %2$s°  %3$s, %4$d%% rain"</string>
     <string name="info_rain_around">Rain likely around %1$s</string>

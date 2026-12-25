@@ -17,7 +17,10 @@
  *
  * One tile for every team: the one that matters most is shown (a game on,
  * then a final, then the soonest game, then the quiet ones), and a press
- * shows the next team.
+ * shows the next team. While the team shown has a game on, or one starting
+ * within half an hour (the server's `watch`, #311), a press opens "Watch on
+ * <TV>" instead (./window-sports-watch.js, its own part), whose "Next team"
+ * goes on to the next.
  */
 
 import sheetUrl from './window-sports.css?url';
@@ -94,16 +97,19 @@ export function sportsValue(view, index = 0, now = Date.now()) {
   const team = teams[((index % teams.length) + teams.length) % teams.length];
   const { game } = team;
   const zone = view.zone ?? null;
+  const watch = team.watch ? { watch: true } : {};
   if (team.show === 'live' && game) {
-    return { label: against(team, game), value: scoreOf(game), unit: game.status ? ` ${game.status}` : undefined, on: true, live: true, team: team.key };
+    return { label: against(team, game), value: scoreOf(game), unit: game.status ? ` ${game.status}` : undefined, on: true, live: true, team: team.key, ...watch };
   }
   if (team.show === 'final' && game) {
     return { label: against(team, game), value: scoreOf(game), unit: ` ${t('sports.tile.final')}`, team: team.key };
   }
   if (team.show === 'next' && game) {
     const time = game.time_known === false ? t('sports.tile.tbd') : timeWords(game.start, zone);
-    const where = game.network ? t('sports.tile.on', { time, network: game.network }) : time;
-    return { label: against(team, game), value: dayWords(game.start, now, zone), unit: ` ${where}`, team: team.key };
+    const on = game.network ? t('sports.tile.on', { time, network: game.network }) : time;
+    // A playoff game says its round ("Wild Card · 1:30 PM · CBS").
+    const where = game.round ? t('sports.tile.round', { round: game.round, rest: on }) : on;
+    return { label: against(team, game), value: dayWords(game.start, now, zone), unit: ` ${where}`, team: team.key, ...watch };
   }
   const later = team.next ? t('sports.tile.later', { day: dayWords(team.next.start, now, zone) }) : t('sports.tile.none');
   return { label: team.short || team.name, value: '', unit: later, team: team.key };
@@ -154,7 +160,12 @@ export async function installSports(w, repaint = () => (w.phone ? w.paintPhone?.
     repaint();
   };
   w.nextSports = next;
-  w.paintSports = (drawn) => paintTile(drawn, sportsValue(w.sports, index), next);
+  const press = () => {
+    if (w.justSwiped?.()) return;
+    if (sportsValue(w.sports, index).watch && w.openBuilt) openWatch(w, index, next);
+    else next();
+  };
+  w.paintSports = (drawn) => paintTile(drawn, sportsValue(w.sports, index), press);
   async function refresh() {
     let wait = RETRY_MS;
     try {
@@ -180,6 +191,21 @@ export async function installSports(w, repaint = () => (w.phone ? w.paintPhone?.
     stopBoard?.();
   };
   await refresh();
+}
+
+/** "Watch on <TV>" for the team the tile shows: its own part, fetched on the press. */
+function openWatch(w, index, next) {
+  const at = w.nav?.path?.();
+  import('./window-sports-watch.js').then(({ watchSheet }) => {
+    if (w.nav?.path?.() !== at) return;
+    const teams = Array.isArray(w.sports?.teams) ? w.sports.teams.length : 0;
+    w.openBuilt(watchSheet(w, w.sports, index, {
+      onNext: teams > 1 ? () => {
+        w.closeSheet?.();
+        next();
+      } : null,
+    }));
+  }, (error) => console.error('homeframe: the sheet could not be loaded', error));
 }
 
 /** The tile's words and its stylesheet, in before it is drawn. */

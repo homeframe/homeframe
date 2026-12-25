@@ -386,6 +386,10 @@ class SportsService:
         live = any(t["show"] == "live" for t in out)
         return {"teams": out, "live": live, "ask_again": LIVE_SECONDS if live else HA_SECONDS}
 
+    def now(self) -> datetime:
+        """The service's clock (the tests set it)."""
+        return self._now()
+
     async def team_view(self, key: str) -> dict[str, Any] | None:
         """One team as `view` gives it, or None when it is not followed."""
         return next((t for t in (await self.view())["teams"] if t["key"] == key), None)
