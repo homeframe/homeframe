@@ -26,6 +26,8 @@
  *   ctx.hass         { registry lookups, formatting helpers }
  */
 
+import { t } from '../core/i18n.js';
+
 export const WIDGET_CATEGORIES = ['entity', 'system'];
 
 /** Config field types the auto-generated admin form knows how to render (FR-B-4). */
@@ -149,4 +151,21 @@ export function defaultConfig(widget) {
     if (field.default !== undefined) config[field.key] = field.default;
   }
   return config;
+}
+
+/**
+ * A widget's name, or one of its settings' labels, in the house's language.
+ * The schema keeps its English (`displayName`, `label`: the contract wants
+ * them, and a plugin has no catalog); a built-in one that has words in a
+ * catalog names the id too (`displayNameKey`, `labelKey`), and this reads that
+ * id when it can. Looked up when asked, never at load: the language is not
+ * known until the catalogs are.
+ * @param {{ displayName?: string, displayNameKey?: string, label?: string, labelKey?: string }} item
+ */
+export function widgetWords(item) {
+  const id = item.displayNameKey ?? item.labelKey;
+  const english = item.displayName ?? item.label ?? '';
+  if (!id) return english;
+  const said = t(id);
+  return said === id ? english : said;
 }

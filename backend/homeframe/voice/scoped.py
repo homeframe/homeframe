@@ -42,7 +42,7 @@ from typing import Any
 from homeframe.core.logging import get_logger
 from homeframe.permissions.policy import Refusal
 from homeframe.permissions.voice import VoicePolicy, VoiceVerdict, check_voice, refusal_speech
-from homeframe.voice.action_words import Said
+from homeframe.voice.action_words import Said, ordinal_said, said_of
 
 log = get_logger(__name__)
 
@@ -515,16 +515,14 @@ async def _add_song(ctx: Any, room: str | None, song: str, access: dict[str, Any
                 ctx.music, player, uri, "add", str(access.get("who") or "A guest"),
                 int(access.get("limit") or 3),
                 lambda: ctx.music.play(uri, player, enqueue="add", radio_mode=False))
-            # "3rd in line" (music/guest.py) is English in every language for now.
-            if added.get("in_line"):
-                return {"ok": True, "speech": Said("song.addedInLine", song=said,
-                                                   place=str(added["in_line"]))}
+            if added.get("position"):
+                place = Said("song.inLine", ordinal=ordinal_said(int(added["position"])))
+                return {"ok": True, "speech": Said("song.addedInLine", song=said, place=place)}
             return {"ok": True, "speech": Said("song.added", song=said)}
         await ctx.music.play(uri, player, enqueue="add", radio_mode=False)
         return {"ok": True, "speech": Said("song.queued", song=said)}
     except GuestRefused as exc:
-        # The guest queue's own refusal (music/guest.py), in its English.
-        return {"ok": False, "speech": str(exc)}
+        return {"ok": False, "speech": said_of(exc)}
     except MusicError:
         log.warning("scoped_voice_queue_failed", room=room)
         return {"ok": False, "speech": Said("song.unreachable")}

@@ -7,7 +7,10 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultConfig, validateWidget } from './contract.js';
+import { defaultConfig, validateWidget, widgetWords } from './contract.js';
+import { getLocale, registerCatalog, setLocale } from '../core/i18n.js';
+import screenWords from '../i18n/en/screens.json';
+import { MEDIA_CENTER_WIDGET } from './media-center-lazy.js';
 import {
   _resetRegistry,
   candidatesForDomain,
@@ -285,5 +288,24 @@ describe('FR-W-3: no domain is unrenderable', () => {
 describe('defaultConfig', () => {
   it('derives defaults from the schema', () => {
     expect(defaultConfig(fallbackWidget)).toEqual({ show_state: true });
+  });
+});
+
+describe('widgetWords', () => {
+  it('says a built-in widget\'s name and settings in the language, else the schema\'s English', async () => {
+    registerCatalog('en', screenWords);
+    registerCatalog('de', { 'mediaCenter.field.title': 'Titel' });
+    const was = getLocale();
+    try {
+      await setLocale('de');
+      const [title, browse] = MEDIA_CENTER_WIDGET.configSchema;
+      expect(widgetWords(title)).toBe('Titel');
+      expect(widgetWords(browse)).toBe('Plex durchsuchen über');
+      // An id no catalog has: the schema's own English.
+      expect(widgetWords({ label: 'Plain', labelKey: 'no.such.id' })).toBe('Plain');
+      expect(widgetWords({ label: 'Plain' })).toBe('Plain');
+    } finally {
+      await setLocale(was);
+    }
   });
 });

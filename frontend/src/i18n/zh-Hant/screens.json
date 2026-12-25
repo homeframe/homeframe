@@ -470,5 +470,12 @@
   "mediaCenter.loading": "正在載入…",
   "mediaCenter.browseFailed": "無法瀏覽媒體庫。",
   "mediaCenter.empty": "這裡什麼都沒有。",
-  "mediaCenter.noTargets": "此卡片未設定「播放到」目標"
+  "mediaCenter.noTargets": "此卡片未設定「播放到」目標",
+  "mediaCenter.widget.name": "媒體中心",
+  "mediaCenter.field.title": "標題",
+  "mediaCenter.field.browse": "透過以下裝置瀏覽 Plex",
+  "mediaCenter.field.castTargets": "播放到（電視和喇叭）",
+  "mediaCenter.field.showRecent": "顯示最近新增",
+  "mediaCenter.field.favorites": "我的最愛（名稱=MA uri，以逗號分隔）",
+  "mediaCenter.field.musicPlayer": "Music Assistant 播放器（覆蓋）"
 }

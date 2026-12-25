@@ -104,6 +104,9 @@ class ScopedVoiceAgent(conversation.ConversationEntity):
             self.hass, user_input.context.user_id if user_input.context else None)
         if person:
             out["person"] = person
+        if language := str(user_input.language or "").strip():
+            # The answer comes back in the language it was asked in (#241).
+            out["language"] = language
         return out
 
     async def _handle(self, user_input: conversation.ConversationInput) -> str | None:

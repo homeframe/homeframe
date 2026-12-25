@@ -18,9 +18,12 @@ class ServiceError(Exception):
 
     status: HTTPStatus = HTTPStatus.BAD_REQUEST
 
-    def __init__(self, detail: str) -> None:
+    def __init__(self, detail: str, *, said: str | None = None) -> None:
         super().__init__(detail)
         self.detail = detail
+        #: The refusal as a voice says it, when it is not `detail` as it is
+        #: (a `Said`, voice/action_words.py: said in the language asked in).
+        self.said = said
 
 
 class BadRequest(ServiceError):

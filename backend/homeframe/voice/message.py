@@ -138,7 +138,8 @@ class VoiceMessages:
                     room_id, room_name = service.find_room(to.removeprefix("the "))
                 except ServiceError:
                     return NotHeard(Said("message.unknown", name=to))
-                heard = Heard("room", room_id, f"the {room_name.lower()}", message, deliver)
+                heard = Heard("room", room_id, Said("message.theRoom", room=room_name),
+                              message, deliver)
             else:
                 heard = Heard("person", entity_id, name, message, deliver)
         else:
@@ -200,7 +201,7 @@ class VoiceMessages:
             targets = [(heard.kind, heard.to, heard.name)]
         sent: list[Any] = []
         names: list[str] = []
-        refused: list[str] = []
+        refused: list[ServiceError] = []
         for kind, to, name in targets:
             try:
                 message = service.send(
@@ -212,7 +213,7 @@ class VoiceMessages:
                 )
             except ServiceError as exc:
                 # "Everyone on their phones": the ones with a phone still get it.
-                refused.append(exc.detail)
+                refused.append(exc)
                 continue
             sent.append(message)
             names.append(name)
@@ -252,10 +253,12 @@ class VoiceMessages:
         return out
 
 
-def _short(detail: str) -> str:
-    """A refusal's first sentence, for speaking ("Sam has no phone with Homeframe.")."""
-    # The messages service's refusal is its own English; only the fallback is a `Said`.
-    first = re.split(r"(?<=[.!?])\s", str(detail or "").strip(), maxsplit=1)[0]
+def _short(refusal: ServiceError) -> str:
+    """A refusal as it is spoken: its `Said` (messages/service.py), else its
+    first sentence ("Sam has no phone with Homeframe.")."""
+    if refusal.said:
+        return refusal.said
+    first = re.split(r"(?<=[.!?])\s", str(refusal.detail or "").strip(), maxsplit=1)[0]
     return first or Said("message.failed")
 
 

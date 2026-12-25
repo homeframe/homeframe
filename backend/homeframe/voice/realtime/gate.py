@@ -34,10 +34,11 @@ from datetime import datetime
 
 from homeframe.permissions.policy import Facts, is_sensitive
 from homeframe.permissions.voice import TARGET_INTENTS, VoicePolicy, check_voice, refusal_speech
+from homeframe.voice.action_words import Said
 
 #: What a refused sensitive request hears on the house's own voice.
-SENSITIVE_SPEECH = "I can't do that by voice. Use the app or the screen."
-UNKNOWN_SPEECH = "I can't do that here."
+SENSITIVE_SPEECH = Said("realtime.sensitive")
+UNKNOWN_SPEECH = Said("realtime.cannot")
 #: What the house's own realtime voice may switch. A scene, a script or an
 #: automation can reach anything inside it, so none of them, by voice, yet.
 HOUSE_DOMAINS: frozenset[str] = frozenset({

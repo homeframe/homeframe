@@ -259,5 +259,5 @@ def parse(text: str, people: list[tuple[str, str]], rooms: dict[str, str] | None
         who = Said("message.everyone") if kind == "everyone" else name
         return NotHeard(Said("message.what", who=who))
     if kind == "room":
-        name = name if name.casefold().startswith("the ") else f"the {name.lower()}"
+        name = name if name.casefold().startswith("the ") else Said("message.theRoom", room=name)
     return Heard(kind=kind, to=to, name=name, text=message, deliver=deliver, verb=verb)
