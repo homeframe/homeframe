@@ -181,6 +181,18 @@ def test_unknown_readings_are_never_faults() -> None:
     assert s.state == "working"
 
 
+def test_a_voice_assistant_that_cannot_hear_needs_attention() -> None:
+    """#327: online, connected to Home Assistant, and deaf (its microphone
+    sends no sound): said, since nothing else does. Not known is no fault."""
+    wall = dict(agent_last_seen=iso(5), last_seen=iso(5), browser_last_seen=iso(3),
+                screen_connected=True)
+    s = ss.panel_status(panel(**wall, voice_deaf=True, platform="pc"), NOW)
+    assert (s.state, s.tone) == ("attention", "warn")
+    assert "voice assistant on this mini PC can’t hear" in s.detail
+    assert ss.panel_status(panel(**wall, voice_deaf=False), NOW).state == "working"
+    assert ss.panel_status(panel(**wall), NOW).state == "working"
+
+
 def test_a_backlight_that_cannot_be_controlled_is_said_in_those_words() -> None:
     """#189: the agent reports power_ok false for a display whose own
     backlight keeps refusing writes, and leaves it lit. The list says that,

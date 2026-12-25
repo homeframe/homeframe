@@ -542,3 +542,39 @@ def test_the_still_of_a_camera_mounted_upside_down_is_turned(
     assert _top_is_red(picture) and not _top_is_red(turned)
     # A picture nobody can read is kept as it came, not lost.
     assert taken(JPEG) == JPEG
+
+
+def test_a_satellite_that_cannot_hear_is_shown_and_said(admin_client: AdminClient,
+                                                         monkeypatch) -> None:
+    """#327: the agent's own listen on the satellite's microphone rides the
+    voice report; a deaf one is in the screen's view, its list entry and its
+    history, and a hearing this server cannot read drops only itself."""
+    import time
+
+    from homeframe.panels import av
+
+    token = _wall(admin_client)
+    now = int(time.time())
+    deaf = {"result": "zeros", "peak_db": -90.3, "at": now, "linked": True, "deaf": True}
+    running = {"service": "running", "connected": True, "installed": True, "supported": True}
+    _report(admin_client, token, voice={**running, "hearing": deaf, "woke_at": now - 3600})
+    status = admin_client.get("/api/panels/kitchen/av").json()["voice"]["status"]
+    assert status["hearing"] == deaf and status["woke_at"] == now - 3600
+    listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
+    assert listed["kitchen"]["voice_deaf"] is True
+    events = admin_client.get("/api/panels/kitchen/events").json()
+    events = events if isinstance(events, list) else events.get("events", [])
+    assert any(e["kind"] == "voice_hearing" and e["deaf"] is True for e in events)
+    # It hears again.
+    _report(admin_client, token, voice={**running, "hearing": {**deaf, "result": "good",
+                                                               "peak_db": -40.0, "deaf": False}})
+    listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
+    assert listed["kitchen"]["voice_deaf"] is False
+    # An old listen says nothing either way; so does a satellite that is not running.
+    monkeypatch.setattr(av, "HEARING_FRESH_S", -1)
+    listed = {p["id"]: p for p in admin_client.get("/api/panels").json()["panels"]}
+    assert "voice_deaf" not in listed["kitchen"]
+    # A hearing in a shape this server does not know: the rest is kept.
+    _report(admin_client, token, voice={**running, "volume": 40, "hearing": {"result": "LOUD!"}})
+    status = admin_client.get("/api/panels/kitchen/av").json()["voice"]["status"]
+    assert status["volume"] == 40 and status["hearing"] is None

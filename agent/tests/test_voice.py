@@ -529,3 +529,29 @@ def test_the_follow_up_setting_after_home_assistants_answer(
     say("announce")
     say("idle")
     assert socket.sent == [{"command": "listening_start"}] * starts
+
+
+def test_the_report_says_whether_it_hears_and_when_it_last_woke(tmp_path: Path) -> None:
+    """#327: a satellite whose microphone sends nothing stays online and
+    connected; the report says what the agent's own listen last heard and
+    when the wake word was last heard, so a deaf screen shows."""
+    world = World(tmp_path)
+    heard = {"result": "zeros", "peak_db": -90.3, "at": 1, "linked": True, "deaf": True}
+    world.service._hearing = lambda: heard
+    world.service.apply_settings(ON)
+    # Not running: the agent does not listen, nothing is said about it.
+    assert world.service.report_fields()["voice"]["hearing"] is None
+    assert world.service.listening() is False
+    world.service._set("running")
+    said = world.service.report_fields()["voice"]
+    assert said["hearing"] == heard and said["woke_at"] is None
+    assert world.service.listening() is True
+    world.service.heard(json.dumps({"event": "state", "data": {"state": "wake_word"}}))
+    assert isinstance(world.service.report_fields()["voice"]["woke_at"], int)
+    # Muted: the satellite does not listen, and neither does the agent.
+    world.service.apply_settings({**ON, "muted": True})
+    assert world.service.listening() is False
+    # A failing question never loses the report.
+    world.service._hearing = lambda: 1 / 0
+    world.service.not_heard()
+    assert world.service.report_fields()["voice"]["hearing"] is None

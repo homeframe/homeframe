@@ -94,6 +94,8 @@
   "admin.sound.voice.status.running": "Running, waiting for Home Assistant to connect.",
   "admin.sound.voice.status.running.connected": "Running and connected to Home Assistant.",
   "admin.sound.voice.status.error": "Not running: {why}",
+  "admin.sound.voice.status.unknown": "On. Waiting for the screen to say how the voice assistant is doing.",
+  "admin.sound.voice.deaf": "It can’t hear: its microphone sends no sound, so it won’t wake to its wake word. Unplug the microphone and plug it back in, or restart the screen.",
   "admin.sound.voice.why.unsupported": "this screen’s computer is 32-bit, and the voice assistant needs a 64-bit one.",
   "admin.sound.voice.why.bad_settings": "the wake word or the name is not one this screen has.",
   "admin.sound.voice.why.download_failed": "the screen could not download it. Check its internet connection.",

@@ -45,6 +45,10 @@ This module is the agent's half:
   (`listening_start`). With the house's follow-up setting `always`, the
   satellite listens again after every answer, as it does by itself when Home
   Assistant's answer asks something back (`continue_conversation`).
+- **Whether it hears.** The satellite stays online with a microphone that
+  sends nothing (a USB microphone that dropped off and came back can do
+  that), so the report says what the agent's own short listen last heard
+  (av.py `hearing`) and when the wake word was last heard (`woke_at`).
 - **Its own volume.** The satellite has a playback level of its own (the
   media player Home Assistant shows), on top of the speaker's: the socket
   says it (`volume_status`), and the admin's speaker test plays at it, so
@@ -264,7 +268,15 @@ class VoiceService:
         machine: Callable[[], str] = platform.machine,
         on_change: Callable[[], None] | None = None,
         cancels_echo: Callable[[], bool] | None = None,
+        hearing: Callable[[], dict | None] | None = None,
     ) -> None:
+        # What the agent's own last listen on the satellite's microphone
+        # heard (av.py `hearing`): whether the satellite can hear at all.
+        self._hearing = hearing
+        # When the satellite last heard its wake word (Unix time), for the
+        # report: with `hearing`, how a deaf satellite is told from a quiet
+        # kitchen.
+        self.woke_at: int | None = None
         # Whether the microphone in use has the screen's speaker canceled
         # out of it (av.py `VOICE_SOURCES`).
         self._cancels_echo = cancels_echo
@@ -737,6 +749,8 @@ class VoiceService:
         event = message.get("event")
         if event == "state":
             raw_state = str(data.get("state"))
+            if raw_state == "wake_word":
+                self.woke_at = int(time.time())
             if raw_state == "wake_word" and self.realtime():
                 # Handed to the page (the satellite started no pipeline).
                 self._skip_idle = True
@@ -819,7 +833,8 @@ class VoiceService:
         nothing, and a screen whose satellite was never on says nothing."""
         now = {"service": self.service, "why": self.why, "connected": self.connected,
                "installed": self.installed, "supported": self.supported(),
-               "volume": self.reply_level(), "realtime": self.realtime()}
+               "volume": self.reply_level(), "realtime": self.realtime(),
+               "hearing": self._heard(), "woke_at": self.woke_at}
         if now == self._sent or (self._sent is None and self.service == "off"
                                  and not now["installed"]):
             return {}
@@ -828,6 +843,21 @@ class VoiceService:
 
     def not_heard(self) -> None:
         self._sent = None
+
+    def listening(self) -> bool:
+        """Whether the satellite has the microphone open now: running and
+        not muted."""
+        return self.service == "running" and not self._settings.get("muted")
+
+    def _heard(self) -> dict | None:
+        """The last listen's verdict while the satellite runs; None when it
+        does not (the agent does not listen then) or nothing was heard yet."""
+        if self._hearing is None or self.service != "running":
+            return None
+        try:
+            return self._hearing()
+        except Exception:  # noqa: BLE001 - never lose a report over it
+            return None
 
     def _close(self) -> None:
         self._stop.set()

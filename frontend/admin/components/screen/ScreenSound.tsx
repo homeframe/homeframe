@@ -381,7 +381,9 @@ function TestResult({ panelId, test }: { panelId: string; test?: AvTest }) {
 
 function voiceStatus(voice: WallVoice): string {
   const status = voice.status;
-  if (!status) return t('admin.sound.voice.status.off');
+  // On, and the screen has not said how it is doing yet (an older agent
+  // after the server restarted): not "Off".
+  if (!status) return t(voice.enabled ? 'admin.sound.voice.status.unknown' : 'admin.sound.voice.status.off');
   if (status.service === 'running' && status.connected) return t('admin.sound.voice.status.running.connected');
   if (status.service === 'error') {
     const why = status.why ?? '';
@@ -425,6 +427,9 @@ function Voice({ panel, voice, muted, onChanged }: {
         onChange={(on) => put({ enabled: on }, (saved) => t(saved.enabled ? 'admin.sound.voice.saved.on' : 'admin.sound.voice.saved.off'))}
       />
       <p className="m-0 text-sm" data-sound-voice-status={voice.status?.service ?? 'off'}>{voiceStatus(voice)}</p>
+      {voice.status?.service === 'running' && voice.status.hearing?.deaf ? (
+        <p className="m-0 max-w-(--measure) text-sm" data-sound-voice-deaf="">{t('admin.sound.voice.deaf')}</p>
+      ) : null}
       <div className="hda-frow">
         <label className="hda-frow__label" htmlFor="sound-wake">{t('admin.sound.voice.word')}</label>
         <div className="hda-frow__control">

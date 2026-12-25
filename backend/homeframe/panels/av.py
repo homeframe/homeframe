@@ -149,6 +149,28 @@ class AvReport(BaseModel):
     levels: DeviceLevels = Field(default_factory=DeviceLevels)
 
 
+#: How old the agent's last listen may be and still say whether the
+#: satellite hears (the agent listens every 5 minutes while it runs).
+HEARING_FRESH_S = 20 * 60
+
+
+class VoiceHearing(BaseModel):
+    """What the agent's own short listen on the satellite's microphone last
+    heard (agent av.py `hearing`, #327): a satellite with a microphone that
+    sends nothing stays online and connected, and hears no wake word."""
+
+    # The microphone test's words (`good`, `low`, `silent`, `no_data`, ...)
+    # and `zeros`: sound that is all zeros.
+    result: str = Field(max_length=32, pattern=r"^[a-z_]+$")
+    peak_db: float | None = Field(default=None, ge=-200, le=10)
+    # When, Unix time.
+    at: int | None = Field(default=None, ge=0)
+    # A voice source's input is joined to its device (None: not one, or not known).
+    linked: bool | None = None
+    # Nothing reaches the satellite.
+    deaf: bool = False
+
+
 class VoiceReport(BaseModel):
     """`voice` in the agent's report: the satellite's unit as the agent has it."""
 
@@ -164,6 +186,11 @@ class VoiceReport(BaseModel):
     # Whether a wake word here goes to realtime voice now (#241): False while
     # the server wants it means the satellite has no hand-over yet.
     realtime: bool | None = None
+    # Whether it hears (agent 0.7.30): a shape this server does not know is
+    # left out (`heard`), never the rest of the report.
+    hearing: VoiceHearing | None = None
+    # When it last heard its wake word, Unix time.
+    woke_at: int | None = Field(default=None, ge=0)
 
 
 class SoundSetup(BaseModel):
@@ -306,16 +333,47 @@ def heard(ctx: AppContext, panel: Panel, av: Any, voice: Any, sound_setup: Any =
                 # Something was plugged in or pulled: the screen's history says so.
                 ctx.events.record(panel.id, "av_devices", **_counts(devices))
     if voice is not None:
+        hearing = None
+        if isinstance(voice, dict):
+            voice = dict(voice)
+            hearing = voice.pop("hearing", None)
         try:
             status = VoiceReport.model_validate(voice).model_dump(mode="json")
         except ValidationError:
             return
+        try:
+            status["hearing"] = None if hearing is None else \
+                VoiceHearing.model_validate(hearing).model_dump(mode="json")
+        except ValidationError:
+            status["hearing"] = None
         kept = _kept(ctx, panel.id)
         before = kept.get("voice")
         kept["voice"] = status
         if before is None or before.get("service") != status["service"]:
             ctx.events.record(panel.id, "voice_satellite", state=status["service"],
                               why=status["why"])
+        was_deaf = bool(((before or {}).get("hearing") or {}).get("deaf"))
+        deaf = bool((status["hearing"] or {}).get("deaf"))
+        if deaf != was_deaf and (deaf or before is not None):
+            # The screen's history says when its voice stopped hearing, and
+            # when it heard again.
+            ctx.events.record(panel.id, "voice_hearing", deaf=deaf,
+                              result=status["hearing"]["result"] if status["hearing"] else None)
+
+
+def deaf(ctx: AppContext, panel: Panel, now: float | None = None) -> bool | None:
+    """Whether this wall's voice satellite runs and can't hear (#327): its
+    agent's last listen, while recent, found a microphone that sends nothing.
+    None when nothing recent says either way (an older agent, voice off, a
+    restarted server that has not heard yet): unknown is never a fault."""
+    status = ctx.av.get(panel.id, {}).get("voice") or {}
+    hearing = status.get("hearing") or {}
+    at = hearing.get("at")
+    if status.get("service") != "running" or not isinstance(at, int):
+        return None
+    if abs((now if now is not None else time.time()) - at) > HEARING_FRESH_S:
+        return None
+    return bool(hearing.get("deaf"))
 
 
 def _names(devices: dict[str, Any]) -> set[str]:

@@ -409,6 +409,19 @@ def _agent_status(
             "nothing or open things by themselves. See the screen’s Device page.",
             agent_seen,
         )
+    if not tablet and panel.get("voice_deaf") is True:
+        # The voice satellite is online and connected, and its microphone
+        # sends no sound (agent av.py `hearing`, #327): it hears no wake
+        # word, and nothing else says so. The agent asks root to restart a
+        # microphone array with a known fault by itself first.
+        return _status(
+            "attention",
+            "warn",
+            f"The voice assistant on this {device} can’t hear: its microphone sends no "
+            "sound. Unplug the microphone and plug it back in, or restart the "
+            f"{device}. See the screen’s Device page.",
+            agent_seen,
+        )
     if not tablet and _get(health, "cdp_ok") is False:
         return _status(
             "attention", "warn", "Homeframe can’t reload this screen until it restarts.", agent_seen

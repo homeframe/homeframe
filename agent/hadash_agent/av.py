@@ -29,12 +29,22 @@ them from the screen's Device page:
   would mix that one with raw and silent ones. The agent keeps a one-channel
   source made of the voice channel alone (`hf_voice_mic`), lists it as that
   device's microphone in place of the many-channel one, and picks it first.
+  The agent also checks that the voice source's input is joined to the
+  device as it is now (a device that restarted itself is a new one), and
+  makes it again when it is not (`voice_links`).
+- **Whether the voice satellite hears.** While it listens, the agent listens
+  for a second every few minutes on the same microphone and keeps the
+  verdict (`hearing`, in the voice report): a microphone that sends nothing,
+  or only zeros, leaves the satellite online and deaf. A microphone array
+  with a known fault is put right by root, as after a start.
 - **Sound setup.** What root's `sound` job last said (`sound-result.json`:
   running, done, or failed and why) rides the report, so the admin sees it
   whether or not the voice assistant is on.
 
 Privacy: nothing here opens the microphone or the camera except a test an
-admin asked for. Listing devices opens neither. (Who's looking, when it is
+admin asked for, a voice source just made (one second), and the check above
+while the voice satellite, which has the microphone open anyway, listens and
+is not muted. Only levels are kept. Listing devices opens neither. (Who's looking, when it is
 switched on for this screen's camera, is looking.py; the house camera, when it
 is switched on, is camera.py, and while it has the camera the test says so
 instead of taking a picture: `camera_use`.)
@@ -95,6 +105,22 @@ VOICE_LISTEN_S = 1.0
 VOICE_REPAIRS = 2
 #: How often the sound server is asked whether a voice source is still there.
 VOICE_CHECK_S = 60.0
+#: While the voice satellite listens (and is not muted), how often the agent
+#: listens itself for a moment, and how long: does the microphone the
+#: satellite has open send anything? One second in five minutes, one small
+#: process; only the level is kept. A microphone that sends nothing leaves
+#: the satellite online and deaf, with nothing on any page to say so.
+VOICE_HEAR_S = 300.0
+VOICE_HEAR_SECONDS = 1.0
+#: The peak, dBFS, of sound that is all zeros (one step of 16 bits at most):
+#: a voice source joined to nothing, or a device that came back from a
+#: restart sending silence it never recorded. A quiet room is louder.
+ZEROS_DB = -90.0
+#: Checks in a row that heard only zeros before the microphone is taken for
+#: deaf (one could be a room with the processing gate shut).
+ZERO_CHECKS = 2
+#: The sound server's "no device" index: a stream joined to nothing.
+NO_INDEX = 4294967295
 #: How often the camera test tries a camera the house camera's stream was
 #: asked to give up, half a second apart, until the stream has closed it.
 STREAM_LETS_GO_TRIES = 20
@@ -305,6 +331,48 @@ def voice_plan(inputs: list[dict], details: dict[str, dict], made_for: dict[str,
         elif source in made_for and made_for[source] != want["index"]:
             steps.append({"do": "reload", **step})
     return steps
+
+
+def voice_links(raw: bytes, source: str, modules: set[str] | frozenset[str] = frozenset()
+                ) -> list[int | None]:
+    """Which sources the voice source's own input listens to (`pactl -f json
+    list source-outputs`): the server index of each, None for one joined to
+    nothing. Its input is the stream named `input.<source>` (PipeWire), or
+    one its module owns. Empty when none was found (unknown, not unlinked).
+
+    Measured on PipeWire 1.4.2 (Debian 13): while the device is gone the
+    stream is joined to nothing and the voice source goes on sending zeros,
+    so the satellite neither hears nor notices; when the device comes back
+    under its name, WirePlumber joins the stream to it again."""
+    try:
+        entries = json.loads(raw or b"[]")
+    except ValueError:
+        return []
+    found: list[int | None] = []
+    for entry in entries if isinstance(entries, list) else []:
+        if not isinstance(entry, dict):
+            continue
+        properties = entry.get("properties") if isinstance(entry.get("properties"), dict) else {}
+        owner = entry.get("owner_module")
+        if properties.get("node.name") != f"input.{source}" and (
+                owner is None or str(owner) not in modules):
+            continue
+        try:
+            index = int(entry.get("source"))
+        except (TypeError, ValueError):
+            index = NO_INDEX
+        found.append(None if index in (NO_INDEX, -1) else index)
+    return found
+
+
+def hearing_result(heard: dict) -> str:
+    """A listen's verdict: the microphone test's own (`good`, `low`,
+    `silent`, `no_data`, ...), with `zeros` for sound that is all zeros."""
+    result = str(heard.get("result") or "failed")
+    peak = heard.get("peak_db")
+    if result == "silent" and (peak is None or peak <= ZEROS_DB):
+        return "zeros"
+    return result
 
 
 def with_voice_sources(inputs: list[dict], details: dict[str, dict]) -> tuple[list[dict], set[str]]:
@@ -805,7 +873,11 @@ class AvManager:
         sleep: Callable[[float], Any] | None = None,
         voice_level: Callable[[], int | None] | None = None,
         probe: Callable[[str], dict] | None = None,
+        listening: Callable[[], bool] | None = None,
     ) -> None:
+        # Whether the voice satellite listens now (running, not muted): while
+        # it does, the agent checks now and then that it has sound to hear.
+        self._listening = listening
         # The voice satellite's own playback level while it runs, so the
         # speaker test is as loud as its replies (`speaker_test`).
         self._voice_level = voice_level
@@ -853,6 +925,15 @@ class AvManager:
         # voice source left by an earlier one (`_voice_sources`).
         self._voice_deduped = False
         self._last_details: dict[str, dict] = {}
+        # Whether each voice source's input is joined to its device, as the
+        # sound server last said (`voice_links`): True, False, or None
+        # (not known).
+        self._voice_linked: dict[str, bool | None] = {}
+        # What the last listen heard (`hearing`), when it was (monotonic),
+        # and how many in a row heard only zeros.
+        self._hearing: dict | None = None
+        self._heard_at = 0.0
+        self._zeros = 0
         self._on_microphone = on_microphone
         # Asks root to put a silent microphone right; True when it did.
         self._repair = repair
@@ -878,7 +959,12 @@ class AvManager:
         elif self._voice_first and time.monotonic() - self._voice_checked > VOICE_CHECK_S:
             # A voice source lives in the sound server, not in the kernel: a
             # sound server that restarted has lost it and no card changed.
+            # And a device that restarted itself between two ticks changes
+            # no card either.
             self.refresh()
+        if self._hear_due():
+            self._heard_at = time.monotonic()
+            self._spawn(self._check_hearing, "av-hear")
         self._watch_setup()
 
     def refresh(self) -> None:
@@ -953,6 +1039,7 @@ class AvManager:
                                                      dict.fromkeys(twice, _NOT_THIS_ONE))
                          if step["do"] == "reload" and step["source"] in twice]
         self._voice_deduped = True
+        steps += self._unlinked(audio, details, steps, env)
         if not steps:
             return audio
         made = False
@@ -987,6 +1074,51 @@ class AvManager:
             self._voice_unheard = True
         return audio
 
+    def _unlinked(self, audio: dict, details: dict[str, dict], steps: list[dict],
+                  env: dict) -> list[dict]:
+        """A voice source that is there with its device, and that the plan
+        leaves alone: is its input joined to that device? When it is joined
+        elsewhere or to nothing it is made again (`reload`). One this agent
+        did not make (the agent restarted since) and that is joined to the
+        device is taken on as made for it: without that, a device that
+        restarted itself later was never seen as new, and nothing made the
+        source again, listened to it, or put the device right. It is
+        listened to once as well (`_listen_once`). A sound server that does
+        not say (no such stream listed) changes nothing."""
+        planned = {step["source"] for step in steps}
+        there = [step for step in voice_plan(audio["inputs"], details,
+                                             {rule["source"]: _NOT_THIS_ONE
+                                              for rule in VOICE_SOURCES})
+                 if step["do"] == "reload" and step["source"] not in planned]
+        if not there:
+            return []
+        try:
+            done = self._run(["pactl", "-f", "json", "list", "source-outputs"], timeout=5.0,
+                             env=env)
+            raw = done.stdout if done.returncode == 0 else b"[]"
+        except (OSError, subprocess.SubprocessError):
+            return []
+        out: list[dict] = []
+        for step in there:
+            source = step["source"]
+            links = voice_links(raw, source)
+            if not links:
+                try:
+                    links = voice_links(raw, source, set(self._voice_modules(source, env)))
+                except (OSError, subprocess.SubprocessError):
+                    links = []
+            linked = (step["index"] in links) if links else None
+            self._voice_linked[source] = linked
+            if linked is False:
+                log.warning("av_voice_source_unlinked", source=source, device=step["index"],
+                            joined=links[:3])
+                out.append(step)
+            elif source not in self._voice_made:
+                self._voice_made[source] = step["index"]
+                self._voice_unheard = True
+                log.info("av_voice_source_taken_on", source=source, linked=linked)
+        return out
+
     def _listen_once(self) -> None:
         """A voice source that was just made is listened to for a moment, with
         nobody asking: a microphone array with a known fault gives no data
@@ -1008,6 +1140,7 @@ class AvManager:
                 return
             env = self._env()
             heard = mic_test(microphone, env=env, seconds=VOICE_LISTEN_S, popen=self._popen)
+            self._note_hearing(microphone, heard)
             if heard.get("result") != "no_data":
                 log.info("av_voice_source_heard", result=heard.get("result"))
                 return
@@ -1016,6 +1149,8 @@ class AvManager:
                 return
             self._voice_repairs += 1
             again = self._put_right(microphone, env)
+            if again is not None:
+                self._note_hearing(microphone, again)
             log.info("av_voice_source_repair",
                      result=again.get("result") if again else "not_fixed")
         except Exception:
@@ -1023,6 +1158,81 @@ class AvManager:
         finally:
             with self._lock:
                 self._testing = False
+
+    # --- does the voice satellite hear? ------------------------------------------
+
+    def _hear_due(self) -> bool:
+        if self._listening is None or time.monotonic() - self._heard_at < VOICE_HEAR_S:
+            return False
+        snapshot = self._snapshot
+        if snapshot is None or not snapshot["audio"]["ok"] or self._testing or self._refreshing:
+            return False
+        try:
+            return bool(self._listening())
+        except Exception:  # noqa: BLE001 - a question about the satellite never stops a tick
+            return False
+
+    def _check_hearing(self) -> None:
+        """Listen for a moment on the microphone the satellite uses (the
+        default, which `_apply` keeps on the picked one). A USB voice source
+        that sends nothing, or only zeros `ZERO_CHECKS` times in a row, is the
+        known fault of a microphone array that restarted itself: root is
+        asked to put it right, as after a start (`VOICE_REPAIRS` in a run)."""
+        with self._lock:
+            if self._testing:
+                return
+            self._testing = True
+        try:
+            snapshot = self._snapshot
+            if snapshot is None or not snapshot["audio"]["ok"]:
+                return
+            picked = snapshot["picked"].get("microphone")
+            microphone = next((d for d in snapshot["audio"]["inputs"] if d["id"] == picked), None)
+            env = self._env()
+            heard = mic_test(microphone, env=env, seconds=VOICE_HEAR_SECONDS, popen=self._popen)
+            self._note_hearing(microphone, heard)
+            if microphone is None or not (self._hearing or {}).get("deaf"):
+                return
+            log.warning("av_microphone_deaf", result=self._hearing["result"],
+                        microphone=microphone["id"])
+            if microphone["id"] not in self._voice_first or microphone.get("bus") != "usb" \
+                    or self._repair is None or self._voice_repairs >= VOICE_REPAIRS:
+                return
+            self._voice_repairs += 1
+            again = self._put_right(microphone, env)
+            if again is not None:
+                self._zeros = 0
+                self._note_hearing(microphone, again)
+            log.info("av_voice_source_repair",
+                     result=again.get("result") if again else "not_fixed")
+        except Exception:
+            log.exception("av_hear_failed")
+        finally:
+            with self._lock:
+                self._testing = False
+
+    def _note_hearing(self, microphone: dict | None, heard: dict) -> None:
+        result = hearing_result(heard)
+        self._zeros = self._zeros + 1 if result == "zeros" else 0
+        source = microphone["id"] if microphone else None
+        linked = self._voice_linked.get(source) if source in self._voice_first else None
+        self._hearing = {
+            "result": result,
+            "peak_db": heard.get("peak_db"),
+            "at": int(time.time()),
+            "linked": linked,
+            # Nothing reaches the satellite: no data, only zeros again and
+            # again, or a voice source joined to nothing.
+            "deaf": result == "no_data" or linked is False
+                    or (result == "zeros" and self._zeros >= ZERO_CHECKS),
+        }
+
+    def hearing(self) -> dict | None:
+        """What the last listen heard, for the voice report: `result` (the
+        microphone test's word, or `zeros`), `peak_db`, `at` (Unix time),
+        `linked` (a voice source's input is joined to its device) and `deaf`.
+        None before the first."""
+        return dict(self._hearing) if self._hearing else None
 
     def _voice_modules(self, source: str, env: dict) -> list[str]:
         """The numbers of every remap module that makes `source`. From the
