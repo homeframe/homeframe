@@ -1,0 +1,14 @@
+{
+  "sports.tile.vs": "{team} ضد {opponent}",
+  "sports.tile.at": "{team} في {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "النهاية",
+  "sports.tile.live": "مباشر الآن",
+  "sports.tile.today": "اليوم",
+  "sports.tile.tomorrow": "غدًا",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "الوقت لم يُحدَّد",
+  "sports.tile.later": "التالية: {day}",
+  "sports.tile.none": "لا مباريات قريبًا",
+  "sports.tile.noTeams": "لا فرق بعد"
+}

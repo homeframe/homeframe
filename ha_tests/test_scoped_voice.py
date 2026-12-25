@@ -278,3 +278,13 @@ async def test_a_kid_tablet_home_assistant_does_not_know_is_reported_not_routed(
     report = posted(aioclient_mock, "voice/report")[-1]
     assert report["screens"]["playroom"]["routed"] is False
     assert "homeframe-playroom" in report["screens"]["playroom"]["problem"]
+
+
+def test_the_two_fallback_answers_follow_the_language() -> None:
+    from custom_components.homeframe.scoped_voice import said_in
+
+    assert said_in(NO_CHECK, "en") == NO_CHECK
+    assert said_in(NO_CHECK, None) == NO_CHECK
+    assert said_in(NO_CHECK, "fr") == NO_CHECK
+    assert said_in(NOT_UNDERSTOOD, "de-DE").startswith("Entschuldigung")
+    assert said_in(NO_CHECK, "ja") != NO_CHECK

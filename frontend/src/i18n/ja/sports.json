@@ -1,0 +1,14 @@
+{
+  "sports.tile.vs": "{team} 対 {opponent}",
+  "sports.tile.at": "{team} @ {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "試合終了",
+  "sports.tile.live": "ライブ中",
+  "sports.tile.today": "今日",
+  "sports.tile.tomorrow": "明日",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "時刻未定",
+  "sports.tile.later": "次: {day}",
+  "sports.tile.none": "まもなくの試合はありません",
+  "sports.tile.noTeams": "チームがありません"
+}

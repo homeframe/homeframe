@@ -1,0 +1,14 @@
+{
+  "sports.tile.vs": "{team} 对 {opponent}",
+  "sports.tile.at": "{team} 客场对 {opponent}",
+  "sports.tile.score": "{team}–{opponent}",
+  "sports.tile.final": "已结束",
+  "sports.tile.live": "正在直播",
+  "sports.tile.today": "今天",
+  "sports.tile.tomorrow": "明天",
+  "sports.tile.on": "{time} · {network}",
+  "sports.tile.tbd": "时间待定",
+  "sports.tile.later": "下一场:{day}",
+  "sports.tile.none": "近期没有比赛",
+  "sports.tile.noTeams": "还没有球队"
+}

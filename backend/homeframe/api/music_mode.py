@@ -163,29 +163,43 @@ def music_access(permissions: Any, principal: Any, category: str, what: str) -> 
     return permissions.music_access(caller)
 
 
-def guest_refused(exc: Any) -> HTTPException:
-    return HTTPException(exc.status, {"error": str(exc), "code": exc.code,
+def guest_refused(exc: Any, ctx: Any = None) -> HTTPException:
+    """The guest queue's refusal for the glass: said in the house's language
+    (voice/action_words.py), English where it can't be told."""
+    from homeframe.voice.action_words import in_language, said_of
+
+    language = ""
+    if ctx is not None:
+        try:
+            from homeframe.core.locale import house_locale
+            from homeframe.voice.action_words import language_of
+
+            language = language_of(house_locale(ctx.appearance.get()))
+        except Exception:  # noqa: BLE001 - a refusal is never lost for want of a language
+            language = ""
+    return HTTPException(exc.status, {"error": in_language(said_of(exc), language), "code": exc.code,
                                       **({"reason": "guest_music"} if exc.code == "not_permitted"
                                          else {})})
 
 
 async def guest_add(mode: MusicMode, access: dict[str, Any], uri: str, enqueue: str,
-                    play) -> dict[str, Any]:
+                    play, ctx: Any = None) -> dict[str, Any]:
     """A "queue only" sender's add to the session's queue (#67): the end of
     it (or next, where allowed), a song at a time, within the room's limit."""
     from homeframe.music.guest import GuestRefused, check_enqueue
+    from homeframe.voice.action_words import Said
 
     try:
         check_enqueue(enqueue, play_next=bool(access.get("play_next")))
         mode.need_active()
         queue_id = mode.queue_id
         if not queue_id:
-            raise GuestRefused("Music is not playing right now", code="not_active")
+            raise GuestRefused(Said("guestRefused.notActive"), code="not_active")
         added = await mode.guests.add(mode.music, queue_id, uri, enqueue,
                                       str(access.get("who") or "A guest"),
                                       int(access.get("limit") or 3), play)
     except GuestRefused as exc:
-        raise guest_refused(exc) from exc
+        raise guest_refused(exc, ctx) from exc
     added.pop("result", None)
     await mode.refresh_queue()
     return {**mode.state(),
@@ -265,7 +279,8 @@ def _session_routes(router: APIRouter, service: Callable[..., MusicMode],
             return await _command(mode, by, "play", args, mode.play(body.uri, body.enqueue))
         # "Queue only" (#67): checked and counted, then the same play.
         return await _command(mode, by, "guest_add", args, guest_add(
-            mode, access, body.uri, body.enqueue, lambda: mode.play(body.uri, body.enqueue)))
+            mode, access, body.uri, body.enqueue, lambda: mode.play(body.uri, body.enqueue),
+            get_context(request)))
 
     @router.post("/queue")
     async def queue(body: QueueBody, request: Request, mode: MusicMode = Depends(service),
