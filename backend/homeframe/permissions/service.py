@@ -340,17 +340,22 @@ class Permissions:
         return self._grant_words(detail)
 
     def _grant_words(self, detail: dict[str, Any]) -> str:
+        # A `Said` (voice/action_words.py): English here, and a grant by voice
+        # says it in the request's language.
+        from homeframe.voice.action_words import WORDS, Said
+
         capability = str(detail.get("capability") or "")
         if capability == "things":
             names = []
             for entity in detail.get("entities") or []:
                 fact = self.facts(str(entity))
                 names.append(fact.name if fact is not None and fact.name else str(entity))
-            return ("use " + ", ".join(names)) if names else "use some things"
-        return {"cameras": "see the cameras", "music": "control the music",
-                "media": "use the TV and music", "climate": "change the heating and cooling",
-                "lists": "change the lists", "calendars": "change the calendars",
-                }.get(capability, f"switch the {capability}")
+            return Said("grantWords.things", names=", ".join(names)) if names else Said(
+                "grantWords.someThings")
+        if f"grantWords.{capability}" in WORDS["en"] and capability not in (
+                "things", "switch", "someThings"):
+            return Said(f"grantWords.{capability}")
+        return Said("grantWords.switch", capability=capability)
 
     def shadow(self, config: PermissionsConfig) -> Permissions:
         """This service reading `config` instead of the stored record, for the

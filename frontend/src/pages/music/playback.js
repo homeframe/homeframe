@@ -13,6 +13,7 @@ import { matchRooms } from '../music-mode/match.js';
 import { subtitleFor } from './model.js';
 import { artwork } from './parts.js';
 import { t } from '../../core/i18n.js';
+import './words.js';
 
 /**
  * The session's rooms these players are, when music mode is on and every one
@@ -43,7 +44,7 @@ export function installPlayback(f) {
     const rooms = session ? sessionRoomsFor(players) : null;
     if (!rooms) return null;
     const reply = await session.play(item, enqueue);
-    if (reply === null) throw new Error('Music mode did not take that');
+    if (reply === null) throw new Error(t('music.play.modeRefused'));
     return rooms;
   };
 
@@ -92,7 +93,7 @@ export function installPlayback(f) {
     }
     const chosen = allPlayers().filter((player) => state.selected.has(player.id));
     if (!chosen.length) {
-      const message = state.players.length ? 'Pick a room first' : 'No speakers available';
+      const message = state.players.length ? t('music.guest.pickRoom') : t('music.guest.noSpeakers');
       say(message, 'error');
       answer(row, message, 'error');
       return;
@@ -100,22 +101,22 @@ export function installPlayback(f) {
     if (inflight(item.uri)) return;
     state.inflight.add(item.uri);
     const names = chosen.map((player) => isolate(player.name)); // drawn only
-    say(`Starting in ${names.join(' + ')}…`);
-    answer(row, 'Starting…', 'busy');
+    say(t('music.play.startingIn', { rooms: names.join(' + ') }));
+    answer(row, t('music.play.starting'), 'busy');
     try {
       // Always the list form: one entry plays plainly, several play as one
       // synced group — the server owns that distinction, and play-to-each
       // would give N queues drifting apart within a minute.
       if (await viaSession(item, chosen)) {
-        say(`Playing in music mode · ${names.join(' + ')}`, 'ok');
-        answer(row, 'Playing', 'ok');
+        say(t('music.play.inMode', { rooms: names.join(' + ') }), 'ok');
+        answer(row, t('music.play.playing'), 'ok');
         return;
       }
       await ctx.api.musicPlay(item.uri, chosen.map((player) => player.id));
-      say(`Playing in ${names.join(' + ')}`, 'ok');
-      answer(row, 'Playing', 'ok');
+      say(t('music.play.playingIn', { rooms: names.join(' + ') }), 'ok');
+      answer(row, t('music.play.playing'), 'ok');
     } catch (error) {
-      const message = error?.message ?? 'Could not play that';
+      const message = error?.message ?? t('music.play.failed');
       say(message, 'error');
       // The failure stays on the row rather than reverting to "Play", because
       // a control that looks untouched after a failed press invites the same
@@ -128,22 +129,22 @@ export function installPlayback(f) {
 
   /* Where a queue verb goes: the same rooms a play would, through the same
    * grouped call — `enqueue` rides the existing /api/music/play contract. */
-  const playTo = async (item, players, { enqueue = '' } = {}, verb = 'Play') => {
+  const playTo = async (item, players, { enqueue = '' } = {}, verb = t('music.list.play')) => {
     if (!players.length) {
-      say(state.players.length ? 'Pick a room first' : 'No speakers available', 'error');
+      say(state.players.length ? t('music.guest.pickRoom') : t('music.guest.noSpeakers'), 'error');
       return;
     }
     if (inflight(item.uri)) return;
     state.inflight.add(item.uri);
     const names = players.map((player) => isolate(player.name)).join(' + ');
-    say(enqueue ? `${verb} — sending to ${names}…` : `Starting in ${names}…`);
+    say(enqueue ? t('music.play.sendingTo', { verb, rooms: names }) : t('music.play.startingIn', { rooms: names }));
     try {
       const ids = players.map((player) => player.id);
       if (await viaSession(item, players, enqueue || 'play')) {
         say(
-          enqueue === 'next' ? 'Playing next in music mode'
-            : enqueue ? 'Added to the queue in music mode'
-              : `Playing in music mode · ${names}`,
+          enqueue === 'next' ? t('music.play.nextInMode')
+            : enqueue ? t('music.play.queuedInMode')
+              : t('music.play.inMode', { rooms: names }),
           'ok',
         );
         return;
@@ -151,13 +152,13 @@ export function installPlayback(f) {
       if (enqueue) await ctx.api.musicPlay(item.uri, ids, { enqueue });
       else await ctx.api.musicPlay(item.uri, ids);
       say(
-        enqueue === 'next' ? `Playing next in ${names}`
-          : enqueue ? `Added to the queue in ${names}`
-            : `Playing in ${names}`,
+        enqueue === 'next' ? t('music.play.nextIn', { rooms: names })
+          : enqueue ? t('music.play.queuedIn', { rooms: names })
+            : t('music.play.playingIn', { rooms: names }),
         'ok',
       );
     } catch (error) {
-      say(error?.message ?? 'Could not play that', 'error');
+      say(error?.message ?? t('music.play.failed'), 'error');
     } finally {
       state.inflight.delete(item.uri);
     }
@@ -203,7 +204,7 @@ export function installPlayback(f) {
     if (!optionsItem) return;
     const item = optionsItem;
     const chosen = chosenPlayers();
-    const here = chosen.length ? chosen.map((player) => isolate(player.name)).join(' + ') : 'pick a room';
+    const here = chosen.length ? chosen.map((player) => isolate(player.name)).join(' + ') : t('music.play.pickARoom');
     const act = (label, sub, run, primary = false) =>
       el('button', {
         class: ['hd-musicopts__act', primary ? 'is-primary' : null],
@@ -222,15 +223,15 @@ export function installPlayback(f) {
       return;
     }
     optsActs.replaceChildren(
-      act('Play here', here, () => playTo(item, chosen), true),
-      act('Play everywhere', 'every speaker', () => playTo(item, allPlayers(), {}, 'Play everywhere')),
-      act('Play next', here, () => playTo(item, chosen, { enqueue: 'next' }, 'Play next')),
-      act('Add to queue', here, () => playTo(item, chosen, { enqueue: 'add' }, 'Add to queue')),
+      act(t('music.play.here'), here, () => playTo(item, chosen), true),
+      act(t('music.play.everywhere'), t('music.play.everySpeaker'), () => playTo(item, allPlayers(), {}, t('music.play.everywhere'))),
+      act(t('music.guest.playNext'), here, () => playTo(item, chosen, { enqueue: 'next' }, t('music.guest.playNext'))),
+      act(t('music.guest.addToQueue'), here, () => playTo(item, chosen, { enqueue: 'add' }, t('music.guest.addToQueue'))),
       // Music mode's way in from a result: into the running session, or a
       // new one started with this.
       getMusicMode().active
-        ? act('Play in music mode', musicModeLabel(), () => f.openMusicMode?.(item))
-        : act('Play in rooms…', 'start music mode', () => f.openMusicMode?.(item)),
+        ? act(t('music.play.inMusicMode'), musicModeLabel(), () => f.openMusicMode?.(item))
+        : act(t('music.play.inRooms'), t('music.play.startMode'), () => f.openMusicMode?.(item)),
     );
   }
   function openOptions(item) {
@@ -247,7 +248,7 @@ export function installPlayback(f) {
       }),
       el('button', {
         class: 'hd-musicopts__close',
-        attrs: { type: 'button', 'aria-label': 'Close options' },
+        attrs: { type: 'button', 'aria-label': t('music.play.closeOptions') },
         text: '\u00d7',
         on: { click: closeOptions },
       }),

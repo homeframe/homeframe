@@ -44,13 +44,15 @@ import { Section } from '../Shell';
 import { Note, Segmented } from '../ui/ad';
 import { Copyable } from '../ui/Copyable';
 import { t } from '../../../src/core/i18n.js';
+import { inline } from '../../lib/inline';
 
 export type PiPath = 'imager' | 'line' | 'ssh';
 
+/** The three ways, each with the catalog id of its label. */
 const PATHS: Array<{ value: PiPath; label: string }> = [
-  { value: 'imager', label: 'New Pi: Raspberry Pi Imager' },
-  { value: 'line', label: 'It already has Raspberry Pi OS' },
-  { value: 'ssh', label: 'Adopt over SSH' },
+  { value: 'imager', label: 'admin.pi.paths.path.imager' },
+  { value: 'line', label: 'admin.pi.paths.path.line' },
+  { value: 'ssh', label: 'admin.pi.paths.path.ssh' },
 ];
 
 export function useOneLine(): { line: OneLine | null; error: string | null } {
@@ -72,7 +74,7 @@ export function PiPaths({ found }: { found?: { name: string; round: number } }) 
     <div className="hda-stack min-w-0 max-w-(--measure)">
       {/* A Pi found on the network already runs an OS: it starts on the other ways, at SSH. */}
       {found ? null : <PiImagePath version={line?.release} />}
-      <OtherWays title="Other ways: the official Raspberry Pi OS" open={Boolean(found)}>
+      <OtherWays title={t('admin.pi.paths.otherWays')} open={Boolean(found)}>
         <OfficialPaths found={found} line={line} error={error} />
       </OtherWays>
       <DeviceTiers />
@@ -86,60 +88,45 @@ function PiImagePath({ version }: { version?: string }) {
   const list = imageUrl(version, IMAGER_FILES.list);
   return (
     <div className="hda-stack" data-path="image">
-      <h3 className="hda-h3">Write the Homeframe image with Raspberry Pi Imager</h3>
+      <h3 className="hda-h3">{t('admin.pi.paths.image.title')}</h3>
       <a className="hda-btn hda-btn--primary hda-btn--wrap self-start" href={manifest} download>
         <Download aria-hidden="true" size={16} />
-        Download the Homeframe Imager file
+        {t('admin.pi.paths.image.download')}
       </a>
       <p className="m-0 hda-dim text-sm [overflow-wrap:anywhere]">
-        {IMAGER_FILES.manifest}{version ? `, version ${version}` : ''}. A small file: Imager downloads the image itself and
-        checks it.
+        {version
+          ? t('admin.pi.paths.image.fileNoteVersion', { file: IMAGER_FILES.manifest, version })
+          : t('admin.pi.paths.image.fileNote', { file: IMAGER_FILES.manifest })}
       </p>
       <StepPictures>
         <ImagerPicture />
         <CodePicture />
       </StepPictures>
       <ol className="m-0 grid list-decimal gap-2xs ps-[1.4em] text-sm text-ink-2 [overflow-wrap:anywhere]">
-        <li>
-          Install <On>Raspberry Pi Imager</On> 2.0 or newer on your computer, and put the microSD card in.
-        </li>
-        <li>
-          Double-click the file you downloaded. Imager opens with <On>Homeframe</On> in its list of operating systems.
-        </li>
-        <li>For <On>Device</On>, pick your Pi. For <On>Operating System</On>, pick <On>Homeframe</On>. For <On>Storage</On>, pick the card.</li>
-        <li>
-          When Imager offers to customize the OS, set a <On>hostname</On> (like hall-screen), a <On>username and password</On>,
-          your <On>Wi-Fi</On> name, password and country, and your <On>time zone</On>. SSH is not needed.
-        </li>
-        <li>Write the card, put it in the Pi, connect the screen and switch it on.</li>
-        <li>
-          In a few minutes the Pi finds this Homeframe server and shows a code and a setup key. It appears at the top of this
-          page under <On>Waiting to be set up</On>. Choose <On>Adopt</On> and type both.
-        </li>
+        <li>{inline('admin.pi.paths.image.install', { imager: <On>Raspberry Pi Imager</On> })}</li>
+        <li>{inline('admin.pi.paths.image.open', { homeframe: <On>Homeframe</On> })}</li>
+        <li>{inline('admin.pi.paths.image.pick', { device: <On>{t('admin.pi.paths.menu.device')}</On>, os: <On>{t('admin.pi.paths.menu.os')}</On>, homeframe: <On>Homeframe</On>, storage: <On>{t('admin.pi.paths.menu.storage')}</On> })}</li>
+        <li>{inline('admin.pi.paths.customize', { hostname: <On>{t('admin.pi.paths.menu.hostname')}</On>, userpass: <On>{t('admin.pi.paths.menu.userpass')}</On>, wifi: <On>{t('admin.pi.paths.menu.wifi')}</On>, timezone: <On>{t('admin.pi.paths.menu.timezone')}</On> })}</li>
+        <li>{t('admin.pi.paths.image.write')}</li>
+        <li>{inline('admin.pi.paths.image.appears', { waiting: <On>{t('admin.pi.paths.menu.waiting')}</On>, adopt: <On>{t('admin.pi.paths.menu.adopt')}</On> })}</li>
       </ol>
-      <p className="m-0 hda-dim text-sm">
-        No network at first start (no cable, and Wi-Fi not set in Imager)? The screen shows its own Wi-Fi setup: pick your
-        network there.
-      </p>
+      <p className="m-0 hda-dim text-sm">{t('admin.pi.paths.image.noNetwork')}</p>
       <p className="m-0 hda-dim text-sm"><ServerAddress /></p>
-      <OtherWays title="The file does not open Imager?">
+      <OtherWays title={t('admin.pi.paths.image.fileFails')}>
         <p className="m-0 text-sm">
-          Open this link instead: <a href={imagerLink(list)}>Open Homeframe in Raspberry Pi Imager</a>. Or, in Imager, choose{' '}
-          <On>App Options</On>, then <On>Content Repository</On>, then <On>Use custom URL</On>, and paste this address:
+          {inline('admin.pi.paths.image.link', { link: <a href={imagerLink(list)}>{t('admin.pi.paths.image.linkText')}</a>, appOptions: <On>{t('admin.pi.paths.menu.appOptions')}</On>, repo: <On>{t('admin.pi.paths.menu.repo')}</On>, customUrl: <On>{t('admin.pi.paths.menu.customUrl')}</On> })}
         </p>
-        <Copyable label="Homeframe's list for Imager" text={list} rows={2} />
+        <Copyable label={t('admin.pi.paths.image.listLabel')} text={list} rows={2} />
       </OtherWays>
-      <OtherWays title="Advanced: the image file">
+      <OtherWays title={t('admin.pi.paths.image.advanced')}>
         <p className="m-0 text-sm">
-          You can also write the image file with Imager's <On>Use custom</On>, or another card writer. Imager then offers no
-          Wi-Fi, user or other settings, so the Pi needs a network cable, or you pick your Wi-Fi on the screen's own setup
-          when it starts.
+          {inline('admin.pi.paths.image.advancedBody', { useCustom: <On>{t('admin.pi.paths.menu.useCustom')}</On> })}
         </p>
-        <ImageDownload file={IMAGE_FILES.pi} version={version} size="1 GB" label="Download the image file" quiet />
+        <ImageDownload file={IMAGE_FILES.pi} version={version} size="1 GB" label={t('admin.pi.paths.image.downloadFile')} quiet />
       </OtherWays>
       <p className="m-0 hda-dim text-sm">
-        Updates come by themselves afterwards; you never need to write the card again.{' '}
-        <HelpLink article="raspberry-pi-imager">Each Imager screen, step by step</HelpLink>
+        {t('admin.pi.paths.image.updates')}{' '}
+        <HelpLink article="raspberry-pi-imager">{t('admin.pi.paths.image.help')}</HelpLink>
       </p>
     </div>
   );
@@ -155,11 +142,10 @@ function OfficialPaths({ found, line, error }: { found?: { name: string; round: 
     : null;
   return (
     <>
-      <Segmented<PiPath> label="How to set it up" value={path} onChange={setPath} options={PATHS} />
+      <Segmented<PiPath> label={t('admin.pi.paths.official.how')} value={path} onChange={setPath} options={PATHS.map((p) => ({ ...p, label: t(p.label) }))} />
       {local && path !== 'ssh' ? (
         <Note tone="alert">
-          This page is open at {window.location.hostname}, which a Pi cannot reach. Open Homeframe by its name or address on
-          your network, then copy the lines from there.
+          {t('admin.pi.paths.official.local', { host: window.location.hostname })}
         </Note>
       ) : null}
       {path === 'imager' && (missing ?? <ImagerPath line={line} />)}
@@ -167,8 +153,8 @@ function OfficialPaths({ found, line, error }: { found?: { name: string; round: 
       {path === 'ssh' && (
         <>
           <p className="m-0 hda-dim text-sm">
-            For a Pi with SSH turned on. You type its password once; it is not kept, and this server leaves its own key
-            on the Pi instead. <HelpLink article="raspberry-pi-ssh">How to turn on SSH and find the Pi's address</HelpLink>
+            {t('admin.pi.paths.ssh.intro')}{' '}
+            <HelpLink article="raspberry-pi-ssh">{t('admin.pi.paths.ssh.help')}</HelpLink>
           </p>
           <PiSetup key={found?.round ?? 0} found={found?.name} />
         </>
@@ -181,35 +167,28 @@ function ImagerPath({ line }: { line: OneLine | null }) {
   return (
     <div className="hda-stack" data-path="imager">
       <ol className="m-0 grid list-decimal gap-2xs ps-[1.4em] text-sm text-ink-2 [overflow-wrap:anywhere]">
-        <li>Put the microSD card in your computer and open <On>Raspberry Pi Imager</On>.</li>
+        <li>{inline('admin.pi.paths.imager.open', { imager: <On>Raspberry Pi Imager</On> })}</li>
         <li>
-          For <On>Device</On>, pick your Pi. For <On>Operating System</On>, pick <On>Raspberry Pi OS (other)</On>, then{' '}
-          <On>Raspberry Pi OS Lite (64-bit)</On>. For <On>Storage</On>, pick the card.
+          {inline('admin.pi.paths.imager.pick', { device: <On>{t('admin.pi.paths.menu.device')}</On>, os: <On>{t('admin.pi.paths.menu.os')}</On>, other: <On>{t('admin.pi.paths.menu.piosOther')}</On>, lite: <On>{t('admin.pi.paths.menu.piosLite')}</On>, storage: <On>{t('admin.pi.paths.menu.storage')}</On> })}
+        </li>
+        <li>{inline('admin.pi.paths.customize', { hostname: <On>{t('admin.pi.paths.menu.hostname')}</On>, userpass: <On>{t('admin.pi.paths.menu.userpass')}</On>, wifi: <On>{t('admin.pi.paths.menu.wifi')}</On>, timezone: <On>{t('admin.pi.paths.menu.timezone')}</On> })}</li>
+        <li>{inline('admin.pi.paths.imager.eject', { bootfs: <On>bootfs</On> })}</li>
+        <li>
+          {inline('admin.pi.paths.imager.edit', { userData: <On>user-data</On>, bootfs: <On>bootfs</On>, runcmd: <On>runcmd:</On> })}
         </li>
         <li>
-          When Imager offers to customize the OS, set a <On>hostname</On> (like hall-screen), a <On>username and password</On>,
-          your <On>Wi-Fi</On> name, password and country, and your <On>time zone</On>. SSH is not needed.
-        </li>
-        <li>Write the card. When it is done, take the card out and put it back in: a drive called <On>bootfs</On> appears.</li>
-        <li>
-          Open the file <On>user-data</On> on bootfs in a text editor, add the lines below at the end, and save. If the file
-          already has a line <On>runcmd:</On>, put the two lines that start with a dash under that line instead.
+          {t('admin.pi.paths.imager.first')}
         </li>
         <li>
-          Eject the card, put it in the Pi, connect the screen and switch it on. The first start takes about 15 minutes:
-          the Pi installs the screen software from this server, restarts once and then shows a code.
-        </li>
-        <li>
-          It appears at the top of this page under <On>Waiting to be set up</On>. Choose <On>Adopt</On> and type the code
-          (and the setup key, if the screen shows one).
+          {inline('admin.pi.paths.imager.adopt', { waiting: <On>{t('admin.pi.paths.menu.waiting')}</On>, adopt: <On>{t('admin.pi.paths.menu.adopt')}</On> })}
         </li>
       </ol>
       {line
-        ? <Copyable label="First-boot lines for user-data" text={line.first_boot} rows={6} />
-        : <p className="hda-dim m-0" role="status">Getting the lines…</p>}
+        ? <Copyable label={t('admin.pi.paths.imager.linesLabel')} text={line.first_boot} rows={6} />
+        : <p className="hda-dim m-0" role="status">{t('admin.pi.paths.imager.gettingLines')}</p>}
       <p className="m-0 hda-dim text-sm">
-        No user-data file on the card? An older Imager or image wrote it. Use <On>It already has Raspberry Pi OS</On> instead.{' '}
-        <HelpLink article="raspberry-pi-imager">Each Imager screen, step by step</HelpLink>
+        {inline('admin.pi.paths.imager.noUserData', { line: <On>{t('admin.pi.paths.path.line')}</On> })}{' '}
+        <HelpLink article="raspberry-pi-imager">{t('admin.pi.paths.image.help')}</HelpLink>
       </p>
     </div>
   );
@@ -219,15 +198,14 @@ function OneLinePath({ line }: { line: OneLine | null }) {
   return (
     <div className="hda-stack" data-path="line">
       <p className="m-0">
-        On the Pi, open a terminal (a keyboard on the Pi, or SSH from a computer) and paste this line. The Pi must be on
-        your home network. It installs the screen software (about 10 minutes), restarts once and then shows a code.
+        {t('admin.pi.paths.line.intro')}
       </p>
       {line
-        ? <Copyable label="The line to paste on the Pi" text={line.command} rows={3} hint={line.version ? `Installs version ${line.version}.` : undefined} />
-        : <p className="hda-dim m-0" role="status">Getting the line…</p>}
+        ? <Copyable label={t('admin.pi.paths.line.label')} text={line.command} rows={3} hint={line.version ? t('admin.pi.paths.line.version', { version: line.version }) : undefined} />
+        : <p className="hda-dim m-0" role="status">{t('admin.pi.paths.line.getting')}</p>}
       <p className="m-0 hda-dim text-sm">
-        It checks that what it downloads is what this server made, then asks for the Pi's own password (sudo). The screen then
-        appears under <On>Waiting to be set up</On>. <HelpLink article="raspberry-pi-ssh">How to open a terminal on the Pi over SSH</HelpLink>
+        {inline('admin.pi.paths.line.note', { waiting: <On>{t('admin.pi.paths.menu.waiting')}</On> })}{' '}
+        <HelpLink article="raspberry-pi-ssh">{t('admin.pi.paths.line.help')}</HelpLink>
       </p>
     </div>
   );
@@ -242,8 +220,8 @@ export function AddPi({ focus = false, prefill }: { focus?: boolean; prefill?: {
   return (
     <Section
       id="pi-add"
-      title="Add a wall screen (Raspberry Pi)"
-      hint="Write the Homeframe image to a card with Raspberry Pi Imager, switch the Pi on, and adopt it here with the code on its screen."
+      title={t('admin.pi.paths.add.title')}
+      hint={t('admin.pi.paths.add.hint')}
     >
       {/* A Pi found on the network has been flashed and switched on already:
           it starts on the SSH guide, at finding it, with its name filled in. */}

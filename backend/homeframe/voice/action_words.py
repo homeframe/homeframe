@@ -1,6 +1,8 @@
 """Household actions' answers in the language they were asked in (#241, #304).
 
-voice/actions.py and voice/grant.py never write an answer out: each is a
+voice/actions.py, voice/grant.py, voice/message.py, the scoped voice's song
+answers (voice/scoped.py) and its refusals (permissions/voice.py) never write
+an answer out: each is a
 `Said`, a sentence id from `WORDS` with its values ("camera.on", camera=…,
 target=…). A `Said` is a `str` that reads as its English, so the code and its
 tests read English as before; `in_language` says it again in the language the
@@ -20,9 +22,10 @@ whole sentence, so a new English answer never breaks a translation.
 - `{name!c}`: the value with a capital first letter, where a sentence starts
   with it in English. Other languages write `{name}` when they have no capitals.
 
-Pure: every answer can be pinned in a test. The Arabic is Modern Standard
-Arabic written by the project, waiting for a native speaker's review
-(docs/TRANSLATING.md).
+Pure but for `request_language`: every answer can be pinned in a test. The
+Arabic is Modern Standard Arabic written by the project, waiting for a native
+speaker's review; the German is machine-drafted (informal "du"), waiting for
+one too (docs/TRANSLATING.md).
 """
 
 from __future__ import annotations
@@ -124,6 +127,64 @@ WORDS: dict[str, dict[str, str]] = {
         "sensitive.alarm": "the alarm",
         "sensitive.cameras": "the cameras",
         "sensitive.admin": "the admin pages",
+        # Said back when a grant by voice is given (voice/grant.py).
+        "grant.doneUse": "Okay, {name} can use {place} for {duration}, until {time}.",
+        "grant.doneCan": "Okay, {name} can {words} for {duration}, until {time}.",
+        "duration.hour": "{count} hour",
+        "duration.hours": "{count} hours",
+        "duration.minute": "{count} minute",
+        "duration.minutes": "{count} minutes",
+        "duration.both": "{hours} and {minutes}",
+        # What a grant lets one do (permissions/service.py grant_words).
+        "grantWords.cameras": "see the cameras",
+        "grantWords.music": "control the music",
+        "grantWords.media": "use the TV and music",
+        "grantWords.climate": "change the heating and cooling",
+        "grantWords.lists": "change the lists",
+        "grantWords.calendars": "change the calendars",
+        "grantWords.lights": "switch the lights",
+        "grantWords.switches": "switch the switches",
+        "grantWords.fans": "switch the fans",
+        "grantWords.covers": "switch the covers",
+        "grantWords.vacuums": "switch the vacuums",
+        "grantWords.switch": "switch the {capability}",
+        "grantWords.things": "use {names}",
+        "grantWords.someThings": "use some things",
+        # Messages by voice (voice/message.py, voice/message_words.py).
+        "message.phone": "Okay, I'll send it to {who}'s phone.",
+        "message.phones": "Okay, I'll send it to everyone's phones.",
+        "message.tell": "Okay, I'll tell {who}.",
+        "message.tell.phoneToo": "Okay, I'll tell {who}, on their phone too.",
+        "message.tell.phonesToo": "Okay, I'll tell {who}, on their phones too.",
+        "message.tell.whenHome": "Okay, I'll tell {who} when they're home.",
+        "message.remind": "Okay, I'll remind {who}.",
+        "message.remind.phoneToo": "Okay, I'll remind {who}, on their phone too.",
+        "message.remind.phonesToo": "Okay, I'll remind {who}, on their phones too.",
+        "message.remind.whenHome": "Okay, I'll remind {who} when they're home.",
+        "message.ask": "Okay, I'll ask {who}.",
+        "message.ask.phoneToo": "Okay, I'll ask {who}, on their phone too.",
+        "message.ask.phonesToo": "Okay, I'll ask {who}, on their phones too.",
+        "message.ask.whenHome": "Okay, I'll ask {who} when they're home.",
+        "message.everyone": "everyone",
+        "message.unknown": "I don't know anyone called {name}.",
+        "message.whoFor": "Who is the message for?",
+        "message.what": "What should I tell {who}?",
+        "message.nobodyHome": "There's nobody else home to tell.",
+        "message.failed": "I couldn't send that.",
+        # A Kid or Guest screen's voice, refused (permissions/voice.py SPEECH).
+        "refusal.kid": "That needs a grown-up.",
+        "refusal.guest": "That's not available on this screen.",
+        # A song to the queue from a scoped screen (voice/scoped.py queue_song).
+        "song.which": "Which song?",
+        "song.noRoom": "I don't know which room this is.",
+        "song.noMusic": "There's no music in this room.",
+        "song.notPlaying": "Nothing is playing here. Start the music first.",
+        "song.notFound": "I couldn't find {song}.",
+        "song.by": "{name} by {artist}",
+        "song.added": "Added {song}.",
+        "song.addedInLine": "Added {song}. It's {place}.",
+        "song.queued": "Added {song} to the queue.",
+        "song.unreachable": "I couldn't reach the music right now.",
     },
     # Needs a native speaker's review (docs/TRANSLATING.md).
     "ar": {
@@ -209,6 +270,205 @@ WORDS: dict[str, dict[str, str]] = {
         "sensitive.alarm": "جهاز الإنذار",
         "sensitive.cameras": "الكاميرات",
         "sensitive.admin": "صفحات الإدارة",
+        "grant.doneUse": "حسنًا، يمكن لـ{name} استخدام {place} لمدة {duration}، حتى {time}.",
+        "grant.doneCan": "حسنًا، يمكن لـ{name} {words} لمدة {duration}، حتى {time}.",
+        "duration.hour": "{count} ساعة",
+        "duration.hours": "{count} ساعات",
+        "duration.minute": "{count} دقيقة",
+        "duration.minutes": "{count} دقيقة",
+        "duration.both": "{hours} و{minutes}",
+        "grantWords.cameras": "رؤية الكاميرات",
+        "grantWords.music": "التحكم في الموسيقى",
+        "grantWords.media": "استخدام التلفاز والموسيقى",
+        "grantWords.climate": "تغيير التدفئة والتبريد",
+        "grantWords.lists": "تغيير القوائم",
+        "grantWords.calendars": "تغيير التقاويم",
+        "grantWords.lights": "التحكم في الأضواء",
+        "grantWords.switches": "التحكم في المفاتيح",
+        "grantWords.fans": "التحكم في المراوح",
+        "grantWords.covers": "التحكم في الستائر",
+        "grantWords.vacuums": "التحكم في المكانس الآلية",
+        "grantWords.switch": "التحكم في {capability}",
+        "grantWords.things": "استخدام {names}",
+        "grantWords.someThings": "استخدام بعض الأشياء",
+        "message.phone": "حسنًا، سأرسلها إلى هاتف {who}.",
+        "message.phones": "حسنًا، سأرسلها إلى هواتف الجميع.",
+        "message.tell": "حسنًا، سأخبر {who}.",
+        "message.tell.phoneToo": "حسنًا، سأخبر {who}، على هاتفه أيضًا.",
+        "message.tell.phonesToo": "حسنًا، سأخبر {who}، على هواتفهم أيضًا.",
+        "message.tell.whenHome": "حسنًا، سأخبر {who} عند عودته إلى المنزل.",
+        "message.remind": "حسنًا، سأذكّر {who}.",
+        "message.remind.phoneToo": "حسنًا، سأذكّر {who}، على هاتفه أيضًا.",
+        "message.remind.phonesToo": "حسنًا، سأذكّر {who}، على هواتفهم أيضًا.",
+        "message.remind.whenHome": "حسنًا، سأذكّر {who} عند عودته إلى المنزل.",
+        "message.ask": "حسنًا، سأسأل {who}.",
+        "message.ask.phoneToo": "حسنًا، سأسأل {who}، على هاتفه أيضًا.",
+        "message.ask.phonesToo": "حسنًا، سأسأل {who}، على هواتفهم أيضًا.",
+        "message.ask.whenHome": "حسنًا، سأسأل {who} عند عودته إلى المنزل.",
+        "message.everyone": "الجميع",
+        "message.unknown": "لا أعرف أحدًا باسم {name}.",
+        "message.whoFor": "لمن الرسالة؟",
+        "message.what": "بماذا أخبر {who}؟",
+        "message.nobodyHome": "لا يوجد أحد آخر في المنزل لأخبره.",
+        "message.failed": "لم أستطع إرسال ذلك.",
+        "refusal.kid": "هذا يحتاج إلى شخص بالغ.",
+        "refusal.guest": "هذا غير متاح على هذه الشاشة.",
+        "song.which": "أي أغنية؟",
+        "song.noRoom": "لا أعرف أي غرفة هذه.",
+        "song.noMusic": "لا توجد موسيقى في هذه الغرفة.",
+        "song.notPlaying": "لا شيء يُشغَّل هنا. شغّل الموسيقى أولًا.",
+        "song.notFound": "لم أجد {song}.",
+        "song.by": "{name} لـ{artist}",
+        "song.added": "أضفت {song}.",
+        "song.addedInLine": "أضفت {song}. ({place})",
+        "song.queued": "أضفت {song} إلى قائمة الانتظار.",
+        "song.unreachable": "لم أستطع الوصول إلى الموسيقى الآن.",
+    },
+    # German, machine-drafted (informal "du"); native review welcome (docs/TRANSLATING.md).
+    # A target is said as the subject ("der Fernseher") and a view as the object
+    # ("den Kalender"), so the sentences are built around that.
+    "de": {
+        "target.every": "jeder Bildschirm",
+        "target.tv": "der Fernseher",
+        "target.room": "{kind} im Raum {room}",
+        "target.kind.screen": "der Bildschirm",
+        "target.kind.tv": "der Fernseher",
+        "view.calendar": "den Kalender",
+        "view.photos": "die Fotos",
+        "view.brief": "die Morgenübersicht",
+        "view.weather": "das Wetter",
+        "view.cameras": "die Kameras",
+        "view.shopping": "die Einkaufsliste",
+        "screens.none": "Es gibt noch keine Bildschirme.",
+        "screens.noTv": "Im Raum {room} gibt es keinen Fernseher.",
+        "screens.noScreen": "Im Raum {room} gibt es keinen Bildschirm.",
+        "screens.notFound": "Ich habe keinen Bildschirm namens {name} gefunden.",
+        "which.tv": "Welcher Fernseher?",
+        "which.screen": "Welcher Bildschirm?",
+        "which.camera": "Welche Kamera?",
+        "notNow": "Das konnte ich gerade nicht machen.",
+        "notTv": "{target!c} ist kein Fernseher.",
+        "off.target": "{target!c} ist aus.",
+        "off.tv": "Der Fernseher ist aus.",
+        "off.tvs": "Die Fernseher sind aus.",
+        "notConnected": "{target!c} ist gerade nicht verbunden.",
+        "camera.notFound": "Ich habe keine Kamera namens {name} gefunden.",
+        "camera.on": "Okay, {target} zeigt jetzt die Kamera {camera}.",
+        "show.what": ("Ich kann den Kalender, das Wetter, die Einkaufsliste, die Kameras, die "
+                      "Fotos oder die Morgenübersicht anzeigen."),
+        "show.cant": "{target!c} kann {view} nicht anzeigen.",
+        "show.gapOff": "{target!c} hat {view} ausgeschaltet.",
+        "show.gapMissing": "{target!c} hat {view} nicht eingerichtet.",
+        "show.calendarToday": "Okay, {target} zeigt jetzt den Kalender von heute.",
+        "show.doneOne": "Okay, {target} zeigt jetzt {view}.",
+        "show.doneMany": "Okay, {target} zeigt jetzt {view}.",
+        "shopping.empty": "Die Einkaufsliste ist leer.",
+        "clear.done": "Okay, {target} ist jetzt frei.",
+        "list.what": "Was soll ich hinzufügen?",
+        "list.added": "Ich habe {item} zur Liste {name} hinzugefügt.",
+        "who.unknown": "Ich weiß nicht, wer fragt.",
+        "who.noOne": "Ich kenne niemanden und keinen Raum namens {name}.",
+        "calendar.private": "Der Kalender von {name} ist privat.",
+        "events.none": "Heute steht nichts im Kalender.",
+        "events.noneFor": "{name} hat heute nichts vor.",
+        "events.today": "Heute: {events}.",
+        "events.todayFor": "{name} hat heute: {events}.",
+        "event.allDay": "{title} ganztägig",
+        "event.allDayFor": "{title} ganztägig für {who}",
+        "event.at": "{title} um {time}",
+        "event.atFor": "{title} um {time} für {who}",
+        "events.more": "{count} weitere",
+        "clock.hourAm": "{hour} Uhr vormittags",
+        "clock.hourPm": "{hour} Uhr nachmittags",
+        "clock.minuteAm": "{hour}:{minute} Uhr vormittags",
+        "clock.minutePm": "{hour}:{minute} Uhr nachmittags",
+        "list.two": "{first} und {second}",
+        "list.many": "{rest} und {last}",
+        "list.sep": ", ",
+        "list.all": "{items}",
+        "grant.notSetUp": "Die Berechtigungen sind nicht eingerichtet.",
+        "grant.notKnown": "Nur ein Erwachsener, den ich erkenne, kann per Sprache Zugriff geben.",
+        "grant.sensitive": ("{thing!c} kann ich nicht per Sprache freigeben. Ein Admin kann das "
+                            "in den Berechtigungen von Homeframe freigeben, mit einer "
+                            "Bestätigung."),
+        "grant.what": ("Per Sprache kann ich das Licht, die Ventilatoren, die Jalousien, die "
+                       "Heizung, den Fernseher, die Musik, die Listen oder die Kalender "
+                       "freigeben."),
+        "grant.howLong": "Für wie lange?",
+        "grant.tooLong": ("Per Sprache kann ein Zugriff höchstens einen Tag dauern. Für länger "
+                          "nutze die Seite „Berechtigungen“ in Homeframe."),
+        "grant.whoUnknown": "Ich weiß nicht, wer {who} ist.",
+        "grant.whoFor": "Für wen ist es?",
+        "grant.already": "Das kannst du schon.",
+        "grant.notNeeded": ("{name} braucht das nicht: Per Sprache bekommen nur Kinder oder "
+                            "Gäste Zugriff."),
+        "grant.stayEnded": ("Der Aufenthalt von {name} ist vorbei. Ein Admin kann ihn in "
+                            "Homeframe verlängern."),
+        "grant.denied": ("Ein Admin hat festgelegt, dass {name} das nie bekommen darf, also kann "
+                         "ich es nicht freigeben."),
+        "grant.notLimited": "{place!c} ist nicht eingeschränkt, es gibt also nichts freizugeben.",
+        "grant.failed": "Das konnte ich nicht freigeben.",
+        "sensitive.locks": "die Schlösser",
+        "sensitive.doors": "die Türen",
+        "sensitive.garage": "die Garage",
+        "sensitive.gate": "das Tor",
+        "sensitive.alarm": "die Alarmanlage",
+        "sensitive.cameras": "die Kameras",
+        "sensitive.admin": "die Admin-Seiten",
+        "grant.doneUse": "Okay, {place} ist {duration} lang für {name} freigegeben, bis {time}.",
+        "grant.doneCan": "Okay, {name} darf {duration} lang {words}, bis {time}.",
+        "duration.hour": "{count} Stunde",
+        "duration.hours": "{count} Stunden",
+        "duration.minute": "{count} Minute",
+        "duration.minutes": "{count} Minuten",
+        "duration.both": "{hours} und {minutes}",
+        "grantWords.cameras": "die Kameras sehen",
+        "grantWords.music": "die Musik steuern",
+        "grantWords.media": "den Fernseher und die Musik nutzen",
+        "grantWords.climate": "die Heizung und Kühlung einstellen",
+        "grantWords.lists": "die Listen ändern",
+        "grantWords.calendars": "die Kalender ändern",
+        "grantWords.lights": "das Licht schalten",
+        "grantWords.switches": "die Schalter schalten",
+        "grantWords.fans": "die Ventilatoren schalten",
+        "grantWords.covers": "die Jalousien bedienen",
+        "grantWords.vacuums": "die Saugroboter steuern",
+        "grantWords.switch": "{capability} schalten",
+        "grantWords.things": "{names} nutzen",
+        "grantWords.someThings": "einige Dinge nutzen",
+        "message.phone": "Okay, ich schicke es an das Handy von {who}.",
+        "message.phones": "Okay, ich schicke es an alle Handys.",
+        "message.tell": "Okay, ich sage es {who}.",
+        "message.tell.phoneToo": "Okay, ich sage es {who}, auch auf dem Handy.",
+        "message.tell.phonesToo": "Okay, ich sage es {who}, auch auf den Handys.",
+        "message.tell.whenHome": "Okay, ich sage es {who}, sobald die Person zu Hause ist.",
+        "message.remind": "Okay, ich schicke {who} eine Erinnerung.",
+        "message.remind.phoneToo": "Okay, ich schicke {who} eine Erinnerung, auch auf das Handy.",
+        "message.remind.phonesToo": "Okay, ich schicke {who} eine Erinnerung, auch auf die Handys.",
+        "message.remind.whenHome": ("Okay, ich schicke {who} eine Erinnerung, sobald die Person "
+                                    "zu Hause ist."),
+        "message.ask": "Okay, ich stelle {who} die Frage.",
+        "message.ask.phoneToo": "Okay, ich stelle {who} die Frage, auch auf dem Handy.",
+        "message.ask.phonesToo": "Okay, ich stelle {who} die Frage, auch auf den Handys.",
+        "message.ask.whenHome": "Okay, ich stelle {who} die Frage, sobald die Person zu Hause ist.",
+        "message.everyone": "allen",
+        "message.unknown": "Ich kenne niemanden namens {name}.",
+        "message.whoFor": "Für wen ist die Nachricht?",
+        "message.what": "Was soll ich {who} sagen?",
+        "message.nobodyHome": "Es ist sonst niemand zu Hause, dem ich es sagen kann.",
+        "message.failed": "Das konnte ich nicht senden.",
+        "refusal.kid": "Dafür brauchst du einen Erwachsenen.",
+        "refusal.guest": "Das ist auf diesem Bildschirm nicht verfügbar.",
+        "song.which": "Welches Lied?",
+        "song.noRoom": "Ich weiß nicht, welcher Raum das ist.",
+        "song.noMusic": "In diesem Raum gibt es keine Musik.",
+        "song.notPlaying": "Hier läuft gerade nichts. Starte zuerst die Musik.",
+        "song.notFound": "Ich habe {song} nicht gefunden.",
+        "song.by": "{name} von {artist}",
+        "song.added": "Ich habe {song} hinzugefügt.",
+        "song.addedInLine": "Ich habe {song} hinzugefügt. ({place})",
+        "song.queued": "Ich habe {song} zur Warteschlange hinzugefügt.",
+        "song.unreachable": "Ich konnte die Musik gerade nicht erreichen.",
     },
 }
 
@@ -268,6 +528,14 @@ class Said(str):
     def said(self, language: str) -> str:
         return render(self.key, language, self.values)
 
+    def __reduce__(self) -> tuple[Any, ...]:
+        # A copy (copy.deepcopy, a dataclass's asdict) is the same answer.
+        return (_said_again, (self.key, self.values))
+
+
+def _said_again(key: str, values: dict[str, Any]) -> Said:
+    return Said(key, **values)
+
 
 def language_of(tag: str | None) -> str:
     """The language part of a tag ("ar-EG" → "ar"); "" for none."""
@@ -282,3 +550,26 @@ def in_language(speech: str | None, language: str | None) -> str | None:
     if isinstance(speech, Said):
         return speech.said(language_of(language))
     return str(speech)
+
+
+def request_language(ctx: Any, body: dict[str, Any]) -> str:
+    """The language to answer a voice request in: the voice pipeline's, when
+    the integration sent it (`language`); else that of the screen that heard
+    it, else the house's. "" when none can be told (English)."""
+    said = language_of(body.get("language"))
+    if said:
+        return said
+    try:
+        from homeframe.core.locale import house_locale
+        from homeframe.voice.scoped import scoped_voice_of
+
+        try:
+            heard = scoped_voice_of(ctx)._panel_for(body)  # noqa: SLF001
+        except Exception:  # noqa: BLE001 - a satellite that is no screen
+            heard = None
+        panels = ctx.panels.list() if heard else []
+        panel = next((p for p in panels if p.id == heard), None)
+        return language_of(house_locale(ctx.appearance.get(),
+                                        screen=getattr(panel, "locale", None)))
+    except Exception:  # noqa: BLE001 - an answer is never lost for want of a language
+        return ""

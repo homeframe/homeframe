@@ -38,7 +38,8 @@ async def test_the_intent_sends_the_words_as_said_and_speaks_the_answer(
     )
     assert response.speech["plain"]["speech"] == "Okay, I'll tell Sam."
     assert posted(aioclient_mock, "voice/message") == [{
-        "text": "tell Sam dinner's ready", "satellite": "dev-kitchen", "device": "dev-kitchen"}]
+        "text": "tell Sam dinner's ready", "satellite": "dev-kitchen", "device": "dev-kitchen",
+        "language": "en"}]
 
 
 async def test_the_intent_names_the_speaker_when_home_assistant_knows_them(
@@ -52,7 +53,7 @@ async def test_the_intent_names_the_speaker_when_home_assistant_knows_them(
     )
     # No sentence (an intent fired by hand): the slots, as a sentence.
     assert posted(aioclient_mock, "voice/message") == [
-        {"text": "tell Sam hi", "person": "person.alex"}]
+        {"text": "tell Sam hi", "person": "person.alex", "language": "en"}]
 
 
 async def test_the_intent_says_so_when_it_was_not_a_message_or_homeframe_is_away(

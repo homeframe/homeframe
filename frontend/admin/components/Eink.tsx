@@ -60,14 +60,14 @@ export function interval(seconds: number | null): string {
 
 /** "just now", "12 min ago", "3 h ago", "2 days ago". */
 export function ago(iso: string | null, now = Date.now()): string {
-  if (!iso) return 'never';
+  if (!iso) return t('admin.eink.ago.never');
   const minutes = Math.round((now - Date.parse(iso)) / 60_000);
-  if (Number.isNaN(minutes)) return 'never';
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (Number.isNaN(minutes)) return t('admin.eink.ago.never');
+  if (minutes < 1) return t('admin.eink.ago.justNow');
+  if (minutes < 60) return t('admin.eink.ago.minutes', { minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 48) return `${hours} h ago`;
-  return `${Math.round(hours / 24)} days ago`;
+  if (hours < 48) return t('admin.eink.ago.hours', { hours });
+  return t('admin.eink.ago.days', { days: Math.round(hours / 24) });
 }
 
 function RoomBoard({ rooms, boards, room, board, onRoom, onBoard }: {
@@ -80,15 +80,15 @@ function RoomBoard({ rooms, boards, room, board, onRoom, onBoard }: {
 }) {
   return (
     <>
-      <Field label="Room" hint="Its alerts, notes and occupancy (faster refresh when someone is there).">
+      <Field label={t('admin.eink.room.label')} hint={t('admin.eink.room.hint')}>
         <Select value={room} onChange={(event) => onRoom(event.target.value)}>
-          <option value="">No room (the whole house)</option>
+          <option value="">{t('admin.eink.room.none')}</option>
           {rooms.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
         </Select>
       </Field>
-      <Field label="Board" hint="The board whose weather, calendars and tiles it shows. Unset: the room's.">
+      <Field label={t('admin.eink.board.label')} hint={t('admin.eink.board.hint')}>
         <Select value={board} onChange={(event) => onBoard(event.target.value)}>
-          <option value="">The room's board</option>
+          <option value="">{t('admin.eink.board.rooms')}</option>
           {boards.filter((b) => b.published).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
         </Select>
       </Field>
@@ -100,11 +100,11 @@ function RoomBoard({ rooms, boards, room, board, onRoom, onBoard }: {
 /** The key and config of an ESPHome display, the one time the key is shown. */
 function KeyReveal({ keyed, onDone }: { keyed: EinkKeyed; onDone: () => void }) {
   return (
-    <Section id="eink-key" title={`${isolate(keyed.display.name)}: its config`}
-      hint="The key is shown this once. Put the line below in the ESPHome add-on's Secrets, then paste the config as a new device and install it over USB the first time.">
-      <Copyable label="For ESPHome's secrets.yaml" text={keyed.secrets} rows={2} />
-      <Copyable label="The device's config" text={keyed.yaml} rows={18} />
-      <Button variant="primary" onClick={onDone}>Done</Button>
+    <Section id="eink-key" title={t('admin.eink.key.title', { name: isolate(keyed.display.name) })}
+      hint={t('admin.eink.key.hint')}>
+      <Copyable label={t('admin.eink.key.secrets')} text={keyed.secrets} rows={2} />
+      <Copyable label={t('admin.eink.key.config')} text={keyed.yaml} rows={18} />
+      <Button variant="primary" onClick={onDone}>{t('admin.eink.done')}</Button>
     </Section>
   );
 }
@@ -119,12 +119,12 @@ function AddTrmnl({ rooms, boards, onAdded }: {
   const [board, setBoard] = useState('');
   const [status, setStatus] = useState<Feedback>(null);
   const add = async () => {
-    setStatus({ tone: 'busy', message: 'Adding…' });
+    setStatus({ tone: 'busy', message: t('admin.eink.trmnl.adding') });
     try {
       const { display } = await api.claimEink({
         code: code.trim(), name: name.trim() || undefined, room_id: room || undefined, board_id: board || undefined,
       });
-      setStatus({ tone: 'ok', message: `${isolate(display.name)} is added. It shows its picture at its next wake.` });
+      setStatus({ tone: 'ok', message: t('admin.eink.trmnl.added', { name: isolate(display.name) }) });
       setCode('');
       setName('');
       onAdded();
@@ -133,14 +133,14 @@ function AddTrmnl({ rooms, boards, onAdded }: {
     }
   };
   return (
-    <Section id="eink-add-trmnl" title="Add a TRMNL display"
-      hint={`In the display's Wi-Fi setup, choose a custom server and type ${origin}. It then shows a six-letter code: type it here.`}>
-      <Field label="The code it shows">
+    <Section id="eink-add-trmnl" title={t('admin.eink.trmnl.title')}
+      hint={t('admin.eink.trmnl.hint', { origin })}>
+      <Field label={t('admin.eink.trmnl.code')}>
         <Input id="eink-trmnl-code" mono value={code} maxLength={12} onChange={(event) => setCode(event.target.value.toUpperCase())} />
       </Field>
-      <Field label="Name"><Input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} /></Field>
+      <Field label={t('admin.eink.name')}><Input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} /></Field>
       <RoomBoard rooms={rooms} boards={boards} room={room} board={board} onRoom={setRoom} onBoard={setBoard} />
-      <Button variant="primary" disabled={code.trim().length < 4} onClick={add}>Add display</Button>
+      <Button variant="primary" disabled={code.trim().length < 4} onClick={add}>{t('admin.eink.trmnl.add')}</Button>
       <Status status={status} />
     </Section>
   );
@@ -160,7 +160,7 @@ function AddEsphome({ listing, rooms, boards, onKeyed }: {
   const [status, setStatus] = useState<Feedback>(null);
   const models = listing.models.filter((m) => m.protocol === 'esphome');
   const add = async () => {
-    setStatus({ tone: 'busy', message: 'Adding…' });
+    setStatus({ tone: 'busy', message: t('admin.eink.trmnl.adding') });
     try {
       const keyed = await api.addEsphomeEink({
         name: name.trim(), model, server: server.trim(), room_id: room || undefined, board_id: board || undefined,
@@ -173,19 +173,19 @@ function AddEsphome({ listing, rooms, boards, onKeyed }: {
     }
   };
   return (
-    <Section id="eink-add-esphome" title="Add an ESPHome display"
-      hint="An ESP32 e-paper board you flash from Home Assistant's ESPHome add-on. Homeframe writes its config; nothing is sent to the device from here.">
-      <Field label="Name"><Input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} /></Field>
-      <Field label="Board model">
+    <Section id="eink-add-esphome" title={t('admin.eink.esphome.title')}
+      hint={t('admin.eink.esphome.hint')}>
+      <Field label={t('admin.eink.name')}><Input value={name} maxLength={128} onChange={(event) => setName(event.target.value)} /></Field>
+      <Field label={t('admin.eink.esphome.model')}>
         <Select value={model} onChange={(event) => setModel(event.target.value as EinkModelId)}>
           {models.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </Select>
       </Field>
       <RoomBoard rooms={rooms} boards={boards} room={room} board={board} onRoom={setRoom} onBoard={setBoard} />
-      <Field label="Server address the display uses" hint="As the display reaches it on your network: http://address:port.">
+      <Field label={t('admin.eink.esphome.server')} hint={t('admin.eink.esphome.serverHint')}>
         <Input mono value={server} onChange={(event) => setServer(event.target.value)} />
       </Field>
-      <Button variant="primary" disabled={!name.trim()} onClick={add}>Add and make its config</Button>
+      <Button variant="primary" disabled={!name.trim()} onClick={add}>{t('admin.eink.esphome.add')}</Button>
       <Status status={status} />
     </Section>
   );
@@ -202,19 +202,19 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
   const [nonce, setNonce] = useState(0);
   const [width, height] = size.split('x').map(Number) as [number, number];
   return (
-    <Section id="eink-preview" title="Preview" hint="What a display of this size would show now, drawn by the server.">
-      <Field label="Size">
+    <Section id="eink-preview" title={t('admin.eink.preview.title')} hint={t('admin.eink.preview.hint')}>
+      <Field label={t('admin.eink.preview.size')}>
         <Select value={size} onChange={(event) => setSize(event.target.value)}>
           {listing.sizes.map((s) => (
             <option key={`${s.width}x${s.height}`} value={`${s.width}x${s.height}`}>{s.width} × {s.height}</option>
           ))}
         </Select>
       </Field>
-      <Field label="Grays">
+      <Field label={t('admin.eink.preview.grays')}>
         <Select value={String(levels)} onChange={(event) => setLevels(Number(event.target.value))}>
-          <option value="2">Black and white</option>
-          <option value="4">4 grays</option>
-          <option value="16">16 grays</option>
+          <option value="2">{t('admin.eink.preview.bw')}</option>
+          <option value="4">{t('admin.eink.preview.gray4')}</option>
+          <option value="16">{t('admin.eink.preview.gray16')}</option>
         </Select>
       </Field>
       <RoomBoard rooms={rooms} boards={boards} room={room} board={board} onRoom={setRoom} onBoard={setBoard} />
@@ -223,12 +223,12 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
         <ScreenLanguage id="eink-preview-language" value={locale} house={house} onChange={setLocale} />
         <span className="hda-field__hint" id="eink-preview-language-hint">{t('admin.eink.preview.language.hint')}</span>
       </div>
-      <Check label="A made-up household (before Home Assistant is connected)" checked={sample}
+      <Check label={t('admin.eink.preview.sample')} checked={sample}
         onChange={(event) => setSample(event.target.checked)} />
-      <Button size="sm" onClick={() => setNonce(nonce + 1)}>Draw again</Button>
+      <Button size="sm" onClick={() => setNonce(nonce + 1)}>{t('admin.eink.preview.again')}</Button>
       <img
         className="max-w-full border"
-        alt={`E-ink preview, ${width} by ${height}`}
+        alt={t('admin.eink.preview.alt', { width: String(width), height: String(height) })}
         src={withBase(previewUrl({ width, height, levels, room_id: room || undefined, board_id: board || undefined, sample, locale: locale || undefined }, nonce))}
       />
     </Section>
@@ -283,13 +283,13 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
   const lines = notesFrom(notes);
   const tooLong = lines.filter((line) => line.length > MAX_NOTE_LENGTH).length;
   const problem = lines.length > MAX_NOTES
-    ? `At most ${MAX_NOTES} notes (${lines.length} now).`
+    ? t('admin.eink.notes.atMost', { max: MAX_NOTES, count: lines.length })
     : tooLong
-      ? `${tooLong === 1 ? 'A note is' : `${tooLong} notes are`} over ${MAX_NOTE_LENGTH} characters.`
+      ? t('admin.eink.notes.tooLong', { count: tooLong, max: MAX_NOTE_LENGTH })
       : null;
   const minutes = Math.round(urgent.urgent_seconds / 60);
   const save = async () => {
-    setStatus({ tone: 'busy', message: 'Saving…' });
+    setStatus({ tone: 'busy', message: t('admin.eink.settings.saving') });
     try {
       await api.patchEink(display.id, {
         notes: lines,
@@ -305,20 +305,20 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           urgent_per_day: clamp(urgent.urgent_per_day, 0, 48, 12),
         },
       });
-      setStatus({ tone: 'ok', message: 'Saved. It shows at the display’s next wake.' });
+      setStatus({ tone: 'ok', message: t('admin.eink.settings.saved') });
       onSaved();
     } catch (cause) {
       setStatus({ tone: 'error', message: said(cause) });
     }
   };
   return (
-    <div className="basis-full" role="group" aria-label={`${isolate(display.name)} settings`}>
-      <Field label="Notes along the bottom (one per line; one is shown each day)"
-        hint={`${lines.length} of ${MAX_NOTES}, up to ${MAX_NOTE_LENGTH} characters each. None: no band.`}
+    <div className="basis-full" role="group" aria-label={t('admin.eink.settings.group', { name: isolate(display.name) })}>
+      <Field label={t('admin.eink.notes.label')}
+        hint={t('admin.eink.notes.hint', { count: lines.length, max: MAX_NOTES, length: MAX_NOTE_LENGTH })}
         error={problem ?? undefined}>
         <Textarea rows={5} value={notes} onChange={(event) => setNotes(event.target.value)} />
       </Field>
-      <Field label="Show this note instead (optional)" hint="Shown every day while it is set; clear it to go back to the list.">
+      <Field label={t('admin.eink.override.label')} hint={t('admin.eink.override.hint')}>
         <Input value={override} maxLength={MAX_NOTE_LENGTH} onChange={(event) => setOverride(event.target.value)} />
       </Field>
       <div className="hda-field">
@@ -338,33 +338,33 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           ))}
         </Select>
       </Field>
-      <Field label="Wake early for alerts"
-        hint="The display cannot be woken, so an alert shows at its next wake. While one at this level is up it wakes sooner, within a budget, so it never costs much battery. At night only critical alerts do; on a low battery nothing does.">
+      <Field label={t('admin.eink.urgent.label')}
+        hint={t('admin.eink.urgent.hint')}>
         <Select value={urgent.urgent_severity}
           onChange={(event) => setUrgent({ ...urgent, urgent_severity: event.target.value as Urgent['urgent_severity'] })}>
-          <option value="critical">Critical alerts only</option>
-          <option value="warning">Warnings and critical alerts</option>
-          <option value="info">Every alert</option>
-          <option value="off">Never</option>
+          <option value="critical">{t('admin.eink.urgent.critical')}</option>
+          <option value="warning">{t('admin.eink.urgent.warning')}</option>
+          <option value="info">{t('admin.eink.urgent.info')}</option>
+          <option value="off">{t('admin.eink.urgent.off')}</option>
         </Select>
       </Field>
       {urgent.urgent_severity !== 'off' ? (
         <div className="hda-fields hda-fields--pair">
-          <Field label="Early wake every (minutes)">
+          <Field label={t('admin.eink.urgent.every')}>
             <Input type="number" min={2} max={15} value={minutes}
               onChange={(event) => setUrgent({ ...urgent, urgent_seconds: Number(event.target.value) * 60 })} />
           </Field>
-          <Field label="Early wakes per alert">
+          <Field label={t('admin.eink.urgent.perAlert')}>
             <Input type="number" min={1} max={10} value={urgent.urgent_per_alert}
               onChange={(event) => setUrgent({ ...urgent, urgent_per_alert: Number(event.target.value) })} />
           </Field>
-          <Field label="Early wakes per day">
+          <Field label={t('admin.eink.urgent.perDay')}>
             <Input type="number" min={0} max={48} value={urgent.urgent_per_day}
               onChange={(event) => setUrgent({ ...urgent, urgent_per_day: Number(event.target.value) })} />
           </Field>
         </div>
       ) : null}
-      <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>Save settings</Button>
+      <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>{t('admin.eink.settings.save')}</Button>
       <Status status={status} />
     </div>
   );
@@ -380,7 +380,7 @@ function DisplayRow({ display, rooms, onChanged, onKeyed }: {
   const [status, setStatus] = useState<Feedback>(null);
   const room = rooms.find((r) => r.id === display.room_id)?.name;
   const remove = async () => {
-    if (!(await confirmDialog({ title: `Remove ${isolate(display.name)}?`, body: 'It stops getting pictures. A TRMNL can be added again after a reset; an ESPHome board needs a new config.', action: 'Remove' }))) return;
+    if (!(await confirmDialog({ title: t('admin.eink.row.removeTitle', { name: isolate(display.name) }), body: t('admin.eink.row.removeBody'), action: t('admin.eink.row.remove') }))) return;
     try {
       await api.deleteEink(display.id);
       onChanged();
@@ -396,7 +396,7 @@ function DisplayRow({ display, rooms, onChanged, onKeyed }: {
     }
   };
   const rotate = async () => {
-    if (!(await confirmDialog({ title: `A new key for ${isolate(display.name)}?`, body: 'The old key stops working: the board needs the new one in its secrets before its next wake.', action: 'Make a new key', tone: 'default' }))) return;
+    if (!(await confirmDialog({ title: t('admin.eink.row.newKeyTitle', { name: isolate(display.name) }), body: t('admin.eink.row.newKeyBody'), action: t('admin.eink.row.newKeyAction'), tone: 'default' }))) return;
     try {
       onKeyed(await api.newEinkKey(display.id, origin));
     } catch (cause) {
@@ -412,37 +412,37 @@ function DisplayRow({ display, rooms, onChanged, onKeyed }: {
           : <Chip tone="ok">{display.reader ? t(`admin.eink.reader.chip.${display.reader}`) : display.protocol === 'trmnl' ? 'TRMNL' : 'ESPHome'}</Chip>}
         {display.overdue ? <>{' '}<Chip tone="alert">{t('admin.eink.overdue.chip')}</Chip></> : null}
         <div>
-          {display.model_name} · {display.width} × {display.height} · {display.levels === 2 ? 'black and white' : `${display.levels} grays`}
+          {display.model_name} · {display.width} × {display.height} · {display.levels === 2 ? t('admin.eink.row.blackWhite') : t('admin.eink.row.grays', { levels: display.levels })}
           {room ? ` · ${room}` : ''}
         </div>
         <div>
           {t('admin.eink.lastSeen', { time: ago(display.last_seen) })}
-          {display.battery_percent !== null ? ` · battery ${display.battery_percent}%` : ''}
-          {display.last_refresh_seconds !== null ? ` · next in ${interval(display.last_refresh_seconds)} (${display.last_refresh_reason})` : ''}
+          {display.battery_percent !== null ? ` · ${t('admin.eink.row.battery', { percent: display.battery_percent })}` : ''}
+          {display.last_refresh_seconds !== null ? ` · ${t('admin.eink.row.next', { interval: interval(display.last_refresh_seconds), reason: display.last_refresh_reason })}` : ''}
         </div>
         {display.overdue ? <div role="alert">{t('admin.eink.overdue.hint')}</div> : null}
         <Status status={status} />
       </div>
       <Button size="sm" onClick={() => setPreview(preview === null ? Date.now() : null)}>
-        {preview === null ? 'Preview' : 'Hide preview'}
+        {preview === null ? t('admin.eink.row.preview') : t('admin.eink.row.hidePreview')}
       </Button>
       {display.status === 'active' ? (
-        <Button size="sm" onClick={() => setSettings(!settings)}>{settings ? 'Hide settings' : 'Settings'}</Button>
+        <Button size="sm" onClick={() => setSettings(!settings)}>{settings ? t('admin.eink.row.hideSettings') : t('admin.eink.row.settings')}</Button>
       ) : null}
       {display.protocol === 'esphome' ? (
         <>
-          <Button size="sm" onClick={showConfig}>{config === null ? 'Config' : 'Hide config'}</Button>
-          <Button size="sm" onClick={rotate}>New key</Button>
+          <Button size="sm" onClick={showConfig}>{config === null ? t('admin.eink.row.config') : t('admin.eink.row.hideConfig')}</Button>
+          <Button size="sm" onClick={rotate}>{t('admin.eink.row.newKey')}</Button>
         </>
       ) : null}
       {display.reader ? <Button size="sm" onClick={rotate}>{t('admin.eink.reader.newKey')}</Button> : null}
-      <Button size="sm" variant="danger" onClick={remove}>Remove</Button>
+      <Button size="sm" variant="danger" onClick={remove}>{t('admin.eink.row.remove')}</Button>
       {preview !== null ? (
-        <img className="max-w-full border basis-full" alt={`What ${display.name} shows`} src={withBase(displayPreviewUrl(display.id, preview))} />
+        <img className="max-w-full border basis-full" alt={t('admin.eink.row.shows', { name: display.name })} src={withBase(displayPreviewUrl(display.id, preview))} />
       ) : null}
       {settings && display.reader ? <div className="basis-full"><ReaderTurn display={display} onSaved={onChanged} /></div> : null}
       {settings ? <DisplaySettings display={display} onSaved={onChanged} /> : null}
-      {config !== null ? <div className="basis-full"><Copyable label={`${display.name}'s config`} text={config} rows={18} /></div> : null}
+      {config !== null ? <div className="basis-full"><Copyable label={t('admin.eink.row.configOf', { name: display.name })} text={config} rows={18} /></div> : null}
     </li>
   );
 }
@@ -471,35 +471,35 @@ export function Eink({ dashboards, focus }: { dashboards: DashboardSummary[]; fo
   if (keyed) return <KeyReveal keyed={keyed} onDone={() => { setKeyed(null); load(); }} />;
   if (!listing) {
     return (
-      <Section id="eink" title="E-ink displays">
+      <Section id="eink" title={t('admin.eink.list.title')}>
         {error ? (
           <div className="hda-row">
-            <Status status={{ tone: 'error', message: `Could not read the displays: ${error}` }} className="hda-grow" />
-            <Button onClick={load}>Try again</Button>
+            <Status status={{ tone: 'error', message: t('admin.eink.list.couldNot', { error }) }} className="hda-grow" />
+            <Button onClick={load}>{t('admin.eink.list.retry')}</Button>
           </div>
-        ) : <Empty nothingToDo>Loading…</Empty>}
+        ) : <Empty nothingToDo>{t('admin.eink.list.loading')}</Empty>}
       </Section>
     );
   }
   const waiting = listing.displays.filter((d) => d.status === 'pending');
   return (
     <>
-      <Section id="eink" title="E-ink displays"
-        hint="Battery e-paper screens: they wake, show the house as their room's board has it, and sleep — longer at night, shorter when someone is in the room.">
+      <Section id="eink" title={t('admin.eink.list.title')}
+        hint={t('admin.eink.list.hint')}>
         {waiting.length > 0 ? (
           <Note tone="accent">
-            {waiting.length === 1 ? 'A display is' : `${waiting.length} displays are`} waiting to be added: type the code it shows under “Add a TRMNL display”.
+            {t('admin.eink.list.waiting', { count: waiting.length })}
           </Note>
         ) : null}
         {listing.displays.length === 0 ? (
           <EmptyState
-            title="No e-ink displays yet"
-            action={<Button variant="primary" onClick={() => goTo('eink-trmnl-code')}>Add a TRMNL display</Button>}
+            title={t('admin.eink.list.none')}
+            action={<Button variant="primary" onClick={() => goTo('eink-trmnl-code')}>{t('admin.eink.trmnl.title')}</Button>}
           >
-            A display wakes, shows its room's board and sleeps again. Add the first one with the code it shows.
+            {t('admin.eink.list.noneHint')}
           </EmptyState>
         ) : (
-          <ul className="m-0 list-none p-0" aria-label="E-ink displays">
+          <ul className="m-0 list-none p-0" aria-label={t('admin.eink.list.title')}>
             {listing.displays.map((display) => (
               <DisplayRow key={display.id} display={display} rooms={rooms} onChanged={load} onKeyed={setKeyed} />
             ))}

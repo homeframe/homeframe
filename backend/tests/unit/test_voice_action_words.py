@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import copy
+import pickle
 import string
+from datetime import datetime, timedelta
 
 import pytest
 
 from homeframe.voice.action_words import LANGUAGES, WORDS, Said, in_language, language_of
 from homeframe.voice.actions import clock, events_speech, joined
 from homeframe.voice.grant import _sensitive
+from homeframe.voice.grant import clock as grant_clock
+from homeframe.voice.grant_words import said_duration
+from homeframe.voice.message_words import parse
 
 KITCHEN = Said("target.room", room="kitchen", kind=Said("target.kind.screen"))
 LIVING_TV = Said("target.room", room="living room", kind=Said("target.kind.tv"))
@@ -73,7 +79,7 @@ def test_english_and_unknown_answers_stay_as_they_are() -> None:
     assert in_language(Said("which.camera"), "") == "Which camera?"
     assert in_language(Said("which.camera"), None) == "Which camera?"
     # A language with no table yet says English.
-    assert in_language(Said("which.camera"), "de") == "Which camera?"
+    assert in_language(Said("which.camera"), "pt") == "Which camera?"
     # A plain string (not in the table yet) is said as it is.
     assert in_language("Sam can use the TV until 8 PM.", "ar") == "Sam can use the TV until 8 PM."
     assert in_language(None, "ar") is None
@@ -101,6 +107,86 @@ def test_every_language_has_the_same_placeholders_as_english() -> None:
 
 def test_arabic_has_every_sentence() -> None:
     assert set(WORDS["ar"]) == set(WORDS["en"])
+
+
+def test_german_has_every_sentence() -> None:
+    assert "de" in LANGUAGES
+    assert set(WORDS["de"]) == set(WORDS["en"])
+
+
+def test_a_capital_letter_is_asked_for_only_by_name() -> None:
+    """`!c` is the only conversion, and only on a field English has too."""
+    for language, table in WORDS.items():
+        for key, template in table.items():
+            for _, name, _, conversion in string.Formatter().parse(template):
+                assert conversion in (None, "c"), f"{language}: {key}"
+
+
+@pytest.mark.parametrize(("said", "english", "arabic", "german"), [
+    (Said("grant.doneCan", name="Mia", words=Said("grantWords.lists"),
+          duration=said_duration(timedelta(minutes=90)),
+          time=Said("clock.minutePm", hour=8, minute="05")),
+     "Okay, Mia can change the lists for 1 hour and 30 minutes, until 8:05 PM.",
+     "حسنًا، يمكن لـMia تغيير القوائم لمدة 1 ساعة و30 دقيقة، حتى 8:05 مساءً.",
+     "Okay, Mia darf 1 Stunde und 30 Minuten lang die Listen ändern, bis 8:05 Uhr nachmittags."),
+    (Said("grant.doneUse", name="Mia", place=Said("target.tv"),
+          duration=said_duration(timedelta(minutes=45)),
+          time=Said("clock.minuteAm", hour=9, minute="30")),
+     "Okay, Mia can use the TV for 45 minutes, until 9:30 AM.",
+     "حسنًا، يمكن لـMia استخدام التلفاز لمدة 45 دقيقة، حتى 9:30 صباحًا.",
+     "Okay, der Fernseher ist 45 Minuten lang für Mia freigegeben, bis 9:30 Uhr vormittags."),
+    (Said("message.tell", who="Sam"), "Okay, I'll tell Sam.", "حسنًا، سأخبر Sam.",
+     "Okay, ich sage es Sam."),
+    (Said("message.what", who=Said("message.everyone")), "What should I tell everyone?",
+     "بماذا أخبر الجميع؟", "Was soll ich allen sagen?"),
+    (Said("message.nobodyHome"), "There's nobody else home to tell.",
+     "لا يوجد أحد آخر في المنزل لأخبره.", "Es ist sonst niemand zu Hause, dem ich es sagen kann."),
+    (Said("refusal.kid"), "That needs a grown-up.", "هذا يحتاج إلى شخص بالغ.",
+     "Dafür brauchst du einen Erwachsenen."),
+    (Said("refusal.guest"), "That's not available on this screen.",
+     "هذا غير متاح على هذه الشاشة.", "Das ist auf diesem Bildschirm nicht verfügbar."),
+    (Said("song.queued", song=Said("song.by", name="Hey Jude", artist="The Beatles")),
+     "Added Hey Jude by The Beatles to the queue.",
+     "أضفت Hey Jude لـThe Beatles إلى قائمة الانتظار.",
+     "Ich habe Hey Jude von The Beatles zur Warteschlange hinzugefügt."),
+    (Said("song.which"), "Which song?", "أي أغنية؟", "Welches Lied?"),
+    (Said("camera.on", camera="porch", target=KITCHEN),
+     "Okay, the porch camera is on the kitchen screen.", "حسنًا، كاميرا porch على شاشة kitchen.",
+     "Okay, der Bildschirm im Raum kitchen zeigt jetzt die Kamera porch."),
+    (Said("off.target", target=Said("target.every")), "Every screen is off.",
+     "كل الشاشات مطفأ.", "Jeder Bildschirm ist aus."),
+])
+def test_the_new_answers_are_said_in_arabic_and_german(
+        said: Said, english: str, arabic: str, german: str) -> None:
+    assert said == english
+    assert in_language(said, "ar") == arabic
+    assert in_language(said, "de-AT") == german
+
+
+def test_a_length_and_a_time_are_said_values() -> None:
+    assert said_duration(timedelta(hours=2)) == "2 hours"
+    assert in_language(said_duration(timedelta(hours=1)), "de") == "1 Stunde"
+    assert in_language(said_duration(timedelta(minutes=1)), "ar") == "1 دقيقة"
+    moment = datetime(2026, 12, 4, 19, 45).astimezone()
+    assert grant_clock(moment) == "7:45 PM"
+    assert in_language(grant_clock(moment), "de") == "7:45 Uhr nachmittags"
+
+
+def test_a_message_that_cannot_be_sent_says_why_in_the_language() -> None:
+    people = [("person.sam", "Sam")]
+    heard = parse("tell Bob hi", people)
+    assert heard.speech == "I don't know anyone called Bob."
+    assert in_language(heard.speech, "de") == "Ich kenne niemanden namens Bob."
+    heard = parse("tell everyone", people)
+    assert heard.speech == "What should I tell everyone?"
+    assert in_language(heard.speech, "ar") == "بماذا أخبر الجميع؟"
+
+
+def test_a_copy_of_an_answer_is_the_same_answer() -> None:
+    said = Said("song.notFound", song="Hey Jude")
+    for again in (copy.copy(said), copy.deepcopy(said), pickle.loads(pickle.dumps(said))):
+        assert again == "I couldn't find Hey Jude."
+        assert in_language(again, "de") == "Ich habe Hey Jude nicht gefunden."
 
 
 def test_the_language_of_a_tag() -> None:

@@ -8,11 +8,21 @@
 import type { ThemeStage } from '../../api/themes';
 import { t } from '../../../src/core/i18n.js';
 
-export const STAGE_WORDS: Record<ThemeStage, string> = {
-  day: 'Day', evening: 'Evening', night: 'Night', resting: 'Resting',
-};
+/**
+ * A table of words whose values are said from the catalog when they are read,
+ * not when this module loads (the language may not have arrived yet).
+ */
+function words(ids: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, id] of Object.entries(ids)) Object.defineProperty(out, key, { enumerable: true, get: () => t(id) });
+  return out;
+}
 
-/** The bundled faces (backend themes/schema.py FONTS), closed. */
+export const STAGE_WORDS = words({
+  day: 'admin.themes.stage.day', evening: 'admin.themes.stage.evening', night: 'admin.themes.stage.night', resting: 'admin.themes.stage.resting',
+}) as Record<ThemeStage, string>;
+
+/** The bundled faces (backend themes/schema.py FONTS), closed. Typeface names are not translated. */
 export const FONTS: Array<{ value: string; label: string }> = [
   { value: 'plus-jakarta-sans', label: 'Plus Jakarta Sans' },
   { value: 'geist', label: 'Geist' },
@@ -24,137 +34,159 @@ export const FONTS: Array<{ value: string; label: string }> = [
 ];
 
 /** A stage's colors, in the order the editor lists them. */
-export const COLOUR_WORDS: Record<string, string> = {
-  paper: 'Background',
-  card: 'Cards',
-  ink: 'Text',
-  dim: 'Quiet text',
-  accent: 'Accent',
-  on_accent: 'Text on the accent',
-  accent_text: 'Accent as text',
-  alert: 'Alert',
-  ok: 'All clear',
-  band: 'Band',
-  band_ink: 'Text on the band',
-  field_1: 'Background glow 1',
-  field_2: 'Background glow 2',
-  art_1: 'Art 1',
-  art_2: 'Art 2',
-  art_3: 'Art 3',
-  photo_tint: 'Photo tint',
-  paper_2: 'Second background',
-  card_2: 'Second card',
-  card_raised: 'Raised card',
-  border: 'Outline',
-  rule: 'Lines',
-};
+export const COLOUR_WORDS = words({
+  paper: 'admin.themes.colour.paper',
+  card: 'admin.themes.colour.card',
+  ink: 'admin.themes.colour.ink',
+  dim: 'admin.themes.colour.dim',
+  accent: 'admin.themes.colour.accent',
+  on_accent: 'admin.themes.colour.onAccent',
+  accent_text: 'admin.themes.colour.accentText',
+  alert: 'admin.themes.colour.alert',
+  ok: 'admin.themes.colour.ok',
+  band: 'admin.themes.colour.band',
+  band_ink: 'admin.themes.colour.bandInk',
+  field_1: 'admin.themes.colour.field1',
+  field_2: 'admin.themes.colour.field2',
+  art_1: 'admin.themes.colour.art1',
+  art_2: 'admin.themes.colour.art2',
+  art_3: 'admin.themes.colour.art3',
+  photo_tint: 'admin.themes.colour.photoTint',
+  paper_2: 'admin.themes.colour.paper2',
+  card_2: 'admin.themes.colour.card2',
+  card_raised: 'admin.themes.colour.cardRaised',
+  border: 'admin.themes.colour.border',
+  rule: 'admin.themes.colour.rule',
+});
 
 export const MAIN_COLOURS = ['paper', 'card', 'ink', 'dim', 'accent', 'on_accent', 'accent_text', 'alert', 'ok'] as const;
 
-export const HUE_WORDS: Record<string, string> = {
-  light: 'Lights', cover: 'Blinds', presence: 'People', camera: 'Cameras', climate: 'Heating', media: 'Music',
-};
+export const HUE_WORDS = words({
+  light: 'admin.themes.hue.light', cover: 'admin.themes.hue.cover', presence: 'admin.themes.hue.presence',
+  camera: 'admin.themes.hue.camera', climate: 'admin.themes.hue.climate', media: 'admin.themes.hue.media',
+});
 
 type Options = Array<{ value: string; label: string }>;
-const opts = (pairs: Array<[string, string]>): Options => pairs.map(([value, label]) => ({ value, label }));
+/** Choices, each with the catalog id of its label (said when it is read). */
+const opts = (pairs: Array<[string, string]>): Options =>
+  pairs.map(([value, id]) => ({ value, get label() { return t(`admin.themes.option.${id}`); } }));
+
+type Axis = { key: string; label: string; options: Options; hint?: string };
+/** An axis: its name and its hint from the catalog (`admin.themes.axis.<id>`, `.hint`), when they are read. */
+const axis = (key: string, id: string, options: Options, hint = false): Axis => ({
+  key,
+  get label() { return t(`admin.themes.axis.${id}`); },
+  options,
+  ...(hint ? { get hint() { return t(`admin.themes.axis.${id}.hint`); } } : {}),
+});
 
 /** The closed axes (§16.4), each with its plain name and its choices. */
-export const AXES: Array<{ key: string; label: string; options: Options; hint?: string }> = [
-  { key: 'chrome', label: 'Cards', options: opts([['flat', 'Flat'], ['outlined', 'Outlined'], ['raised', 'Raised'], ['glass', 'Glass'], ['paper', 'Paper'], ['borderless', 'No edge']]) },
-  { key: 'surface', label: 'Background', options: opts([['solid', 'Solid'], ['gradient', 'Glow'], ['texture', 'Texture'], ['photo', 'Photo'], ['ambient', 'Art']]) },
-  { key: 'art', label: 'Art behind the board', options: opts([['none', 'None'], ['bloom', 'Bloom'], ['horizon', 'Horizon']]) },
-  { key: 'layout', label: 'Layout', options: opts([['grid', 'Grid'], ['hero', 'One big tile'], ['dense', 'Dense'], ['shelf', 'Shelf'], ['roomy', 'Roomy']]) },
-  { key: 'icons', label: 'Icons', options: opts([['line', 'Line'], ['filled', 'Filled'], ['duotone', 'Two-tone']]) },
-  { key: 'icon_weight', label: 'Icon weight', options: opts([['light', 'Light'], ['regular', 'Regular'], ['bold', 'Bold']]) },
-  { key: 'clock', label: 'Clock', options: opts([['numeric', 'Numbers'], ['editorial', 'Editorial'], ['analog', 'Hands'], ['instrument', 'Instrument'], ['minimal', 'Minimal']]) },
-  { key: 'viz', label: 'Levels', options: opts([['bars', 'Bars'], ['rings', 'Rings'], ['numeric', 'Numbers'], ['dials', 'Dials']]) },
-  { key: 'status', label: 'Status', options: opts([['pill', 'Pill'], ['dot', 'Dot'], ['underline', 'Underline'], ['field', 'Color field']]) },
-  { key: 'night_face', label: 'At night', options: opts([['dimmed', 'Dimmed board'], ['clock', 'Clock'], ['photo', 'Photo'], ['ambient', 'Art']]) },
-  { key: 'rest_face', label: 'At rest', options: opts([['dimmed', 'Dimmed board'], ['clock', 'Clock'], ['photo', 'Photo'], ['ambient', 'Art']]) },
-  { key: 'window', label: 'Photo boards', options: opts([['photos', 'Over the photos'], ['theme', 'On the theme']]), hint: 'Whether a photo board keeps its pictures behind the tiles, or wears this theme’s own background.' },
-  { key: 'sheets', label: 'Menus on photo boards', options: opts([['theme', 'In the theme’s colors'], ['window', 'Neutral glass']]), hint: 'The House menu, sheets and overlays: in this theme’s colors, or the neutral glass photo boards had before themes.' },
-  { key: 'tv_look', label: 'On the TVs', options: opts([['theme', 'This theme'], ['app', 'The TV’s own look']]), hint: 'Whether the TVs wear this theme’s colors, type and focus, or keep the look the TV app had before themes.' },
+export const AXES: Axis[] = [
+  axis('chrome', 'chrome', opts([['flat', 'flat'], ['outlined', 'outlined'], ['raised', 'raised'], ['glass', 'glass'], ['paper', 'paper'], ['borderless', 'noEdge']])),
+  axis('surface', 'surface', opts([['solid', 'solid'], ['gradient', 'glow'], ['texture', 'texture'], ['photo', 'photo'], ['ambient', 'art']])),
+  axis('art', 'art', opts([['none', 'none'], ['bloom', 'bloom'], ['horizon', 'horizon']])),
+  axis('layout', 'layout', opts([['grid', 'grid'], ['hero', 'oneBigTile'], ['dense', 'dense'], ['shelf', 'shelf'], ['roomy', 'roomy']])),
+  axis('icons', 'icons', opts([['line', 'line'], ['filled', 'filled'], ['duotone', 'twoTone']])),
+  axis('icon_weight', 'iconWeight', opts([['light', 'light'], ['regular', 'regular'], ['bold', 'bold']])),
+  axis('clock', 'clock', opts([['numeric', 'numbers'], ['editorial', 'editorial'], ['analog', 'hands'], ['instrument', 'instrument'], ['minimal', 'minimal']])),
+  axis('viz', 'viz', opts([['bars', 'bars'], ['rings', 'rings'], ['numeric', 'numbers'], ['dials', 'dials']])),
+  axis('status', 'status', opts([['pill', 'pill'], ['dot', 'dot'], ['underline', 'underline'], ['field', 'colorField']])),
+  axis('night_face', 'nightFace', opts([['dimmed', 'dimmedBoard'], ['clock', 'clock'], ['photo', 'photo'], ['ambient', 'art']])),
+  axis('rest_face', 'restFace', opts([['dimmed', 'dimmedBoard'], ['clock', 'clock'], ['photo', 'photo'], ['ambient', 'art']])),
+  axis('window', 'window', opts([['photos', 'overThePhotos'], ['theme', 'onTheTheme']]), true),
+  axis('sheets', 'sheets', opts([['theme', 'inThemeColors'], ['window', 'neutralGlass']]), true),
+  axis('tv_look', 'tvLook', opts([['theme', 'thisTheme'], ['app', 'tvOwnLook']]), true),
 ];
 
 /** The two on/off axes. */
 export const AXIS_SWITCHES: Array<{ key: string; label: string }> = [
-  { key: 'sparklines', label: 'Small trend lines on readings' },
-  { key: 'night_framed', label: 'A frame around the night face' },
+  { key: 'sparklines', get label() { return t('admin.themes.switch.sparklines'); } },
+  { key: 'night_framed', get label() { return t('admin.themes.switch.nightFramed'); } },
 ];
 
-export const DENSITY = opts([['compact', 'Compact'], ['comfortable', 'Comfortable'], ['spacious', 'Spacious']]);
-export const MOTION = opts([['calm', 'Calm'], ['snappy', 'Snappy'], ['minimal', 'Minimal']]);
-export const VALUE_TEXT = opts([['hue', 'Its color'], ['dim', 'Quiet text'], ['ink', 'Text color']]);
+export const DENSITY = opts([['compact', 'compact'], ['comfortable', 'comfortable'], ['spacious', 'spacious']]);
+export const MOTION = opts([['calm', 'calm'], ['snappy', 'snappy'], ['minimal', 'minimal']]);
+export const VALUE_TEXT = opts([['hue', 'itsColor'], ['dim', 'quietText'], ['ink', 'textColor']]);
+
+const TYPE_WORDS = words({
+  body: 'admin.themes.type.body', display: 'admin.themes.type.display', display_weight: 'admin.themes.type.displayWeight',
+  display_tracking: 'admin.themes.type.displayTracking', body_weight: 'admin.themes.type.bodyWeight',
+});
+const SWITCH_WORDS = words({
+  tile_tint: 'admin.themes.switchName.tileTint', border_width: 'admin.themes.switchName.borderWidth', type_scale: 'admin.themes.switchName.typeScale',
+  value_text: 'admin.themes.switchName.valueText', icon_disc: 'admin.themes.switchName.iconDisc',
+});
+const DEVICE_WORDS = words({ tv: 'admin.themes.device.tv', phone: 'admin.themes.device.phone', eink: 'admin.themes.device.eink' });
 
 /** "tokens.stages.night.ink" → "Night: Text". For Compare with original. */
 export function changeWords(path: string): string {
   const parts = path.split('.');
   if (parts[0] === 'tokens' && parts[1] === 'stages' && parts[2]) {
     const stage = STAGE_WORDS[parts[2] as ThemeStage] ?? parts[2];
-    if (parts[3] === 'hues' && parts[4]) return `${stage}: ${HUE_WORDS[parts[4]] ?? parts[4]} color`;
-    return `${stage}: ${COLOUR_WORDS[parts[3] ?? ''] ?? parts[3]}`;
+    if (parts[3] === 'hues' && parts[4]) return t('admin.themes.change.stageHue', { stage, hue: HUE_WORDS[parts[4]] ?? parts[4] });
+    return t('admin.themes.change.stageColour', { stage, color: COLOUR_WORDS[parts[3] ?? ''] ?? parts[3] });
   }
-  if (parts[0] === 'tokens' && parts[1] === 'type') {
-    return ({ body: 'Body typeface', display: 'Heading typeface', display_weight: 'Heading weight', display_tracking: 'Heading spacing', body_weight: 'Body weight' } as Record<string, string>)[parts[2] ?? ''] ?? 'Type';
-  }
-  if (parts[0] === 'tokens' && parts[1] === 'switches') {
-    return ({ tile_tint: 'Tile tint', border_width: 'Outline width', type_scale: 'Text size', value_text: 'Readings in', icon_disc: 'Icons on a disc' } as Record<string, string>)[parts[2] ?? ''] ?? 'Details';
-  }
-  if (parts[0] === 'tokens' && parts[1] === 'density') return 'Spacing';
-  if (parts[0] === 'tokens' && parts[1] === 'radius') return 'Corners';
-  if (parts[0] === 'tokens' && parts[1] === 'motion') return 'Motion';
-  if (parts[0] === 'tokens' && parts[1] === 'seasons') return 'Seasons';
+  if (parts[0] === 'tokens' && parts[1] === 'type') return TYPE_WORDS[parts[2] ?? ''] ?? t('admin.themes.change.type');
+  if (parts[0] === 'tokens' && parts[1] === 'switches') return SWITCH_WORDS[parts[2] ?? ''] ?? t('admin.themes.change.details');
+  if (parts[0] === 'tokens' && parts[1] === 'density') return t('admin.themes.change.spacing');
+  if (parts[0] === 'tokens' && parts[1] === 'radius') return t('admin.themes.change.corners');
+  if (parts[0] === 'tokens' && parts[1] === 'motion') return t('admin.themes.change.motion');
+  if (parts[0] === 'tokens' && parts[1] === 'seasons') return t('admin.themes.change.seasons');
   if (parts[0] === 'variants') {
-    return AXES.find((axis) => axis.key === parts[1])?.label ?? AXIS_SWITCHES.find((axis) => axis.key === parts[1])?.label ?? 'Structure';
+    return AXES.find((a) => a.key === parts[1])?.label ?? AXIS_SWITCHES.find((a) => a.key === parts[1])?.label ?? t('admin.themes.change.structure');
   }
-  if (parts[0] === 'devices') return ({ tv: 'On a TV', phone: 'On a phone', eink: 'On e-ink' } as Record<string, string>)[parts[1] ?? ''] ?? 'Devices';
-  if (parts[0] === 'photo') return 'Picture';
-  return 'Other';
+  if (parts[0] === 'devices') return DEVICE_WORDS[parts[1] ?? ''] ?? t('admin.themes.change.devices');
+  if (parts[0] === 'photo') return t('admin.themes.change.picture');
+  return t('admin.themes.change.other');
 }
 
 /** A changed value, said plainly (a color shows as its swatch beside this). */
 export function valueWords(value: unknown): string {
-  if (value === undefined || value === null) return 'none';
-  if (typeof value === 'boolean') return value ? 'on' : 'off';
+  if (value === undefined || value === null) return t('admin.themes.value.none');
+  if (typeof value === 'boolean') return t(value ? 'admin.themes.value.on' : 'admin.themes.value.off');
   if (typeof value === 'string') {
     const axis = AXES.flatMap((a) => a.options).find((o) => o.value === value);
     const font = FONTS.find((f) => f.value === value);
     return font?.label ?? axis?.label ?? value;
   }
   if (typeof value === 'number') return String(value);
-  return 'changed';
+  return t('admin.themes.value.changed');
 }
+
+/** A contrast pair's name from the theme file, to its id in the catalog. */
+const PAIR_IDS: Record<string, string> = {
+  'Ink on paper': 'admin.themes.pair.inkOnPaper',
+  'Ink on card': 'admin.themes.pair.inkOnCard',
+  'Dim ink': 'admin.themes.pair.dimInk',
+  'Accent as text': 'admin.themes.pair.accentAsText',
+  'Text on the accent': 'admin.themes.pair.textOnAccent',
+  'Alert as text': 'admin.themes.pair.alertAsText',
+  'OK as text': 'admin.themes.pair.okAsText',
+  'Ink on a tinted tile': 'admin.themes.pair.inkOnTinted',
+  'Ink on the band': 'admin.themes.pair.inkOnBand',
+  'Ink on glass over the photo': 'admin.themes.pair.inkOnGlass',
+  'Night ink no brighter than 70%': 'admin.themes.pair.nightInk',
+};
 
 /** A contrast pair's name, in the editor's words ("Lights hue" → "Lights color"). */
 export function pairWords(name: string): string {
   const hue = /^(\w+) hue$/i.exec(name);
-  if (hue) return `${HUE_WORDS[hue[1]!.toLowerCase()] ?? hue[1]} color on a card`;
+  if (hue) return t('admin.themes.pair.hueOnCard', { hue: HUE_WORDS[hue[1]!.toLowerCase()] ?? hue[1] });
   const glyph = /^Glyph on the (\w+) hue$/.exec(name);
-  if (glyph) return `Icon on the ${(HUE_WORDS[glyph[1]!] ?? glyph[1]!).toLowerCase()} color`;
+  if (glyph) return t('admin.themes.pair.iconOnHue', { hue: (HUE_WORDS[glyph[1]!] ?? glyph[1]!).toLowerCase() });
   // Ink on photos (#100): its three pairs, a bright and a dark photograph.
   const photo = /^(Quiet ink|Ink) on a (white|black) photo$/.exec(name);
   if (photo) {
     if (photo[2] === 'black') return t('admin.themes.pair.inkOnDarkPhoto');
     return t(photo[1] === 'Ink' ? 'admin.themes.pair.inkOnBrightPhoto' : 'admin.themes.pair.quietOnBrightPhoto');
   }
-  return ({
-    'Ink on paper': 'Text on the background',
-    'Ink on card': 'Text on a card',
-    'Dim ink': 'Quiet text',
-    'Accent as text': 'Accent as text',
-    'Text on the accent': 'Text on the accent',
-    'Alert as text': 'Alert as text',
-    'OK as text': 'All clear as text',
-    'Ink on a tinted tile': 'Text on a tinted tile',
-    'Ink on the band': 'Text on the band',
-    'Ink on glass over the photo': 'Text on glass over the photo',
-    'Night ink no brighter than 70%': 'Night text no brighter than 70%',
-  } as Record<string, string>)[name] ?? name;
+  const id = PAIR_IDS[name];
+  return id ? t(id) : name;
 }
 
 /** Which color a pair's "Fix" moves, in words. */
 export function tokenWords(token: string): string {
-  if (token.startsWith('hues.')) return `${HUE_WORDS[token.slice(5)] ?? token.slice(5)} color`;
+  if (token.startsWith('hues.')) return t('admin.themes.hueColor', { hue: HUE_WORDS[token.slice(5)] ?? token.slice(5) });
   return colourWords(token);
 }
 

@@ -54,15 +54,17 @@ export function useScreenSoftware(): [Software | null, () => void, string | null
 
 /** Where a screen's software stands, in one sentence, and how it should look. */
 export function softwareState(row: ScreenSoftwareRow, shipped: string | null): { tone: 'ok' | 'idle' | 'warn' | 'alert'; text: string } {
-  if (!row.ota) return { tone: 'warn', text: row.message ?? 'Reinstall from the admin to turn on updates.' };
-  if (row.state === 'updating' && row.channel === 'test') return { tone: 'idle', text: 'Installing a test build…' };
-  if (row.state === 'updating') return { tone: 'idle', text: `Updating to ${shipped ?? 'the new version'}…` };
-  if (row.state === 'queued') return { tone: 'idle', text: 'Waits for the first screen to finish' };
-  if (row.state === 'failed') return { tone: 'alert', text: row.message ?? 'The update did not finish.' };
-  if (isTestBuild(row.version)) return { tone: 'warn', text: 'Runs a test build. Update puts the release back.' };
-  if (row.current) return { tone: 'ok', text: 'Up to date' };
+  if (!row.ota) return { tone: 'warn', text: row.message ?? t('admin.updates.sw.reinstall') };
+  if (row.state === 'updating' && row.channel === 'test') return { tone: 'idle', text: t('admin.updates.sw.installingTest') };
+  if (row.state === 'updating') {
+    return { tone: 'idle', text: t('admin.updates.sw.updatingTo', { version: shipped ?? t('admin.updates.sw.newVersion') }) };
+  }
+  if (row.state === 'queued') return { tone: 'idle', text: t('admin.updates.sw.queued') };
+  if (row.state === 'failed') return { tone: 'alert', text: row.message ?? t('admin.updates.sw.failed') };
+  if (isTestBuild(row.version)) return { tone: 'warn', text: t('admin.updates.sw.testBuild') };
+  if (row.current) return { tone: 'ok', text: t('admin.updates.sw.current') };
   if (row.message) return { tone: 'warn', text: row.message };
-  return { tone: 'warn', text: shipped ? `${shipped} is available` : 'A newer version is available' };
+  return { tone: 'warn', text: shipped ? t('admin.updates.sw.available', { version: shipped }) : t('admin.updates.sw.newer') };
 }
 
 export function isTestBuild(version: string | null | undefined): boolean {
@@ -79,8 +81,8 @@ export function canUpdate(row: ScreenSoftwareRow, shipped: string | null): boole
 
 function osWaiting(count: number | null): string {
   if (count === null) return '–';
-  if (count === 0) return 'None waiting';
-  return `${count} waiting`;
+  if (count === 0) return t('admin.updates.sw.noneWaiting');
+  return t('admin.updates.sw.waiting', { count });
 }
 
 export function ScreenSoftware() {
@@ -95,49 +97,50 @@ export function ScreenSoftware() {
     const [first, ...rest] = behind;
     if (!first) return;
     if (!(await confirmDialog({
-      title: 'Update every Raspberry Pi screen?',
-      body: `${isolate(first.name)} updates first.`
-        + (rest.length ? ` The other ${rest.length === 1 ? 'screen follows' : `${rest.length} follow`} once it has kept the new version.` : '')
-        + ' Each screen goes blank for about a minute while it restarts.',
-      action: 'Update all screens',
+      title: t('admin.updates.sw.all.confirm'),
+      body: [
+        t('admin.updates.sw.all.first', { name: isolate(first.name) }),
+        rest.length ? t('admin.updates.sw.all.rest', { count: rest.length }) : '',
+        t('admin.updates.sw.all.blank'),
+      ].filter(Boolean).join(' '),
+      action: t('admin.updates.sw.all.action'),
       tone: 'default',
     }))) return;
-    void run('Asking the screens…', async () => {
+    void run(t('admin.updates.sw.all.asking'), async () => {
       const { asked, version } = await api.updateAllScreens();
       load();
-      return asked.length
-        ? `${screens.find((row) => row.id === asked[0])?.name ?? asked[0]} is updating to ${version}.`
-          + (asked.length > 1 ? ` ${asked.length - 1} more after it.` : '')
-        : 'Every screen that can update is up to date.';
+      if (!asked.length) return t('admin.updates.sw.all.none');
+      const name = screens.find((row) => row.id === asked[0])?.name ?? asked[0];
+      const said = t('admin.updates.sw.all.started', { name, version });
+      return asked.length > 1 ? `${said} ${t('admin.updates.sw.all.more', { count: asked.length - 1 })}` : said;
     });
   };
 
   return (
     <Section
       id="screen-software"
-      title="Wall screens"
+      title={t('admin.updates.sw.title')}
       hint={<>
-        {shipped ? `This server has version ${shipped} of the screen software. ` : ''}
-        A screen installs an update beside the version it runs and goes back to that one by itself if the new one does not
-        start. <HelpLink article="screen-updates">How updates work</HelpLink>
+        {shipped ? `${t('admin.updates.sw.shipped', { version: shipped })} ` : ''}
+        {t('admin.updates.sw.how')} <HelpLink article="screen-updates">{t('admin.updates.sw.howLink')}</HelpLink>
       </>}
       actions={
-        <Button disabled={busy || behind.length === 0} onClick={() => void updateAll()}>Update all screens</Button>
+        <Button disabled={busy || behind.length === 0} onClick={() => void updateAll()}>{t('admin.updates.sw.all.action')}</Button>
       }
     >
-      {error ? <Status status={{ tone: 'error', message: `Could not read the screens: ${error}` }} /> : null}
+      {error ? <Status status={{ tone: 'error', message: t('admin.updates.sw.readFailed', { error }) }} /> : null}
       {data && screens.length === 0 ? (
-        <p className="hda-dim m-0">No Raspberry Pi screen has reported yet. Screens set up from Add a screen appear here.</p>
+        <p className="hda-dim m-0">{t('admin.updates.sw.none')}</p>
       ) : null}
       {screens.length > 0 ? (
         <Table className="hda-table">
           <thead>
             <tr>
-              <th scope="col">Screen</th>
-              <th scope="col">Version</th>
-              <th scope="col">Now</th>
-              <th scope="col">System updates</th>
-              <th scope="col"><span className="hda-sr-only">Update</span></th>
+              <th scope="col">{t('admin.updates.sw.col.screen')}</th>
+              <th scope="col">{t('admin.updates.sw.col.version')}</th>
+              <th scope="col">{t('admin.updates.sw.col.now')}</th>
+              <th scope="col">{t('admin.updates.sw.os')}</th>
+              <th scope="col"><span className="hda-sr-only">{t('admin.updates.sw.update')}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -172,14 +175,14 @@ function SoftwareRow({ row, shipped, onChanged }: { row: ScreenSoftwareRow; ship
           <Button
             size="sm"
             disabled={busy}
-            onClick={() => run(`Asking ${isolate(row.name)}…`, async () => {
+            onClick={() => run(t('admin.updates.sw.row.asking', { name: isolate(row.name) }), async () => {
               const { state, version } = await api.updateScreen(row.id);
               onChanged();
-              if (state === 'current') return `${isolate(row.name)} is up to date (${version}).`;
-              return `${isolate(row.name)} is updating to ${version}. It goes blank for about a minute.`;
+              if (state === 'current') return t('admin.updates.sw.row.current', { name: isolate(row.name), version });
+              return t('admin.updates.sw.row.started', { name: isolate(row.name), version });
             })}
           >
-            Update
+            {t('admin.updates.sw.update')}
           </Button>
         ) : null}
       </td>
@@ -193,27 +196,27 @@ function OsSchedule({ policy, onSaved }: { policy: OsUpdatePolicy; onSaved: () =
   const { status, run } = useAction();
   useEffect(() => { setEnabled(policy.enabled); setAt(policy.at); }, [policy.enabled, policy.at]);
 
-  const save = (next: OsUpdatePolicy) => run('Saving…', async () => {
+  const save = (next: OsUpdatePolicy) => run(t('admin.updates.sw.saving'), async () => {
     const saved = await api.setOsUpdates(next);
     onSaved();
     return saved.enabled
-      ? `Saved. The screens install system updates at ${saved.at}.`
-      : 'Saved. The screens do not install system updates.';
+      ? t('admin.updates.sw.os.savedOn', { at: saved.at })
+      : t('admin.updates.sw.os.savedOff');
   });
 
   return (
     <div className="hda-stack" data-os-updates="">
-      <h3 className="hda-h3 m-0">System updates</h3>
+      <h3 className="hda-h3 m-0">{t('admin.updates.sw.os')}</h3>
       <div className="hda-row flex-wrap items-end gap-sm">
         <label className="hda-row items-center gap-xs">
           <Switch
             checked={enabled}
-            label="Install system updates on the screens"
+            label={t('admin.updates.sw.os.switch')}
             onChange={(next) => { setEnabled(next); void save({ enabled: next, at }); }}
           />
-          <span>Install system updates every night</span>
+          <span>{t('admin.updates.sw.os.nightly')}</span>
         </label>
-        <Field label="At" className="w-auto">
+        <Field label={t('admin.updates.sw.os.at')} className="w-auto">
           <Input
             type="time"
             size="sm"
@@ -224,10 +227,7 @@ function OsSchedule({ policy, onSaved }: { policy: OsUpdatePolicy; onSaved: () =
           />
         </Field>
       </div>
-      <p className="hda-dim hda-small m-0">
-        Raspberry Pi OS packages, from the time you choose. A screen restarts afterwards only when it is resting, nobody
-        touched it for 10 minutes and no alarm is ringing or due; otherwise it waits.
-      </p>
+      <p className="hda-dim hda-small m-0">{t('admin.updates.sw.os.hint')}</p>
       <Status status={status} />
     </div>
   );
@@ -260,24 +260,21 @@ function Relay({ enabled, onSaved }: { enabled: boolean; onSaved: () => void }) 
 /** For whoever works on Homeframe itself: try the update path on one screen. */
 function TestBuilds({ until, onSaved }: { until: string | null; onSaved: () => void }) {
   const { status, run } = useAction();
-  const save = (enabled: boolean) => run('Saving…', async () => {
+  const save = (enabled: boolean) => run(t('admin.updates.sw.saving'), async () => {
     const saved = await api.setTestBuilds(enabled);
     onSaved();
     return saved.test_builds_until
-      ? `Test builds are allowed until ${clock(saved.test_builds_until)}. Send one from a screen's Device tab.`
-      : 'Test builds are off.';
+      ? t('admin.updates.sw.test.savedOn', { time: clock(saved.test_builds_until) })
+      : t('admin.updates.sw.test.savedOff');
   });
   return (
     <div className="hda-stack" data-test-builds="">
-      <h3 className="hda-h3 m-0">Test builds</h3>
+      <h3 className="hda-h3 m-0">{t('admin.updates.sw.test.title')}</h3>
       <label className="hda-row items-center gap-xs">
-        <Switch checked={Boolean(until)} label="Allow test builds" onChange={(next) => void save(next)} />
-        <span>{until ? `Allowed until ${clock(until)}` : 'Allow test builds for an hour'}</span>
+        <Switch checked={Boolean(until)} label={t('admin.updates.sw.test.switch')} onChange={(next) => void save(next)} />
+        <span>{until ? t('admin.updates.sw.test.until', { time: clock(until) }) : t('admin.updates.sw.test.hour')}</span>
       </label>
-      <p className="hda-dim hda-small m-0">
-        For trying a screen software update on one screen before the rest. A screen&apos;s Device tab then offers Send a
-        test build; the next normal update puts the release back. This turns itself off after an hour.
-      </p>
+      <p className="hda-dim hda-small m-0">{t('admin.updates.sw.test.hint')}</p>
       <Status status={status} />
     </div>
   );
@@ -293,20 +290,20 @@ export function ScreenSoftwareLine({ panelId }: { panelId: string }) {
   return (
     <div className="hda-stack" data-software-line="">
       <dl className="hda-facts">
-        <dt>Screen software</dt>
+        <dt>{t('admin.updates.sw.line.software')}</dt>
         <dd><span className="tabular-nums">{row.version ?? '–'}</span> <StatusWord tone={state.tone}>{state.text}</StatusWord></dd>
-        {row.support ? <><dt>This device</dt><dd>{row.support.sentence}</dd></> : null}
-        <dt>System updates</dt><dd>{osWaiting(row.os_updates)}</dd>
+        {row.support ? <><dt>{t('admin.updates.sw.line.device')}</dt><dd>{row.support.sentence}</dd></> : null}
+        <dt>{t('admin.updates.sw.os')}</dt><dd>{osWaiting(row.os_updates)}</dd>
       </dl>
       {canUpdate(row, data.shipped) ? (
         <div className="hda-row">
           <Button
             disabled={busy}
-            onClick={() => run('Asking it to update…', async () => {
+            onClick={() => run(t('admin.updates.sw.line.asking'), async () => {
               const { state, version } = await api.updateScreen(row.id);
               load();
-              if (state === 'current') return `Up to date (${version}).`;
-              return `Updating to ${version}. The screen goes blank for about a minute.`;
+              if (state === 'current') return t('admin.updates.sw.line.current', { version });
+              return t('admin.updates.sw.line.started', { version });
             })}
           >
             {t('admin.updates.updateTo', { version: data.shipped })}
@@ -319,21 +316,21 @@ export function ScreenSoftwareLine({ panelId }: { panelId: string }) {
             disabled={busy}
             onClick={async () => {
               if (!(await confirmDialog({
-                title: `Send a test build to ${row.name}?`,
-                body: 'It installs beside the version it runs and goes back to that one by itself if the test build '
-                  + 'does not start. The screen goes blank for about a minute. The next normal update puts the release back.',
-                action: 'Send a test build',
+                title: t('admin.updates.sw.send.confirm', { name: row.name }),
+                body: t('admin.updates.sw.send.body'),
+                action: t('admin.updates.sw.send.action'),
                 tone: 'default',
               }))) return;
-              void run('Sending the test build…', async () => {
+              void run(t('admin.updates.sw.send.sending'), async () => {
                 const sent = await api.sendTestBuild(row.id);
                 load();
-                const kind = sent.kind === 'broken' ? ' (made not to start)' : sent.kind === 'tampered' ? ' (with a signature that does not match)' : '';
-                return `Sent test build ${sent.version}${kind}. Activity says how it went.`;
+                if (sent.kind === 'broken') return t('admin.updates.sw.send.sentBroken', { version: sent.version });
+                if (sent.kind === 'tampered') return t('admin.updates.sw.send.sentTampered', { version: sent.version });
+                return t('admin.updates.sw.send.sent', { version: sent.version });
               });
             }}
           >
-            Send a test build
+            {t('admin.updates.sw.send.action')}
           </Button>
         </div>
       ) : null}
