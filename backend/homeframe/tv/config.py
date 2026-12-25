@@ -104,6 +104,8 @@ BASE: dict[str, Any] = {
     # The Live TV row (Tunarr's channels, #310): on, so connecting Tunarr is
     # all it takes; a TV with no Tunarr connected has no row to show.
     "live_tv": True,
+    # A followed team's game in the home screen's info card (#311): on, a TV can hide it.
+    "show_sports": True,
     "color_keys": {"red": "show_cameras"},
     "notes": True,
     # The morning brief's and the night board's rotating line, one picked a day

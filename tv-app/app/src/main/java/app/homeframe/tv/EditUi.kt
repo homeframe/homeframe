@@ -376,6 +376,10 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
                     onPrev = { patch { put("live_tv", !c.live_tv) } }, onNext = { patch { put("live_tv", !c.live_tv) } })
             }
             item {
+                ChoiceRow(stringResource(R.string.settings_sports), stringResource(if (c.show_sports) R.string.settings_on else R.string.settings_off), look,
+                    onPrev = { patch { put("show_sports", !c.show_sports) } }, onNext = { patch { put("show_sports", !c.show_sports) } })
+            }
+            item {
                 ChoiceRow(stringResource(R.string.settings_coming_soon), stringResource(if (c.coming_soon) R.string.settings_on else R.string.settings_off), look,
                     onPrev = { patch { put("coming_soon", !c.coming_soon) } }, onNext = { patch { put("coming_soon", !c.coming_soon) } })
             }

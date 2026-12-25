@@ -64,6 +64,8 @@ data class TvConfig(
     val coming_soon: Boolean = false,
     /** The Live TV row: Tunarr's channels, now and next (LiveTvUi.kt); shown only once Tunarr has some. */
     val live_tv: Boolean = true,
+    /** A followed team's game in the home screen's info card (Sports.kt); this TV can hide it. */
+    val show_sports: Boolean = true,
     val color_keys: Map<String, String> = emptyMap(),
     val notes: Boolean = true,
     /** The morning brief's rotating notes ("{pets}" names the pets); empty = the app's own (Morning.NOTES). */

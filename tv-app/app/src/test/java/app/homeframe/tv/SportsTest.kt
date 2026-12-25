@@ -35,4 +35,9 @@ class SportsTest {
         assertEquals(emptyList<InfoPanel.Line>(), Sports.lines(SportsToday(), w))
         assertNull(Sports.line(SportsGame(state = "pre"), null, w, clock))
     }
+
+    @Test fun aTvCanHideTheSportsLine() {
+        assertEquals(true, json.decodeFromString(TvConfig.serializer(), "{}").show_sports)
+        assertEquals(false, json.decodeFromString(TvConfig.serializer(), """{"show_sports":false}""").show_sports)
+    }
 }

@@ -91,6 +91,7 @@ TV_EDITABLE = {
     "new_in_plex",
     "coming_soon",
     "live_tv",
+    "show_sports",
     "bedtime",
     "info_panel",
     "calendars",

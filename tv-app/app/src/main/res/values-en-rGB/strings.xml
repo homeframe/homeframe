@@ -536,6 +536,7 @@
     <string name="info_rain_soon">Rain likely soon</string>
     <!-- Live TV (Tunarr, #310) -->
     <string name="settings_live_tv">Live TV row</string>
+    <string name="settings_sports">Sports on the home screen</string>
     <string name="live_row">Live TV</string>
     <string name="live_next">Next %1$s · %2$s</string>
     <string name="live_season_episode">S%1$s · E%2$s</string>

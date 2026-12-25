@@ -12,5 +12,6 @@
   "admin.tv.info.trash": "Trash day (the evening before and the day)",
   "admin.tv.cameras.notInFrigate": "{camera} (not in Frigate)",
   "admin.tv.cameras.notInHa": "{camera} (not in Home Assistant)",
-  "admin.tv.liveTvRow": "Live TV row: Tunarr channels with what is on now (plays in the Homeframe app)"
+  "admin.tv.liveTvRow": "Live TV row: Tunarr channels with what is on now (plays in the Homeframe app)",
+  "admin.tv.sportsLine": "Sports on the home screen: a followed team's game, when one is on or today"
 }
