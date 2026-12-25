@@ -1,5 +1,5 @@
 {
- "total": 2361,
+ "total": 2314,
  "files": {
   "admin/api/http.ts": 3,
   "admin/App.tsx": 10,
@@ -86,7 +86,6 @@
   "admin/components/screen/ScreenPage.tsx": 35,
   "admin/components/screen/Waiting.tsx": 4,
   "admin/components/Screensavers.tsx": 21,
-  "admin/components/ScreenSoftware.tsx": 47,
   "admin/components/ScreenStatus.tsx": 1,
   "admin/components/SetupGuide.tsx": 1,
   "admin/components/SignIn.tsx": 12,
