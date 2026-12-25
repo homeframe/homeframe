@@ -789,7 +789,8 @@ WORDS: dict[str, dict[str, str]] = {
         "basic_reconnecting": "Verbindet neu…",
         "basic_unpaired": "Dieser Bildschirm ist nicht mehr gekoppelt.",
         "basic_no_board": (
-            "Dieser Bildschirm hat noch kein Board. Wähle eines in der Verwaltung unter Bildschirme."
+            "Dieser Bildschirm hat noch kein Board. Wähle eines in der Verwaltung "
+            "unter Bildschirme."
         ),
         "basic_unavailable": "Nicht verfügbar",
         "basic_not_allowed": "Auf diesem Bildschirm nicht erlaubt",
@@ -841,9 +842,9 @@ WORDS: dict[str, dict[str, str]] = {
             "oder <strong>Chrome 93</strong> oder neuer."
         ),
         "old_newer": (
-            "<strong>iPad Air 2, iPad mini 4 und neuer:</strong> Aktualisiere unter Einstellungen → "
-            "Allgemein → Softwareupdate (sie können auf iPadOS 15.8 oder neuer), dann öffne "
-            "diese Seite noch mal."
+            "<strong>iPad Air 2, iPad mini 4 und neuer:</strong> Aktualisiere unter "
+            "Einstellungen → Allgemein → Softwareupdate (sie können auf iPadOS 15.8 oder "
+            "neuer), dann öffne diese Seite noch mal."
         ),
         "old_older": (
             "<strong>iPad Air (erste Generation), iPad mini 2 und 3:</strong> Diese bleiben bei "

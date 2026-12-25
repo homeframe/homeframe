@@ -8,7 +8,16 @@ from datetime import datetime
 
 from homeframe.core.languages import is_supported
 from homeframe.core.locale import currency, distance_unit, hour12, temperature_unit
-from homeframe.eink.words import WORDS, clock, day_and_date, eink_tag, language, short_day, weekday, word
+from homeframe.eink.words import (
+    WORDS,
+    clock,
+    day_and_date,
+    eink_tag,
+    language,
+    short_day,
+    weekday,
+    word,
+)
 from homeframe.models.appearance import Appearance
 
 SATURDAY = datetime(2026, 10, 31, 14, 5)
@@ -27,7 +36,8 @@ def test_every_english_word_has_a_german_one_with_the_same_blanks_and_markup() -
         german = WORDS["de"][key]
         assert german, key
         assert re.findall(r"\{\w+\}", german) == re.findall(r"\{\w+\}", english), key
-        assert sorted(re.findall(r"<[^>]+>", german)) == sorted(re.findall(r"<[^>]+>", english)), key
+        tags = sorted(re.findall(r"<[^>]+>", english))
+        assert sorted(re.findall(r"<[^>]+>", german)) == tags, key
 
 
 def test_german_dates_and_clock() -> None:
