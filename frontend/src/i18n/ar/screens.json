@@ -516,5 +516,12 @@
   "mediaCenter.loading": "جارٍ التحميل…",
   "mediaCenter.browseFailed": "تعذّر تصفح المكتبة.",
   "mediaCenter.empty": "لا شيء هنا.",
-  "mediaCenter.noTargets": "لا توجد وجهات «تشغيل على» مُعدّة لهذه البطاقة"
+  "mediaCenter.noTargets": "لا توجد وجهات «تشغيل على» مُعدّة لهذه البطاقة",
+  "mediaCenter.widget.name": "مركز الوسائط",
+  "mediaCenter.field.title": "العنوان",
+  "mediaCenter.field.browse": "تصفّح Plex عبر",
+  "mediaCenter.field.castTargets": "التشغيل على (التلفزيونات ومكبرات الصوت)",
+  "mediaCenter.field.showRecent": "إظهار المضاف حديثًا",
+  "mediaCenter.field.favorites": "المفضلة (الاسم=رابط MA، مفصولة بفواصل)",
+  "mediaCenter.field.musicPlayer": "مشغّل Music Assistant (تجاوز)"
 }

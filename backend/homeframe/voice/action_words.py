@@ -19,6 +19,8 @@ whole sentence, so a new English answer never breaks a translation.
   "the weather") is said in the same language as the sentence around it.
 - A value that is a list or a tuple is joined the language's way ("list.two",
   "list.many", "list.sep").
+- `{name!l}`: the value in lower case ("the {room!l}"); other languages write
+  `{room}`, a noun's capital being theirs.
 - `{name!c}`: the value with a capital first letter, where a sentence starts
   with it in English. Other languages write `{name}` when they have no capitals.
 
@@ -185,6 +187,48 @@ WORDS: dict[str, dict[str, str]] = {
         "song.addedInLine": "Added {song}. It's {place}.",
         "song.queued": "Added {song} to the queue.",
         "song.unreachable": "I couldn't reach the music right now.",
+        # A grant the permissions refuse (permissions/grants.py), spoken.
+        "grant.refusedWith": "{reason}.",
+        "grantRefused.passed": "That time has already passed",
+        "grantRefused.max": "A grant can last at most {days} days",
+        "grantRefused.maxSensitive": (
+            "Access to a lock, the alarm or a garage door can last at most {days} days"),
+        "grantRefused.kid": (
+            "A Kid profile never gets locks, the alarm, garage doors, gates or doors, not even for "
+            "a while"),
+        "grantRefused.toWho": (
+            "Locks, the alarm, garage doors, gates and doors can be given only to a person or a "
+            "wall screen, not to a TV or the visitors"),
+        "grantRefused.confirm": "Confirm access to a lock, the alarm or a garage door",
+        "grantRefused.tooMany": "There are too many grants; revoke some first",
+        # A guest's song the house says no to (music/guest.py).
+        "guestRefused.single": "Guests can add songs one at a time",
+        "guestRefused.limitOne": (
+            "The queue already has {count} song from guests. Add another once one has played."),
+        "guestRefused.limitMany": (
+            "The queue already has {count} songs from guests. Add another once one has played."),
+        "guestRefused.endOnly": "Guests can add songs to the end of the queue",
+        "guestRefused.notNow": "Guests can add songs to the queue, not play them now",
+        # Where a guest's song landed ("3rd in line").
+        "ordinal.st": "{n}st",
+        "ordinal.nd": "{n}nd",
+        "ordinal.rd": "{n}rd",
+        "ordinal.th": "{n}th",
+        "song.inLine": "{ordinal} in line",
+        # The messages service's own refusals, as far as a voice says them.
+        "message.noPhone": "{name} has no phone with Homeframe.",
+        "message.noScreens": "{name} has no screens to show a message on.",
+        "message.phoneRoom": (
+            "A message to a room shows on its screens: send it to a person for their phone."),
+        "message.noRoom": "There is no room called {name} here.",
+        "message.noPerson": "There is nobody called {name} here.",
+        "message.theRoom": "the {room!l}",
+        # The realtime assistant's refusals (voice/realtime/gate.py, session.py).
+        "realtime.sensitive": "I can't do that by voice. Use the app or the screen.",
+        "realtime.cannot": "I can't do that here.",
+        "realtime.notFound": "I can't find that.",
+        "realtime.cantDoIt": "That can't be done to it.",
+        "realtime.failed": "That didn't work.",
     },
     # Needs a native speaker's review (docs/TRANSLATING.md).
     "ar": {
@@ -323,6 +367,42 @@ WORDS: dict[str, dict[str, str]] = {
         "song.addedInLine": "أضفت {song}. ({place})",
         "song.queued": "أضفت {song} إلى قائمة الانتظار.",
         "song.unreachable": "لم أستطع الوصول إلى الموسيقى الآن.",
+        "grant.refusedWith": "{reason}.",
+        "grantRefused.passed": "هذا الوقت قد مضى بالفعل",
+        "grantRefused.max": "أقصى مدة للإذن {days} يومًا",
+        "grantRefused.maxSensitive": (
+            "أقصى مدة للوصول إلى قفل أو جهاز الإنذار أو باب المرآب {days} يومًا"),
+        "grantRefused.kid": (
+            "ملف الطفل لا يحصل أبدًا على الأقفال أو الإنذار أو أبواب المرآب أو البوابات أو الأبواب، "
+            "ولو لوقت قصير"),
+        "grantRefused.toWho": (
+            "الأقفال والإنذار وأبواب المرآب والبوابات والأبواب تُمنح فقط لشخص أو لشاشة جدارية، لا "
+            "لتلفزيون ولا للزوار"),
+        "grantRefused.confirm": "أكّد الوصول إلى قفل أو جهاز الإنذار أو باب المرآب",
+        "grantRefused.tooMany": "عدد الأذونات كبير جدًا؛ ألغِ بعضها أولًا",
+        "guestRefused.single": "يمكن للضيوف إضافة أغنية واحدة في كل مرة",
+        "guestRefused.limitOne": (
+            "في قائمة الانتظار {count} أغنية من الضيوف بالفعل. أضف أغنية أخرى بعد أن تُشغَّل واحدة."),
+        "guestRefused.limitMany": (
+            "في قائمة الانتظار {count} أغنية من الضيوف بالفعل. أضف أغنية أخرى بعد أن تُشغَّل واحدة."),
+        "guestRefused.endOnly": "يمكن للضيوف إضافة الأغاني إلى نهاية قائمة الانتظار",
+        "guestRefused.notNow": "يمكن للضيوف إضافة الأغاني إلى قائمة الانتظار، لا تشغيلها الآن",
+        "ordinal.st": "رقم {n}",
+        "ordinal.nd": "رقم {n}",
+        "ordinal.rd": "رقم {n}",
+        "ordinal.th": "رقم {n}",
+        "song.inLine": "{ordinal} في الانتظار",
+        "message.noPhone": "{name} ليس لديه هاتف مرتبط بـ Homeframe.",
+        "message.noScreens": "{name} ليس فيها شاشات لعرض رسالة.",
+        "message.phoneRoom": "الرسالة إلى غرفة تظهر على شاشاتها: أرسلها إلى شخص لتصل إلى هاتفه.",
+        "message.noRoom": "لا توجد غرفة باسم {name} هنا.",
+        "message.noPerson": "لا يوجد أحد باسم {name} هنا.",
+        "message.theRoom": "{room}",
+        "realtime.sensitive": "لا أستطيع فعل ذلك بالصوت. استخدم التطبيق أو الشاشة.",
+        "realtime.cannot": "لا أستطيع فعل ذلك هنا.",
+        "realtime.notFound": "لا أجد ذلك.",
+        "realtime.cantDoIt": "لا يمكن فعل ذلك به.",
+        "realtime.failed": "لم ينجح ذلك.",
     },
     # German, machine-drafted (informal "du"); native review welcome (docs/TRANSLATING.md).
     # A target is said as the subject ("der Fernseher") and a view as the object
@@ -469,6 +549,52 @@ WORDS: dict[str, dict[str, str]] = {
         "song.addedInLine": "Ich habe {song} hinzugefügt. ({place})",
         "song.queued": "Ich habe {song} zur Warteschlange hinzugefügt.",
         "song.unreachable": "Ich konnte die Musik gerade nicht erreichen.",
+        "grant.refusedWith": "{reason}.",
+        "grantRefused.passed": "Diese Zeit ist schon vorbei",
+        "grantRefused.max": "Ein Zugriff kann höchstens {days} Tage dauern",
+        "grantRefused.maxSensitive": (
+            "Zugriff auf ein Schloss, die Alarmanlage oder ein Garagentor kann höchstens {days} "
+            "Tage dauern"),
+        "grantRefused.kid": (
+            "Ein Kinderprofil bekommt nie Schlösser, die Alarmanlage, Garagentore, "
+            "Tore oder Türen, "
+            "auch nicht für kurze Zeit"),
+        "grantRefused.toWho": (
+            "Schlösser, die Alarmanlage, Garagentore, Tore und Türen gibt es nur für eine Person "
+            "oder einen Wandbildschirm, nicht für einen Fernseher oder die Besucher"),
+        "grantRefused.confirm": (
+            "Bestätige den Zugriff auf ein Schloss, die Alarmanlage oder ein Garagentor"),
+        "grantRefused.tooMany": "Es gibt zu viele Freigaben; widerrufe zuerst ein paar",
+        "guestRefused.single": "Gäste können Songs nur einzeln hinzufügen",
+        "guestRefused.limitOne": (
+            "In der Warteschlange ist schon {count} Song von Gästen. Füge einen weiteren hinzu, "
+            "sobald einer gelaufen ist."),
+        "guestRefused.limitMany": (
+            "In der Warteschlange sind schon {count} Songs von Gästen. Füge einen weiteren hinzu, "
+            "sobald einer gelaufen ist."),
+        "guestRefused.endOnly": "Gäste können Songs ans Ende der Warteschlange stellen",
+        "guestRefused.notNow": (
+            "Gäste können Songs zur Warteschlange hinzufügen, aber nicht sofort abspielen"),
+        "ordinal.st": "Platz {n}",
+        "ordinal.nd": "Platz {n}",
+        "ordinal.rd": "Platz {n}",
+        "ordinal.th": "Platz {n}",
+        "song.inLine": "{ordinal} in der Warteschlange",
+        "message.noPhone": "{name} hat kein Telefon mit Homeframe.",
+        "message.noScreens": (
+            "{name} hat keine Bildschirme, auf denen eine Nachricht erscheinen kann."),
+        "message.phoneRoom": (
+            "Eine Nachricht an einen Raum erscheint auf dessen Bildschirmen: Schick sie an eine "
+            "Person, damit sie aufs Telefon kommt."),
+        "message.noRoom": "Hier gibt es keinen Raum namens {name}.",
+        "message.noPerson": "Hier gibt es niemanden namens {name}.",
+        "message.theRoom": "{room}",
+        "realtime.sensitive": (
+            "Das kann ich nicht per Sprache machen. Nimm die App oder den Bildschirm."),
+        "realtime.cannot": "Das kann ich hier nicht tun.",
+        "realtime.notFound": "Das finde ich nicht.",
+        "realtime.cantDoIt": "Das lässt sich damit nicht machen.",
+        "realtime.failed": "Das hat nicht geklappt.",
     },
 }
 
@@ -483,6 +609,8 @@ class _Format(string.Formatter):
         if conversion == "c":
             text = str(value)
             return text[:1].upper() + text[1:]
+        if conversion == "l":
+            return str(value).lower()
         return super().convert_field(value, conversion)
 
 
@@ -535,6 +663,22 @@ class Said(str):
 
 def _said_again(key: str, values: dict[str, Any]) -> Said:
     return Said(key, **values)
+
+
+def said_of(exc: BaseException) -> str:
+    """A refusal's words: its `Said` when it was raised with one (said again in
+    the request's language), else its text as it is."""
+    first = exc.args[0] if exc.args else ""
+    return first if isinstance(first, Said) else str(exc)
+
+
+def ordinal_said(n: int) -> Said:
+    """"3rd" (`ordinal.*`): English picks its ending here, others one form."""
+    if 10 <= n % 100 <= 20:
+        key = "th"
+    else:
+        key = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return Said(f"ordinal.{key}", n=n)
 
 
 def language_of(tag: str | None) -> str:

@@ -38,7 +38,7 @@ from typing import Any
 
 from homeframe.automation import targets as screen_targets
 from homeframe.core.logging import get_logger
-from homeframe.voice.action_words import Said
+from homeframe.voice.action_words import Said, said_of
 from homeframe.voice.grant_words import (
     VOICE_GRANT_MAX,
     VOICE_GRANT_MIN,
@@ -147,8 +147,7 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
                   note=f"By voice, for {name}"[:120]),
             actor=f"person:{speaker.id}")
     except GrantRefused as refused:
-        # The grants' own refusal (permissions/grants.py), in the admin's English.
-        return _no(f"{refused}.")
+        return _no(Said("grant.refusedWith", reason=said_of(refused)))
     except ValueError:
         return _no(Said("grant.failed"))
     if to.startswith("tv:"):

@@ -470,5 +470,12 @@
   "mediaCenter.loading": "読み込み中…",
   "mediaCenter.browseFailed": "ライブラリを閲覧できませんでした。",
   "mediaCenter.empty": "ここには何もありません。",
-  "mediaCenter.noTargets": "このカードには「再生先」が設定されていません"
+  "mediaCenter.noTargets": "このカードには「再生先」が設定されていません",
+  "mediaCenter.widget.name": "メディアセンター",
+  "mediaCenter.field.title": "タイトル",
+  "mediaCenter.field.browse": "Plex の参照元",
+  "mediaCenter.field.castTargets": "再生先（テレビとスピーカー）",
+  "mediaCenter.field.showRecent": "最近追加したものを表示",
+  "mediaCenter.field.favorites": "お気に入り（名前=MA の URI、カンマ区切り）",
+  "mediaCenter.field.musicPlayer": "Music Assistant プレーヤー（上書き）"
 }

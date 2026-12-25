@@ -58,6 +58,7 @@ from homeframe.permissions.policy import (
 )
 from homeframe.permissions.voice import VoicePolicy
 from homeframe.storage.json_store import JsonCollection, RecordNotFound, StorageError
+from homeframe.voice.action_words import WORDS, Said
 
 log = get_logger(__name__)
 
@@ -202,7 +203,7 @@ class Permissions:
         with self._lock:
             current = list(self.grants_record().grants)
             if sum(1 for g in current if g.live(now)) >= MAX_LIVE:
-                raise GrantRefused("There are too many grants; revoke some first")
+                raise GrantRefused(Said("grantRefused.tooMany"))
             grant = grant.model_copy(update={"created_at": now, "created_by": actor,
                                              "revoked_at": None, "revoked_by": None,
                                              "expiry_noted": False})
@@ -342,7 +343,6 @@ class Permissions:
     def _grant_words(self, detail: dict[str, Any]) -> str:
         # A `Said` (voice/action_words.py): English here, and a grant by voice
         # says it in the request's language.
-        from homeframe.voice.action_words import WORDS, Said
 
         capability = str(detail.get("capability") or "")
         if capability == "things":

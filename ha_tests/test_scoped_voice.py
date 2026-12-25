@@ -74,6 +74,7 @@ async def test_an_allowed_request_runs_after_homeframe_says_yes(
     assert checked[0]["intent"] == "HassTurnOn"
     assert checked[0]["targets"] == ["light.playroom_lamp"]
     assert checked[0]["device"] == satellite
+    assert checked[0]["language"] == "en"
     assert [call.data["entity_id"] for call in turned_on] == [["light.playroom_lamp"]]
 
 
@@ -129,6 +130,7 @@ async def test_a_song_for_the_queue_goes_to_homeframe(
     speech = await _say(hass, "add Yellow Submarine to the queue", satellite)
     assert speech == "Added Yellow Submarine. It's 2nd in line."
     assert posted(aioclient_mock, "voice/queue_song")[0]["song"] == "Yellow Submarine"
+    assert posted(aioclient_mock, "voice/queue_song")[0]["language"] == "en"
     assert posted(aioclient_mock, "voice/check") == []
 
 

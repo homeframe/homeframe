@@ -569,5 +569,12 @@
   "mediaCenter.loading": "Loading…",
   "mediaCenter.browseFailed": "Could not browse the library.",
   "mediaCenter.empty": "Nothing here.",
-  "mediaCenter.noTargets": "No “play on” targets configured for this card"
+  "mediaCenter.noTargets": "No “play on” targets configured for this card",
+  "mediaCenter.widget.name": "Media center",
+  "mediaCenter.field.title": "Title",
+  "mediaCenter.field.browse": "Browse Plex via",
+  "mediaCenter.field.castTargets": "Play on (TVs & speakers)",
+  "mediaCenter.field.showRecent": "Show recently added",
+  "mediaCenter.field.favorites": "Favorites (Name=MA uri, comma-separated)",
+  "mediaCenter.field.musicPlayer": "Music Assistant player (override)"
 }

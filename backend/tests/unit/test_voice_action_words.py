@@ -9,7 +9,15 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from homeframe.voice.action_words import LANGUAGES, WORDS, Said, in_language, language_of
+from homeframe.voice.action_words import (
+    LANGUAGES,
+    WORDS,
+    Said,
+    in_language,
+    language_of,
+    ordinal_said,
+    said_of,
+)
 from homeframe.voice.actions import clock, events_speech, joined
 from homeframe.voice.grant import _sensitive
 from homeframe.voice.grant import clock as grant_clock
@@ -115,11 +123,11 @@ def test_german_has_every_sentence() -> None:
 
 
 def test_a_capital_letter_is_asked_for_only_by_name() -> None:
-    """`!c` is the only conversion, and only on a field English has too."""
+    """`!c` (capital) and `!l` (lower case) are the only conversions."""
     for language, table in WORDS.items():
         for key, template in table.items():
             for _, name, _, conversion in string.Formatter().parse(template):
-                assert conversion in (None, "c"), f"{language}: {key}"
+                assert conversion in (None, "c", "l"), f"{language}: {key}"
 
 
 @pytest.mark.parametrize(("said", "english", "arabic", "german"), [
@@ -193,3 +201,40 @@ def test_the_language_of_a_tag() -> None:
     assert language_of("ar-u-nu-arab") == "ar"
     assert language_of("en_US") == "en"
     assert language_of(None) == ""
+
+
+def test_a_grant_refusal_is_said_in_the_language_asked() -> None:
+    from homeframe.permissions.grants import GrantRefused
+
+    refused = GrantRefused(Said("grantRefused.max", days=30))
+    assert str(refused) == "A grant can last at most 30 days"
+    assert in_language(said_of(refused), "de") == "Ein Zugriff kann höchstens 30 Tage dauern"
+    assert in_language(said_of(refused), "ar") == "أقصى مدة للإذن 30 يومًا"
+    assert said_of(GrantRefused("Plain")) == "Plain"
+
+
+def test_a_guest_refusal_and_a_place_in_line_are_said_in_the_language() -> None:
+    from homeframe.music.guest import GuestRefused
+
+    refused = GuestRefused(Said("guestRefused.limitOne", count=1), code="guest_limit")
+    assert str(refused).startswith("The queue already has 1 song from guests.")
+    assert in_language(said_of(refused), "de").startswith("In der Warteschlange ist schon 1 Song")
+    line = Said("song.inLine", ordinal=ordinal_said(3))
+    assert line == "3rd in line"
+    assert Said("song.inLine", ordinal=ordinal_said(11)) == "11th in line"
+    assert Said("song.inLine", ordinal=ordinal_said(22)) == "22nd in line"
+    assert in_language(line, "de") == "Platz 3 in der Warteschlange"
+    assert in_language(line, "ar") == "رقم 3 في الانتظار"
+
+
+def test_a_room_is_named_with_its_article_in_english_only() -> None:
+    room = Said("message.theRoom", room="Kitchen")
+    assert room == "the kitchen"
+    assert in_language(Said("message.tell", who=room), "de") == "Okay, ich sage es Kitchen."
+
+
+def test_the_realtime_assistant_refuses_in_the_language() -> None:
+    from homeframe.voice.realtime.gate import SENSITIVE_SPEECH
+
+    assert SENSITIVE_SPEECH == "I can't do that by voice. Use the app or the screen."
+    assert in_language(SENSITIVE_SPEECH, "de").startswith("Das kann ich nicht per Sprache")
