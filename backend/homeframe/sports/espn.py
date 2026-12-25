@@ -22,7 +22,15 @@ reads either into one shape, the one TeamTracker's sensors are read into too
      "12:34 - 2nd", "63'"), "period", "clock", "winner", "venue",
      "broadcasts": [{"name", "type": "tv" | "streaming" | "radio" | "",
                      "market": "national" | "home" | "away" | ""}],
-     "network" (the one to show), "last_play"}
+     "network" (the one to show), "last_play",
+     "stage": "preseason" | "postseason" | None, "round" (a postseason game's
+     round as ESPN names it: "Wild Card", "Super Bowl"; else None)}
+
+A team's schedule answers for one part of the season only (`season.type`:
+1 preseason, 2 regular season, 3 postseason, 4 off-season), so once the part
+it answers for has nothing still to come, the poller reads the next part as
+well (`follow_on`): the regular season's opener after the preseason, a
+playoff game after week 18.
 
 The broadcasts are kept as given, every one of them, for the "put it on the
 TV" step that follows (#306).
@@ -60,8 +68,9 @@ def teams_url(league: League) -> str:
     return f"{BASE}/{league.sport}/{league.path}/teams"
 
 
-def schedule_url(league: League, team_id: str) -> str:
-    return f"{BASE}/{league.sport}/{league.path}/teams/{team_id}/schedule"
+def schedule_url(league: League, team_id: str, season_type: int | None = None) -> str:
+    url = f"{BASE}/{league.sport}/{league.path}/teams/{team_id}/schedule"
+    return f"{url}?seasontype={season_type}" if season_type else url
 
 
 def scoreboard_url(league: League) -> str:
@@ -258,6 +267,7 @@ def game(event: Any, team_id: str) -> dict[str, Any] | None:
         ours.get("winner") if state == "post" and isinstance(ours.get("winner"), bool) else None
     )
     period = status.get("period")
+    stage, round_ = _stage(event)
     return {
         "id": _text(str(event.get("id") or competition.get("id") or "")),
         "state": state,
@@ -275,7 +285,55 @@ def game(event: Any, team_id: str) -> dict[str, Any] | None:
         "broadcasts": found,
         "network": network(found, home),
         "last_play": _last_play(competition),
+        "stage": stage,
+        "round": round_,
     }
+
+
+#: ESPN's season types (the US leagues'; soccer numbers its own differently).
+PRESEASON, REGULAR, POSTSEASON, OFFSEASON = 1, 2, 3, 4
+_STAGES = {PRESEASON: "preseason", POSTSEASON: "postseason"}
+#: The part of the season that comes after the one a schedule answered for.
+_NEXT_PART = {PRESEASON: REGULAR, REGULAR: POSTSEASON, OFFSEASON: PRESEASON}
+
+
+def _int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value)
+    return None
+
+
+def season_type(body: dict[str, Any]) -> int | None:
+    """The part of the season a schedule answered for: what was asked, else the current."""
+    for key in ("requestedSeason", "season"):
+        part = body.get(key)
+        if isinstance(part, dict) and _int(part.get("type")) is not None:
+            return _int(part.get("type"))
+    return None
+
+
+def follow_on(body: dict[str, Any], league: League, games: list[dict[str, Any]]) -> int | None:
+    """The part of the season to read as well, or None: the next one, once the
+    schedule's own part has no game still to come. Never for soccer, whose
+    leagues number their seasons' parts their own way."""
+    if league.sport == "soccer":
+        return None
+    if any(g["state"] != "post" for g in games):
+        return None
+    return _NEXT_PART.get(season_type(body) or 0)
+
+
+def _stage(event: dict[str, Any]) -> tuple[str | None, str | None]:
+    """(stage, round): a schedule's event says `seasonType`, a scoreboard's `season`."""
+    kind = event.get("seasonType") or event.get("season") or {}
+    stage = _STAGES.get(_int(kind.get("type")) or 0) if isinstance(kind, dict) else None
+    week = event.get("week")
+    round_ = _text(week.get("text")) if stage == "postseason" and isinstance(week, dict) else ""
+    return stage, round_ or None
 
 
 def _last_play(competition: dict[str, Any]) -> str | None:

@@ -116,6 +116,7 @@ USES: dict[tuple[str, str], str] = {
     ("POST", "/api/media/request"): "requests",
     ("POST", "/api/tv/request"): "requests",
     ("POST", "/api/media/watch"): "watch_on_tv",
+    ("POST", "/api/sports/watch"): "sports",
     ("POST", "/api/ha/calendar/event"): "calendar_editing",
     ("POST", "/api/ha/calendar/event/update"): "calendar_editing",
     ("POST", "/api/ha/todo/add"): "todo_lists",

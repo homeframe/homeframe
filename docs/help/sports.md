@@ -28,7 +28,26 @@ No board gets the tile by itself. One tile shows all your teams.
 - **After a game:** the final score, for about a day.
 - **Nothing this week:** a small line with the day of the next game ("Next: Jan 10"), or "No games soon" in the off-season.
 
+- **In the playoffs:** the round before the teams, such as "Wild Card · Patriots at NYJ". Once the regular season has no game left, Homeframe also reads the playoff schedule, so the next playoff game shows as soon as ESPN lists it. After the preseason, the first regular-season game shows the same way.
+
 With more than one team, the tile shows the most important game first: a game being played, then a final, then the next game. Tap the tile to see the next team.
+
+## Watch the game on a TV
+
+While a game is being played, or starts within half an hour, tapping the tile opens **Watch on TV** instead. It has one button for each app on your Homeframe TVs that carries the game, such as "Paramount+ on Living room TV". Tap one and that TV wakes up and opens the app. **Next team** goes on to your other teams.
+
+Homeframe matches the channel ESPN lists to the apps that carry it:
+
+- CBS: Paramount+; Fox: FOX One; NBC: Peacock; ESPN, ABC and ESPN+: ESPN; TNT and TBS: HBO Max
+- Prime Video, Netflix, Peacock, Paramount+ and Apple TV (MLS Season Pass) games: that app
+- NFL Network: NFL; NBA TV: NBA; MLB Network: MLB
+- Live TV apps (YouTube TV, Sling TV, Fubo, DIRECTV) for the broadcast and cable channels they usually carry
+
+Homeframe only opens the app. Find the game in the app yourself. It can't tell whether your plan includes the channel, so it never says the game will be on. Only apps that the TV itself reports are offered. If no TV has one, the sheet says which apps would carry the game. A local station or a regional sports channel has no app here, so the sheet just names the channel. Apple TVs aren't offered, because Homeframe can't open apps on them.
+
+## Sports on the TV home screen
+
+A Homeframe TV's **At home** card shows a short line for each of your teams that is playing now (the score and the clock) or plays today (the start time and the channel). Nothing shows on other days.
 
 The time is the house's time zone, which comes from Home Assistant, even on a screen whose own clock is set to another zone.
 

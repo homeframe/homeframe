@@ -1,0 +1,457 @@
+{
+ "_note": "ESPN site API, football/nfl/teams/17/schedule?season=2025&seasontype=3, recorded 2026-12-24, trimmed to the fields the tests read. One city's name is replaced (Cascadia), as in the other fixtures.",
+ "season": {
+  "year": 2026,
+  "type": 2,
+  "name": "Regular Season"
+ },
+ "requestedSeason": {
+  "year": 2025,
+  "type": 3,
+  "name": "Postseason"
+ },
+ "team": {
+  "id": "17",
+  "abbreviation": "NE",
+  "displayName": "New England Patriots",
+  "location": "New England"
+ },
+ "events": [
+  {
+   "id": "401772978",
+   "date": "2026-01-12T01:15Z",
+   "name": "Los Angeles Chargers at New England Patriots",
+   "shortName": "LAC @ NE",
+   "seasonType": {
+    "id": "3",
+    "type": 3,
+    "name": "Postseason",
+    "abbreviation": "post"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 1,
+    "text": "Wild Card"
+   },
+   "competitions": [
+    {
+     "id": "401772978",
+     "date": "2026-01-12T01:15Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 16.0,
+        "displayValue": "16"
+       }
+      },
+      {
+       "id": "24",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "team": {
+        "id": "24",
+        "abbreviation": "LAC",
+        "displayName": "Los Angeles Chargers",
+        "shortDisplayName": "Chargers",
+        "location": "Los Angeles",
+        "nickname": "Chargers"
+       },
+       "score": {
+        "value": 3.0,
+        "displayValue": "3"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "NBC"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Peacock"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401772983",
+   "date": "2026-01-18T20:00Z",
+   "name": "Houston Texans at New England Patriots",
+   "shortName": "HOU @ NE",
+   "seasonType": {
+    "id": "3",
+    "type": 3,
+    "name": "Postseason",
+    "abbreviation": "post"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 2,
+    "text": "Divisional Round"
+   },
+   "competitions": [
+    {
+     "id": "401772983",
+     "date": "2026-01-18T20:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Gillette Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 28.0,
+        "displayValue": "28"
+       }
+      },
+      {
+       "id": "34",
+       "homeAway": "away",
+       "order": 1,
+       "winner": false,
+       "team": {
+        "id": "34",
+        "abbreviation": "HOU",
+        "displayName": "Houston Texans",
+        "shortDisplayName": "Texans",
+        "location": "Houston",
+        "nickname": "Texans"
+       },
+       "score": {
+        "value": 16.0,
+        "displayValue": "16"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ESPN"
+       }
+      },
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "ABC"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401772986",
+   "date": "2026-01-25T20:00Z",
+   "name": "New England Patriots at Denver Broncos",
+   "shortName": "NE @ DEN",
+   "seasonType": {
+    "id": "3",
+    "type": 3,
+    "name": "Postseason",
+    "abbreviation": "post"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 3,
+    "text": "Conference Championships"
+   },
+   "competitions": [
+    {
+     "id": "401772986",
+     "date": "2026-01-25T20:00Z",
+     "timeValid": true,
+     "neutralSite": false,
+     "venue": {
+      "fullName": "Empower Field at Mile High"
+     },
+     "competitors": [
+      {
+       "id": "7",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos",
+        "shortDisplayName": "Broncos",
+        "location": "Denver",
+        "nickname": "Broncos"
+       },
+       "score": {
+        "value": 7.0,
+        "displayValue": "7"
+       }
+      },
+      {
+       "id": "17",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "CBS"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Paramount+"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "401772988",
+   "date": "2026-02-08T23:30Z",
+   "name": "Cascadia Seahawks at New England Patriots",
+   "shortName": "SEA VS NE",
+   "seasonType": {
+    "id": "3",
+    "type": 3,
+    "name": "Postseason",
+    "abbreviation": "post"
+   },
+   "season": {
+    "year": 2025
+   },
+   "week": {
+    "number": 5,
+    "text": "Super Bowl"
+   },
+   "competitions": [
+    {
+     "id": "401772988",
+     "date": "2026-02-08T23:30Z",
+     "timeValid": true,
+     "neutralSite": true,
+     "venue": {
+      "fullName": "Levi's Stadium"
+     },
+     "competitors": [
+      {
+       "id": "17",
+       "homeAway": "home",
+       "order": 0,
+       "winner": false,
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots",
+        "shortDisplayName": "Patriots",
+        "location": "New England",
+        "nickname": "Patriots"
+       },
+       "score": {
+        "value": 13.0,
+        "displayValue": "13"
+       }
+      },
+      {
+       "id": "26",
+       "homeAway": "away",
+       "order": 1,
+       "winner": true,
+       "team": {
+        "id": "26",
+        "abbreviation": "SEA",
+        "displayName": "Cascadia Seahawks",
+        "shortDisplayName": "Seahawks",
+        "location": "Cascadia",
+        "nickname": "Seahawks"
+       },
+       "score": {
+        "value": 29.0,
+        "displayValue": "29"
+       }
+      }
+     ],
+     "broadcasts": [
+      {
+       "type": {
+        "id": "1",
+        "shortName": "TV"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "NBC"
+       }
+      },
+      {
+       "type": {
+        "id": "4",
+        "shortName": "Streaming"
+       },
+       "market": {
+        "id": "1",
+        "type": "National"
+       },
+       "media": {
+        "shortName": "Peacock"
+       }
+      }
+     ],
+     "status": {
+      "displayClock": "0:00",
+      "period": 4,
+      "type": {
+       "id": "3",
+       "name": "STATUS_FINAL",
+       "state": "post",
+       "completed": true,
+       "description": "Final",
+       "detail": "Final",
+       "shortDetail": "Final"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
