@@ -39,6 +39,7 @@ object AppMarks {
         "com.silicondust.view" to { c -> antenna(c) },
         "com.spotify.tv.android" to { c -> spotify(c) },
         "cameras" to { c -> camera(c) },
+        "live_tv" to { c -> liveTv(c) },
         "all_apps" to { c -> grid(c) },
         "search" to { c -> magnifier(c) },
         "settings" to { c -> gear(c) },
@@ -158,6 +159,16 @@ object AppMarks {
         drawRoundRect(c, Offset(s * .08f, s * .28f), Size(s * .6f, s * .44f), CornerRadius(s * .1f), style = stroke())
         drawPath(Path().apply { moveTo(s * .72f, s * .42f); lineTo(s * .92f, s * .3f); lineTo(s * .92f, s * .7f); lineTo(s * .72f, s * .58f); close() }, c, style = stroke())
         drawCircle(c, s * .07f, Offset(s * .38f, s * .5f))
+    }
+
+    /** A television with rabbit ears: Live TV's tile. */
+    private fun DrawScope.liveTv(c: Color) {
+        val s = size.minDimension
+        val st = stroke()
+        drawRoundRect(c, Offset(s * .12f, s * .34f), Size(s * .76f, s * .5f), CornerRadius(s * .08f), style = st)
+        drawLine(c, Offset(s * .5f, s * .32f), Offset(s * .34f, s * .12f), st.width, StrokeCap.Round)
+        drawLine(c, Offset(s * .5f, s * .32f), Offset(s * .66f, s * .12f), st.width, StrokeCap.Round)
+        drawPath(Path().apply { moveTo(s * .44f, s * .48f); lineTo(s * .6f, s * .59f); lineTo(s * .44f, s * .7f); close() }, c)
     }
 
     private fun DrawScope.magnifier(c: Color) {

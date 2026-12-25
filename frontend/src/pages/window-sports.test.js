@@ -45,6 +45,11 @@ describe('what the Sports tile says', () => {
     expect(sportsValue(view(tbd), 0, NOW).unit).toBe(' time TBD');
   });
 
+  it('on an antenna channel: the network and its channel (#314)', () => {
+    const on = { ...PATRIOTS, game: { ...PATRIOTS.game, antenna: { id: 'antenna:7.1', number: '7.1', name: 'KCCC' } } };
+    expect(plain(sportsValue(view(on), 0, NOW).unit)).toBe(' 10:00 AM · CBS 7.1');
+  });
+
   it('while it is on: the score and the clock, lit and marked live', () => {
     expect(sportsValue(view(KRAKEN_LIVE), 0, NOW)).toEqual({
       label: 'Kraken vs PHI', value: '2–1', unit: ' 12:34 - 2nd', on: true, live: true, team: 'nhl-124292',

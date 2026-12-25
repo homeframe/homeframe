@@ -293,6 +293,32 @@ class DemoHouse(raw: String, private val zone: ZoneId = ZoneId.systemDefault(), 
         return buildJsonObject { put("configured", true); put("channels", channels); put("now", now) }.toString()
     }
 
+    /** The demo channels' guide grid (#310), as GET /api/tv/live/guide answers: [hours] from this half hour. */
+    fun liveGuide(hours: Int = 3): String {
+        val now = clock()
+        val start = now - now % 1_800_000L
+        val end = start + hours * 3600_000L
+        val midnight = java.time.LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
+        val channels = buildJsonArray {
+            LIVE_CHANNELS.forEachIndexed { i, (name, shows) ->
+                add(buildJsonObject {
+                    put("id", "demo-${i + 1}"); put("number", i + 1); put("name", name)
+                    put("programs", buildJsonArray {
+                        var at = midnight
+                        var k = 0
+                        while (at < end) {
+                            val (title, sub, minutes) = shows[k % shows.size]
+                            val stop = at + minutes * 60_000L
+                            if (stop > start) add(program(title, sub, at, stop, k))
+                            at = stop; k++
+                        }
+                    })
+                })
+            }
+        }
+        return buildJsonObject { put("configured", true); put("channels", channels); put("start", start); put("end", end); put("now", now) }.toString()
+    }
+
     private fun program(title: String, sub: String, start: Long, stop: Long, k: Int) = buildJsonObject {
         put("kind", "content"); put("title", title); put("subtitle", sub); put("start", start); put("stop", stop)
         if (sub.isNotEmpty()) { put("season", 1); put("episode", k % 12 + 1) }

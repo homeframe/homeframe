@@ -10,5 +10,10 @@
   "admin.tunarr.forget": "Disconnect",
   "admin.tunarr.forgetting": "Disconnecting…",
   "admin.tunarr.forgotten": "Disconnected. The Live TV row and the On TV now tile are gone.",
-  "admin.tunarr.cost": "Channels cost nothing while nobody watches: Tunarr only works while a TV plays one."
+  "admin.tunarr.cost": "Channels cost nothing while nobody watches: Tunarr only works while a TV plays one.",
+  "admin.tunarr.convertSound": "Convert channel sound so every TV can play it",
+  "admin.tunarr.convertSoundHint": "Many movies have TrueHD or DTS sound, which most TVs can't play, so they play silent. With this on, the TVs play the channels through Homeframe, which changes only the sound to Dolby Digital 5.1 (stereo stays stereo). The picture is untouched, so it takes little of the server. Up to 4 TVs at once; past that a TV plays the channel straight from Tunarr.",
+  "admin.tunarr.convertSoundUnavailable": "This server has no ffmpeg, so the TVs play the channels straight from Tunarr, sound as it is.",
+  "admin.tunarr.savingOptions": "Saving…",
+  "admin.tunarr.savedOptions": "Saved. The TVs use it within a minute."
 }

@@ -64,7 +64,9 @@ On a person's phone face the pages are a row of buttons over the Quick tiles: Ho
 
 A board shared as a file carries its named pages: their names, pictures and which of the shared tiles each one shows. A tile the file leaves out leaves its page too. The person who imports it gets the pages on their own tiles.
 
-Homeframe for TV and the e-ink displays still show the board's tiles as one set.
+On a TV, the pages of its room's board are a row of buttons on the home screen, under its own buttons: press one with the remote and its tiles come up under the row, as the TV's quick controls do. A tile of one light, switch, fan, blind, lock, scene or reading is shown; a tile of several lights, a camera or a speaker is left out on the TV. The row goes back to Home a minute after a page was picked.
+
+The e-ink displays still show the board's tiles as one set.
 
 ## A tile's icon, from the screen
 

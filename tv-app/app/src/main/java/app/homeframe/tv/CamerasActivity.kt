@@ -443,7 +443,7 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
     val clip = CameraUrls.isClip(url)
     // Tapo/go2rtc audio and video timestamps don't share a clock, so one player holding both
     // freezes the picture waiting for audio. Video and sound each get their own session.
-    fun build(kind: Int?, onFirst: () -> Unit = {}) = ExoPlayer.Builder(ctx)
+    fun build(kind: Int?, onFirst: () -> Unit = {}) = Players.builder(ctx)
         .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 2000, 300, 300).build())
         .build().apply {
             if (kind != null) trackSelectionParameters = trackSelectionParameters.buildUpon()

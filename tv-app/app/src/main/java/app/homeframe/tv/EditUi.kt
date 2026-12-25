@@ -113,6 +113,10 @@ fun AppRow(cfg: TvConfig, look: Look, activity: HomeActivity, first: FocusReques
         saveFavorites(favs + rest)
     }
 
+    val channels by LiveTv.channels.collectAsState()
+    val states by Repo.states.collectAsState()
+    val liveTile = LiveTv.tileShown(cfg.live_tv, channels.isNotEmpty(),
+        guest = states[cfg.entities.guest_mode]?.state == "on" && cfg.guest_hide_personal)
     val rtl = isRtl()
     LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(arr.rowGap.dp), contentPadding = PaddingValues(vertical = 12.dp, horizontal = SAFE_X),
         modifier = Modifier.rowEdges(enter = { mem.enter() }).onPreviewKeyEvent { e ->
@@ -139,8 +143,14 @@ fun AppRow(cfg: TvConfig, look: Look, activity: HomeActivity, first: FocusReques
                 if (moving == null) Apps.launch(ctx, f.`package`)
             }
         }
+        // Live TV as an app of its own, like Plex's tile (#310): straight to the full-screen guide
+        if (liveTile) item(key = "_live") {
+            TextTile(stringResource(R.string.live_row), "live_tv", look, (if (favs.isEmpty()) Modifier.focusRequester(first) else Modifier).homeFocus("app:live").kept("_live", "app:live"), arr) {
+                LiveGuideActivity.open(ctx)
+            }
+        }
         if (cfg.cameras.isNotEmpty()) item(key = "_cameras") {
-            TextTile(stringResource(R.string.apps_cameras), "cameras", look, (if (favs.isEmpty()) Modifier.focusRequester(first) else Modifier).homeFocus("app:cameras").kept("_cameras", "app:cameras"), arr) {
+            TextTile(stringResource(R.string.apps_cameras), "cameras", look, (if (favs.isEmpty() && !liveTile) Modifier.focusRequester(first) else Modifier).homeFocus("app:cameras").kept("_cameras", "app:cameras"), arr) {
                 Repo.command(Command("", "show_cameras", emptyMap()))
             }
         }
@@ -368,6 +378,13 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
             item { ActionRow(stringResource(R.string.settings_screensaver, c.screensaver.timeout_minutes.toString()), look) {} }
             item { ActionRow(stringResource(R.string.settings_slideshow), look) { Repo.command(Command("", "start_screensaver", emptyMap())) } }
             item {
+                // this TV's own screensaver face (#312, ClockFaces): its screensaver's, photos, or a clock
+                val faces = listOf("", "photos") + ClockFaces.FACES
+                val cur = c.clock_face.takeIf { it in faces } ?: ""
+                ChoiceRow(stringResource(R.string.settings_saver_face), faceName(cur), look,
+                    onPrev = { patch { put("clock_face", cycle(faces, cur, -1)) } }, onNext = { patch { put("clock_face", cycle(faces, cur, 1)) } })
+            }
+            item {
                 ChoiceRow(stringResource(R.string.settings_new_in_plex), stringResource(if (c.new_in_plex) R.string.settings_on else R.string.settings_off), look,
                     onPrev = { patch { put("new_in_plex", !c.new_in_plex) } }, onNext = { patch { put("new_in_plex", !c.new_in_plex) } })
             }
@@ -378,6 +395,16 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
             item {
                 ChoiceRow(stringResource(R.string.settings_sports), stringResource(if (c.show_sports) R.string.settings_on else R.string.settings_off), look,
                     onPrev = { patch { put("show_sports", !c.show_sports) } }, onNext = { patch { put("show_sports", !c.show_sports) } })
+                // the order of the home screen's rows (#310, HomeRows)
+                val orders = listOf(
+                    listOf(HomeRows.PLEX, HomeRows.LIVE, HomeRows.APPS), listOf(HomeRows.LIVE, HomeRows.PLEX, HomeRows.APPS),
+                    listOf(HomeRows.APPS, HomeRows.PLEX, HomeRows.LIVE), listOf(HomeRows.APPS, HomeRows.LIVE, HomeRows.PLEX))
+                val cur = HomeRows.order(c.home_rows).takeIf { it in orders } ?: orders[0]
+                val names = mapOf(HomeRows.PLEX to stringResource(R.string.rows_plex), HomeRows.LIVE to stringResource(R.string.live_row),
+                    HomeRows.APPS to stringResource(R.string.rows_apps))
+                ChoiceRow(stringResource(R.string.settings_home_rows), cur.joinToString(" · ") { names[it].orEmpty() }, look,
+                    onPrev = { patch { put("home_rows", JsonArray(cycle(orders, cur, -1).map { JsonPrimitive(it) })) } },
+                    onNext = { patch { put("home_rows", JsonArray(cycle(orders, cur, 1).map { JsonPrimitive(it) })) } })
             }
             item {
                 ChoiceRow(stringResource(R.string.settings_coming_soon), stringResource(if (c.coming_soon) R.string.settings_on else R.string.settings_off), look,
@@ -443,3 +470,16 @@ fun SettingsScreen(look: Look, activity: HomeActivity) {
     }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 }
+
+/** A screensaver face's name on the TV (#312): the docs' names (docs/help/clock-faces.md). */
+@Composable
+private fun faceName(face: String): String = stringResource(when (face) {
+    "photos" -> R.string.saver_face_photos
+    "classic" -> R.string.saver_face_classic
+    "big" -> R.string.saver_face_big
+    "analog" -> R.string.saver_face_analog
+    "word" -> R.string.saver_face_word
+    "flip" -> R.string.saver_face_flip
+    "night" -> R.string.saver_face_night
+    else -> R.string.saver_face_profile
+})

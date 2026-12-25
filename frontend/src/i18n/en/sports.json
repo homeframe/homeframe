@@ -7,6 +7,7 @@
   "sports.tile.today": "Today",
   "sports.tile.tomorrow": "Tomorrow",
   "sports.tile.on": "{time} · {network}",
+  "sports.tile.network": "{network} {channel}",
   "sports.tile.tbd": "time TBD",
   "sports.tile.later": "Next: {day}",
   "sports.tile.none": "No games soon",

@@ -158,6 +158,10 @@ def bind(ctx: Any) -> None:
     from homeframe.tunarr.service import tunarr_of
 
     tv_api.live_tv = tunarr_of(ctx)
+    # Antenna channels from an HDHomeRun (hdhomerun/service.py), the row's first group (#314).
+    from homeframe.hdhomerun.service import hdhomerun_of
+
+    tv_api.antenna = hdhomerun_of(ctx)
     tv_api.plex_rows = getattr(ctx, "plex_rows", None)
     tv_api.panel_display = ctx.house.display
     # Notes reach the walls too (tv/notes.py), from the voice bridge as well.

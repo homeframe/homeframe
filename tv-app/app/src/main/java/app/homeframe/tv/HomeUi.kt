@@ -459,12 +459,19 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
         AnimatedVisibility(appsOpen, enter = if (ReduceMotion.on) fadeIn(tween(ReduceMotion.fade(300))) else fadeIn(tween(300)) + slideInVertically(tween(400)) { it / 4 },
             exit = fadeOut(tween(150))) {
             Column {
-                if (cfg.new_in_plex && !guest) Enter(4) { Box(Modifier.onFocusChanged { rowFocus = it.hasFocus }) { NewInPlex(look, states) } }
-                // Tunarr's live channels (#310, LiveTvUi.kt): nothing shows until it has some
-                if (cfg.live_tv && !guest) Enter(4) { Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { LiveTvRow(look) } }
-                Enter(5) {
-                    Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { AppRow(cfg, look, activity, firstApp, arr) }
+                // the room board's named pages (#309, BoardPagesUi.kt), one line over the rows: none for a board of one page
+                if (BoardPages.shown(cfg.pages) && !guest) Enter(4) {
+                    Box(Modifier.padding(horizontal = SAFE_X).onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { PagesRow(cfg.pages, look, states) }
                 }
+                // in the TV's own order (#310, HomeRows): Plex, Live TV and the apps unless it chose another
+                for (row in HomeRows.order(cfg.home_rows)) key(row) { when (row) {
+                    HomeRows.PLEX -> if (cfg.new_in_plex && !guest) Enter(4) { Box(Modifier.onFocusChanged { rowFocus = it.hasFocus }) { NewInPlex(look, states) } }
+                    // Tunarr's live channels (#310, LiveTvUi.kt): nothing shows until it has some
+                    HomeRows.LIVE -> if (cfg.live_tv && !guest) Enter(4) { Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { LiveTvRow(look) } }
+                    HomeRows.APPS -> Enter(5) {
+                        Box(Modifier.onFocusChanged { if (it.hasFocus) PlexDetails.clear() }) { AppRow(cfg, look, activity, firstApp, arr) }
+                    }
+                }; Unit }
             }
         }
     }
@@ -675,8 +682,13 @@ fun AtHome(cfg: TvConfig, look: Look, states: Map<String, EntityState>, guest: B
 @Composable
 fun QuickControls(cfg: TvConfig, look: Look, states: Map<String, EntityState>) {
     Spacer(Modifier.height(20.dp))
+    ControlTiles(cfg.quick_controls, look, states)
+}
+
+/** A row of controls, paged as [QuickControls] says; [labels]: a board's own names for them (#309). */
+@Composable
+fun ControlTiles(all: List<String>, look: Look, states: Map<String, EntityState>, labels: Map<String, String> = emptyMap()) {
     val access = Repo.bundle.collectAsState().value.access
-    val all = cfg.quick_controls
     val pages = TilePages.count(all.size)
     var page by remember { mutableIntStateOf(0) }
     val on = page.coerceIn(0, pages - 1)
@@ -720,7 +732,7 @@ fun QuickControls(cfg: TvConfig, look: Look, states: Map<String, EntityState>) {
                 border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(look.ring(2.dp), look.accent))),
                 scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f, pressedScale = 1.06f * PRESSED)) {
                 Column(Modifier.padding(14.dp, 10.dp)) {
-                    T(s?.name ?: id.substringAfter('.'), 18, look.text)
+                    T(labels[id]?.takeIf { it.isNotBlank() } ?: s?.name ?: id.substringAfter('.'), 18, look.text)
                     T(s?.state?.replace('_', ' ') ?: "", 16, look.sub)
                     // one a grant added (#150): how long it stays
                     GrantLeftLine(id, look)
@@ -827,7 +839,7 @@ private fun NewInPlexRow(look: Look, s: EntityState, tabItems: Map<String, List<
         wash.copy(alpha = wash.alpha * .50f))))) {
     // one row, several lists: highlight a name to switch (keeps the photo visible). Coming in
     // from above or below lands on the list showing, so passing through switches nothing.
-    Row(Modifier.padding(start = SAFE_X - 8.dp, bottom = 2.dp).tabRow(HomeFocus.req("tab:$tab"), up = { HomeFocus.leftTarget(stay = false) }), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(start = SAFE_X - 8.dp, bottom = 2.dp).tabRow(HomeFocus.req("tab:$tab"), up = { HomeFocus.aboveTabs() }), verticalAlignment = Alignment.CenterVertically) {
         tabs.forEach { name ->
             val label = when (name) {
                 // the lists Homeframe names itself; a season's row keeps the name the server gave it

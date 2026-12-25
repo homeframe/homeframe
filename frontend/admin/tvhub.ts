@@ -230,6 +230,10 @@ export interface TvConfig {
   live_tv?: boolean;
   /** A followed team's game in the home screen's info card. On unless turned off. */
   show_sports?: boolean;
+  /** Its own screensaver (#312): '' its screensaver's, 'photos', or a clock face. */
+  clock_face?: string;
+  /** The home screen's rows, top first (#310): 'plex', 'live_tv', 'apps'. */
+  home_rows?: string[];
   resume_prompt?: boolean;
   bedtime?: { enabled?: boolean; after?: string; until?: string; warm?: boolean };
   guest_hide_personal?: boolean;

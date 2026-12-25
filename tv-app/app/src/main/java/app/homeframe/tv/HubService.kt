@@ -117,17 +117,19 @@ class HubService : LifecycleService() {
         // touched the remote for half an hour: a video left on overnight is paused for it
         // (2026-12-02: YouTube left playing from 22:01 held the 06:00 brief back, unseen).
         val playing = if (c.action in ScreenCommands.YANKS) MediaControl.playing(this) else null
+        // Live TV (#310) is our own player, with no media session: it counts as playback too
+        val live = if (c.action in ScreenCommands.YANKS) LiveTv.watching.value else null
         val lastKey = maxOf(AlertOverlay.lastRemoteKeyAt, HomeFocus.lastKeyAt)
         var pausedNote = ""
-        when (ScreenCommands.gate(c.action, c.data, playing != null, lastKey, now)) {
+        when (ScreenCommands.gate(c.action, c.data, playing != null || live != null, lastKey, now)) {
             ScreenCommands.Gate.HOLD -> {
-                val why = ScreenCommands.heldWhy(playing?.packageName.orEmpty(), lastKey, now)
+                val why = ScreenCommands.heldWhy(playing?.packageName ?: "Live TV", lastKey, now)
                 hub?.event("command_held", "${c.action}: $why")
                 answer(c, "held", why)
                 return
             }
             ScreenCommands.Gate.PAUSE_THEN_RUN -> {
-                val pkg = playing?.packageName.orEmpty()
+                val pkg = playing?.packageName ?: "Live TV"     // Live TV stops as its screen is covered
                 runCatching { playing?.transportControls?.pause() }
                 hub?.event("command_paused", "${c.action}: paused $pkg, nobody had used the remote")
                 pausedNote = "paused $pkg"

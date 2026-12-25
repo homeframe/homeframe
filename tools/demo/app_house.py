@@ -243,6 +243,20 @@ def _plex() -> dict[str, Any]:
     return {"sensor": sensor, "rows": rows, "details": details, "art": art}
 
 
+def _pages(room: dict[str, Any], states: dict[str, Any]) -> list[dict[str, Any]]:
+    """Home (the room's controls), Movie night and Bedtime, of what the house has."""
+    def tiles(ids: list[str]) -> list[dict[str, str]]:
+        return [{"entity": e, "label": ""} for e in dict.fromkeys(ids) if e in states]
+    pages = [
+        {"name": "Home", "tiles": tiles(list(room["quick_controls"]))},
+        {"name": "Movie night", "tiles": tiles(["scene.movie_night", "cover.living_room_blinds",
+                                                "light.living_room_floor_lamp"])},
+        {"name": "Bedtime", "tiles": tiles(["light.bedroom_bedside", "fan.bedroom", "lock.front_door"])},
+    ]
+    kept = [p for p in pages if p["tiles"]]
+    return kept if len(kept) >= 2 else []
+
+
 def _music(speakers: list[str], states: dict[str, Any], areas: dict[str, str]) -> dict[str, Any]:
     playlists = [{"media_type": "playlist", "uri": f"library://playlist/{p['id']}",
                   "name": p["name"], "owner": p["owner"], "image": f"/demo/cover/{p['id']}"}
@@ -316,6 +330,9 @@ def build(capture: dict[str, Any]) -> dict[str, Any]:
         "music_players": house["speakers"],
         "ma_entry": "demo",
         "new_in_plex": True,
+        # The room board's named pages (#309, backend tv/board_pages.py), made up here:
+        # the captured boards have none, and the Pages row is something to try.
+        "pages": _pages(room, states),
         "notes": True,
         "sounds": False,
         "resume_prompt": False,

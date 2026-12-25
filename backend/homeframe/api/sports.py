@@ -3,7 +3,8 @@
   GET    /api/sports                        any screen: per team, what the tile
                                             shows now (sports/service.py `view`),
                                             when to ask again, and the house's
-                                            time zone
+                                            time zone; a game on an antenna
+                                            channel says which (`game.antenna`, #314)
   GET    /api/sports/leagues                the admin: the leagues a team is picked from
   GET    /api/sports/leagues/{league}/teams the admin: that league's teams, ESPN's list
                                             and the ones TeamTracker follows in
@@ -64,7 +65,26 @@ async def games(
     zone = house_zone_name()
     if not _on(ctx):
         return {"teams": [], "live": False, "ask_again": 300, "zone": zone, "on": False}
-    return {**await sports_of(ctx).view(), "zone": zone, "on": True}
+    view = await sports_of(ctx).view()
+    return {**view, "teams": _with_antenna(ctx, view["teams"]), "zone": zone, "on": True}
+
+
+def _with_antenna(ctx: AppContext, teams: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each game's antenna channel (#314), when an HDHomeRun has the network it
+    is on: `game.antenna` = {"id", "number", "name"} ("Patriots on CBS: channel
+    7.1"), by the network map (Connections -> HDHomeRun). Copies: the poller's
+    own view is left as it is."""
+    from homeframe.hdhomerun.service import hdhomerun_of
+
+    antenna = hdhomerun_of(ctx)
+    if not antenna.config.is_configured:
+        return teams
+    out = []
+    for team in teams:
+        game = team.get("game")
+        found = antenna.channel_for_game(game) if isinstance(game, dict) else None
+        out.append({**team, "game": {**game, "antenna": found}} if found else team)
+    return out
 
 
 @router.get("/leagues")

@@ -1,16 +1,17 @@
 /**
- * The On TV now tile (#310): Tunarr's live channels, what is on each, and
+ * The On TV now tile (#310, #314): the live channels, the antenna's (an
+ * HDHomeRun) first and then the house's own (Tunarr), what is on each, and
  * putting one on a TV. Loaded on demand (core/lazy.js), by a board with the
  * tile only: neither the reads nor the sheet are in the start-up bundle
- * (NFR-2). The server's one reader of Tunarr answers /api/tunarr/channels
- * (backend tunarr/service.py); a tap goes through the Watch on TV chain
- * (backend media/watch.py `watch_live`). Its words are i18n/<tag>/livetv.json.
+ * (NFR-2). The server's readers answer /api/live-tv/channels, one group per
+ * connected source (backend media/live_tv.py); a tap goes through the Watch on
+ * TV chain (backend media/watch.py `watch_live`). Its words are i18n/<tag>/livetv.json.
  */
 
 import { el, setText } from '../core/dom.js';
 import { formatTime } from '../core/format.js';
 import { registerCatalog, registerCatalogLoaders, t as tr } from '../core/i18n.js';
-import { chip, chips, row, rowLevel, rowName, rowOpen, rows, sheetNote } from './window-parts.js';
+import { chip, chips, label, row, rowLevel, rowName, rowOpen, rows, sheetNote } from './window-parts.js';
 import { getJson, postJson } from '../runtime/api.js';
 import words from '../i18n/en/livetv.json';
 
@@ -20,10 +21,20 @@ registerCatalogLoaders(import.meta.glob(['../i18n/*/livetv.json', '!../i18n/en/*
 /** How often a board with the tile reads the channels again: what is on turns over. */
 const REFRESH_MS = 60_000;
 
-/** What the tile says for a read of /api/tunarr/channels: how many channels; the sheet says what is on. */
+/**
+ * A read's groups: /api/live-tv/channels' own, or (a read of Tunarr's alone) its channels as one.
+ * @returns {{id: string, channels: object[]}[]}
+ */
+export function liveGroups(live) {
+  if (!live) return [];
+  if (Array.isArray(live.groups)) return live.groups.filter((g) => Array.isArray(g?.channels));
+  return Array.isArray(live.channels) ? [{ id: 'tunarr', channels: live.channels }] : [];
+}
+
+/** What the tile says for a read of /api/live-tv/channels: how many channels; the sheet says what is on. */
 export function liveTile(live) {
   if (!live) return { value: '—' };
-  const count = Array.isArray(live.channels) ? live.channels.length : 0;
+  const count = liveGroups(live).reduce((n, g) => n + g.channels.length, 0);
   if (!live.configured || !count) return { value: tr('liveTv.none') };
   // The count big, the word small, as "1 open" on a blinds tile: "4 channels" in full did not fit.
   return { value: String(count), unit: ` ${tr('liveTv.unit', { count })}`, on: true };
@@ -37,7 +48,7 @@ export function liveTile(live) {
  * @param {(states: object) => void} paintTiles
  */
 export function startLive(w, paintTiles) {
-  const read = w.liveIo?.channels ?? (() => getJson('/api/tunarr/channels'));
+  const read = w.liveIo?.channels ?? (() => getJson('/api/live-tv/channels'));
   async function refresh() {
     try {
       w.liveTv = await read();
@@ -77,7 +88,7 @@ export function liveTargets(targets) {
  * and what is next. A tap on a channel offers the house's TVs; a tap on one puts it on,
  * through the Watch on TV chain (backend media/watch.py `watch_live`).
  *
- * @param {() => object|null} liveOf the face's last read of /api/tunarr/channels
+ * @param {() => object|null} liveOf the face's last read of /api/live-tv/channels
  * @param {object} w the face (its `paintLive` repaints this sheet when a read lands)
  * @param {{targets?: () => Promise<object[]>, watch?: (target: string, channel: string) => Promise<object>, now?: () => number}} [io]
  */
@@ -90,7 +101,7 @@ export function liveTvSheet(liveOf, w = {}, io = {}) {
       return [];
     }
   });
-  const watch = io.watch ?? ((target, channel) => postJson('/api/tunarr/watch', { target, channel }, 60_000));
+  const watch = io.watch ?? ((target, channel) => postJson('/api/live-tv/watch', { target, channel }, 60_000));
   const list = rows([]);
   const note = sheetNote('');
   let targets = [];
@@ -116,7 +127,8 @@ export function liveTvSheet(liveOf, w = {}, io = {}) {
   function channelRow(channel, at) {
     const head = rowName(channel.number != null ? `${channel.number} · ${channel.name}` : channel.name);
     const title = rowLevel();
-    setText(title, programTitle(channel.now));
+    // An antenna channel with no guide says nothing rather than "Nothing on": something is.
+    setText(title, channel.now || channel.source !== 'antenna' ? programTitle(channel.now) : (channel.affiliate ?? ''));
     const fill = el('span', { style: { display: 'block', height: '100%', width: `${Math.round(liveProgress(channel.now, at) * 100)}%`, background: 'currentColor', borderRadius: '2px' } });
     const bar = el('span', { style: { display: 'block', height: '3px', marginTop: '6px', borderRadius: '2px', background: 'rgba(127, 127, 127, 0.3)' }, children: [fill] });
     const next = channel.next ? el('span', { style: { display: 'block', opacity: '0.7', marginTop: '4px' }, text: tr('liveTv.next', { time: formatTime(new Date(channel.next.start)), title: programTitle(channel.next) }) }) : null;
@@ -135,10 +147,15 @@ export function liveTvSheet(liveOf, w = {}, io = {}) {
 
   function paint() {
     const live = liveOf();
-    const channels = Array.isArray(live?.channels) ? live.channels : [];
+    const groups = liveGroups(live).filter((g) => g.channels.length);
     const at = now();
-    list.replaceChildren(...channels.flatMap((channel) => channelRow(channel, at)));
-    if (!busy && !note.textContent) setText(note, live && !channels.length ? tr('liveTv.empty') : '');
+    // With both sources, each under its name: the antenna's, then the house's own.
+    const named = groups.length > 1;
+    list.replaceChildren(...groups.flatMap((g) => [
+      ...(named ? [label(tr(g.id === 'antenna' ? 'liveTv.group.antenna' : 'liveTv.group.tunarr'))] : []),
+      ...g.channels.flatMap((channel) => channelRow(channel, at)),
+    ]));
+    if (!busy && !note.textContent) setText(note, live && !groups.length ? tr('liveTv.empty') : '');
   }
 
   return {

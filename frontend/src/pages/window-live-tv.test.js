@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { pinClock } from '../../test-clock.js';
 import { formatTime } from '../core/format.js';
 import { tileValue } from './window-tiles.js';
-import { liveTile, liveProgress, liveTargets, liveTvSheet, startLive } from './window-live-tv.js';
+import { liveGroups, liveTile, liveProgress, liveTargets, liveTvSheet, startLive } from './window-live-tv.js';
 import { tileNeedsHouse } from './window-away.js';
-import { LIVE_CHANNELS, liveChannels, liveWatch, withLiveTile } from '../../demo/shim/live.js';
+import { ANTENNA_CHANNELS, LIVE_CHANNELS, liveChannels, liveTvChannels, liveWatch, withLiveTile } from '../../demo/shim/live.js';
 
 /* The On TV now tile and its sheet (#310): Tunarr's channels, what is on, and
  * putting one on a TV. The channels are the demo house's, made up (demo/shim/live.js). */
@@ -111,6 +111,44 @@ describe('the sheet', () => {
     expect(liveProgress({ start: 0, stop: 100 }, 500)).toBe(1);
     expect(liveProgress(null, 5)).toBe(0);
     expect(liveTargets([{ name: 'A', tv_id: 'a' }, { name: 'B' }, null])).toEqual([{ name: 'A', tv_id: 'a' }]);
+  });
+});
+
+describe('both sources (#314)', () => {
+  const both = () => liveTvChannels(new Date());
+
+  it('counts the antenna and the house channels together', () => {
+    expect(liveTile(both())).toEqual({ value: '7', unit: ' channels', on: true });
+    expect(liveGroups(both()).map((g) => g.id)).toEqual(['antenna', 'tunarr']);
+    // a read of Tunarr alone is one group
+    expect(liveGroups(live()).map((g) => g.channels.length)).toEqual([4]);
+    expect(liveTile({ configured: true, groups: [{ id: 'antenna', channels: [{}, {}] }] }).value).toBe('2');
+  });
+
+  it('the sheet names each group, the antenna first, and puts an antenna channel on a TV', async () => {
+    const watch = vi.fn(async () => ({ ok: true, steps: [] }));
+    const sheet = liveTvSheet(both, {}, { targets: async () => [{ name: 'Den TV', tv_id: 'den' }], watch, now: () => Date.now() });
+    sheet.start();
+    await flush();
+    const labels = [...sheet.sections[0].querySelectorAll('.hd-win__label')].map((n) => n.textContent);
+    expect(labels).toEqual(['Antenna', 'Your channels']);
+    const text = sheet.sections[0].textContent;
+    expect(text.indexOf(ANTENNA_CHANNELS[0][1])).toBeLessThan(text.indexOf(LIVE_CHANNELS[0][0]));
+    expect(text).toContain(`${ANTENNA_CHANNELS[0][0]} · ${ANTENNA_CHANNELS[0][1]}`);
+    sheet.sections[0].querySelector('.hd-win__row-open').click();
+    sheet.sections[0].querySelector('.hd-win__chip').click();
+    await flush();
+    expect(watch).toHaveBeenCalledWith('Den TV', 'antenna:2.1');
+    expect(liveWatch({ target: 'Den TV', channel: 'antenna:2.1' }, new Date()).body.ok).toBe(true);
+  });
+
+  it('one source has no group names; an antenna channel with no guide says its network', () => {
+    const one = { configured: true, groups: [{ id: 'antenna', channels: [{ id: 'antenna:7.1', number: '7.1', name: 'KCCC', source: 'antenna', affiliate: 'CBS', now: null, next: null }] }] };
+    const sheet = liveTvSheet(() => one, {}, { targets: async () => [], now: () => Date.now() });
+    sheet.start();
+    expect(sheet.sections[0].querySelectorAll('.hd-win__label')).toHaveLength(0);
+    expect(sheet.sections[0].textContent).toContain('CBS');
+    expect(sheet.sections[0].textContent).not.toContain('Nothing on');
   });
 });
 
