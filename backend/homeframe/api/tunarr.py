@@ -3,6 +3,7 @@
     GET    /api/tunarr/config     the connection (admin)
     PUT    /api/tunarr/config     connect: the address is saved only once Tunarr says its version
     DELETE /api/tunarr/config     disconnect
+    PUT    /api/tunarr/options    convert the channels' sound for the TVs, or not (tunarr/sound.py)
     GET    /api/tunarr/channels   each channel with what is on now and next (screens)
     POST   /api/tunarr/watch      put a channel on a Homeframe TV (screens)
 
@@ -22,9 +23,10 @@ from homeframe.auth.users import User
 from homeframe.core.context import AppContext
 from homeframe.core.logging import get_logger
 from homeframe.media.watch import WatchConfigError, WatchInProgress
+from homeframe.tunarr import sound
 from homeframe.tunarr.client import TunarrError
 from homeframe.tunarr.config import TunarrAddressError, clean_address
-from homeframe.tunarr.service import tunarr_of
+from homeframe.tunarr.service import TunarrService, tunarr_of
 
 log = get_logger(__name__)
 
@@ -33,6 +35,15 @@ router = APIRouter(prefix="/api/tunarr", tags=["tunarr"])
 
 class TunarrConfigIn(BaseModel):
     base_url: str = Field(min_length=1, max_length=512)
+
+
+class TunarrOptionsIn(BaseModel):
+    convert_sound: bool | None = None
+
+
+def _public(service: TunarrService) -> dict:
+    """The connection, and whether this server can convert sound (it has ffmpeg)."""
+    return {**service.config.to_public(), "sound_available": sound.available()}
 
 
 class TunarrWatchIn(BaseModel):
@@ -45,7 +56,7 @@ def read_config(
     ctx: AppContext = Depends(get_context),
     _user: User = Depends(require_admin),
 ) -> dict:
-    return tunarr_of(ctx).config.to_public()
+    return _public(tunarr_of(ctx))
 
 
 @router.put("/config")
@@ -67,7 +78,7 @@ async def write_config(
     await service.refresh()
     service.wake()
     log.info("tunarr_connected", version=version, channels=len(service.channels()))
-    return {**service.config.to_public(), "channels": len(service.channels())}
+    return {**_public(service), "channels": len(service.channels())}
 
 
 @router.delete("/config")
@@ -79,7 +90,21 @@ async def clear_config(
     service.config.clear()
     await service.refresh()
     service.wake()
-    return service.config.to_public()
+    return _public(service)
+
+
+@router.put("/options")
+def write_options(
+    body: TunarrOptionsIn,
+    ctx: AppContext = Depends(get_context),
+    _user: User = Depends(require_admin),
+) -> dict:
+    """Takes effect at a TV's next read of the channels (about a minute)."""
+    service = tunarr_of(ctx)
+    if service.config.set_options(convert_sound=body.convert_sound) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tunarr is not connected")
+    log.info("tunarr_options", convert_sound=service.config.convert_sound)
+    return _public(service)
 
 
 @router.get("/channels")

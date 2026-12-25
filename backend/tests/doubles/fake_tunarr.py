@@ -17,6 +17,16 @@ def recorded() -> dict[str, Any]:
     return json.loads(RECORDED.read_text())
 
 
+def playlist(base: str, channel: str, index: int = 3) -> str:
+    """A channel's playlist in direct mode, as Tunarr 2026.12 wrote it: one
+    segment per program, each a whole program long, the address absolute."""
+    return (
+        "#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n"
+        f"#EXT-X-MEDIA-SEQUENCE:{index}\n#EXT-X-DISCONTINUITY\n#EXTINF:1631.368\n"
+        f"{base}/stream.ts?channel={channel}&index={index}&mode=hls_direct\n"
+    )
+
+
 class FakeTunarr:
     """`down`: nothing answers; `not_tunarr`: something else answers."""
 
@@ -40,6 +50,11 @@ class FakeTunarr:
         if path == "/api/guide/channels":
             assert "dateFrom" in request.url.params and "dateTo" in request.url.params
             return httpx.Response(200, json=self.data["guide"])
+        if path.startswith("/stream/channels/") and path.endswith(".m3u8"):
+            channel = path.removeprefix("/stream/channels/").removesuffix(".m3u8")
+            base = f"{request.url.scheme}://{request.url.netloc.decode()}"
+            return httpx.Response(200, text=playlist(base, channel),
+                                  headers={"content-type": "application/vnd.apple.mpegurl"})
         return httpx.Response(404, json={"message": "not found"})
 
     def transport(self) -> httpx.MockTransport:
