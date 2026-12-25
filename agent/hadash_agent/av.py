@@ -944,6 +944,10 @@ class AvManager:
         self._setup_local: dict | None = None
         self._setup_sent: dict | None = None
         self._levels_lock = threading.Lock()
+        # One look at the voice sources at a time: a refresh and the hearing
+        # check's repair can look at once, and two remakes side by side
+        # could leave two modules of one name.
+        self._voice_lock = threading.RLock()
 
     # --- the list ---------------------------------------------------------------
 
@@ -1260,7 +1264,8 @@ class AvManager:
         details: dict[str, dict] = {}
         audio = list_audio(self._run, env, details)
         if audio["ok"]:
-            audio = self._voice_sources(audio, details, env)
+            with self._voice_lock:
+                audio = self._voice_sources(audio, details, env)
             self._last_details = details
             if audio["ok"]:
                 audio["inputs"], self._voice_first = with_voice_sources(audio["inputs"], details)
