@@ -259,15 +259,18 @@ def test_watch_on_a_tv_offers_its_apps_that_carry_the_game_and_opens_one(
         assert anonymous.post("/api/sports/watch", json=pick).status_code in (401, 403)
 
 
-def test_a_tv_reads_todays_games_by_its_device_token(tv_data, house) -> None:
+def test_a_tv_reads_todays_games_by_its_device_token(tv_data, house, monkeypatch) -> None:
     from datetime import timedelta
 
     from fastapi.testclient import TestClient
 
+    from homeframe.api import sports as sports_api
     from homeframe.sports.service import sports_of
     from homeframe.tv import server
 
     client, _ = house
+    # What tv/server.py `bind` does on a server that opens the TVs' port.
+    monkeypatch.setattr(sports_api, "tv_ctx", client.raw.app.state.ctx)
     service = sports_of(client.raw.app.state.ctx)
     service._now = lambda: datetime(2026, 12, 27, 18, 0, tzinfo=UTC) - timedelta(hours=2)
     token = _tv(client, "den", [])
