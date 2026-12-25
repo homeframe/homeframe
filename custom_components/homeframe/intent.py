@@ -186,6 +186,9 @@ class SendMessageIntent(intent.IntentHandler):
         user_id = intent_obj.context.user_id if intent_obj.context else None
         if speaker := person_for_user(hass, user_id):
             payload["person"] = speaker
+        if language := str(getattr(intent_obj, "language", None) or "").strip():
+            # The answer comes back in the language it was asked in (#241).
+            payload["language"] = language[:35]
         try:
             answer = await entries[0].runtime_data.client.voice_message(payload)
         except HomeframeError:
