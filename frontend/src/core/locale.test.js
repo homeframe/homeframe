@@ -76,11 +76,11 @@ describe('the house language (core/locale.js)', () => {
 });
 
 describe('en-GB words, made from the US catalog', () => {
-  it('spells the text the British way, never a placeholder or a select key', () => {
+  it('spells the text the British way, never a placeholder or a select key', async () => {
     registerCatalog('en', {
       'test.gb.color': '{color} is the {kind, select, color {color} other {center}} of {count, plural, one {# favorite} other {# favorites}}',
     });
-    setLocale('en-GB');
+    await setLocale('en-GB');
     expect(t('test.gb.color', { color: 'Teal', kind: 'color', count: 2 })).toBe('Teal is the colour of 2 favourites');
     setLocale('en-AU');
     expect(t('test.gb.color', { color: 'Teal', kind: 'x', count: 1 })).toBe('Teal is the centre of 1 favourite');

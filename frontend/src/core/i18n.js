@@ -25,7 +25,9 @@
  * catalog). British English ("en-GB", and the English of Ireland, Australia,
  * New Zealand and South Africa) is made from them, sentence by sentence, with
  * the spelling rules in core/spelling.js; a catalog registered as "en-GB"
- * wins over that for any id it holds.
+ * wins over that for any id it holds. The speller and its rules are fetched
+ * the first time a screen speaks British English, as a language's catalog is
+ * (#309: start-up room); until then that screen says the US spelling.
  *
  * Missing words never show as an id: the active locale, then its language
  * ("pt-BR" -> "pt"), then US English, then the id itself (a test catches that).
@@ -45,7 +47,6 @@
 
 import { watchPageText } from './dom.js';
 import { isolate } from './format.js';
-import { toBritish } from './spelling.js';
 import screens from '../i18n/en/screens.json';
 // Built from the catalogs by every build and test (tools/i18n-languages.js languagesPlugin).
 import manifest from 'virtual:homeframe/languages';
@@ -103,6 +104,16 @@ function catalogName(name) {
 const loaders = new Map(); // locale -> [() => Promise<{ id: message }>]
 const started = new Map(); // loader -> its promise
 const wordsListeners = new Set();
+
+// British spelling (core/spelling.js and its rules) arrives like a catalog:
+// an en-GB loader that brings the speller and adds no words. Its arrival
+// registers en-GB, which drops the US-spelled sentences parsed meanwhile.
+/** @type {((text: string) => string) | null} */
+let toBritish = null;
+loaders.set('en-GB', [() => import('./spelling.js').then((spelling) => {
+  toBritish = spelling.toBritish;
+  return {};
+})]);
 
 /** Add (or extend) a locale's catalog. Later ids win. */
 export function registerCatalog(name, messages) {
@@ -416,7 +427,7 @@ function lookup(id) {
 /** A parsed message with every piece of its text (never an argument or a key) in British spelling. */
 function britishParts(parts) {
   return parts.map((part) => {
-    if (typeof part === 'string') return toBritish(part);
+    if (typeof part === 'string') return toBritish ? toBritish(part) : part;
     if (part.branches) {
       const branches = {};
       for (const [key, branch] of Object.entries(part.branches)) branches[key] = britishParts(branch);
