@@ -22,6 +22,7 @@ import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
  * the build, Media3 still prefers the TV's decoder or passthrough to the receiver, and falls back
  * to FFmpeg only for a format neither can play.
  */
+@OptIn(UnstableApi::class)
 object Players {
     /** Where Media3 looks for its FFmpeg extension (present only in builds that include it). */
     const val FFMPEG_CLASS = "androidx.media3.decoder.ffmpeg.FfmpegLibrary"
