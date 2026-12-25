@@ -417,6 +417,7 @@ def _next_of(g: dict[str, Any] | None) -> dict[str, Any] | None:
         "opponent": g["opponent"],
         "stage": g.get("stage"),
         "round": g.get("round"),
+        "network": g.get("network"),
     }
 
 

@@ -25,6 +25,19 @@ def _day(iso: str, zone: Any) -> Any:
     return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(zone).date()
 
 
+def _todays(team: dict[str, Any], zone: Any, day: Any) -> dict[str, Any] | None:
+    """The team's game to say today: the one on now; else the tile's game when it
+    is today's; else its next game when that is today's (last night's final on
+    the tile, tonight's game on the TV)."""
+    game = team.get("game")
+    if game and game.get("start") and team.get("show") == "live":
+        return game
+    for candidate in (game, team.get("next")):
+        if candidate and candidate.get("start") and _day(candidate["start"], zone) == day:
+            return {"state": "pre", **candidate}
+    return None
+
+
 def today(
     view: dict[str, Any], zone_name: str | None, now: datetime | None = None
 ) -> list[dict[str, Any]]:
@@ -33,10 +46,8 @@ def today(
     day = (now or datetime.now(UTC)).astimezone(zone).date()
     out: list[dict[str, Any]] = []
     for team in view.get("teams") or []:
-        game = team.get("game")
-        if not game or not game.get("start"):
-            continue
-        if team.get("show") != "live" and _day(game["start"], zone) != day:
+        game = _todays(team, zone, day)
+        if game is None:
             continue
         opponent = game.get("opponent") or {}
         out.append(

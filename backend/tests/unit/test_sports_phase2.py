@@ -289,3 +289,20 @@ def test_the_tv_gets_the_teams_on_now_or_playing_today_in_the_houses_zone() -> N
     evening = datetime(2026, 12, 27, 4, tzinfo=UTC)
     assert [t["key"] for t in today(view, "America/Los_Angeles", evening)] == ["nhl-124292"]
     assert [t["key"] for t in today(view, "UTC", evening)] == ["nhl-124292", "nfl-17"]
+
+
+def test_last_nights_final_on_the_tile_and_tonights_game_on_the_tv() -> None:
+    games = espn.games(load("nhl-schedule"), "124292")
+    # The day after the recorded final, with the next game moved to that evening (by hand).
+    games = [
+        {**g, "start": "2026-12-24T03:00:00Z"} if g["opponent"]["abbr"] == "PHI" else g
+        for g in games
+    ]
+    morning = datetime(2026, 12, 23, 18, tzinfo=UTC)  # 10 AM in Los Angeles
+    shown = pick(games, morning)
+    assert shown["show"] == "final"
+    team = {**SEA.public(), **shown}
+    lines = today({"teams": [team]}, "America/Los_Angeles", morning)
+    assert [(t["state"], t["opponent"], t["start"]) for t in lines] == [
+        ("pre", "PHI", "2026-12-24T03:00:00Z")
+    ]
