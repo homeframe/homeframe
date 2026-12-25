@@ -41,6 +41,10 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // Then the chore chart (#309), code and styles (pages/window-chores.js, opened
 // from the menu): only the server's endpoints and a chore's one line stay at
 // start (window-chores-io.js). About 6.7 KB of headroom again.
+// Then British spelling (core/spelling.js and its rules, fetched when a screen
+// first speaks en-GB, like a catalog) and a task's details editor
+// (widgets/tier2/todo-details.js; the list keeps todo-fields.js): 285.8 KB
+// to 282.4 KB, about 9.6 KB of headroom (#309).
 const BUDGET_BYTES = 292 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a
