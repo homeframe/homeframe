@@ -195,6 +195,7 @@
   "intercom.missed.quiet": "{name} · {time} · during quiet hours",
   "intercom.missed.clear": "Clear",
   "intercom.title": "Intercom",
+  "speakerTalk.title": "Talk on speakers",
   "intercom.menu.missed": "Intercom · {count, plural, one {# missed call} other {# missed calls}}",
   "app.settings": "App settings",
   "sound.title": "Volume",

@@ -185,6 +185,18 @@
   max-width: 60%;
 }
 .hd-ambient__np:empty { display: none; }
+/* A machine's time left (#313): "Dryer 14 min", dim, under the weather. */
+.hd-ambient__machines {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 max(calc(18px * var(--hd-scale)), 1.2vw);
+  margin-top: max(calc(10px * var(--hd-scale)), 1.6vh);
+  color: var(--scr-dim);
+  font-size: max(calc(14px * var(--hd-scale) * var(--hd-text-scale, 1)), 1vw);
+  font-variant-numeric: tabular-nums;
+}
+.hd-ambient__machines:empty { display: none; }
 .hd-ambient__nptext {
   overflow: hidden;
   text-overflow: ellipsis;

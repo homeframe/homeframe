@@ -178,6 +178,7 @@
   "intercom.missed.quiet": "{name} · {time} · أثناء ساعات الهدوء",
   "intercom.missed.clear": "مسح",
   "intercom.title": "الاتصال الداخلي",
+  "speakerTalk.title": "التحدث عبر مكبّرات الصوت",
   "intercom.menu.missed": "الاتصال الداخلي · {count, plural, zero {لا مكالمات فائتة} one {مكالمة فائتة واحدة} two {مكالمتان فائتتان} few {# مكالمات فائتة} many {# مكالمة فائتة} other {# مكالمة فائتة}}",
   "app.settings": "إعدادات التطبيق",
   "sound.title": "مستوى الصوت",

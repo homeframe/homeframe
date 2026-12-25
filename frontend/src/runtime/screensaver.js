@@ -111,6 +111,8 @@ export class ScreensaverHost {
       doc = document,
       getStates = () => ({}),
       ambientConfig = () => ({}),
+      // The board, for its machines' time left on the ambient and photo faces (#313).
+      getDashboard = () => null,
       api = null,
       // What a night-face button does. Passed in rather than reached for, so
       // the screensaver still knows nothing about services.
@@ -134,6 +136,7 @@ export class ScreensaverHost {
     // The screensaver had none, which is why it could only ever be a clock.
     this._getStates = getStates;
     this._ambientConfig = ambientConfig;
+    this._getDashboard = getDashboard;
     this._api = api;
     this._onNightAction = onNightAction;
     this._phase = phase;
@@ -535,6 +538,7 @@ export class ScreensaverHost {
       this._ambient = new AmbientScreen({
         getStates: this._getStates,
         config: this._ambientConfig,
+        getDashboard: this._getDashboard,
         // The events API, so the resting screen can show the next few things
         // rather than each calendar's single own-next.
         api: this._api,
@@ -545,7 +549,7 @@ export class ScreensaverHost {
     // wakes, so it gets the same aria-hidden treatment — but it needs the
     // API to fetch its album, and the states for its one line about what
     // is playing (#202).
-    this._photoframe = new PhotoFrame({ api: this._api, getStates: this._getStates });
+    this._photoframe = new PhotoFrame({ api: this._api, getStates: this._getStates, getDashboard: this._getDashboard });
     return this._photoframe.render();
   }
 
