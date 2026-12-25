@@ -25,6 +25,7 @@ import { useAction } from './action';
 import { parseAddress, type Address } from './TvSetup';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
+import { inline } from '../lib/inline';
 import type { OwnedDevice } from '../api/panels';
 
 type Step = 'screen' | 'need' | 'debugging' | 'pair' | 'install' | 'provision' | 'home' | 'owner' | 'check';
@@ -41,18 +42,18 @@ const message = (cause: unknown) =>
 export function tabletError(text: string): string {
   const said = text.toLowerCase();
   if (said.includes('no tablet apk')) {
-    return 'The tablet app is not on this server yet. Upload it here (Upload the app), then try again.';
+    return t('admin.tabletSetup.error.noApk');
   }
   if (said.includes('wrong password') || said.includes('6 digits')) {
-    return 'The tablet did not accept that code. Check the code and both addresses, or close the box on the tablet and pair again for a new code.';
+    return t('admin.tabletSetup.error.code');
   }
   if (said.includes('unauthorized') || said.includes('not authorized') || said.includes('allow')) {
-    return 'The tablet is not letting this server in. Go back to "Pair" and pair again.';
+    return t('admin.tabletSetup.error.unauthorized');
   }
   if (said.includes('timed out') || said.includes('connect') || said.includes('did not answer')) {
-    return 'The tablet stopped answering. Check it is awake, on a network this server can reach, and that Wireless debugging is still on.';
+    return t('admin.tabletSetup.error.timeout');
   }
-  return `Something went wrong (${text}). Try again; if it keeps happening, start the step again.`;
+  return t('admin.tabletSetup.error.other', { text });
 }
 
 /** The guide's progress for a tablet, kept in this browser so it can be resumed. */
@@ -89,15 +90,15 @@ export function TabletCheckMessage({ check }: { check: TabletCheck | null }) {
   if (!check) return null;
   switch (check.state) {
     case 'ready':
-      return <Note tone="ok"><strong>Connected</strong> to {check.model || 'the tablet'}.</Note>;
+      return <Note tone="ok">{inline('admin.tabletSetup.check.ready', { connected: <strong>{t('admin.tabletSetup.check.connected')}</strong> }, { model: check.model || t('admin.tabletSetup.theTablet') })}</Note>;
     case 'unauthorized':
-      return <Note tone="accent">The tablet is asking. Pair again with a fresh code.</Note>;
+      return <Note tone="accent">{t('admin.tabletSetup.check.unauthorized')}</Note>;
     case 'offline':
-      return <Note>The tablet answered and is getting ready… Check again in a moment.</Note>;
+      return <Note>{t('admin.tabletSetup.check.offline')}</Note>;
     default:
       return (
         <Note tone="alert">
-          <strong>Can't reach the tablet.</strong> Check the IP address & Port on the Wireless debugging screen, and that it is still on.
+          <strong>{t('admin.tabletSetup.check.unreachable')}</strong> {t('admin.tabletSetup.check.unreachableWhat')}
         </Note>
       );
   }
@@ -151,14 +152,12 @@ export function TabletSetup({ panel, foundAt, onAdded, onClose }: {
       {step === 'need' && (
         <Step
           number={at}
-          title={switching ? `Switch ${panel?.name ?? 'the tablet'} to the Homeframe app` : 'What you need'}
+          title={switching ? t('admin.tabletSetup.need.switchTitle', { name: panel?.name ?? t('admin.tabletSetup.theTablet') }) : t('admin.tabletSetup.need.title')}
           lines={[
-            'The tablet, on a network this server can reach, plugged in.',
-            'Android 11 or newer: the setup uses its Wireless debugging.',
-            'About ten minutes with the tablet in your hand.',
-            ...(switching
-              ? ['The screen keeps its name, room and board. Fully Kiosk stays installed: going back is choosing Fully as the home app again.']
-              : []),
+            t('admin.tabletSetup.need.tablet'),
+            t('admin.tabletSetup.need.android'),
+            t('admin.tabletSetup.need.time'),
+            ...(switching ? [t('admin.tabletSetup.need.switching')] : []),
           ]}
           back={panel ? onClose : undefined}
           next={go('debugging')}
@@ -168,11 +167,15 @@ export function TabletSetup({ panel, foundAt, onAdded, onClose }: {
       {step === 'debugging' && (
         <Step
           number={at}
-          title="Turn on Wireless debugging"
+          title={t('admin.tabletSetup.debugging.title')}
           lines={[
-            <>On the tablet, open <On>Settings → About tablet</On> and tap <On>Build number</On> 7 times, until it says you are a developer.</>,
-            <>Open <On>Settings → System → Developer options</On> and turn on <On>Wireless debugging</On>.</>,
-            <>Keep that screen open: the next step needs what it shows.</>,
+            inline('admin.tabletSetup.debugging.build', {
+              about: <On>{t('admin.tabletSetup.menu.aboutTablet')}</On>, build: <On>{t('admin.tabletSetup.menu.buildNumber')}</On>,
+            }),
+            inline('admin.tabletSetup.debugging.turnOn', {
+              developer: <On>{t('admin.tabletSetup.menu.developerOptions')}</On>, wireless: <On>{t('admin.tabletSetup.menu.wireless')}</On>,
+            }),
+            t('admin.tabletSetup.debugging.keepOpen'),
           ]}
           back={go('need')}
           next={go('pair')}
@@ -193,13 +196,13 @@ export function TabletSetup({ panel, foundAt, onAdded, onClose }: {
       {step === 'install' && (
         <RunStep
           number={at}
-          title="Install the Homeframe app"
-          lines={['This puts the app on the tablet. Nothing else on it changes yet.']}
-          label="Install"
-          busyLabel="Installing (about a minute)…"
+          title={t('admin.tabletSetup.install.title')}
+          lines={[t('admin.tabletSetup.install.line')]}
+          label={t('admin.tabletSetup.install.action')}
+          busyLabel={t('admin.tabletSetup.install.busy')}
           action={async () => {
             const result = await api.tabletInstall(id, target(address));
-            return `Installed ${result.apk}.`;
+            return t('admin.tabletSetup.install.done', { apk: result.apk });
           }}
           extra={<UploadApp />}
           back={go('pair')}
@@ -232,17 +235,16 @@ export function TabletSetup({ panel, foundAt, onAdded, onClose }: {
       {step === 'home' && !keepHome && (
         <RunStep
           number={at}
-          title="Make it the home screen"
-          lines={[
-            'The app becomes the tablet’s home screen, and starts again by itself after a restart.',
-            'It also gets what it needs on a wall: changing the screen’s brightness, staying awake on a charger, keeping Wireless debugging on so this server can update it, and the camera (used only if you turn on its security-camera stream).',
-          ]}
-          label="Make it the home screen"
-          busyLabel="Setting up…"
+          title={t('admin.tabletSetup.home.title')}
+          lines={[t('admin.tabletSetup.home.line1'), t('admin.tabletSetup.home.line2')]}
+          label={t('admin.tabletSetup.home.title')}
+          busyLabel={t('admin.tabletSetup.home.busy')}
           action={async () => {
             await api.tabletHome(id, target(address));
             const missing = await notGranted(id, address);
-            return missing.length ? `Home screen set. Not granted: ${missing.join(', ')}.` : 'Home screen set, and everything granted.';
+            return missing.length
+              ? t('admin.tabletSetup.home.missing', { missing: missing.join(', ') })
+              : t('admin.tabletSetup.home.done');
           }}
           back={go('provision')}
           next={go('owner')}
@@ -287,24 +289,24 @@ function ScreenStep({ number, devices, onCreated }: {
     api.listRooms().then(({ rooms: list }) => setRooms(list)).catch(() => undefined);
   }, []);
   const add = () =>
-    run('Adding…', async () => {
+    run(t('admin.tabletSetup.screen.adding'), async () => {
       // The token this returns is not shown: the app is handed its own over ADB.
       await api.createPanel({ id: id.trim(), name: name.trim(), ...(room ? { room_id: room } : {}) });
       // Before any step that could make it the home app: the server refuses that for such a device.
       if (device) await api.updatePanel(id.trim(), { device_model: device });
       onCreated({ id: id.trim(), name: name.trim() }, device);
-      return `${isolate(name.trim())} added.`;
+      return t('admin.tabletSetup.screen.added', { name: isolate(name.trim()) });
     });
   return (
-    <Step number={number} title="Name the tablet" lines={['The id is what the logs call it; the name is what this page calls it.']}>
+    <Step number={number} title={t('admin.tabletSetup.screen.title')} lines={[t('admin.tabletSetup.screen.line')]}>
       <div className="hda-fields hda-fields--pair">
-        <Field label="Id">
+        <Field label={t('admin.tabletSetup.screen.id')}>
           <Input mono value={id} placeholder="hall-tablet" onChange={(event) => setId(event.target.value)} />
         </Field>
-        <Field label="Name">
-          <Input value={name} placeholder="Hall tablet" onChange={(event) => setName(event.target.value)} />
+        <Field label={t('admin.tabletSetup.screen.name')}>
+          <Input value={name} placeholder={t('admin.tabletSetup.screen.namePlaceholder')} onChange={(event) => setName(event.target.value)} />
         </Field>
-        <Field label="Room">
+        <Field label={t('admin.tabletSetup.screen.room')}>
           <Select value={room} onChange={(event) => setRoom(event.target.value)}>
             <option value="">—</option>
             {rooms.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
@@ -321,7 +323,7 @@ function ScreenStep({ number, devices, onCreated }: {
       </div>
       <div className="hda-row">
         <Button variant="primary" disabled={busy || !id.trim() || !name.trim()} state={busy ? 'loading' : 'idle'} onClick={() => void add()}>
-          {busy ? 'Adding…' : 'Next'}
+          {t(busy ? 'admin.tabletSetup.screen.adding' : 'admin.tabletSetup.next')}
         </Button>
         <Status status={status} className="hda-grow" />
       </div>
@@ -344,44 +346,49 @@ function PairStep({ number, id, addressText, onAddress, back, next }: {
   const pairing = parseAddress(where, null);
   const connect = parseAddress(addressText, null);
   const pair = () =>
-    pairing && connect && run('Pairing…', async () => {
+    pairing && connect && run(t('admin.tabletSetup.pair.pairing'), async () => {
       try {
         const result = await api.tabletPair(id, { ip: pairing.ip, pair_port: pairing.port, code: code.trim(), port: connect.port });
         setCheck(result.check ?? null);
       } catch (cause) {
         throw new Error(tabletError(message(cause)));
       }
-      return 'Paired. The box on the tablet closes by itself.';
+      return t('admin.tabletSetup.pair.done');
     });
   const recheck = () =>
-    connect && run('Looking for the tablet…', async () => {
+    connect && run(t('admin.tabletSetup.pair.looking'), async () => {
       try {
         setCheck(await api.tabletCheck(id, { ip: connect.ip, port: connect.port }));
       } catch (cause) {
         throw new Error(tabletError(message(cause)));
       }
-      return 'Checked.';
+      return t('admin.tabletSetup.pair.checked');
     });
   return (
     <Step
       number={number}
-      title="Pair with the tablet"
+      title={t('admin.tabletSetup.pair.title')}
       lines={[
-        <>On the <On>Wireless debugging</On> screen, type the <On>IP address & Port</On> it shows into the first box here.</>,
-        <>Select <On>Pair device with pairing code</On>, and type the <On>IP address & Port</On> and <On>Wi-Fi pairing code</On> from that box.</>,
+        inline('admin.tabletSetup.pair.line1', {
+          wireless: <On>{t('admin.tabletSetup.menu.wireless')}</On>, address: <On>{t('admin.tabletSetup.menu.address')}</On>,
+        }),
+        inline('admin.tabletSetup.pair.line2', {
+          pairCode: <On>{t('admin.tabletSetup.menu.pairCode')}</On>, address: <On>{t('admin.tabletSetup.menu.address')}</On>,
+          code: <On>{t('admin.tabletSetup.menu.code')}</On>,
+        }),
       ]}
       back={back}
       next={next}
       nextDisabled={check?.state !== 'ready'}
     >
       <div className="hda-fields hda-fields--pair">
-        <Field label="IP address & Port" hint="From the Wireless debugging screen itself." error={addressText.trim() && !connect ? 'Like 192.0.2.40:37123.' : undefined}>
+        <Field label={t('admin.tabletSetup.menu.address')} hint={t('admin.tabletSetup.pair.addressHint')} error={addressText.trim() && !connect ? t('admin.tabletSetup.pair.like', { example: '192.0.2.40:37123' }) : undefined}>
           <Input mono inputMode="decimal" autoComplete="off" value={addressText} placeholder="192.0.2.40:37123" onChange={(event) => onAddress(event.target.value)} />
         </Field>
-        <Field label="Pairing IP address & Port" error={where.trim() && !pairing ? 'Like 192.0.2.40:41234.' : undefined}>
+        <Field label={t('admin.tabletSetup.pair.pairingAddress')} error={where.trim() && !pairing ? t('admin.tabletSetup.pair.like', { example: '192.0.2.40:41234' }) : undefined}>
           <Input mono inputMode="decimal" autoComplete="off" value={where} placeholder="192.0.2.40:41234" onChange={(event) => setWhere(event.target.value)} />
         </Field>
-        <Field label="Wi-Fi pairing code">
+        <Field label={t('admin.tabletSetup.menu.code')}>
           <Input
             mono
             inputMode="numeric"
@@ -396,9 +403,9 @@ function PairStep({ number, id, addressText, onAddress, back, next }: {
       <TabletCheckMessage check={check} />
       <div className="hda-row">
         <Button disabled={busy || !pairing || !connect || code.length !== 6} state={busy ? 'loading' : 'idle'} onClick={() => void pair()}>
-          {busy ? 'Pairing…' : 'Pair'}
+          {t(busy ? 'admin.tabletSetup.pair.pairing' : 'admin.tabletSetup.pair.action')}
         </Button>
-        <Button variant="quiet" disabled={busy || !connect} onClick={() => void recheck()}>It is already paired</Button>
+        <Button variant="quiet" disabled={busy || !connect} onClick={() => void recheck()}>{t('admin.tabletSetup.pair.already')}</Button>
         <Status status={status} className="hda-grow" />
       </div>
     </Step>
@@ -433,7 +440,7 @@ function RunStep({ number, title, lines, label, busyLabel, action, extra, back, 
     <Step number={number} title={title} lines={lines} back={busy ? undefined : back} next={next} nextDisabled={!done}>
       <div className="hda-row">
         <Button variant="primary" disabled={busy} state={busy ? 'loading' : 'idle'} onClick={() => void go()}>
-          {busy ? busyLabel : done ? 'Again' : label}
+          {busy ? busyLabel : done ? t('admin.tabletSetup.again') : label}
         </Button>
         <Status status={status} className="hda-grow" />
       </div>
@@ -451,19 +458,19 @@ function UploadApp() {
   }, []);
   return (
     <div className="hda-row">
-      <span className="hda-dim hda-small">{newest ? `The app on this server: ${newest}` : newest === null ? 'No tablet app on this server yet.' : ''}</span>
+      <span className="hda-dim hda-small">{newest ? t('admin.tabletSetup.upload.newest', { apk: newest }) : newest === null ? t('admin.tabletSetup.upload.none') : ''}</span>
       <label className="hda-small">
-        <span className="hda-sr-only">Upload the app</span>
+        <span className="hda-sr-only">{t('admin.tabletSetup.upload.label')}</span>
         <input
           type="file"
           accept=".apk"
-          aria-label="Upload the app"
+          aria-label={t('admin.tabletSetup.upload.label')}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) run('Uploading…', async () => {
+            if (file) run(t('admin.tabletSetup.upload.uploading'), async () => {
               const saved = await api.uploadTabletApk(file);
               setNewest(saved.apk);
-              return `Uploaded ${saved.apk}.`;
+              return t('admin.tabletSetup.upload.done', { apk: saved.apk });
             });
           }}
         />
@@ -506,22 +513,22 @@ function ProvisionStep({ number, id, address, switching, back, next }: {
     }
   }, [id]);
   const provision = () =>
-    run('Handing the app this server…', async () => {
+    run(t('admin.tabletSetup.provision.busy'), async () => {
       try {
         await api.provisionTablet(id, target(address));
       } catch (cause) {
         throw new Error(tabletError(message(cause)));
       }
       void wait();
-      return 'The app has this server’s address and its key.';
+      return t('admin.tabletSetup.provision.done');
     });
   return (
     <Step
       number={number}
-      title="Connect the app to this server"
+      title={t('admin.tabletSetup.provision.title')}
       lines={[
-        'This server hands the app its address and the screen’s key, over the same connection. Nothing to type.',
-        ...(switching ? ['When the app first reports, this screen stops being driven through Fully.'] : []),
+        t('admin.tabletSetup.provision.line'),
+        ...(switching ? [t('admin.tabletSetup.provision.switching')] : []),
       ]}
       back={busy ? undefined : back}
       next={next}
@@ -529,16 +536,16 @@ function ProvisionStep({ number, id, address, switching, back, next }: {
     >
       <div className="hda-row">
         <Button variant="primary" disabled={busy || phase === 'waiting'} state={busy ? 'loading' : 'idle'} onClick={() => void provision()}>
-          {phase === 'idle' ? 'Connect' : 'Connect again'}
+          {t(phase === 'idle' ? 'admin.tabletSetup.provision.connect' : 'admin.tabletSetup.provision.again')}
         </Button>
         <Status status={status} className="hda-grow" />
       </div>
-      {phase === 'waiting' && <Note>Waiting for the app’s first report…</Note>}
-      {phase === 'arrived' && <Note tone="ok"><strong>The app has reported in.</strong></Note>}
+      {phase === 'waiting' && <Note>{t('admin.tabletSetup.provision.waiting')}</Note>}
+      {phase === 'arrived' && <Note tone="ok"><strong>{t('admin.tabletSetup.provision.arrived')}</strong></Note>}
       {phase === 'late' && (
         <>
-          <Note tone="alert">The app has not reported yet. Check the tablet shows Homeframe and is on the network, then wait again.</Note>
-          <div><Button onClick={() => void wait()}>Wait again</Button></div>
+          <Note tone="alert">{t('admin.tabletSetup.provision.late')}</Note>
+          <div><Button onClick={() => void wait()}>{t('admin.tabletSetup.provision.waitAgain')}</Button></div>
         </>
       )}
     </Step>
@@ -557,41 +564,38 @@ function OwnerStep({ number, id, address, back, next }: {
   const [owner, setOwner] = useState(false);
   const { status, run, busy } = useAction();
   const check = () =>
-    run('Checking the tablet…', async () => {
+    run(t('admin.tabletSetup.owner.checking'), async () => {
       const result = await api.tabletOwnerCheck(id, target(address));
       setEligible(result.eligible);
       setReason(result.reason);
       if (result.already) setOwner(true);
-      return result.already ? 'The app is already the device owner.' : result.eligible ? 'This tablet can take it.' : 'Not on this tablet yet.';
+      return t(result.already ? 'admin.tabletSetup.owner.already' : result.eligible ? 'admin.tabletSetup.owner.eligible' : 'admin.tabletSetup.owner.notYet');
     });
   const make = () =>
-    run('Making the app device owner…', async () => {
+    run(t('admin.tabletSetup.owner.making'), async () => {
       try {
         await api.tabletDeviceOwner(id, target(address));
       } catch (cause) {
         throw new Error(message(cause));
       }
       setOwner(true);
-      return 'Done. The app now holds the tablet: no status bar, no way out without the PIN.';
+      return t('admin.tabletSetup.owner.done');
     });
   return (
     <Step
       number={number}
-      title="Lock it down (optional)"
-      lines={[
-        'As the home screen, the app comes back whenever something else opens, but the status bar can still be pulled down.',
-        'As device owner it holds the tablet completely and can update itself. Android only allows that on a tablet with no accounts on it, so this checks first.',
-      ]}
+      title={t('admin.tabletSetup.owner.title')}
+      lines={[t('admin.tabletSetup.owner.line1'), t('admin.tabletSetup.owner.line2')]}
       back={busy ? undefined : back}
       next={next}
-      nextLabel={owner ? 'Next' : 'Skip'}
+      nextLabel={t(owner ? 'admin.tabletSetup.next' : 'admin.tabletSetup.skip')}
     >
-      {owner && <Note tone="ok">The app is the device owner.</Note>}
+      {owner && <Note tone="ok">{t('admin.tabletSetup.owner.is')}</Note>}
       {!owner && reason && <Note tone="accent">{reason}</Note>}
       {!owner && (
         <div className="hda-row">
-          <Button disabled={busy} onClick={() => void check()}>Check the tablet</Button>
-          {eligible && <Button variant="primary" disabled={busy} onClick={() => void make()}>Make it device owner</Button>}
+          <Button disabled={busy} onClick={() => void check()}>{t('admin.tabletSetup.owner.check')}</Button>
+          {eligible && <Button variant="primary" disabled={busy} onClick={() => void make()}>{t('admin.tabletSetup.owner.make')}</Button>}
           <Status status={status} className="hda-grow" />
         </div>
       )}
@@ -603,7 +607,7 @@ function CheckStep({ number, id, name, back, onDone }: { number: number; id: str
   const [shot, setShot] = useState<string | null>(null);
   const { status, run, busy } = useAction();
   const look = () =>
-    run('Asking the tablet for its screen…', async () => {
+    run(t('admin.tabletSetup.look.asking'), async () => {
       const { ready } = await api.requestScreenshot(id);
       const deadline = Date.now() + (ready ? 0 : 10_000);
       for (;;) {
@@ -613,9 +617,9 @@ function CheckStep({ number, id, name, back, onDone }: { number: number; id: str
             if (old) URL.revokeObjectURL(old);
             return next.url;
           });
-          return 'This is what it shows now.';
+          return t('admin.tabletSetup.look.done');
         }
-        if (Date.now() >= deadline) throw new Error('The tablet did not send a picture in time. Is the app on the screen?');
+        if (Date.now() >= deadline) throw new Error(t('admin.tabletSetup.look.late'));
         await new Promise((resolve) => { setTimeout(resolve, 600); });
       }
     });
@@ -623,15 +627,15 @@ function CheckStep({ number, id, name, back, onDone }: { number: number; id: str
   return (
     <Step
       number={number}
-      title="Check the screen"
-      lines={[`${name || 'The tablet'} should show its board. Take a look from here.`]}
+      title={t('admin.tabletSetup.look.title')}
+      lines={[name ? t('admin.tabletSetup.look.line', { name }) : t('admin.tabletSetup.look.lineTablet')]}
       back={busy ? undefined : back}
       next={onDone}
-      nextLabel="Done"
+      nextLabel={t('admin.tabletSetup.done')}
     >
-      {shot && <img src={shot} alt={`What ${name || 'the tablet'} is showing`} className="h-auto w-full max-w-[32rem] rounded-lg border border-rule" />}
+      {shot && <img src={shot} alt={t('admin.tabletSetup.look.alt', { name: name || t('admin.tabletSetup.theTablet') })} className="h-auto w-full max-w-[32rem] rounded-lg border border-rule" />}
       <div className="hda-row">
-        <Button disabled={busy} state={busy ? 'loading' : 'idle'} onClick={() => void look()}>{shot ? 'Look again' : 'Show the screen'}</Button>
+        <Button disabled={busy} state={busy ? 'loading' : 'idle'} onClick={() => void look()}>{t(shot ? 'admin.tabletSetup.look.again' : 'admin.tabletSetup.look.show')}</Button>
         <Status status={status} className="hda-grow" />
       </div>
     </Step>
@@ -644,8 +648,8 @@ export function AddTablet({ onAdded, prefill }: { onAdded?: () => void; prefill?
   return (
     <Section
       id="tablet-add"
-      title="Add an Android tablet (Homeframe app, recommended)"
-      hint="The Homeframe app instead of Fully Kiosk: no license, set up and updated from here. About ten minutes with the tablet in your hand."
+      title={t('admin.tabletSetup.add.title')}
+      hint={t('admin.tabletSetup.add.hint')}
     >
       <TabletSetup key={`${key}:${prefill?.round ?? 0}`} foundAt={prefill?.address} onAdded={onAdded} onClose={() => setKey((value) => value + 1)} />
     </Section>

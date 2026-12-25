@@ -29,6 +29,7 @@ from typing import Any
 
 from homeframe.core.errors import ServiceError
 from homeframe.core.logging import get_logger
+from homeframe.voice.action_words import Said, in_language, request_language
 from homeframe.voice.message_words import (
     EVERYONE,
     INTENT,
@@ -46,18 +47,21 @@ log = get_logger(__name__)
 
 
 def _done(heard: Heard, names: list[str], waiting: bool) -> str:
-    """The spoken answer: short, and says where it went when that was asked."""
-    who = names[0] if len(names) == 1 and heard.kind != "everyone" else heard.name
+    """The spoken answer: short, and says where it went when that was asked
+    (a `Said`, voice/action_words.py "message.*")."""
+    everyone = heard.kind == "everyone"
+    who: str = (Said("message.everyone") if everyone
+                else names[0] if len(names) == 1 else heard.name)
     if heard.deliver == "phone":
-        whose = "everyone's phones" if heard.kind == "everyone" else f"{who}'s phone"
-        return f"Okay, I'll send it to {whose}."
+        return Said("message.phones") if everyone else Said("message.phone", who=who)
     doing = {"remind": "remind", "ask": "ask"}.get(heard.verb, "tell")
-    line = f"Okay, I'll {doing} {who}"
     if heard.deliver == "both":
-        line += ", on their phone too" if heard.kind == "person" else ", on their phones too"
+        how = ".phoneToo" if heard.kind == "person" else ".phonesToo"
     elif waiting and heard.kind == "person":
-        line += " when they're home"
-    return line + "."
+        how = ".whenHome"
+    else:
+        how = ""
+    return Said(f"message.{doing}{how}", who=who)
 
 
 class VoiceMessages:
@@ -133,21 +137,30 @@ class VoiceMessages:
                 try:
                     room_id, room_name = service.find_room(to.removeprefix("the "))
                 except ServiceError:
-                    return NotHeard(f"I don't know anyone called {to}.")
+                    return NotHeard(Said("message.unknown", name=to))
                 heard = Heard("room", room_id, f"the {room_name.lower()}", message, deliver)
             else:
                 heard = Heard("person", entity_id, name, message, deliver)
         else:
-            return NotHeard("Who is the message for?")
+            return NotHeard(Said("message.whoFor"))
         if not message:
-            return NotHeard(f"What should I tell {heard.name}?")
+            who = Said("message.everyone") if heard.kind == "everyone" else heard.name
+            return NotHeard(Said("message.what", who=who))
         return heard
 
     async def send(self, body: dict[str, Any]) -> dict[str, Any]:
         """Take the message apart, hold it to the screen's profile, send it (or,
         with `dry_run`, only say what would be sent). Answers `handled` (false:
         not a message, leave the sentence to the assistant), `ok`, `speech`, and
-        what was sent: `to` (names), `ids`, `message`, `deliver`, `sender`."""
+        what was sent: `to` (names), `ids`, `message`, `deliver`, `sender`.
+        `speech` is said in the request's language (`language`, else the
+        screen's or the house's: action_words.py `request_language`)."""
+        answer = await self._send(body)
+        if answer.get("speech"):
+            answer["speech"] = in_language(answer["speech"], request_language(self._ctx, body))
+        return answer
+
+    async def _send(self, body: dict[str, Any]) -> dict[str, Any]:
         from homeframe.permissions.voice import check_voice, refusal_speech
         from homeframe.voice.scoped import _now, scoped_voice_of
 
@@ -182,8 +195,7 @@ class VoiceMessages:
         if heard.kind == "everyone":
             targets = self._everyone(heard, speaker)
             if not targets:
-                return {"handled": True, "ok": False,
-                        "speech": "There's nobody else home to tell."}
+                return {"handled": True, "ok": False, "speech": Said("message.nobodyHome")}
         else:
             targets = [(heard.kind, heard.to, heard.name)]
         sent: list[Any] = []
@@ -242,8 +254,9 @@ class VoiceMessages:
 
 def _short(detail: str) -> str:
     """A refusal's first sentence, for speaking ("Sam has no phone with Homeframe.")."""
+    # The messages service's refusal is its own English; only the fallback is a `Said`.
     first = re.split(r"(?<=[.!?])\s", str(detail or "").strip(), maxsplit=1)[0]
-    return first or "I couldn't send that."
+    return first or Said("message.failed")
 
 
 def voice_messages_of(ctx: Any) -> VoiceMessages:

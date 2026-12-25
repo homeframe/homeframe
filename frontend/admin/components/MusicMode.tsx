@@ -117,7 +117,7 @@ function number(text: string): number {
 function within(errors: Errors, path: string, text: string, low: number, high: number, integer: boolean) {
   const value = number(text);
   if (Number.isNaN(value) || value < low || value > high || (integer && !Number.isInteger(value))) {
-    errors[path] = `${integer ? 'A whole number' : 'A number'} from ${low} to ${high}`;
+    errors[path] = t(integer ? 'admin.music.check.whole' : 'admin.music.check.number', { low, high });
   }
 }
 
@@ -128,9 +128,9 @@ export function check(form: Form): Errors {
   for (const room of form.rooms) players.set(room.player_id, (players.get(room.player_id) ?? 0) + 1);
   form.rooms.forEach((room, index) => {
     const at = `rooms.${index}`;
-    if (!room.name.trim()) errors[`${at}.name`] = 'Give the room a name';
-    if (!room.player_id) errors[`${at}.player_id`] = 'Pick the player that makes its sound';
-    else if ((players.get(room.player_id) ?? 0) > 1) errors[`${at}.player_id`] = 'A player can be one room’s only';
+    if (!room.name.trim()) errors[`${at}.name`] = t('admin.music.check.name');
+    if (!room.player_id) errors[`${at}.player_id`] = t('admin.music.check.player');
+    else if ((players.get(room.player_id) ?? 0) > 1) errors[`${at}.player_id`] = t('admin.music.check.playerTwice');
     if (room.cap) within(errors, `${at}.normal_volume`, room.normal_volume, 0, 100, true);
     if (!room.keep) within(errors, `${at}.start_volume`, room.start_volume, 0, 100, true);
   });
@@ -189,7 +189,7 @@ export function errorsFrom(error: unknown): Errors {
   for (const entry of body) {
     if (typeof entry !== 'object' || entry === null) continue;
     const { loc, msg } = entry as { loc?: unknown; msg?: unknown };
-    const message = (typeof msg === 'string' ? msg : 'Not a valid value').replace(/^Value error, /, '');
+    const message = (typeof msg === 'string' ? msg : t('admin.music.check.invalid')).replace(/^Value error, /, '');
     const parts = Array.isArray(loc) ? loc.filter((part) => part !== 'body') : [];
     // `start_volume` is int | "keep": its errors come once per branch of the union.
     const path = (parts[0] === 'rooms' && parts.length >= 3 ? parts.slice(0, 3) : parts.slice(0, 1)).join('.');
@@ -208,8 +208,8 @@ export function inferredAudio(player: MusicPlayer | undefined): MusicAudio {
 function playerLabel(player: MusicPlayer): string {
   const facts = [
     player.provider || player.type,
-    player.can_group_with.length ? 'can join a speaker group' : 'cannot join a group',
-    player.available ? '' : 'unavailable',
+    t(player.can_group_with.length ? 'admin.music.player.canGroup' : 'admin.music.player.cannotGroup'),
+    player.available ? '' : t('admin.music.player.unavailable'),
   ].filter(Boolean);
   return `${player.name || player.id} (${facts.join(', ')})`;
 }
@@ -224,16 +224,16 @@ function SessionCard({ state, onEnded }: { state: MusicModeState; onEnded: (next
 
   async function end() {
     const ok = await confirmDialog({
-      title: 'End music mode?',
-      body: 'The music stops everywhere, the speakers go back to their own volumes and groups, and the TVs go back to what they were doing (off, if music mode turned them on).',
-      action: 'End music mode',
+      title: t('admin.music.end.confirm'),
+      body: t('admin.music.end.body'),
+      action: t('admin.music.end.action'),
     });
     if (!ok) return;
     setEnding(true);
-    setStatus({ tone: 'busy', message: 'Ending…' });
+    setStatus({ tone: 'busy', message: t('admin.music.end.ending') });
     try {
       onEnded(await api.endMusicMode());
-      setStatus({ tone: 'ok', message: 'Music mode ended. Everything is back as it was.' });
+      setStatus({ tone: 'ok', message: t('admin.music.end.done') });
     } catch (error) {
       setStatus({ tone: 'error', message: (error as ApiError).message });
     } finally {
@@ -244,11 +244,11 @@ function SessionCard({ state, onEnded }: { state: MusicModeState; onEnded: (next
   return (
     <Section
       id="music-now"
-      title="On now"
-      hint="Music mode is playing. Ending it here is the same as End on any screen."
+      title={t('admin.music.now.title')}
+      hint={t('admin.music.now.hint')}
       actions={(
         <Button variant="danger" onClick={() => void end()} disabled={ending} state={ending ? 'loading' : 'idle'}>
-          {ending ? 'Ending…' : 'End music mode'}
+          {t(ending ? 'admin.music.end.ending' : 'admin.music.end.action')}
         </Button>
       )}
     >
@@ -259,13 +259,13 @@ function SessionCard({ state, onEnded }: { state: MusicModeState; onEnded: (next
           {playing.state !== 'playing' ? <span className="hda-dim hda-small"> ({playing.state})</span> : null}
         </p>
       ) : null}
-      <div className="flex flex-wrap gap-xs" aria-label="Rooms in music mode">
-        {inSession.length === 0 ? <Empty nothingToDo>No rooms are in it.</Empty> : null}
+      <div className="flex flex-wrap gap-xs" aria-label={t('admin.music.now.rooms')}>
+        {inSession.length === 0 ? <Empty nothingToDo>{t('admin.music.now.noRooms')}</Empty> : null}
         {inSession.map((room) => (
           <Chip key={room.id} tone={!room.available ? 'warn' : room.playing ? 'live' : 'idle'}>
             <bdi>{room.name}</bdi>
             {room.volume !== null ? ` · ${room.volume}` : ''}
-            {!room.available ? ' · unavailable' : ''}
+            {!room.available ? ` · ${t('admin.music.player.unavailable')}` : ''}
           </Chip>
         ))}
       </div>
@@ -290,25 +290,25 @@ function RoomCard({ room, index, count, players, tvs, errors, onChange, onMove, 
   const at = `rooms.${index}`;
   const error = (field: string) => errors[`${at}.${field}`];
   const player = players.find((p) => p.id === room.player_id);
-  const label = room.name.trim() || 'New room';
+  const label = room.name.trim() || t('admin.music.room.new');
   return (
-    <li className="hda-surface hda-surface--tight grid gap-md" aria-label={`Music room ${isolate(label)}`}>
+    <li className="hda-surface hda-surface--tight grid gap-md" aria-label={t('admin.music.room.label', { name: isolate(label) })}>
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h3 className="hda-h3 m-0">{label}</h3>
         <div className="flex items-center gap-2xs">
-          <Button size="tiny" icon aria-label={`Move ${isolate(label)} up`} disabled={index === 0} onClick={() => onMove(index - 1)}>↑</Button>
-          <Button size="tiny" icon aria-label={`Move ${isolate(label)} down`} disabled={index === count - 1} onClick={() => onMove(index + 1)}>↓</Button>
+          <Button size="tiny" icon aria-label={t('admin.music.room.up', { name: isolate(label) })} disabled={index === 0} onClick={() => onMove(index - 1)}>↑</Button>
+          <Button size="tiny" icon aria-label={t('admin.music.room.down', { name: isolate(label) })} disabled={index === count - 1} onClick={() => onMove(index + 1)}>↓</Button>
           <Button size="tiny" variant="quiet" onClick={onRemove}>{t('admin.music.remove', { name: label })}</Button>
         </div>
       </div>
       <div className={FIELD_FLOW}>
-        <Field label="Name" error={error('name') ?? error('id')}>
+        <Field label={t('admin.music.room.name')} error={error('name') ?? error('id')}>
           <Input size="sm" value={room.name} onChange={(event) => onChange({ name: event.target.value })} />
         </Field>
         <Field
-          label="Music Assistant player"
+          label={t('admin.music.room.player')}
           error={error('player_id')}
-          hint={player && !player.available ? 'Music Assistant says it is unavailable right now.' : undefined}
+          hint={player && !player.available ? t('admin.music.room.playerUnavailable') : undefined}
         >
           <Select
             value={room.player_id}
@@ -317,59 +317,59 @@ function RoomCard({ room, index, count, players, tvs, errors, onChange, onMove, 
               onChange({ player_id: event.target.value, audio: inferredAudio(next) });
             }}
           >
-            <option value="">Pick a player</option>
+            <option value="">{t('admin.music.room.pickPlayer')}</option>
             {room.player_id && !player ? <option value={room.player_id}>{t('admin.music.playerMissing', { id: room.player_id })}</option> : null}
             {players.map((p) => <option key={p.id} value={p.id}>{playerLabel(p)}</option>)}
           </Select>
         </Field>
         <Field
           as="div"
-          label="Sound"
+          label={t('admin.music.room.sound')}
           error={error('audio')}
-          hint={room.audio === 'speaker' && player && player.can_group_with.length === 0
-            ? 'This player cannot join a speaker group: it would play on its own, out of step.'
-            : room.audio === 'tv' ? 'Plays through the TV, a second or two out of step with the speakers.' : 'Joins the speakers’ group, in step.'}
+          hint={t(room.audio === 'speaker' && player && player.can_group_with.length === 0
+            ? 'admin.music.room.soundAlone'
+            : room.audio === 'tv' ? 'admin.music.room.soundTv' : 'admin.music.room.soundSpeaker')}
         >
           <Segmented<MusicAudio>
-            label={`${label}'s sound`}
+            label={t('admin.music.room.soundOf', { name: label })}
             value={room.audio}
             onChange={(audio) => onChange({ audio })}
-            options={[{ value: 'speaker', label: 'Speaker' }, { value: 'tv', label: 'TV' }]}
+            options={[{ value: 'speaker', label: t('admin.music.room.speaker') }, { value: 'tv', label: t('admin.music.room.tv') }]}
           />
         </Field>
-        <Field label="TV" error={error('tv')}>
+        <Field label={t('admin.music.room.tv')} error={error('tv')}>
           <Select value={room.tv} onChange={(event) => onChange({ tv: event.target.value })}>
-            <option value="">No TV</option>
+            <option value="">{t('admin.music.room.noTv')}</option>
             {room.tv && !tvs.some((tv) => tv.id === room.tv) ? <option value={room.tv}>{t('admin.music.tvMissing', { id: room.tv })}</option> : null}
             {tvs.map((tv) => (
-              <option key={tv.id} value={tv.id}>{tv.name}{tv.online ? '' : ' (offline)'}</option>
+              <option key={tv.id} value={tv.id}>{tv.online ? tv.name : t('admin.music.room.tvOffline', { name: tv.name })}</option>
             ))}
           </Select>
         </Field>
-        <Field as="div" label="Normal volume" error={error('normal_volume')}
-          hint="The loudest ending music mode may leave it.">
+        <Field as="div" label={t('admin.music.room.normal')} error={error('normal_volume')}
+          hint={t('admin.music.room.normalHint')}>
           <div className="flex items-center gap-sm">
-            <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label={`${isolate(label)}'s normal volume`}
+            <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label={t('admin.music.room.normalOf', { name: isolate(label) })}
               disabled={!room.cap} value={room.normal_volume}
               onChange={(event) => onChange({ normal_volume: event.target.value })} />
-            <Check label="No cap" checked={!room.cap}
+            <Check label={t('admin.music.noCap')} checked={!room.cap}
               onChange={(event) => onChange({ cap: !event.target.checked, normal_volume: room.normal_volume || '40' })} />
           </div>
         </Field>
-        <Field as="div" label="Start volume" error={error('start_volume')} hint="Set when the room joins.">
+        <Field as="div" label={t('admin.music.room.start')} error={error('start_volume')} hint={t('admin.music.room.startHint')}>
           <div className="flex items-center gap-sm">
-            <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label={`${isolate(label)}'s start volume`}
+            <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label={t('admin.music.room.startOf', { name: isolate(label) })}
               disabled={room.keep} value={room.start_volume}
               onChange={(event) => onChange({ start_volume: event.target.value })} />
-            <Check label="Keep its volume" checked={room.keep}
+            <Check label={t('admin.music.room.keep')} checked={room.keep}
               onChange={(event) => onChange({ keep: event.target.checked, start_volume: room.start_volume || '30' })} />
           </div>
         </Field>
       </div>
       <div className="flex flex-wrap gap-x-lg gap-y-xs">
-        <Check label="Turn the TV on when this room is added" checked={room.wake_tv} disabled={!room.tv}
+        <Check label={t('admin.music.room.wakeTv')} checked={room.wake_tv} disabled={!room.tv}
           onChange={(event) => onChange({ wake_tv: event.target.checked })} />
-        <Check label="Part of Everywhere" checked={room.everywhere}
+        <Check label={t('admin.music.room.everywhere')} checked={room.everywhere}
           onChange={(event) => onChange({ everywhere: event.target.checked })} />
       </div>
     </li>
@@ -454,8 +454,8 @@ export function MusicMode() {
 
   if (!form) {
     return (
-      <Section id="music" title="Music mode">
-        {status ? <Status status={status} /> : <p className="hda-empty" data-nothing-to-do="">Loading…</p>}
+      <Section id="music" title={t('admin.music.title')}>
+        {status ? <Status status={status} /> : <p className="hda-empty" data-nothing-to-do="">{t('admin.music.loading')}</p>}
       </Section>
     );
   }
@@ -485,7 +485,7 @@ export function MusicMode() {
 
   async function put(body: MusicModeSettings, message: string) {
     setSaving(true);
-    setStatus({ tone: 'busy', message: 'Saving…' });
+    setStatus({ tone: 'busy', message: t('admin.music.saving') });
     try {
       const answer = await api.saveMusicModeSettings(body);
       const next = formFrom(answer.settings, answer.rooms);
@@ -497,7 +497,7 @@ export function MusicMode() {
     } catch (error) {
       const refused = errorsFrom(error);
       setErrors(refused);
-      setStatus({ tone: 'error', message: refused.general ?? 'Not saved: fix what is marked.' });
+      setStatus({ tone: 'error', message: refused.general ?? t('admin.music.notSaved') });
     } finally {
       setSaving(false);
     }
@@ -508,27 +508,27 @@ export function MusicMode() {
     const problems = check(form);
     setErrors(problems);
     if (Object.keys(problems).length) {
-      setStatus({ tone: 'error', message: 'Not saved: fix what is marked.' });
+      setStatus({ tone: 'error', message: t('admin.music.notSaved') });
       return;
     }
-    await put(settingsFrom(form), 'Saved. Music mode uses these now.');
+    await put(settingsFrom(form), t('admin.music.saved'));
   }
 
   async function reset() {
     if (!form) return;
     const ok = await confirmDialog({
-      title: 'Go back to the discovered rooms?',
-      body: 'Your rooms list is forgotten and music mode uses what it finds: one room per house room with a Music Assistant speaker or a TV. The other settings stay.',
-      action: 'Reset rooms',
+      title: t('admin.music.reset.confirm'),
+      body: t('admin.music.reset.body'),
+      action: t('admin.music.reset.action'),
     });
     if (!ok) return;
     const knobs = check({ ...form, rooms: [] });
     setErrors(knobs);
     if (Object.keys(knobs).length) {
-      setStatus({ tone: 'error', message: 'Not saved: fix what is marked.' });
+      setStatus({ tone: 'error', message: t('admin.music.notSaved') });
       return;
     }
-    await put(settingsFrom(form, 'discovered'), 'Reset. Music mode uses the discovered rooms.');
+    await put(settingsFrom(form, 'discovered'), t('admin.music.reset.done'));
   }
 
   const names = new Map(form.rooms.map((room) => [room.id, room.name || room.id]));
@@ -546,33 +546,26 @@ export function MusicMode() {
 
       <Section
         id="music"
-        title="Music mode"
-        hint="One session of music for the house, started from any screen or by voice, that rooms join and leave."
-        actions={discoveredRooms ? <Chip tone="accent">Discovered rooms</Chip> : null}
+        title={t('admin.music.title')}
+        hint={t('admin.music.hint')}
+        actions={discoveredRooms ? <Chip tone="accent">{t('admin.music.discovered')}</Chip> : null}
       >
         <div className="grid gap-xs max-w-(--measure)">
-          <p className="m-0">
-            Rooms with a speaker (a Sonos-class player in Music Assistant) play together on the speaker,
-            in step; a TV in one of those rooms only shows music mode — what is playing and the controls.
-            A room with only a TV plays through the TV, slightly out of step with the speakers.
-          </p>
-          <p className="m-0">
-            End music mode puts everything back: the music stops, each speaker gets its own volume
-            back (never louder than its normal volume), and each TV goes back to what it was doing.
-          </p>
+          <p className="m-0">{t('admin.music.about.rooms')}</p>
+          <p className="m-0">{t('admin.music.about.end')}</p>
         </div>
         {discoveredRooms ? (
-          <Note>These are the rooms music mode found on its own. Saving makes them yours to edit; until then they follow what is discovered.</Note>
+          <Note>{t('admin.music.discoveredNote')}</Note>
         ) : null}
       </Section>
 
       <Section
         id="music-rooms"
-        title="Rooms"
-        hint="Each room is one Music Assistant player and, if it has one, its TV. The order here is the order rooms are listed on the screens."
+        title={t('admin.music.rooms.title')}
+        hint={t('admin.music.rooms.hint')}
       >
-        {form.rooms.length === 0 ? <EmptyState title="No rooms yet" action={<Button variant="primary" onClick={addBlankRoom}>Add a room</Button>}>
-            Each room is one Music Assistant player and, if it has one, its TV. Anything found below can be added as a room too.
+        {form.rooms.length === 0 ? <EmptyState title={t('admin.music.rooms.none')} action={<Button variant="primary" onClick={addBlankRoom}>{t('admin.music.rooms.add')}</Button>}>
+            {t('admin.music.rooms.noneBody')}
           </EmptyState> : (
           <ol className="m-0 grid list-none gap-sm p-0">
             {form.rooms.map((room, index) => (
@@ -592,8 +585,8 @@ export function MusicMode() {
           </ol>
         )}
         {suggestions.length ? (
-          <div className="grid gap-xs" aria-label="Found, not in a room">
-            <span className="hda-field__label">Found, not in a room yet</span>
+          <div className="grid gap-xs" aria-label={t('admin.music.found.label')}>
+            <span className="hda-field__label">{t('admin.music.found.title')}</span>
             <div className="flex flex-wrap gap-xs">
               {suggestions.map((suggestion) => (
                 <Button key={suggestion.key} size="sm" onClick={() => addRoom(suggestion.room)}>
@@ -604,37 +597,37 @@ export function MusicMode() {
           </div>
         ) : null}
         <div>
-          <Button size="sm" variant="quiet" onClick={addBlankRoom}>Add a room</Button>
+          <Button size="sm" variant="quiet" onClick={addBlankRoom}>{t('admin.music.rooms.add')}</Button>
         </div>
       </Section>
 
       <Section
         id="music-leader"
-        title="Which speaker leads"
-        hint="The speakers play as one group under a leader; the queue is the leader's. The first of these in the session leads. Rooms not named follow in the rooms' order."
+        title={t('admin.music.leader.title')}
+        hint={t('admin.music.leader.hint')}
       >
-        {order.length === 0 ? <Empty nothingToDo>No preference: the first speaker room in the list leads.</Empty> : (
-          <ol className="m-0 grid list-none gap-2xs p-0" aria-label="Leader preference">
+        {order.length === 0 ? <Empty nothingToDo>{t('admin.music.leader.none')}</Empty> : (
+          <ol className="m-0 grid list-none gap-2xs p-0" aria-label={t('admin.music.leader.label')}>
             {order.map((id, index) => (
               <li key={id} className="flex items-center gap-sm">
                 <span className="hda-dim hda-small w-6">{index + 1}.</span>
                 <span className="min-w-0 flex-1" dir="auto">{names.get(id)}</span>
-                <Button size="tiny" icon aria-label={`Prefer ${isolate(names.get(id))} sooner`} disabled={index === 0}
+                <Button size="tiny" icon aria-label={t('admin.music.leader.sooner', { name: isolate(names.get(id)) })} disabled={index === 0}
                   onClick={() => update({ leader_order: move(order, index, index - 1) })}>↑</Button>
-                <Button size="tiny" icon aria-label={`Prefer ${isolate(names.get(id))} later`} disabled={index === order.length - 1}
+                <Button size="tiny" icon aria-label={t('admin.music.leader.later', { name: isolate(names.get(id)) })} disabled={index === order.length - 1}
                   onClick={() => update({ leader_order: move(order, index, index + 1) })}>↓</Button>
-                <Button size="tiny" variant="quiet" aria-label={`Take ${isolate(names.get(id))} out of the order`}
+                <Button size="tiny" variant="quiet" aria-label={t('admin.music.leader.out', { name: isolate(names.get(id)) })}
                   onClick={() => update({ leader_order: order.filter((other) => other !== id) })}>×</Button>
               </li>
             ))}
           </ol>
         )}
         {notInOrder.length ? (
-          <Field label="Add to the order">
+          <Field label={t('admin.music.leader.add')}>
             <Select value="" onChange={(event) => {
               if (event.target.value) update({ leader_order: [...order, event.target.value] });
             }}>
-              <option value="">Pick a speaker room</option>
+              <option value="">{t('admin.music.leader.pick')}</option>
               {notInOrder.map((room) => <option key={room.key} value={room.id}>{room.name || room.id}</option>)}
             </Select>
           </Field>
@@ -652,35 +645,35 @@ export function MusicMode() {
         </Section>
       ) : null}
 
-      <Section id="music-house" title="For the whole house">
+      <Section id="music-house" title={t('admin.music.house.title')}>
         <div className={FIELD_FLOW}>
-          <Field label="End by itself after (minutes)" error={errors.idle_minutes}
-            hint="Paused or stopped this long with nobody touching it, it ends with the full reset. 0 is never.">
+          <Field label={t('admin.music.house.idle')} error={errors.idle_minutes}
+            hint={t('admin.music.house.idleHint')}>
             <Input size="sm" type="number" min={0} max={1440} value={form.idle_minutes}
               onChange={(event) => update({ idle_minutes: event.target.value })} />
           </Field>
         </div>
-        <Check label="TVs in speaker rooms show music mode" checked={form.tv_in_speaker_rooms}
+        <Check label={t('admin.music.house.tvs')} checked={form.tv_in_speaker_rooms}
           onChange={(event) => update({ tv_in_speaker_rooms: event.target.checked })} />
         <details>
-          <summary>Fine tuning</summary>
-          <FieldGroup legend="Fine tuning">
+          <summary>{t('admin.music.fine.title')}</summary>
+          <FieldGroup legend={t('admin.music.fine.title')}>
             <div className={FIELD_FLOW}>
-              <Field label="TV back in step past (seconds)" error={errors.tv_drift_seconds}
-                hint="A room playing through its TV further than this from the leader is moved back in step (at most every 15 s).">
+              <Field label={t('admin.music.fine.drift')} error={errors.tv_drift_seconds}
+                hint={t('admin.music.fine.driftHint')}>
                 <Input size="sm" type="number" min={0.5} max={30} step={0.5} value={form.tv_drift_seconds}
                   onChange={(event) => update({ tv_drift_seconds: event.target.value })} />
               </Field>
-              <Field label="Updates to screens a second, at most" error={errors.pushes_per_second}>
+              <Field label={t('admin.music.fine.pushes')} error={errors.pushes_per_second}>
                 <Input size="sm" type="number" min={0.5} max={10} step={0.5} value={form.pushes_per_second}
                   onChange={(event) => update({ pushes_per_second: event.target.value })} />
               </Field>
-              <Field as="div" label="Normal volume for discovered rooms" error={errors.default_normal_volume}>
+              <Field as="div" label={t('admin.music.fine.normal')} error={errors.default_normal_volume}>
                 <div className="flex items-center gap-sm">
-                  <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label="Discovered rooms' normal volume"
+                  <Input size="sm" type="number" min={0} max={100} className="w-24" aria-label={t('admin.music.fine.normalLabel')}
                     disabled={!form.default_cap} value={form.default_normal_volume}
                     onChange={(event) => update({ default_normal_volume: event.target.value })} />
-                  <Check label="No cap" checked={!form.default_cap}
+                  <Check label={t('admin.music.noCap')} checked={!form.default_cap}
                     onChange={(event) => update({ default_cap: !event.target.checked, default_normal_volume: form.default_normal_volume || '40' })} />
                 </div>
               </Field>
@@ -689,10 +682,10 @@ export function MusicMode() {
         </details>
         <div className="flex flex-wrap items-center gap-sm">
           <Button variant="primary" onClick={() => void save()} disabled={!dirty || saving} state={saving ? 'loading' : 'idle'}>
-            {saving ? 'Saving…' : 'Save music mode'}
+            {t(saving ? 'admin.music.saving' : 'admin.music.save')}
           </Button>
-          <Button variant="quiet" onClick={() => void reset()} disabled={saving}>Reset to discovered rooms</Button>
-          {dirty ? <span className="hda-dim hda-small">Unsaved changes</span> : null}
+          <Button variant="quiet" onClick={() => void reset()} disabled={saving}>{t('admin.music.reset.button')}</Button>
+          {dirty ? <span className="hda-dim hda-small">{t('admin.music.unsaved')}</span> : null}
         </div>
         <Status status={status} />
       </Section>

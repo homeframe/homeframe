@@ -50,6 +50,7 @@ import { InviteDialog, throwawayPassword } from './Users';
 import { Button, Check, Chip, ChipButton, Empty, EmptyState, Note, Status } from './ui/ad';
 import { confirmDialog } from './ui/confirm';
 import { isolate } from '../../src/core/format.js';
+import { inline } from '../lib/inline';
 
 type Feedback = { tone: 'ok' | 'error' | 'busy'; message: string } | null;
 type Marks = SetupProgress['steps'];
@@ -62,15 +63,15 @@ type Marks = SetupProgress['steps'];
  */
 export function plainError(cause: unknown): string {
   if (cause instanceof ApiError) {
-    if (cause.status === 401) return 'You were signed out. Sign in again and setup picks up where you left off.';
-    if (cause.status === 403) return 'This needs the admin account.';
-    if (cause.status >= 500) return 'The server ran into a problem. Wait a moment and try again.';
+    if (cause.status === 401) return t('admin.guide.error.signedOut');
+    if (cause.status === 403) return t('admin.guide.error.admin');
+    if (cause.status >= 500) return t('admin.guide.error.server');
     const message = cause.message ?? '';
     const readable = message.length > 0 && message.length < 240
       && !/Traceback|File "|\n|\[object |^\d{3} /.test(message);
-    return readable ? message : 'That was not accepted. Check what you entered and try again.';
+    return readable ? message : t('admin.guide.error.refused');
   }
-  return 'Could not reach the server. Check your connection and try again.';
+  return t('admin.guide.error.offline');
 }
 
 // --- the steps' bodies -----------------------------------------------------
@@ -78,19 +79,14 @@ export function plainError(cause: unknown): string {
 function Welcome() {
   return (
     <div className="grid gap-sm">
-      <p className="m-0">
-        This walks you through connecting your screens to your home. It takes a few minutes, and
-        you can leave at any point — it remembers where you were.
-      </p>
+      <p className="m-0">{t('admin.guide.welcome.intro')}</p>
       <ol className="m-0 grid gap-2xs ps-lg">
-        <li><strong>Home Assistant</strong> — {t('admin.guide.welcome.ha')}</li>
-        <li><strong>Rooms and people</strong> — taken from Home Assistant; tick what you want.</li>
-        <li><strong>Optional extras</strong> — cameras, photos, music, recipes. Skip any of them.</li>
-        <li><strong>Pictures and your first screen.</strong></li>
+        <li><strong>{t('admin.guide.welcome.haTitle')}</strong> — {t('admin.guide.welcome.ha')}</li>
+        <li><strong>{t('admin.guide.welcome.roomsTitle')}</strong> — {t('admin.guide.welcome.rooms')}</li>
+        <li><strong>{t('admin.guide.welcome.extrasTitle')}</strong> — {t('admin.guide.welcome.extras')}</li>
+        <li><strong>{t('admin.guide.welcome.last')}</strong></li>
       </ol>
-      <p className="hda-dim hda-small m-0">
-        Most steps are optional. Anything you skip can be set up later from Setup.
-      </p>
+      <p className="hda-dim hda-small m-0">{t('admin.guide.welcome.optional')}</p>
     </div>
   );
 }
@@ -100,16 +96,16 @@ function HaStep({ onReady, viaAddon }: { onReady: () => void; viaAddon: boolean 
     <div className="grid gap-md">
       {viaAddon ? null : (
         <div className="grid gap-2xs">
-          <p className="m-0">
-            Enter your Home Assistant address — or press <strong>Find it</strong> — and a long-lived access token.
-          </p>
+          <p className="m-0">{inline('admin.guide.ha.enter', { find: <strong>{t('admin.guide.ha.find')}</strong> })}</p>
           <details className="text-sm">
-            <summary className="cursor-pointer">How do I get a token?</summary>
+            <summary className="cursor-pointer">{t('admin.guide.ha.how')}</summary>
             <ol className="m-0 mt-2xs grid gap-2xs ps-lg">
-              <li>Open Home Assistant and click your name at the bottom of the sidebar.</li>
-              <li>Open the <strong>Security</strong> tab.</li>
-              <li>Under <strong>Long-lived access tokens</strong>, press <strong>Create token</strong> and give it a name.</li>
-              <li>Copy the token it shows (it is shown only once) and paste it here.</li>
+              <li>{t('admin.guide.ha.how1')}</li>
+              <li>{inline('admin.guide.ha.how2', { security: <strong>{t('admin.guide.ha.security')}</strong> })}</li>
+              <li>{inline('admin.guide.ha.how3', {
+                tokens: <strong>{t('admin.guide.ha.tokens')}</strong>, create: <strong>{t('admin.guide.ha.create')}</strong>,
+              })}</li>
+              <li>{t('admin.guide.ha.how4')}</li>
             </ol>
           </details>
         </div>
@@ -138,12 +134,14 @@ function RoomsStep() {
     const before = areas;
     const wanted = areas.filter((area) => (area.id === id ? on : area.is_room)).map((area) => area.id);
     setAreas(areas.map((area) => (area.id === id ? { ...area, is_room: on, skipped: !on } : area)));
-    setStatus({ tone: 'busy', message: 'Saving…' });
+    setStatus({ tone: 'busy', message: t('admin.guide.saving') });
     try {
       const result = await api.saveRoomImport(wanted);
       setAreas(result.areas);
-      const kept = result.kept.map((entry) => `${isolate(entry.name)} stays: ${entry.screens.map(isolate).join(', ')} ${entry.screens.length === 1 ? 'is' : 'are'} in it.`);
-      setStatus({ tone: kept.length ? 'error' : 'ok', message: kept.length ? kept.join(' ') : 'Saved.' });
+      const kept = result.kept.map((entry) => t('admin.guide.rooms.kept', {
+        name: isolate(entry.name), screens: entry.screens.map(isolate).join(', '), count: entry.screens.length,
+      }));
+      setStatus({ tone: kept.length ? 'error' : 'ok', message: kept.length ? kept.join(' ') : t('admin.guide.saved') });
     } catch (cause) {
       setAreas(before);
       setStatus({ tone: 'error', message: plainError(cause) });
@@ -152,10 +150,8 @@ function RoomsStep() {
 
   return (
     <div className="grid gap-sm">
-      <p className="m-0">
-        Your Home Assistant areas become rooms, so a screen can be “the kitchen one”. Untick any you do not want.
-      </p>
-      {areas === null && <Empty nothingToDo>Loading the areas…</Empty>}
+      <p className="m-0">{t('admin.guide.rooms.intro')}</p>
+      {areas === null && <Empty nothingToDo>{t('admin.guide.rooms.loading')}</Empty>}
       {areas !== null && areas.length === 0 && !status && (
         <EmptyState
           title={t('admin.guide.rooms.none.title')}
@@ -166,7 +162,7 @@ function RoomsStep() {
       )}
       {areas !== null && areas.length > 0 && (
         <fieldset className="m-0 grid gap-2xs border-0 p-0">
-          <legend className="hda-sr-only">Areas to have as rooms</legend>
+          <legend className="hda-sr-only">{t('admin.guide.rooms.legend')}</legend>
           {areas.map((area) => (
             <Check
               key={area.id}
@@ -213,7 +209,7 @@ function PeopleStep() {
     setBusy(person.entity_id);
     try {
       await api.updateUser(me, { person_entity_id: person.entity_id });
-      setStatus({ tone: 'ok', message: `You are ${isolate(person.name)}.` });
+      setStatus({ tone: 'ok', message: t('admin.guide.people.youAre', { name: isolate(person.name) }) });
       await load();
     } catch (cause) {
       setStatus({ tone: 'error', message: plainError(cause) });
@@ -224,7 +220,7 @@ function PeopleStep() {
 
   const giveSignIn = async (person: PersonInfo) => {
     setBusy(person.entity_id);
-    setStatus({ tone: 'busy', message: `Making a sign-in for ${isolate(person.name)}…` });
+    setStatus({ tone: 'busy', message: t('admin.guide.people.making', { name: isolate(person.name) }) });
     try {
       const id = freeId(person.name, accounts.map((account) => account.id), 'person').replace(/^[^a-z0-9]+/, '');
       const { user } = await api.createViewer({
@@ -236,7 +232,7 @@ function PeopleStep() {
       });
       const minted = await api.mintInvite(user.id);
       setInvite({ account: user, url: minted.url, expires_at: minted.expires_at });
-      setStatus({ tone: 'ok', message: `${isolate(person.name)} can sign in once they scan the invite.` });
+      setStatus({ tone: 'ok', message: t('admin.guide.people.made', { name: isolate(person.name) }) });
       await load();
     } catch (cause) {
       setStatus({ tone: 'error', message: plainError(cause) });
@@ -247,11 +243,8 @@ function PeopleStep() {
 
   return (
     <div className="grid gap-sm">
-      <p className="m-0">
-        These are the people Home Assistant knows. Say which one is you, and give anyone else a sign-in
-        for their phone if you like — they scan an invite and choose their own password.
-      </p>
-      {people === null && <Empty nothingToDo>Loading the household…</Empty>}
+      <p className="m-0">{t('admin.guide.people.intro')}</p>
+      {people === null && <Empty nothingToDo>{t('admin.guide.people.loading')}</Empty>}
       {people !== null && people.length === 0 && (
         <EmptyState
           title={t('admin.guide.people.none.title')}
@@ -268,11 +261,11 @@ function PeopleStep() {
               <li key={person.entity_id} className="flex flex-wrap items-center gap-sm border-b border-rule py-xs last:border-b-0">
                 <span className="min-w-0 flex-[1_1_10rem] font-semibold" dir="auto">{person.name}</span>
                 {account ? (
-                  <Chip tone="ok">{account.id === me ? 'You' : `Signs in as ${account.id}`}</Chip>
+                  <Chip tone="ok">{account.id === me ? t('admin.guide.people.you') : t('admin.guide.people.signsInAs', { id: account.id })}</Chip>
                 ) : (
                   <span className="flex flex-wrap gap-xs">
                     {mine && !mine.person_entity_id ? (
-                      <Button size="sm" disabled={busy !== null} onClick={() => void thisIsMe(person)}>This is me</Button>
+                      <Button size="sm" disabled={busy !== null} onClick={() => void thisIsMe(person)}>{t('admin.guide.people.me')}</Button>
                     ) : null}
                     <Button
                       size="sm"
@@ -280,7 +273,7 @@ function PeopleStep() {
                       state={busy === person.entity_id ? 'loading' : 'idle'}
                       onClick={() => void giveSignIn(person)}
                     >
-                      Give <bdi>{person.name}</bdi> a sign-in
+                      {inline('admin.guide.people.give', { name: <bdi>{person.name}</bdi> })}
                     </Button>
                   </span>
                 )}
@@ -317,7 +310,7 @@ function ConnectionStep({ step }: { step: SetupStep }) {
   })();
   return (
     <div className="grid gap-sm">
-      <p className="m-0">{step.adds} Optional — skip it if you do not use {step.label}.</p>
+      <p className="m-0">{step.adds} {t('admin.guide.connections.optional', { name: step.label })}</p>
       {form}
     </div>
   );
@@ -326,10 +319,7 @@ function ConnectionStep({ step }: { step: SetupStep }) {
 function PicturesStep() {
   return (
     <div className="grid gap-sm">
-      <p className="m-0">
-        Make an album and drop a few photos in, or link an Immich album if you connected Immich.
-        The screens show them when they rest.
-      </p>
+      <p className="m-0">{t('admin.guide.pictures.intro')}</p>
       <Pictures />
     </div>
   );
@@ -340,30 +330,30 @@ function ScreenStep({ onChoose, standalone }: { onChoose: () => void; standalone
   return (
     <div className="grid gap-sm">
       <Note>{t(standalone ? 'admin.guide.screen.boards.solo' : 'admin.guide.screen.boards')}</Note>
-      <p className="m-0">What is your first screen? Each opens the page that adds it; come back here when you are done.</p>
+      <p className="m-0">{t('admin.guide.screen.intro')}</p>
       <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-sm p-0">
         <li>
           <a className={card} href="#/screens/add/pi" onClick={onChoose}>
-            <strong>A wall screen (Raspberry Pi)</strong>
-            <span className="text-sm text-ink-2">A Pi and a screen. A step-by-step guide does the setting up.</span>
+            <strong>{t('admin.guide.screen.pi')}</strong>
+            <span className="text-sm text-ink-2">{t('admin.guide.screen.piHint')}</span>
           </a>
         </li>
         <li>
           <a className={card} href="#/screens/add/code" onClick={onChoose}>
-            <strong>Any screen with a browser, by its code</strong>
-            <span className="text-sm text-ink-2">Open this server’s /pair page on it and type the code it shows.</span>
+            <strong>{t('admin.guide.screen.code')}</strong>
+            <span className="text-sm text-ink-2">{t('admin.guide.screen.codeHint')}</span>
           </a>
         </li>
         <li>
           <a className={card} href="#/screens/add" onClick={onChoose}>
-            <strong>A tablet or a browser</strong>
-            <span className="text-sm text-ink-2">A tablet or any screen already running a browser.</span>
+            <strong>{t('admin.guide.screen.tablet')}</strong>
+            <span className="text-sm text-ink-2">{t('admin.guide.screen.tabletHint')}</span>
           </a>
         </li>
         <li>
           <a className={card} href="#/screens/add" onClick={onChoose}>
-            <strong>A TV</strong>
-            <span className="text-sm text-ink-2">An Android TV or Google TV, set up over the network.</span>
+            <strong>{t('admin.guide.screen.tv')}</strong>
+            <span className="text-sm text-ink-2">{t('admin.guide.screen.tvHint')}</span>
           </a>
         </li>
       </ul>
@@ -408,15 +398,18 @@ function DoneStep({ marks, have, standalone }: { marks: Marks; have: Set<string>
     if (mark === 'done' && step.group !== 'connections' && step.id !== 'ha' && step.id !== 'screen') return 'done';
     return 'todo';
   };
-  const words: Record<Outcome, string> = { connected: 'Connected', done: 'Done', skipped: 'Skipped', todo: 'Not set up' };
+  const words: Record<Outcome, string> = {
+    connected: t('admin.guide.done.connected'), done: t('admin.guide.done.done'),
+    skipped: t('admin.guide.done.skipped'), todo: t('admin.guide.done.todo'),
+  };
   const tone: Record<Outcome, 'live' | 'ok' | 'idle'> = { connected: 'live', done: 'ok', skipped: 'idle', todo: 'idle' };
   const rows = SETUP_STEPS.filter((step) => !['welcome', 'done'].includes(step.id) && asked(step, have, standalone));
 
   return (
     <div className="grid gap-sm">
-      <p className="m-0">That is the setup. Here is where things stand; anything not set up can be done whenever you like.</p>
-      {live === null ? <Empty nothingToDo>Checking what is connected…</Empty> : (
-        <ul className="m-0 grid list-none gap-0 p-0" aria-label="Setup summary">
+      <p className="m-0">{t('admin.guide.done.intro')}</p>
+      {live === null ? <Empty nothingToDo>{t('admin.guide.done.checking')}</Empty> : (
+        <ul className="m-0 grid list-none gap-0 p-0" aria-label={t('admin.guide.done.summary')}>
           {rows.map((step) => {
             const result = outcome(step);
             return (
@@ -424,7 +417,7 @@ function DoneStep({ marks, have, standalone }: { marks: Marks; have: Set<string>
                 <span className="min-w-0 flex-[1_1_10rem]">{step.label}</span>
                 <Chip tone={tone[result]}>{words[result]}</Chip>
                 {result === 'skipped' || result === 'todo' ? (
-                  <a className="text-sm" href={step.later}>{step.id === 'screen' ? t('admin.guide.screen.add') : 'Set up later'}</a>
+                  <a className="text-sm" href={step.later}>{t(step.id === 'screen' ? 'admin.guide.screen.add' : 'admin.guide.later')}</a>
                 ) : null}
               </li>
             );
@@ -507,7 +500,7 @@ export function SetupGuide() {
       })
       .catch((cause) => setStatus({
         tone: 'error',
-        message: `Your place was not saved: ${plainError(cause)} You can carry on.`,
+        message: t('admin.guide.notSaved', { error: plainError(cause) }),
       }));
   };
 
@@ -525,9 +518,9 @@ export function SetupGuide() {
 
   const startOver = async () => {
     const sure = await confirmDialog({
-      title: 'Start setup over?',
-      body: 'The guide goes back to Welcome and forgets what was done or skipped. Everything already saved — connections, rooms, people, pictures — stays exactly as it is.',
-      action: 'Start over',
+      title: t('admin.guide.over.confirm'),
+      body: t('admin.guide.over.body'),
+      action: t('admin.guide.over.action'),
     });
     if (!sure) return;
     try {
@@ -536,13 +529,13 @@ export function SetupGuide() {
       setProgress(saved);
       setMarks(saved.steps);
       setStep('welcome');
-      setStatus({ tone: 'ok', message: 'Started over. Your saved connections are untouched.' });
+      setStatus({ tone: 'ok', message: t('admin.guide.over.done') });
     } catch (cause) {
       setStatus({ tone: 'error', message: plainError(cause) });
     }
   };
 
-  if (progress === null) return <Empty nothingToDo>Loading setup…</Empty>;
+  if (progress === null) return <Empty nothingToDo>{t('admin.guide.loading')}</Empty>;
 
   const index = SETUP_STEPS.findIndex((entry) => entry.id === step);
   const current = setupStep(step);
@@ -587,11 +580,11 @@ export function SetupGuide() {
   return (
     <Section
       id="setup-guide"
-      title="Guided setup"
-      hint={`Step ${groupIndex + 1} of ${SETUP_GROUPS.length}. Your place is saved as you go.`}
-      actions={<Button size="sm" variant="quiet" onClick={() => void startOver()}>Start setup over</Button>}
+      title={t('admin.guide.title')}
+      hint={t('admin.guide.hint', { number: groupIndex + 1, total: SETUP_GROUPS.length })}
+      actions={<Button size="sm" variant="quiet" onClick={() => void startOver()}>{t('admin.guide.over.button')}</Button>}
     >
-      <nav aria-label="Setup steps">
+      <nav aria-label={t('admin.guide.steps')}>
         <ol className="m-0 flex list-none flex-wrap gap-xs p-0">
           {SETUP_GROUPS.map((group, at) => {
             const state = groupState(group.id);
@@ -606,8 +599,8 @@ export function SetupGuide() {
                   onClick={() => go(first.id)}
                 >
                   {at + 1}. {group.label}
-                  {state === 'done' ? <span className="hda-sr-only"> (done)</span> : null}
-                  {state === 'skipped' ? <span className="text-ink-2 in-aria-pressed:text-inherit"> · skipped</span> : null}
+                  {state === 'done' ? <span className="hda-sr-only"> {t('admin.guide.stepDone')}</span> : null}
+                  {state === 'skipped' ? <span className="text-ink-2 in-aria-pressed:text-inherit"> · {t('admin.guide.stepSkipped')}</span> : null}
                 </ChipButton>
               </li>
             );
@@ -631,33 +624,33 @@ export function SetupGuide() {
 
       {step !== 'done' ? (
         <div className="hda-row flex-wrap gap-sm border-t border-rule pt-md">
-          {previous ? <Button onClick={() => go(previous.id)}>Back</Button> : null}
+          {previous ? <Button onClick={() => go(previous.id)}>{t('admin.guide.back')}</Button> : null}
           {current.optional && next ? (
-            <Button variant="quiet" onClick={() => go(next.id, 'skipped')}>Skip</Button>
+            <Button variant="quiet" onClick={() => go(next.id, 'skipped')}>{t('admin.guide.skip')}</Button>
           ) : null}
           {step === 'ha' && blocked ? (
-            <a className="text-sm" href="#/home">Set up later</a>
+            <a className="text-sm" href="#/home">{t('admin.guide.later')}</a>
           ) : null}
           {next ? (
             <Button
               variant="primary"
               className="ms-auto"
               disabled={blocked}
-              title={blocked ? 'Test and save the connection first' : undefined}
+              title={blocked ? t('admin.guide.testFirst') : undefined}
               onClick={() => void advance(next.id)}
             >
-              {step === 'welcome' ? 'Start' : 'Next'}
+              {t(step === 'welcome' ? 'admin.guide.start' : 'admin.guide.next')}
             </Button>
           ) : null}
         </div>
       ) : (
         <div className="hda-row flex-wrap gap-sm border-t border-rule pt-md">
-          <Button onClick={() => go('screen')}>Back</Button>
-          <a className="hda-btn hda-btn--primary ms-auto" href="#/home">Go to Home</a>
+          <Button onClick={() => go('screen')}>{t('admin.guide.back')}</Button>
+          <a className="hda-btn hda-btn--primary ms-auto" href="#/home">{t('admin.guide.goHome')}</a>
         </div>
       )}
       {blocked ? (
-        <p className="hda-dim hda-small m-0">Next opens once the connection has passed its test and been saved.</p>
+        <p className="hda-dim hda-small m-0">{t('admin.guide.blocked')}</p>
       ) : null}
       <Status status={status} />
     </Section>
@@ -679,9 +672,9 @@ export function RunSetupAgain() {
   return (
     <Section
       id="setup-run-again"
-      title="Guided setup"
-      hint="Walks through Home Assistant, rooms, people, the optional connections and a first screen. Nothing saved is lost."
-      actions={<Button size="sm" onClick={() => void run()}>Run setup again</Button>}
+      title={t('admin.guide.title')}
+      hint={t('admin.guide.again.hint')}
+      actions={<Button size="sm" onClick={() => void run()}>{t('admin.guide.again.button')}</Button>}
     >
       <Status status={status} />
     </Section>

@@ -16,6 +16,8 @@ import difflib
 import re
 from dataclasses import dataclass
 
+from homeframe.voice.action_words import Said
+
 INTENT = "HomeframeSendMessage"
 TEXT_MAX = 300
 #: How close a heard name must be to a person's name ("Sammy" for Sam is not;
@@ -82,7 +84,8 @@ class Heard:
 
 @dataclass(frozen=True)
 class NotHeard:
-    """A sentence that is a message but can't be sent: `speech` says why."""
+    """A sentence that is a message but can't be sent: `speech` says why (a
+    `Said`, voice/action_words.py, said in the request's language)."""
 
     speech: str
 
@@ -240,7 +243,7 @@ def parse(text: str, people: list[tuple[str, str]], rooms: dict[str, str] | None
             first = words[0][0].casefold()
             if first in _NOT_SOMEBODY:
                 return None
-            return NotHeard(f"I don't know anyone called {words[0][0].capitalize()}.")
+            return NotHeard(Said("message.unknown", name=words[0][0].capitalize()))
     kind, to, name = target
     # Their possessive, as in "Sam's phone", is part of the name just matched.
     after = re.sub(r"^['’]s\b", "", after)
@@ -253,8 +256,8 @@ def parse(text: str, people: list[tuple[str, str]], rooms: dict[str, str] | None
         deliver, after = _deliver(m), after[:m.start()]
     message = _text(verb, after)[:TEXT_MAX]
     if not message:
-        who = "everyone" if kind == "everyone" else name
-        return NotHeard(f"What should I tell {who}?")
+        who = Said("message.everyone") if kind == "everyone" else name
+        return NotHeard(Said("message.what", who=who))
     if kind == "room":
         name = name if name.casefold().startswith("the ") else f"the {name.lower()}"
     return Heard(kind=kind, to=to, name=name, text=message, deliver=deliver, verb=verb)

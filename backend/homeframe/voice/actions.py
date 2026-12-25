@@ -52,7 +52,7 @@ from homeframe.automation import targets as screen_targets
 from homeframe.automation.core import ActionError, Caller
 from homeframe.automation.core import run as run_action
 from homeframe.core.logging import get_logger
-from homeframe.voice.action_words import Said, in_language, language_of
+from homeframe.voice.action_words import Said, in_language, request_language
 
 log = get_logger(__name__)
 
@@ -656,21 +656,8 @@ class VoiceActions:
                 "speech": Said("clear.done", target=target.name)}
 
     def _language(self, body: dict[str, Any]) -> str:
-        """The language to answer in: the voice pipeline's, when the
-        integration sent it; else the screen that heard it, else the house's."""
-        said = language_of(body.get("language"))
-        if said:
-            return said
-        try:
-            from homeframe.core.locale import house_locale
-
-            heard = self._heard_by(body)
-            panels = self._ctx.panels.list() if heard else []
-            panel = next((p for p in panels if p.id == heard), None)
-            return language_of(house_locale(self._ctx.appearance.get(),
-                                            screen=getattr(panel, "locale", None)))
-        except Exception:  # noqa: BLE001 - an answer is never lost for want of a language
-            return ""
+        """The language to answer in (action_words.py `request_language`)."""
+        return request_language(self._ctx, body)
 
     def _heard_by(self, body: dict[str, Any]) -> str | None:
         """The wall screen or tablet that heard it, when the satellite is one."""

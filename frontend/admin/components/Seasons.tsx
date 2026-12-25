@@ -26,38 +26,41 @@ import { Section } from './Shell';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-const NTH: Record<number, string> = { 1: '1st', 2: '2nd', 3: '3rd', 4: '4th', 5: '5th', [-1]: 'last' };
+/** Month, weekday and ordinal words, said from the catalog when they are asked for. */
+const month = (m: number) => t(`admin.seasons.month.${m}`);
+const weekday = (d: number) => t(`admin.seasons.weekday.${d + 1}`);
+const nthWord = (n: number) => (n === -1 ? t('admin.seasons.nth.last') : n >= 1 && n <= 5 ? t(`admin.seasons.nth.${n}`) : String(n));
+const MONTH_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const WEEKDAY_NUMBERS = [0, 1, 2, 3, 4, 5, 6];
 
 /** "2026-10-01" → "Oct 1" (no time zone: the server's dates are plain days). */
 export function shortDay(iso: string): string {
   const [, m, d] = iso.split('-').map(Number);
-  return m && d ? `${MONTHS[m - 1]} ${d}` : iso;
+  return m && d ? `${month(m)} ${d}` : iso;
 }
 
 /** How a window reads in a row: "Oct 1 – Oct 31", "Easter −14 / +1 days". */
 export function describeWindow(w: SeasonWindow): string {
   if (w.kind === 'fixed') return `${shortDay(`2000-${w.start}`)} – ${shortDay(`2000-${w.end}`)}`;
-  const around = `${w.before} days before to ${w.after} after`;
-  if (w.kind === 'easter') return `Easter, ${around}`;
-  return `${NTH[w.nth] ?? w.nth} ${WEEKDAYS[w.weekday]} of ${MONTHS[w.month - 1]}, ${around}`;
+  const around = t('admin.seasons.window.around', { before: w.before, after: w.after });
+  if (w.kind === 'easter') return t('admin.seasons.window.easter', { around });
+  return t('admin.seasons.window.nth', { nth: nthWord(w.nth), weekday: weekday(w.weekday), month: month(w.month), around });
 }
 
 const words = (list: string[]) => list.join(', ');
 const unwords = (text: string) => text.split(',').map((w) => w.trim()).filter(Boolean);
-const label = (p: { title: string; year: number | null }) => (p.year ? `${isolate(p.title)} (${p.year})` : isolate(p.title) || '(untitled)');
+const label = (p: { title: string; year: number | null }) => (p.year ? `${isolate(p.title)} (${p.year})` : isolate(p.title) || t('admin.seasons.untitled'));
 
 /** Where a suggested title stands, as the editor says it. */
 export const SUGGESTION_STATE: Record<SuggestionState, string> = {
-  in_plex: 'in Plex',
-  requestable: 'on the TVs to request',
-  requested: 'requested',
-  coming_soon: 'coming soon',
-  available: 'in Plex under another name',
-  not_found: 'not found in Overseerr',
-  not_checked: 'not looked up yet',
-  no_requests: 'not in Plex',
+  in_plex: 'admin.seasons.state.in_plex',
+  requestable: 'admin.seasons.state.requestable',
+  requested: 'admin.seasons.state.requested',
+  coming_soon: 'admin.seasons.state.coming_soon',
+  available: 'admin.seasons.state.available',
+  not_found: 'admin.seasons.state.not_found',
+  not_checked: 'admin.seasons.state.not_checked',
+  no_requests: 'admin.seasons.state.no_requests',
 };
 /** The suggestions that are tiles on the TVs. */
 const ON_TV: SuggestionState[] = ['requestable', 'requested', 'coming_soon'];
@@ -74,7 +77,7 @@ function newSeason(taken: string[]): Season {
   let n = 1;
   while (taken.includes(`custom-${n}`)) n += 1;
   return {
-    id: `custom-${n}`, name: 'New season', title: '', enabled: true, builtin: false,
+    id: `custom-${n}`, name: t('admin.seasons.newSeason'), title: '', enabled: true, builtin: false,
     window: { kind: 'fixed', start: '01-01', end: '01-07' },
     collections: [], labels: [], genres: [], keywords: [], summary_keywords: [], avoid_genres: ['Horror'],
     include: [], exclude: [], min_count: 3, shows: false, suggest: [],
@@ -90,8 +93,8 @@ function Sources({ view }: { view: SeasonsView }) {
   return (
     <Section
       id="seasons-sources"
-      title="Where the titles come from"
-      hint="Plex supplies the titles; Overseerr, if you use it, lets the TVs request the classics Plex doesn't have."
+      title={t('admin.seasons.sources.title')}
+      hint={t('admin.seasons.sources.hint')}
     >
       <ul className="m-0 grid list-none gap-xs p-0">
         <li className="flex flex-wrap items-center gap-sm">
@@ -100,19 +103,19 @@ function Sources({ view }: { view: SeasonsView }) {
           </StatusWord>
           <span className="text-sm text-ink-2">
             {view.plex.configured
-              ? lib.scanned_at ? `${lib.items} titles, read ${ago(lib.scanned_at)}.${lib.error ? ` Last try: ${lib.error}` : ''}` : 'Not read yet.'
-              : 'Seasons needs Plex.'}
+              ? lib.scanned_at ? `${t('admin.seasons.sources.read', { count: lib.items, ago: ago(lib.scanned_at) })}${lib.error ? t('admin.seasons.sources.lastTry', { error: lib.error }) : ''}` : t('admin.seasons.sources.notRead')
+              : t('admin.seasons.sources.needsPlex')}
           </span>
-          <a className="hda-link inline-flex min-h-11 items-center" href="#/settings">{view.plex.configured ? 'Change in Connections' : 'Set up Plex in Connections'}</a>
+          <a className="hda-link inline-flex min-h-11 items-center" href="#/settings">{view.plex.configured ? t('admin.seasons.sources.changeConnections') : t('admin.seasons.sources.setUpPlex')}</a>
         </li>
         <li className="flex flex-wrap items-center gap-sm">
           <StatusWord tone={!requests?.configured ? 'idle' : requests.error ? 'warn' : 'ok'}>
             {t('admin.seasons.overseerr', { state: !requests?.configured ? 'off' : requests.error ? 'problem' : 'on' })}
           </StatusWord>
           <span className="text-sm text-ink-2">
-            {requests?.configured && requests.error ? `It didn't answer the last look-up: ${requests.error}` : 'Optional: request tiles and Coming soon.'}
+            {requests?.configured && requests.error ? t('admin.seasons.sources.noAnswer', { error: requests.error }) : t('admin.seasons.sources.optional')}
           </span>
-          <a className="hda-link inline-flex min-h-11 items-center" href="#/settings">{requests?.configured ? 'Change in Connections' : 'Set up Overseerr in Connections'}</a>
+          <a className="hda-link inline-flex min-h-11 items-center" href="#/settings">{requests?.configured ? t('admin.seasons.sources.changeConnections') : t('admin.seasons.sources.setUpOverseerr')}</a>
         </li>
       </ul>
     </Section>
@@ -124,9 +127,9 @@ function Sources({ view }: { view: SeasonsView }) {
 function Today({ view, day, onDay }: { view: SeasonsView; day: string; onDay: (d: string) => void }) {
   const shown = view.preview.filter((p) => p.shown);
   return (
-    <Section id="seasons-today" title="On the TVs"
-      hint="The seasonal row as the TVs show it on a day: a new order each day, watched titles last.">
-      <Field label="Day">
+    <Section id="seasons-today" title={t('admin.seasons.today.title')}
+      hint={t('admin.seasons.today.hint')}>
+      <Field label={t('admin.seasons.today.day')}>
         <Input type="date" value={day || view.date} onChange={(event) => onDay(event.target.value)} />
       </Field>
       {shown.length === 0 ? (
@@ -137,12 +140,12 @@ function Today({ view, day, onDay }: { view: SeasonsView; day: string; onDay: (d
           <div className="hda-chips">
             {p.items.map((item) => (
               <Chip key={item.rating_key} title={item.why} tone={item.watched ? 'idle' : 'plain'}>
-                {label(item)}{item.watched ? ' · watched' : ''}
+                {label(item)}{item.watched ? ` · ${t('admin.seasons.watched')}` : ''}
               </Chip>
             ))}
             {(p.suggested ?? []).filter((s) => ON_TV.includes(s.state)).map((s) => (
               <Chip key={`${s.title}:${s.year}`} tone="idle">
-                {label(s)} · {SUGGESTION_STATE[s.state]}
+                {label(s)} · {t(SUGGESTION_STATE[s.state])}
               </Chip>
             ))}
           </div>
@@ -162,17 +165,17 @@ function WindowFields({ value, onChange }: { value: SeasonWindow; onChange: (w: 
   const num = (text: string) => Math.max(0, Math.min(90, Number(text) || 0));
   return (
     <div className="hda-fields hda-fields--pair">
-      <Field label="When">
+      <Field label={t('admin.seasons.when')}>
         <Select value={value.kind} onChange={(event) => kind(event.target.value)}>
-          <option value="fixed">The same dates every year</option>
-          <option value="easter">Around Easter</option>
-          <option value="nth_weekday">Around a weekday of a month</option>
+          <option value="fixed">{t('admin.seasons.when.fixed')}</option>
+          <option value="easter">{t('admin.seasons.when.easter')}</option>
+          <option value="nth_weekday">{t('admin.seasons.when.nth')}</option>
         </Select>
       </Field>
       {value.kind === 'fixed' ? (
         <>
-          <Field label="From (MM-DD)"><Input mono value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} /></Field>
-          <Field label="To (MM-DD)" hint="Earlier than the start runs into the new year.">
+          <Field label={t('admin.seasons.from')}><Input mono value={value.start} onChange={(e) => onChange({ ...value, start: e.target.value })} /></Field>
+          <Field label={t('admin.seasons.to')} hint={t('admin.seasons.toHint')}>
             <Input mono value={value.end} onChange={(e) => onChange({ ...value, end: e.target.value })} />
           </Field>
         </>
@@ -180,25 +183,25 @@ function WindowFields({ value, onChange }: { value: SeasonWindow; onChange: (w: 
         <>
           {value.kind === 'nth_weekday' ? (
             <>
-              <Field label="Which">
+              <Field label={t('admin.seasons.which')}>
                 <Select value={value.nth} onChange={(e) => onChange({ ...value, nth: Number(e.target.value) })}>
-                  {[1, 2, 3, 4, 5, -1].map((n) => <option key={n} value={n}>{NTH[n]}</option>)}
+                  {[1, 2, 3, 4, 5, -1].map((n) => <option key={n} value={n}>{nthWord(n)}</option>)}
                 </Select>
               </Field>
-              <Field label="Weekday">
+              <Field label={t('admin.seasons.weekday')}>
                 <Select value={value.weekday} onChange={(e) => onChange({ ...value, weekday: Number(e.target.value) })}>
-                  {WEEKDAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+                  {WEEKDAY_NUMBERS.map((d) => <option key={d} value={d}>{weekday(d)}</option>)}
                 </Select>
               </Field>
-              <Field label="Month">
+              <Field label={t('admin.seasons.month')}>
                 <Select value={value.month} onChange={(e) => onChange({ ...value, month: Number(e.target.value) })}>
-                  {MONTHS.map((m, i) => <option key={m} value={i + 1}>{m}</option>)}
+                  {MONTH_NUMBERS.map((m) => <option key={m} value={m}>{month(m)}</option>)}
                 </Select>
               </Field>
             </>
           ) : null}
-          <Field label="Days before"><Input type="number" min={0} max={90} value={value.before} onChange={(e) => onChange({ ...value, before: num(e.target.value) })} /></Field>
-          <Field label="Days after"><Input type="number" min={0} max={90} value={value.after} onChange={(e) => onChange({ ...value, after: num(e.target.value) })} /></Field>
+          <Field label={t('admin.seasons.daysBefore')}><Input type="number" min={0} max={90} value={value.before} onChange={(e) => onChange({ ...value, before: num(e.target.value) })} /></Field>
+          <Field label={t('admin.seasons.daysAfter')}><Input type="number" min={0} max={90} value={value.after} onChange={(e) => onChange({ ...value, after: num(e.target.value) })} /></Field>
         </>
       )}
     </div>
@@ -223,7 +226,7 @@ function Picks({ title, picks, onRemove }: { title: string; picks: SeasonPick[];
       <p className="hda-section__hint">{title}</p>
       <div className="hda-chips">
         {picks.map((p) => (
-          <ChipButton key={p.rating_key} aria-label={`Remove ${isolate(p.title)}`} onClick={() => onRemove(p.rating_key)}>
+          <ChipButton key={p.rating_key} aria-label={t('admin.seasons.removeTitle', { title: isolate(p.title) })} onClick={() => onRemove(p.rating_key)}>
             {label(p)} ×
           </ChipButton>
         ))}
@@ -239,20 +242,20 @@ function TitleSearch({ onPin, onExclude }: { onPin: (t: PlexTitle) => void; onEx
   return (
     <div>
       <div className="hda-row">
-        <Field label="Find a title in Plex">
-          <Input value={q} placeholder="e.g. Snow" onChange={(e) => setQ(e.target.value)}
+        <Field label={t('admin.seasons.find')}>
+          <Input value={q} placeholder={t('admin.seasons.findPlaceholder')} onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && q.trim()) search(); }} />
         </Field>
-        <Button disabled={!q.trim()} onClick={search}>Search</Button>
+        <Button disabled={!q.trim()} onClick={search}>{t('admin.seasons.search')}</Button>
       </div>
-      {hits === null ? null : hits.length === 0 ? <Empty nothingToDo>Nothing in the library by that name.</Empty> : (
+      {hits === null ? null : hits.length === 0 ? <Empty nothingToDo>{t('admin.seasons.noHits')}</Empty> : (
         <div className="hda-rows">
-          {hits.map((t) => (
-            <div className="hda-rowitem" key={t.rating_key}>
-              <span>{label(t)}{t.type === 'show' ? ' · TV show' : ''}</span>
+          {hits.map((hit) => (
+            <div className="hda-rowitem" key={hit.rating_key}>
+              <span>{label(hit)}{hit.type === 'show' ? ` · ${t('admin.seasons.tvShow')}` : ''}</span>
               <span className="hda-rowitem__actions">
-                <Button size="tiny" onClick={() => onPin(t)}>Pin</Button>
-                <Button size="tiny" onClick={() => onExclude(t)}>Keep out</Button>
+                <Button size="tiny" onClick={() => onPin(hit)}>{t('admin.seasons.pin')}</Button>
+                <Button size="tiny" onClick={() => onExclude(hit)}>{t('admin.seasons.keepOut')}</Button>
               </span>
             </div>
           ))}
@@ -276,30 +279,29 @@ function Suggestions({ suggest, states, onChange }: {
     setText('');
   };
   return (
-    <div role="group" aria-label="Suggested classics">
+    <div role="group" aria-label={t('admin.seasons.suggested.group')}>
       <p className="hda-section__hint">
-        Suggested classics: one that isn't in Plex is a tile at the end of the row to request through Overseerr
-        (or Seerr); one in Plex joins the row. Nothing changes without Overseerr.
+        {t('admin.seasons.suggested.hint')}
       </p>
       {suggest.length > 0 ? (
         <div className="hda-chips">
           {suggest.map((s) => {
             const state = states.find((x) => same(x, s))?.state;
             return (
-              <ChipButton key={`${s.title}:${s.year}`} aria-label={`Remove ${isolate(s.title)}`}
+              <ChipButton key={`${s.title}:${s.year}`} aria-label={t('admin.seasons.removeTitle', { title: isolate(s.title) })}
                 onClick={() => onChange(suggest.filter((x) => !same(x, s)))}>
-                {label(s)}{state ? ` · ${SUGGESTION_STATE[state]}` : ''} ×
+                {label(s)}{state ? ` · ${t(SUGGESTION_STATE[state])}` : ''} ×
               </ChipButton>
             );
           })}
         </div>
       ) : null}
       <div className="hda-row">
-        <Field label="Suggest a title" hint="With its year when it was made more than once, e.g. The Addams Family (1991).">
-          <Input value={text} placeholder="e.g. Hocus Pocus (1993)" onChange={(e) => setText(e.target.value)}
+        <Field label={t('admin.seasons.suggested.label')} hint={t('admin.seasons.suggested.labelHint')}>
+          <Input value={text} placeholder={t('admin.seasons.suggested.placeholder')} onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter' && text.trim()) add(); }} />
         </Field>
-        <Button disabled={!text.trim()} onClick={add}>Add</Button>
+        <Button disabled={!text.trim()} onClick={add}>{t('admin.seasons.suggested.add')}</Button>
       </div>
     </div>
   );
@@ -319,46 +321,46 @@ function SeasonEditor({ season, preview, onChange }: { season: Season; preview?:
     include: season.include.filter((p) => p.rating_key !== t.rating_key),
   });
   return (
-    <RowForm title={`${isolate(season.name)}`} hint="Collections and labels you made in Plex are used first; when there are enough of them the guesses by genre and keyword are left out.">
+    <RowForm title={`${isolate(season.name)}`} hint={t('admin.seasons.editor.hint')}>
       <div className="hda-fields hda-fields--pair">
-        <Field label="Name"><Input value={season.name} onChange={(e) => set('name', e.target.value)} /></Field>
-        <Field label="Row title on the TV" hint="e.g. For Halloween"><Input value={season.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label={t('admin.seasons.editor.name')}><Input value={season.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label={t('admin.seasons.editor.rowTitle')} hint={t('admin.seasons.editor.rowTitleHint')}><Input value={season.title} onChange={(e) => set('title', e.target.value)} /></Field>
       </div>
       <WindowFields value={season.window} onChange={(w) => set('window', w)} />
       <div className="hda-fields hda-fields--pair">
-        <WordField label="Plex collections" hint="A collection whose name has one of these words." value={season.collections} onChange={(v) => set('collections', v)} />
-        <WordField label="Plex labels" value={season.labels} onChange={(v) => set('labels', v)} />
-        <WordField label="Whole genres" hint="Every title in these genres, for this season only (Horror for Halloween)." value={season.genres} onChange={(v) => set('genres', v)} />
-        <WordField label="Not in these genres" hint="A keyword match in one of these is left out." value={season.avoid_genres} onChange={(v) => set('avoid_genres', v)} />
-        <WordField label="Words in the title" value={season.keywords} onChange={(v) => set('keywords', v)} />
-        <WordField label="Words in the summary" value={season.summary_keywords} onChange={(v) => set('summary_keywords', v)} />
-        <Field label="Fewest titles for a row" hint="With fewer, the row doesn't show.">
+        <WordField label={t('admin.seasons.editor.collections')} hint={t('admin.seasons.editor.collectionsHint')} value={season.collections} onChange={(v) => set('collections', v)} />
+        <WordField label={t('admin.seasons.editor.labels')} value={season.labels} onChange={(v) => set('labels', v)} />
+        <WordField label={t('admin.seasons.editor.genres')} hint={t('admin.seasons.editor.genresHint')} value={season.genres} onChange={(v) => set('genres', v)} />
+        <WordField label={t('admin.seasons.editor.avoid')} hint={t('admin.seasons.editor.avoidHint')} value={season.avoid_genres} onChange={(v) => set('avoid_genres', v)} />
+        <WordField label={t('admin.seasons.editor.titleWords')} value={season.keywords} onChange={(v) => set('keywords', v)} />
+        <WordField label={t('admin.seasons.editor.summaryWords')} value={season.summary_keywords} onChange={(v) => set('summary_keywords', v)} />
+        <Field label={t('admin.seasons.editor.fewest')} hint={t('admin.seasons.editor.fewestHint')}>
           <Input type="number" min={1} max={50} value={season.min_count} onChange={(e) => set('min_count', Math.max(1, Math.min(50, Number(e.target.value) || 1)))} />
         </Field>
-        <Field label="TV shows">
-          <Check label="Include TV shows (after the movies)" checked={season.shows} onChange={(e) => set('shows', e.target.checked)} />
+        <Field label={t('admin.seasons.editor.shows')}>
+          <Check label={t('admin.seasons.editor.includeShows')} checked={season.shows} onChange={(e) => set('shows', e.target.checked)} />
         </Field>
       </div>
-      <Picks title="Pinned" picks={season.include} onRemove={(key) => set('include', season.include.filter((p) => p.rating_key !== key))} />
-      <Picks title="Kept out" picks={season.exclude} onRemove={(key) => set('exclude', season.exclude.filter((p) => p.rating_key !== key))} />
+      <Picks title={t('admin.seasons.editor.pinned')} picks={season.include} onRemove={(key) => set('include', season.include.filter((p) => p.rating_key !== key))} />
+      <Picks title={t('admin.seasons.editor.keptOut')} picks={season.exclude} onRemove={(key) => set('exclude', season.exclude.filter((p) => p.rating_key !== key))} />
       <TitleSearch onPin={pin} onExclude={exclude} />
       <Suggestions suggest={season.suggest ?? []} states={preview?.suggested ?? []} onChange={(v) => set('suggest', v)} />
       {preview ? (
-        <div role="group" aria-label={`${isolate(season.name)} matches`}>
+        <div role="group" aria-label={t('admin.seasons.editor.matchesGroup', { name: isolate(season.name) })}>
           <p className="hda-section__hint">
-            {preview.matched} {preview.matched === 1 ? 'title matches' : 'titles match'} (as last saved)
-            {preview.curated_only ? ', from your collections and labels' : ''}
-            {preview.matched < preview.min_count ? ` — fewer than ${preview.min_count}, so no row` : ''}.
+            {t('admin.seasons.editor.matched', { count: preview.matched })}
+            {preview.curated_only ? t('admin.seasons.editor.curated') : ''}
+            {preview.matched < preview.min_count ? t('admin.seasons.editor.tooFew', { min: preview.min_count }) : ''}.
           </p>
           <div className="hda-rows">
             {preview.items.map((item) => (
               <div className="hda-rowitem" key={item.rating_key}>
                 <span>
                   <span>{label(item)}</span>
-                  <span className="hda-rowitem__meta">{item.why}{item.watched ? ' · watched' : ''}</span>
+                  <span className="hda-rowitem__meta">{item.why}{item.watched ? ` · ${t('admin.seasons.watched')}` : ''}</span>
                 </span>
                 <span className="hda-rowitem__actions">
-                  {item.match !== 'pinned' ? <Button size="tiny" onClick={() => exclude(item)}>Keep out</Button> : null}
+                  {item.match !== 'pinned' ? <Button size="tiny" onClick={() => exclude(item)}>{t('admin.seasons.keepOut')}</Button> : null}
                 </span>
               </div>
             ))}
@@ -404,19 +406,19 @@ export function Seasons() {
     setDirty(true);
   };
   const remove = async (season: Season) => {
-    if (!(await confirmDialog({ title: `Remove ${isolate(season.name)}?`, body: 'Its row stops showing. Built-in seasons can only be turned off.', action: 'Remove season' }))) return;
+    if (!(await confirmDialog({ title: t('admin.seasons.remove.title', { name: isolate(season.name) }), body: t('admin.seasons.remove.body'), action: t('admin.seasons.remove.action') }))) return;
     setDraft((list) => list.filter((s) => s.id !== season.id));
     setDirty(true);
   };
-  const save = () => run('Saving…', async () => {
+  const save = () => run(t('admin.seasons.saving'), async () => {
     const out = await tvHub.saveSeasons(draft);
     show(out);
     if (day) previewDay(day);
-    return 'Saved. The TVs have the new row.';
+    return t('admin.seasons.saved');
   });
 
-  if (loadError) return <Section id="seasons" title="Seasons"><Note tone="alert">{loadError}</Note></Section>;
-  if (!view) return <Section id="seasons" title="Seasons"><Empty nothingToDo>Loading…</Empty></Section>;
+  if (loadError) return <Section id="seasons" title={t('admin.seasons.title')}><Note tone="alert">{loadError}</Note></Section>;
+  if (!view) return <Section id="seasons" title={t('admin.seasons.title')}><Empty nothingToDo>{t('admin.seasons.loading')}</Empty></Section>;
   const previews = new Map(view.preview.map((p) => [p.id, p]));
 
   return (
@@ -425,9 +427,9 @@ export function Seasons() {
       <Today view={view} day={day} onDay={previewDay} />
       <Section
         id="seasons"
-        title="Seasons"
-        hint="A movie row beside New in Plex while a season is on and Plex has enough titles for it. Turn off the ones your household doesn't keep, or add your own."
-        actions={<Button onClick={add}>Add a season</Button>}
+        title={t('admin.seasons.title')}
+        hint={t('admin.seasons.hint')}
+        actions={<Button onClick={add}>{t('admin.seasons.add')}</Button>}
       >
         <div className="hda-rows">
           {draft.map((season) => {
@@ -439,18 +441,18 @@ export function Seasons() {
                     <span dir="auto">{season.name}</span>
                     <span className="hda-rowitem__meta">
                       {describeWindow(season.window)}
-                      {p ? ` · ${p.matched} ${p.matched === 1 ? 'title' : 'titles'}` : ''}
+                      {p ? ` · ${t('admin.seasons.matchedCount', { count: p.matched })}` : ''}
                     </span>
                   </span>
                   <span className="hda-rowitem__actions">
-                    {p?.shown ? <Chip tone="live">On the TVs</Chip>
-                      : p?.active ? <Chip tone="warn">On, too few titles</Chip>
-                        : p && season.enabled ? <Chip>{`Next: ${shortDay(p.starts)}`}</Chip> : null}
-                    <Check label="On" checked={season.enabled} onChange={(e) => edit({ ...season, enabled: e.target.checked })} />
+                    {p?.shown ? <Chip tone="live">{t('admin.seasons.onTheTvs')}</Chip>
+                      : p?.active ? <Chip tone="warn">{t('admin.seasons.onFew')}</Chip>
+                        : p && season.enabled ? <Chip>{t('admin.seasons.next', { day: shortDay(p.starts) })}</Chip> : null}
+                    <Check label={t('admin.seasons.on')} checked={season.enabled} onChange={(e) => edit({ ...season, enabled: e.target.checked })} />
                     <Button size="tiny" onClick={() => setOpen(open === season.id ? null : season.id)}>
-                      {open === season.id ? 'Close' : 'Edit'}
+                      {open === season.id ? t('admin.seasons.close') : t('admin.seasons.edit')}
                     </Button>
-                    {!season.builtin ? <Button size="tiny" variant="danger" onClick={() => remove(season)}>Remove</Button> : null}
+                    {!season.builtin ? <Button size="tiny" variant="danger" onClick={() => remove(season)}>{t('admin.seasons.removeButton')}</Button> : null}
                   </span>
                 </div>
                 {open === season.id ? <SeasonEditor season={season} preview={p} onChange={edit} /> : null}
@@ -459,8 +461,8 @@ export function Seasons() {
           })}
         </div>
         <div className="hda-row">
-          <Button variant="primary" disabled={!dirty || busy} onClick={save}>Save</Button>
-          {dirty ? <Button disabled={busy} onClick={() => { setDraft(view.seasons); setDirty(false); }}>Discard changes</Button> : null}
+          <Button variant="primary" disabled={!dirty || busy} onClick={save}>{t('admin.seasons.save')}</Button>
+          {dirty ? <Button disabled={busy} onClick={() => { setDraft(view.seasons); setDirty(false); }}>{t('admin.seasons.discard')}</Button> : null}
           <Status status={status} className="hda-grow" />
         </div>
       </Section>

@@ -72,7 +72,7 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
       setCheck({ contrast: loaded.contrast, compiled: loaded.compiled });
       setMissing(null);
     }).catch((cause: ApiError) => {
-      if (live) setMissing(cause.status === 404 ? 'There is no theme here. It may have been deleted.' : cause.message);
+      if (live) setMissing(cause.status === 404 ? t('admin.themes.editor.gone') : cause.message);
     });
     return () => { live = false; };
   }, [id]);
@@ -98,13 +98,13 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
 
   const back = (
     <a className="hda-back" href="#/design/themes" onClick={(event) => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); go('themes'); }}>
-      <ArrowLeft className="hda-flip-rtl" aria-hidden="true" />Themes
+      <ArrowLeft className="hda-flip-rtl" aria-hidden="true" />{t('admin.themes.editor.themes')}
     </a>
   );
   if (missing) {
     return <div className="hda-object">{back}<Status status={{ tone: 'error', message: missing }} /></div>;
   }
-  if (!detail || !draft) return <p className="hda-empty">Loading the theme…</p>;
+  if (!detail || !draft) return <p className="hda-empty">{t('admin.themes.editor.loading')}</p>;
 
   const readOnly = detail.shipped;
   const contrast = check?.contrast ?? detail.contrast;
@@ -125,14 +125,14 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
 
   const save = async () => {
     setSaving(true);
-    setFeedback({ tone: 'busy', message: 'Saving…' });
+    setFeedback({ tone: 'busy', message: t('admin.themes.editor.saving') });
     try {
       const result = await api.saveTheme(draft);
       setDetail(result);
       setDraft(result.theme);
       setSaved(JSON.stringify(result.theme));
       const reloaded = result.panels_reloaded ?? 0;
-      setFeedback({ tone: 'ok', message: reloaded === 0 ? 'Saved.' : `Saved. ${reloaded === 1 ? '1 screen reloads' : `${reloaded} screens reload`} to wear it.` });
+      setFeedback({ tone: 'ok', message: reloaded === 0 ? t('admin.themes.editor.saved') : t('admin.themes.editor.savedReloads', { count: reloaded }) });
     } catch (cause) {
       setFeedback({ tone: 'error', message: (cause as ApiError).message });
     } finally {
@@ -151,9 +151,9 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
 
   const revertToOriginal = async () => {
     if (!(await confirmDialog({
-      title: `Put ${draft.name} back to ${original}?`,
-      body: `Every change you made to it is undone, and it matches ${original} as it is now.`,
-      action: 'Revert to original',
+      title: t('admin.themes.editor.revertTitle', { name: draft.name, original: original ?? '' }),
+      body: t('admin.themes.editor.revertBody', { original: original ?? '' }),
+      action: t('admin.themes.editor.revert'),
     }))) return;
     try {
       const result = await api.revertThemeToOriginal(draft.id);
@@ -161,14 +161,14 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
       setDraft(result.theme);
       setSaved(JSON.stringify(result.theme));
       setCheck({ contrast: result.contrast, compiled: result.compiled });
-      setFeedback({ tone: 'ok', message: `${result.theme.name} matches ${original} again.` });
+      setFeedback({ tone: 'ok', message: t('admin.themes.editor.matchesAgain', { name: result.theme.name, original: original ?? '' }) });
     } catch (cause) {
       setFeedback({ tone: 'error', message: (cause as ApiError).message });
     }
   };
 
   const remove = async () => {
-    if (!(await confirmDialog({ title: `Delete ${draft.name}?`, body: 'It cannot be put back.', action: 'Delete theme' }))) return;
+    if (!(await confirmDialog({ title: t('admin.themes.editor.deleteTitle', { name: draft.name }), body: t('admin.themes.editor.deleteBody'), action: t('admin.themes.editor.deleteAction') }))) return;
     try {
       await api.deleteTheme(draft.id);
       setSaved(draftJson);
@@ -180,7 +180,7 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
   };
 
   const askFix = async () => {
-    setFeedback({ tone: 'busy', message: 'Finding the smallest change that passes…' });
+    setFeedback({ tone: 'busy', message: t('admin.themes.editor.finding') });
     try {
       setFix(await api.fixThemeContrast(draft));
       setFeedback(null);
@@ -198,10 +198,10 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
       {back}
       <header className="hda-objhead">
         <h1 className="hda-h1 hda-objhead__name">{draft.name}</h1>
-        {readOnly ? <Chip tone="plain">Built in</Chip> : dirty ? <Chip tone="warn">Not saved</Chip> : null}
+        {readOnly ? <Chip tone="plain">{t('admin.themes.editor.builtIn')}</Chip> : dirty ? <Chip tone="warn">{t('admin.themes.editor.notSaved')}</Chip> : null}
         <span className="hda-objhead__actions">
           {readOnly ? (
-            <Button variant="primary" onClick={() => void customise()}>Customize</Button>
+            <Button variant="primary" onClick={() => void customise()}>{t('admin.themes.editor.customize')}</Button>
           ) : (
             <>
               <Button
@@ -211,16 +211,16 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
                 aria-describedby={!contrast.ok ? 'hda-tedit-blocked' : undefined}
                 onClick={() => void save()}
               >
-                {saving ? 'Saving…' : 'Save'}
+                {saving ? t('admin.themes.editor.saving') : t('admin.themes.editor.save')}
               </Button>
               <RowMenu
                 name={draft.name}
                 actions={[
                   ...(original ? [
-                    { label: 'Compare with original', onSelect: () => go(`themes/edit/${draft.id}/compare`) },
-                    { label: 'Revert to original', onSelect: () => void revertToOriginal() },
+                    { label: t('admin.themes.editor.compare'), onSelect: () => go(`themes/edit/${draft.id}/compare`) },
+                    { label: t('admin.themes.editor.revert'), onSelect: () => void revertToOriginal() },
                   ] : []),
-                  { label: 'Delete', onSelect: () => void remove(), danger: true },
+                  { label: t('admin.themes.editor.delete'), onSelect: () => void remove(), danger: true },
                 ]}
               />
             </>
@@ -229,20 +229,18 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
       </header>
       <p className="hda-object__kind">
         {readOnly
-          ? 'Built-in themes stay as they are. Customize makes a copy you can change.'
-          : original ? `Your copy of ${original}.` : 'Your theme.'}
+          ? t('admin.themes.editor.builtInNote')
+          : original ? t('admin.themes.editor.yourCopy', { original }) : t('admin.themes.editor.yourTheme')}
       </p>
       {detail.origin?.original_changed ? (
         <Note tone="accent">
-          The original changed: {original} has been updated since you made this copy. Your copy keeps your changes.
-          Compare with original to see what differs, or revert to take the new one.
+          {t('admin.themes.editor.originalChanged', { original: original ?? '' })}
         </Note>
       ) : null}
       <Status status={feedback} />
       {!contrast.ok && !readOnly ? (
         <p className="hda-tedit__blocked" id="hda-tedit-blocked">
-          Save is off while {failing === 1 ? 'one pair of colors is' : `${failing} pairs of colors are`} hard to read
-          from across a room (listed under Can everyone read it). Fix contrast moves those colours just enough.
+          {t('admin.themes.editor.blocked', { count: failing })}
         </p>
       ) : null}
       {checkError ? <Status status={{ tone: 'error', message: checkError }} /> : null}
@@ -253,11 +251,11 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
         <div className="hda-tedit__form">
           {!readOnly ? (
             <section className="hda-tedit__section" aria-labelledby="hda-tedit-name">
-              <h2 className="hda-h2" id="hda-tedit-name">Name and description</h2>
-              <Field label="Name">
+              <h2 className="hda-h2" id="hda-tedit-name">{t('admin.themes.editor.nameAndDescription')}</h2>
+              <Field label={t('admin.themes.editor.name')}>
                 <Input value={draft.name} maxLength={60} onChange={(event) => { const name = event.target.value; patch((next) => { next.name = name; }); }} />
               </Field>
-              <Field label="Description" hint="Shown on its card in Themes.">
+              <Field label={t('admin.themes.editor.description')} hint={t('admin.themes.editor.descriptionHint')}>
                 <Input value={draft.description ?? ''} maxLength={300} onChange={(event) => { const text = event.target.value; patch((next) => { next.description = text; }); }} />
               </Field>
             </section>
@@ -265,9 +263,9 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
 
           <section className="hda-tedit__section" aria-labelledby="hda-tedit-colours">
             <div className="hda-tedit__sechead">
-              <h2 className="hda-h2" id="hda-tedit-colours">Colors</h2>
+              <h2 className="hda-h2" id="hda-tedit-colours">{t('admin.themes.editor.colors')}</h2>
               <Segmented
-                label="Colors for"
+                label={t('admin.themes.editor.colorsFor')}
                 value={stage}
                 onChange={setStage}
                 options={THEME_STAGES.map((value) => ({ value, label: STAGE_WORDS[value] }))}
@@ -275,10 +273,10 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
             </div>
             <p className="hda-field__hint">
               {stage === 'night'
-                ? 'Night is its own screen: dark, with text no brighter than 70%.'
+                ? t('admin.themes.editor.nightNote')
                 : stage === 'resting'
-                  ? 'Resting is the face a screen shows when nobody is using it.'
-                  : 'Lines, raised cards and shadows are worked out from these.'}
+                  ? t('admin.themes.editor.restingNote')
+                  : t('admin.themes.editor.derivedNote')}
             </p>
             <ColourList
               keys={MAIN_COLOURS.map((key) => key)}
@@ -289,7 +287,7 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
             />
             {MORE_COLOURS.some((key) => s[key]) ? (
               <details className="hda-tedit__more">
-                <summary>This theme’s own colors</summary>
+                <summary>{t('admin.themes.editor.ownColors')}</summary>
                 <ColourList
                   keys={MORE_COLOURS.filter((key) => s[key])}
                   readOnly={readOnly}
@@ -300,7 +298,7 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
               </details>
             ) : null}
             <details className="hda-tedit__more">
-              <summary>Colors for lights, blinds, people and more</summary>
+              <summary>{t('admin.themes.editor.hueColors')}</summary>
               <ColourList
                 keys={Object.keys(HUE_WORDS)}
                 readOnly={readOnly}
@@ -313,59 +311,59 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
           </section>
 
           <section className="hda-tedit__section" aria-labelledby="hda-tedit-type">
-            <h2 className="hda-h2" id="hda-tedit-type">Type and shape</h2>
+            <h2 className="hda-h2" id="hda-tedit-type">{t('admin.themes.editor.typeAndShape')}</h2>
             <div className="hda-form">
-              <Row label="Body typeface" htmlFor="hda-tedit-body">
+              <Row label={t('admin.themes.type.body')} htmlFor="hda-tedit-body">
                 <Select id="hda-tedit-body" disabled={readOnly} value={draft.tokens.type.body} onChange={(event) => { const v = event.target.value; patch((next) => { next.tokens.type.body = v; }); }}>
                   {FONTS.map((font) => <option key={font.value} value={font.value}>{font.label}</option>)}
                 </Select>
               </Row>
-              <Row label="Heading typeface" htmlFor="hda-tedit-display">
+              <Row label={t('admin.themes.type.display')} htmlFor="hda-tedit-display">
                 <Select id="hda-tedit-display" disabled={readOnly} value={draft.tokens.type.display} onChange={(event) => { const v = event.target.value; patch((next) => { next.tokens.type.display = v; }); }}>
                   {FONTS.map((font) => <option key={font.value} value={font.value}>{font.label}</option>)}
                 </Select>
               </Row>
-              <Slider label="Heading weight" min={100} max={900} step={10} value={draft.tokens.type.display_weight} readOnly={readOnly}
+              <Slider label={t('admin.themes.type.displayWeight')} min={100} max={900} step={10} value={draft.tokens.type.display_weight} readOnly={readOnly}
                 said={(v) => String(v)} onChange={(v) => patch((next) => { next.tokens.type.display_weight = v; })} />
-              <Slider label="Heading spacing" min={-0.1} max={0.05} step={0.005} value={draft.tokens.type.display_tracking} readOnly={readOnly}
-                said={(v) => (v === 0 ? 'none' : v < 0 ? `${Math.round(-v * 1000) / 10}% tighter` : `${Math.round(v * 1000) / 10}% looser`)}
+              <Slider label={t('admin.themes.type.displayTracking')} min={-0.1} max={0.05} step={0.005} value={draft.tokens.type.display_tracking} readOnly={readOnly}
+                said={(v) => (v === 0 ? t('admin.themes.value.none') : v < 0 ? t('admin.themes.editor.tighter', { percent: Math.round(-v * 1000) / 10 }) : t('admin.themes.editor.looser', { percent: Math.round(v * 1000) / 10 }))}
                 onChange={(v) => patch((next) => { next.tokens.type.display_tracking = Math.round(v * 1000) / 1000; })} />
-              <Slider label="Text size" min={0.85} max={1.5} step={0.05} value={draft.tokens.switches.type_scale} readOnly={readOnly}
+              <Slider label={t('admin.themes.switchName.typeScale')} min={0.85} max={1.5} step={0.05} value={draft.tokens.switches.type_scale} readOnly={readOnly}
                 said={(v) => `${Math.round(v * 100)}%`} onChange={(v) => patch((next) => { next.tokens.switches.type_scale = Math.round(v * 100) / 100; })} />
-              <Row label="Spacing">
-                <Segmented label="Spacing" value={draft.tokens.density} options={DENSITY.map((o) => ({ ...o, disabled: readOnly }))}
+              <Row label={t('admin.themes.editor.spacing')}>
+                <Segmented label={t('admin.themes.editor.spacing')} value={draft.tokens.density} options={DENSITY.map((o) => ({ ...o, disabled: readOnly }))}
                   onChange={(v) => patch((next) => { next.tokens.density = v as ThemeFile['tokens']['density']; })} />
               </Row>
-              <Slider label="Corners" min={0} max={32} step={1} value={draft.tokens.radius.tile} readOnly={readOnly}
-                said={(v) => (v === 0 ? 'square' : `${v} px`)}
+              <Slider label={t('admin.themes.editor.corners')} min={0} max={32} step={1} value={draft.tokens.radius.tile} readOnly={readOnly}
+                said={(v) => (v === 0 ? t('admin.themes.editor.square') : `${v} px`)}
                 onChange={(v) => patch((next) => { next.tokens.radius = { tile: v }; })} />
-              <Row label="Motion">
-                <Segmented label="Motion" value={draft.tokens.motion} options={MOTION.map((o) => ({ ...o, disabled: readOnly }))}
+              <Row label={t('admin.themes.editor.motion')}>
+                <Segmented label={t('admin.themes.editor.motion')} value={draft.tokens.motion} options={MOTION.map((o) => ({ ...o, disabled: readOnly }))}
                   onChange={(v) => patch((next) => { next.tokens.motion = v as ThemeFile['tokens']['motion']; })} />
               </Row>
             </div>
           </section>
 
           <section className="hda-tedit__section" aria-labelledby="hda-tedit-details">
-            <h2 className="hda-h2" id="hda-tedit-details">Details</h2>
+            <h2 className="hda-h2" id="hda-tedit-details">{t('admin.themes.editor.details')}</h2>
             <div className="hda-form">
-              <Slider label="Tile tint" min={0} max={40} step={1} value={draft.tokens.switches.tile_tint} readOnly={readOnly}
-                said={(v) => (v === 0 ? 'none' : `${v}%`)} onChange={(v) => patch((next) => { next.tokens.switches.tile_tint = v; })} />
-              <Slider label="Outline width" min={0} max={4} step={0.5} value={draft.tokens.switches.border_width} readOnly={readOnly}
-                said={(v) => (v === 0 ? 'none' : `${v} px`)} onChange={(v) => patch((next) => { next.tokens.switches.border_width = v; })} />
-              <Row label="Readings in">
-                <Segmented label="Readings in" value={draft.tokens.switches.value_text} options={VALUE_TEXT.map((o) => ({ ...o, disabled: readOnly }))}
+              <Slider label={t('admin.themes.switchName.tileTint')} min={0} max={40} step={1} value={draft.tokens.switches.tile_tint} readOnly={readOnly}
+                said={(v) => (v === 0 ? t('admin.themes.value.none') : `${v}%`)} onChange={(v) => patch((next) => { next.tokens.switches.tile_tint = v; })} />
+              <Slider label={t('admin.themes.switchName.borderWidth')} min={0} max={4} step={0.5} value={draft.tokens.switches.border_width} readOnly={readOnly}
+                said={(v) => (v === 0 ? t('admin.themes.value.none') : `${v} px`)} onChange={(v) => patch((next) => { next.tokens.switches.border_width = v; })} />
+              <Row label={t('admin.themes.switchName.valueText')}>
+                <Segmented label={t('admin.themes.switchName.valueText')} value={draft.tokens.switches.value_text} options={VALUE_TEXT.map((o) => ({ ...o, disabled: readOnly }))}
                   onChange={(v) => patch((next) => { next.tokens.switches.value_text = v as 'hue' | 'dim' | 'ink'; })} />
               </Row>
-              <Row label="Icons on a disc">
-                <Switch label="Icons on a disc" disabled={readOnly} checked={draft.tokens.switches.icon_disc}
+              <Row label={t('admin.themes.switchName.iconDisc')}>
+                <Switch label={t('admin.themes.switchName.iconDisc')} disabled={readOnly} checked={draft.tokens.switches.icon_disc}
                   onChange={(v) => patch((next) => { next.tokens.switches.icon_disc = v; })} />
               </Row>
             </div>
           </section>
 
           <section className="hda-tedit__section" aria-labelledby="hda-tedit-structure">
-            <h2 className="hda-h2" id="hda-tedit-structure">Structure</h2>
+            <h2 className="hda-h2" id="hda-tedit-structure">{t('admin.themes.editor.structure')}</h2>
             <div className="hda-form">
               {AXES.map((axis) => (
                 <Row key={axis.key} label={axis.label} hint={axis.hint}>
@@ -390,8 +388,8 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
             onApplyFix={() => { if (fix) { setDraft(fix.theme); setFix(null); } }} onDropFix={() => setFix(null)} />
         </div>
 
-        <aside className="hda-tedit__preview" aria-label="Preview">
-          <Segmented label="Device" value={device} onChange={setDevice} options={DEVICES} />
+        <aside className="hda-tedit__preview" aria-label={t('admin.themes.editor.preview')}>
+          <Segmented label={t('admin.themes.editor.device')} value={device} onChange={setDevice} options={DEVICES} />
           <div className="hda-tedit__frame" data-device={device}>
             {board ? (
               <DevicePreview
@@ -400,15 +398,15 @@ export function ThemeEditor({ id, compare = false, dashboards, go }: {
                 stage={stage}
                 theme="draft"
                 draft={check?.compiled ?? detail.compiled}
-                title={`${draft.name} on ${board.name}`}
+                title={t('admin.themes.editor.previewTitle', { theme: draft.name, board: board.name })}
               />
             ) : (
-              <Note>Publish a board to see this theme on the house’s own screens.</Note>
+              <Note>{t('admin.themes.editor.publishBoard')}</Note>
             )}
           </div>
-          <StageStrip value={stage} onChange={(next) => setStage(next as ThemeStage)} label="Stage" resting />
+          <StageStrip value={stage} onChange={(next) => setStage(next as ThemeStage)} label={t('admin.themes.editor.stage')} resting />
           {boards.length > 1 ? (
-            <Select aria-label="Board shown in the preview" value={board?.id ?? ''} onChange={(event) => setBoardId(event.target.value)}>
+            <Select aria-label={t('admin.themes.editor.boardPreview')} value={board?.id ?? ''} onChange={(event) => setBoardId(event.target.value)}>
               {boards.map((entry) => <option key={entry.id} value={entry.id}>{t('admin.themes.showingLive', { name: entry.name })}</option>)}
             </Select>
           ) : board ? <p className="hda-field__hint">{t('admin.themes.showingLiveHint', { name: board.name })}</p> : null}
@@ -471,14 +469,14 @@ function ColourList({ keys, readOnly, failsFor, onChange, resolve, label = colou
               <div className="hda-colour__head">
                 <span className="hda-colour__swatch" style={{ background: value }} aria-hidden="true" />
                 <span className="hda-colour__name">{name}</span>
-                {fails ? <span className="hda-colour__fails"><AlertCircle aria-hidden="true" />Hard to read</span> : null}
+                {fails ? <span className="hda-colour__fails"><AlertCircle aria-hidden="true" />{t('admin.themes.editor.hardToRead')}</span> : null}
               </div>
             ) : (
               <button type="button" className="hda-colour__head" aria-expanded={isOpen} aria-controls={panel} onClick={() => setOpen(isOpen ? null : key)}>
                 <span className="hda-colour__swatch" style={{ background: value }} aria-hidden="true" />
                 <span className="hda-colour__name">{name}</span>
-                {fails ? <span className="hda-colour__fails"><AlertCircle aria-hidden="true" />Hard to read</span> : null}
-                <span className="hda-colour__edit">{isOpen ? 'Done' : 'Change'}</span>
+                {fails ? <span className="hda-colour__fails"><AlertCircle aria-hidden="true" />{t('admin.themes.editor.hardToRead')}</span> : null}
+                <span className="hda-colour__edit">{t(isOpen ? 'admin.themes.editor.done' : 'admin.themes.editor.change')}</span>
               </button>
             )}
             {isOpen ? (
@@ -496,9 +494,9 @@ function ColourList({ keys, readOnly, failsFor, onChange, resolve, label = colou
 }
 
 const CHANNEL = {
-  l: { label: 'Lightness', min: 0, max: 100, step: 0.5, said: (v: number) => `${Math.round(v * 10) / 10}%` },
-  c: { label: 'Color', min: 0, max: 0.4, step: 0.002, said: (v: number) => (v < 0.005 ? 'gray' : v.toFixed(3)) },
-  h: { label: 'Hue', min: 0, max: 360, step: 1, said: (v: number) => `${Math.round(v)}°` },
+  l: { label: 'admin.themes.editor.lightness', min: 0, max: 100, step: 0.5, said: (v: number) => `${Math.round(v * 10) / 10}%` },
+  c: { label: 'admin.themes.editor.chroma', min: 0, max: 0.4, step: 0.002, said: (v: number) => (v < 0.005 ? t('admin.themes.editor.gray') : v.toFixed(3)) },
+  h: { label: 'admin.themes.editor.hue', min: 0, max: 360, step: 1, said: (v: number) => `${Math.round(v)}°` },
 } as const;
 
 function Channel({ name, value, channel, onChange }: { name: string; value: string; channel: 'l' | 'c' | 'h'; onChange: (value: string) => void }) {
@@ -507,14 +505,14 @@ function Channel({ name, value, channel, onChange }: { name: string; value: stri
   const current = parsed[channel];
   return (
     <label className="hda-channel">
-      <span className="hda-channel__label">{spec.label}</span>
+      <span className="hda-channel__label">{t(spec.label)}</span>
       <input
         type="range"
         min={spec.min}
         max={spec.max}
         step={spec.step}
         value={current}
-        aria-label={`${name}: ${spec.label.toLowerCase()}`}
+        aria-label={t('admin.themes.editor.channelLabel', { name, channel: t(spec.label).toLowerCase() })}
         aria-valuetext={spec.said(current)}
         style={{ ['--track' as string]: channelTrack(value, channel) }}
         onChange={(event) => onChange(withChannel(value, channel, Number(event.target.value)))}
@@ -540,16 +538,16 @@ function ContrastPanel({ contrast, readOnly, fix, onFix, onApplyFix, onDropFix }
   return (
     <section className="hda-tedit__section" aria-labelledby="hda-tedit-contrast">
       <div className="hda-tedit__sechead">
-        <h2 className="hda-h2" id="hda-tedit-contrast">Can everyone read it?</h2>
-        {!contrast.ok && !readOnly && !fix ? <Button size="sm" onClick={onFix}>Fix contrast</Button> : null}
+        <h2 className="hda-h2" id="hda-tedit-contrast">{t('admin.themes.editor.canRead')}</h2>
+        {!contrast.ok && !readOnly && !fix ? <Button size="sm" onClick={onFix}>{t('admin.themes.editor.fixContrast')}</Button> : null}
       </div>
       <p className="hda-field__hint">
-        Text needs 7:1 on its background by day and 4.5:1 at night; everything else read as text needs 4.5:1.
+        {t('admin.themes.editor.contrastRule')}
       </p>
       {fix ? (
         <div className="hda-fix" ref={fixRef} tabIndex={-1} aria-labelledby="hda-fix-title">
           <h3 className="hda-h3" id="hda-fix-title">
-            {fix.moves.length === 0 ? 'Nothing could be moved' : `Fix contrast changes ${fix.moves.length === 1 ? 'one color' : `${fix.moves.length} colors`}`}
+            {fix.moves.length === 0 ? t('admin.themes.editor.nothingMoved') : t('admin.themes.editor.fixChanges', { count: fix.moves.length })}
           </h3>
           <ul className="hda-fix__moves">
             {fix.moves.map((move) => (
@@ -557,7 +555,7 @@ function ContrastPanel({ contrast, readOnly, fix, onFix, onApplyFix, onDropFix }
                 <span className="hda-fix__what">{STAGE_WORDS[move.stage]}: {tokenWords(move.token)}</span>
                 <span className="hda-fix__swatch" style={{ background: move.before }} aria-hidden="true" />
                 <span className="hda-fix__l">{lightness(move.before)}</span>
-                <span aria-hidden="true">to</span>
+                <span aria-hidden="true">{t('admin.themes.editor.moveTo')}</span>
                 <span className="hda-fix__swatch" style={{ background: move.after }} aria-hidden="true" />
                 <span className="hda-fix__l">{lightness(move.after)}</span>
                 <span className="hda-sr-only">{t('admin.themes.lightnessMove', { from: lightness(move.before), to: lightness(move.after) })}</span>
@@ -565,11 +563,11 @@ function ContrastPanel({ contrast, readOnly, fix, onFix, onApplyFix, onDropFix }
             ))}
           </ul>
           {!fix.contrast.ok ? (
-            <p className="hda-field__hint">Some pairs still fail after this. Change those colors by hand.</p>
+            <p className="hda-field__hint">{t('admin.themes.editor.stillFail')}</p>
           ) : null}
           <div className="hda-row gap-xs">
-            <Button size="sm" variant="primary" onClick={onApplyFix} disabled={fix.moves.length === 0}>Use these colors</Button>
-            <Button size="sm" variant="quiet" onClick={onDropFix}>Keep mine</Button>
+            <Button size="sm" variant="primary" onClick={onApplyFix} disabled={fix.moves.length === 0}>{t('admin.themes.editor.useColors')}</Button>
+            <Button size="sm" variant="quiet" onClick={onDropFix}>{t('admin.themes.editor.keepMine')}</Button>
           </div>
         </div>
       ) : null}
@@ -593,15 +591,15 @@ function lightness(value: string): string {
 function PairRow({ pair }: { pair: ContrastPair }) {
   const brightness = /brighter/.test(pair.name);
   const said = brightness
-    ? `${Math.round(pair.ratio)}%${pair.ok ? (pair.ratio > 69 ? ', at the limit' : '') : ', over 70%'}`
+    ? (pair.ok ? (pair.ratio > 69 ? t('admin.themes.editor.brightnessLimit', { percent: Math.round(pair.ratio) }) : `${Math.round(pair.ratio)}%`) : t('admin.themes.editor.brightnessOver', { percent: Math.round(pair.ratio) }))
     : pair.ok
-      ? pair.warn ? `${pair.ratio.toFixed(1)}:1, large text only` : `${pair.ratio.toFixed(1)}:1`
-      : `${pair.ratio.toFixed(1)}:1, needs ${pair.need}`;
+      ? pair.warn ? t('admin.themes.editor.largeOnly', { ratio: pair.ratio.toFixed(1) }) : `${pair.ratio.toFixed(1)}:1`
+      : t('admin.themes.editor.needs', { ratio: pair.ratio.toFixed(1), need: pair.need });
   return (
     <li className="hda-pair" data-ok={pair.ok ? (pair.warn ? 'warn' : 'yes') : 'no'}>
       {pair.ok ? <CheckIcon aria-hidden="true" /> : <AlertCircle aria-hidden="true" />}
       <span className="hda-pair__name">{pairWords(pair.name)}</span>
-      <span className="hda-pair__ratio">{said}<span className="hda-sr-only">{pair.ok ? ', passes' : ', fails'}</span></span>
+      <span className="hda-pair__ratio">{said}<span className="hda-sr-only">{t(pair.ok ? 'admin.themes.editor.passes' : 'admin.themes.editor.fails')}</span></span>
     </li>
   );
 }
@@ -623,14 +621,14 @@ function Compare({ id, original, onClose }: { id: string; original: string; onCl
     <section className="hda-compare" aria-labelledby="hda-compare-title">
       <div className="hda-tedit__sechead">
         <h2 className="hda-h2" id="hda-compare-title">{t('admin.themes.comparedWith', { name: original })}</h2>
-        <Button size="sm" variant="quiet" onClick={onClose}>Close</Button>
+        <Button size="sm" variant="quiet" onClick={onClose}>{t('admin.themes.editor.close')}</Button>
       </div>
       {error ? <Status status={{ tone: 'error', message: error }} /> : null}
-      {changes === null && !error ? <p className="hda-empty">Comparing…</p> : null}
+      {changes === null && !error ? <p className="hda-empty">{t('admin.themes.editor.comparing')}</p> : null}
       {changes?.length === 0 ? <p className="hda-empty" data-nothing-to-do="">{t('admin.themes.matches', { name: original })}</p> : null}
       {changes?.length ? (
         <table className="hda-compare__table">
-          <thead><tr><th scope="col">What</th><th scope="col">{original}</th><th scope="col">Yours</th></tr></thead>
+          <thead><tr><th scope="col">{t('admin.themes.editor.colWhat')}</th><th scope="col">{original}</th><th scope="col">{t('admin.themes.editor.colYours')}</th></tr></thead>
           <tbody>
             {changes.map((change) => (
               <tr key={change.path}>

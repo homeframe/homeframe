@@ -61,10 +61,11 @@ TOO_LONG = Said("grant.tooLong")
 
 
 def clock(moment: datetime) -> str:
-    """"7:45 PM" in the house's own time."""
+    """"7:45 PM" in the house's own time (a `Said`)."""
     local = moment.astimezone()
     hour = local.hour % 12 or 12
-    return f"{hour}:{local.minute:02d} {'AM' if local.hour < 12 else 'PM'}"
+    return Said("clock.minuteAm" if local.hour < 12 else "clock.minutePm",
+                hour=hour, minute=f"{local.minute:02d}")
 
 
 async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
@@ -146,6 +147,7 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
                   note=f"By voice, for {name}"[:120]),
             actor=f"person:{speaker.id}")
     except GrantRefused as refused:
+        # The grants' own refusal (permissions/grants.py), in the admin's English.
         return _no(f"{refused}.")
     except ValueError:
         return _no(Said("grant.failed"))
@@ -155,10 +157,11 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
     log.info("voice_grant", to=to, capability=asked.capability,
              minutes=round(length.total_seconds() / 60))
     if place is not None:
-        speech = (f"Okay, {name} can use {place} for {said_duration(length)}, "
-                  f"until {clock(until)}.")
+        speech = Said("grant.doneUse", name=name, place=place,
+                      duration=said_duration(length), time=clock(until))
     else:
-        speech = f"Okay, {name} can {words} for {said_duration(length)}, until {clock(until)}."
+        speech = Said("grant.doneCan", name=name, words=words,
+                      duration=said_duration(length), time=clock(until))
     return {"handled": True, "ok": True, "grant": grant.id, "to": to,
             "until": until.isoformat(), "speech": speech}
 

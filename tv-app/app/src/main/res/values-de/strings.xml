@@ -661,4 +661,21 @@
     <string name="sports_final_plain">%1$s · Endstand</string>
     <string name="sports_tbd">Zeit offen</string>
     <string name="settings_sports">Sport auf dem Startbildschirm</string>
+    <string name="live_no_sound">Der Ton dieses Senders wird auf diesem Fernseher nicht unterstützt</string>
+    <string name="pages_empty">Auf dieser Seite gibt es nichts, was der Fernseher schalten kann</string>
+    <string name="settings_saver_face">Bildschirmschoner</string>
+    <string name="saver_face_profile">Wie sein Bildschirmschoner</string>
+    <string name="saver_face_photos">Fotos</string>
+    <string name="saver_face_classic">Uhrzeit und Datum</string>
+    <string name="saver_face_big">Große Uhr</string>
+    <string name="saver_face_analog">Analog</string>
+    <string name="saver_face_word">In Worten (Englisch)</string>
+    <string name="saver_face_flip">Klappzahlenuhr</string>
+    <string name="saver_face_night">Nacht: gedimmt und warm</string>
+    <string name="settings_home_rows">Reihenfolge der Reihen</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">Apps</string>
+    <string name="live_guide">Programm</string>
+    <string name="live_group_antenna">Antenne</string>
+    <string name="live_group_home">Eigene Sender</string>
 </resources>

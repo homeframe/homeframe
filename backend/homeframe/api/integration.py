@@ -357,6 +357,9 @@ class VoiceCheck(BaseModel):
     device: str | None = Field(default=None, max_length=64)
     #: The person Home Assistant knows is speaking, if any.
     person: str | None = Field(default=None, max_length=255)
+    #: The voice pipeline's language: a refusal is said in it (#241); unset:
+    #: the screen's, else the house's.
+    language: str | None = Field(default=None, max_length=35)
 
 
 class VoiceSong(BaseModel):
@@ -365,6 +368,8 @@ class VoiceSong(BaseModel):
     esphome: str | None = Field(default=None, max_length=64)
     satellite: str | None = Field(default=None, max_length=255)
     device: str | None = Field(default=None, max_length=64)
+    #: The voice pipeline's language, as `VoiceCheck`'s.
+    language: str | None = Field(default=None, max_length=35)
 
 
 class VoiceMessage(BaseModel):
@@ -390,6 +395,9 @@ class VoiceMessage(BaseModel):
     area: str | None = Field(default=None, max_length=64)
     #: The person Home Assistant knows is speaking, if any.
     person: str | None = Field(default=None, max_length=255)
+    #: The voice pipeline's language: the answer is said in it (#241,
+    #: voice/action_words.py); unset: the screen's, else the house's.
+    language: str | None = Field(default=None, max_length=35)
 
 
 class VoiceAction(BaseModel):
@@ -512,7 +520,8 @@ def voice_check(
     """May this satellite's voice do this? `allow`, and `speech` when not."""
     from homeframe.voice.scoped import scoped_voice_of
 
-    return scoped_voice_of(ctx).check(body.model_dump())
+    asked = body.model_dump()
+    return _said_in_its_language(ctx, asked, scoped_voice_of(ctx).check(asked))
 
 
 @v1.post("/voice/queue_song")
@@ -525,7 +534,19 @@ async def voice_queue_song(
     room's queue, held to the screen's music level (#67). `speech` says how it went."""
     from homeframe.voice.scoped import scoped_voice_of
 
-    return await scoped_voice_of(ctx).queue_song(body.model_dump())
+    asked = body.model_dump()
+    return _said_in_its_language(ctx, asked, await scoped_voice_of(ctx).queue_song(asked))
+
+
+def _said_in_its_language(ctx: AppContext, asked: dict[str, Any],
+                          answer: dict[str, Any]) -> dict[str, Any]:
+    """`answer` with its `speech` said in the language `asked` was in
+    (voice/action_words.py `request_language`)."""
+    from homeframe.voice.action_words import in_language, request_language
+
+    if answer.get("speech"):
+        answer["speech"] = in_language(answer["speech"], request_language(ctx, asked))
+    return answer
 
 
 # --- screens -------------------------------------------------------------------

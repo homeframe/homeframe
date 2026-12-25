@@ -128,6 +128,21 @@ def test_a_kid_tablet_may_message_the_household_but_not_a_room(app, admin_client
     assert [m.to for m in live(app)] == ["person.sam"]
 
 
+def test_the_answer_is_said_in_the_language_it_was_asked_in(app, admin_client, bearer) -> None:
+    """The integration sends the pipeline's language (#241): the answer, and a
+    Kid tablet's refusal, in it; what cannot be sent too."""
+    answer = say(admin_client, bearer, "tell Sam dinner's ready", area="kitchen", language="ar")
+    assert answer["ok"] is True and answer["speech"] == "حسنًا، سأخبر Sam."
+    assert say(admin_client, bearer, "tell everyone dinner's ready", person="person.alex",
+               language="de")["speech"] == "Okay, ich sage es allen."
+    assert say(admin_client, bearer, to="Bob", message="hi", language="de")["speech"] == (
+        "Ich kenne niemanden namens Bob.")
+    assign(admin_client, "kid")
+    answer = say(admin_client, bearer, "tell the kitchen I'm hungry",
+                 esphome="homeframe-playroom", language="de")
+    assert answer["ok"] is False and answer["speech"] == "Dafür brauchst du einen Erwachsenen."
+
+
 @pytest.mark.adversarial
 def test_a_guest_tablet_may_not_unless_the_admin_ticks_it(app, admin_client, bearer) -> None:
     assign(admin_client, "guest")

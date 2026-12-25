@@ -38,6 +38,7 @@ import { EntityPicker } from './EntityPicker';
 import { isolate } from '../../src/core/format.js';
 import { formatLocale, t } from '../../src/core/i18n.js';
 import { formatTemperature } from '../../src/core/locale.js';
+import { inline } from '../lib/inline';
 
 const POLL_MS = 600;
 const WAIT_MS = 10_000;
@@ -57,10 +58,14 @@ function when(iso: string): string {
     : date.toLocaleString(formatLocale(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', second: '2-digit' });
 }
 
+/** A catalog id's words, or `other` when there is no id. */
+const said = (id: string | undefined, other: string) => (id ? t(id) : other);
+
+/** Each lockdown's id in the catalog. */
 const LOCKDOWN: Record<string, string> = {
-  device_owner: 'Device owner',
-  home_app: 'Home app',
-  none: 'Not locked down',
+  device_owner: 'admin.console.lockdown.deviceOwner',
+  home_app: 'admin.console.lockdown.homeApp',
+  none: 'admin.console.lockdown.none',
 };
 
 /** The tablet app's own rungs, in a line of chips; unknown says so. */
@@ -76,45 +81,48 @@ export function TabletFacts({ panel }: { panel: PanelInfo }) {
   // A call has the camera and gives it back: the stream waiting for that is not a fault either.
   const paused = !android.camera_streaming && Boolean(panel.call_camera?.paused_stream);
   return (
-    <ul className="m-0 flex list-none flex-wrap gap-xs p-0 text-xs" aria-label="Tablet">
+    <ul className="m-0 flex list-none flex-wrap gap-xs p-0 text-xs" aria-label={t('admin.console.facts.label')}>
       <li className="hda-chip">{t('admin.screen.batteryLevel', { level: typeof android.battery === 'number' ? `${android.battery}%` : t('admin.screen.unknownValue') })}</li>
-      <li className="hda-chip">{android.plugged === true ? 'Plugged in' : android.plugged === false ? 'On battery' : 'Charger unknown'}</li>
+      <li className="hda-chip">{t(android.plugged === true ? 'admin.console.facts.plugged' : android.plugged === false ? 'admin.console.facts.onBattery' : 'admin.console.facts.chargerUnknown')}</li>
       {ipad ? (
         android.lockdown ? <li className="hda-chip">{t(android.lockdown === 'guided_access' ? 'admin.screen.guidedAccess.on' : 'admin.screen.guidedAccess.off')}</li> : null
       ) : (
         <>
           <li className={`hda-chip ${hot ? 'hda-chip--warn' : ''}`}>
-            {typeof android.battery_temp_c === 'number' ? formatTemperature(android.battery_temp_c, { digits: 1 }) : 'Temperature unknown'}
+            {typeof android.battery_temp_c === 'number' ? formatTemperature(android.battery_temp_c, { digits: 1 }) : t('admin.console.facts.tempUnknown')}
           </li>
           <li className={`hda-chip ${worn ? 'hda-chip--warn' : ''}`}>{t('admin.screen.batteryHealth', { health: android.battery_health ?? t('admin.screen.unknownValue') })}</li>
-          <li className="hda-chip">{android.lockdown ? LOCKDOWN[android.lockdown] ?? android.lockdown : 'Lockdown unknown'}</li>
+          <li className="hda-chip">{android.lockdown ? said(LOCKDOWN[android.lockdown], android.lockdown) : t('admin.console.facts.lockdownUnknown')}</li>
         </>
       )}
       <li className="hda-chip">{t('admin.screen.appVersion', { version: panel.health?.agent_version ?? t('admin.screen.unknownValue') })}</li>
       {(panel.camera_stream?.enabled || typeof android.camera_streaming === 'boolean') && (
         <li className={`hda-chip ${panel.camera_stream?.enabled && !android.camera_streaming && !waiting && !paused ? 'hda-chip--warn' : ''}`}>
           {android.camera_streaming
-            ? 'Camera streaming'
+            ? t('admin.console.facts.cameraStreaming')
             : paused
               ? t('admin.screen.cameraPaused.chip')
-              : `Camera not streaming${android.camera_error ? `: ${android.camera_error}` : ''}`}
+              : android.camera_error
+                ? t('admin.console.facts.cameraNotStreamingWhy', { error: android.camera_error })
+                : t('admin.console.facts.cameraNotStreaming')}
         </li>
       )}
       {typeof android.motion === 'boolean' && (
         <li className="hda-chip">
-          {android.motion ? 'Motion' : 'No motion'}
-          {android.motion_source ? ` (${MOTION_SOURCE[android.motion_source] ?? android.motion_source})` : ''}
+          {t(android.motion ? 'admin.console.facts.motion' : 'admin.console.facts.noMotion')}
+          {android.motion_source ? ` (${said(MOTION_SOURCE[android.motion_source], android.motion_source)})` : ''}
         </li>
       )}
       {android.face_wake && (
         <li className={`hda-chip ${FACE_WAKE[android.face_wake] ? '' : 'hda-chip--warn'}`}>
-          {FACE_WAKE[android.face_wake] ?? `Face wake: ${android.face_wake}`}
+          {said(FACE_WAKE[android.face_wake], t('admin.console.faceWake.other', { state: android.face_wake }))}
         </li>
       )}
       {typeof android.light_lux === 'number' && (
         <li className="hda-chip">
-          Room {Math.round(android.light_lux)} lux
-          {typeof android.glass_brightness === 'number' ? `, screen at ${android.glass_brightness}%` : ''}
+          {typeof android.glass_brightness === 'number'
+            ? t('admin.console.facts.luxScreen', { lux: Math.round(android.light_lux), level: android.glass_brightness })
+            : t('admin.console.facts.lux', { lux: Math.round(android.light_lux) })}
         </li>
       )}
     </ul>
@@ -123,17 +131,17 @@ export function TabletFacts({ panel }: { panel: PanelInfo }) {
 
 /** Whose frames the motion sensor reads. */
 const MOTION_SOURCE: Record<string, string> = {
-  stream: 'camera stream',
-  face_wake: 'face wake',
-  motion_sensor: 'motion sensor',
+  stream: 'admin.console.motionSource.stream',
+  face_wake: 'admin.console.motionSource.faceWake',
+  motion_sensor: 'admin.console.motionSource.motionSensor',
 };
 
 /** Face wake's state in the report, in words; anything else is why it cannot look. */
 const FACE_WAKE: Record<string, string> = {
-  off: 'Face wake off',
-  idle: 'Face wake ready',
-  watching: 'Watching for a face',
-  watching_stream: 'Watching for a face (camera stream)',
+  off: 'admin.console.faceWake.off',
+  idle: 'admin.console.faceWake.idle',
+  watching: 'admin.console.faceWake.watching',
+  watching_stream: 'admin.console.faceWake.watchingStream',
 };
 
 const DISPLAY_DEFAULTS: TabletDisplay = {
@@ -156,24 +164,19 @@ export function DisplayCareEditor({ panel }: { panel: PanelInfo }) {
   const minutesOk = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 60;
   const pxOk = Number.isInteger(Number(px)) && Number(px) >= 1 && Number(px) <= 12;
   return (
-    <section className="flex flex-col gap-xs" aria-label="Display care">
-      <h3 className="m-0 text-sm">Display care</h3>
-      <p className="m-0 text-xs">
-        Runs on the tablet. Face wake looks through the front camera while the screen rests and wakes it for a face
-        (not at night); nothing is recorded or sent. Auto brightness dims in a dark room, never above this screen&rsquo;s
-        day or night level. The pixel shift moves the page a pixel every few minutes against burn-in. Which way up it is
-        held is the Rotation row on the Overview tab.
-      </p>
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.display.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.display.title')}</h3>
+      <p className="m-0 text-xs">{t('admin.console.display.about')}</p>
       <div className="hda-row flex-wrap items-end gap-sm">
-        <Check label="Wake on a face" checked={face} onChange={(event) => setFace(event.target.checked)} />
-        <Check label="Auto brightness" checked={auto} onChange={(event) => setAuto(event.target.checked)} />
-        <Check label="Pixel shift" checked={shift} onChange={(event) => setShift(event.target.checked)} />
+        <Check label={t('admin.console.display.face')} checked={face} onChange={(event) => setFace(event.target.checked)} />
+        <Check label={t('admin.console.display.auto')} checked={auto} onChange={(event) => setAuto(event.target.checked)} />
+        <Check label={t('admin.console.display.shift')} checked={shift} onChange={(event) => setShift(event.target.checked)} />
         <label className="hda-field">
-          <span className="hda-field__label">Every (min)</span>
+          <span className="hda-field__label">{t('admin.console.display.every')}</span>
           <Input size="sm" type="number" min={1} max={60} value={minutes} disabled={!shift} onChange={(event) => setMinutes(event.target.value)} />
         </label>
         <label className="hda-field">
-          <span className="hda-field__label">Up to (px)</span>
+          <span className="hda-field__label">{t('admin.console.display.upTo')}</span>
           <Input size="sm" type="number" min={1} max={12} value={px} disabled={!shift} onChange={(event) => setPx(event.target.value)} />
         </label>
       </div>
@@ -196,10 +199,10 @@ export function DisplayCareEditor({ panel }: { panel: PanelInfo }) {
                 burn_in_minutes: Number(minutes),
                 burn_in_px: Number(px),
               });
-              return 'Saved. The tablet picks it up at once.';
+              return t('admin.console.savedAtOnce');
             })}
         >
-          Save display care
+          {t('admin.console.display.save')}
         </Button>
         <Status status={status} />
       </div>
@@ -264,18 +267,14 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
   const same = second !== '' && second === wake;
   const options = wakeWordOptions(wake, second);
   return (
-    <section className="flex flex-col gap-xs" aria-label="Voice satellite">
-      <h3 className="m-0 text-sm">Voice satellite</h3>
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.voice.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.voice.title')}</h3>
       {ios ? (
         // The iPhone and iPad app (ios-app/ Voice/): the same satellite and wake words,
         // only while the app is in front (iOS gives a hidden app no microphone).
         <p className="m-0 text-xs" data-voice-ios="">{t('admin.voice.ios.intro', { name: name || fallback })}</p>
       ) : (
-        <p className="m-0 text-xs">
-          Runs on the tablet. It listens for the wake word on the tablet itself, then streams what you say to Home
-          Assistant&rsquo;s Assist. Add it in Home Assistant under the ESPHome integration as{' '}
-          <code>{name || fallback}</code>. Nothing is sent until it hears the wake word.
-        </p>
+        <p className="m-0 text-xs">{inline('admin.console.voice.about', { name: <code>{name || fallback}</code> })}</p>
       )}
       {/* On, and Home Assistant does not hold its ESPHome connection: no wake word (#299). */}
       {saved.enabled && panel.voice_status?.connected === false ? (
@@ -288,18 +287,18 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
         <Note>{t('admin.voice.scoped', { profile: t(`admin.permissions.profile.${scoped}`) })}</Note>
       ) : null}
       <div className="hda-row flex-wrap items-end gap-sm">
-        <Check label="On" checked={held ? false : enabled} disabled={Boolean(held)}
+        <Check label={t('admin.console.voice.on')} checked={held ? false : enabled} disabled={Boolean(held)}
           onChange={(event) => setEnabled(event.target.checked)} />
         <label className="hda-field">
-          <span className="hda-field__label">Wake word</span>
+          <span className="hda-field__label">{t('admin.console.voice.wake')}</span>
           <Select value={wake} onChange={(event) => setWake(event.target.value)}>
             {options.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
           </Select>
         </label>
         <label className="hda-field">
-          <span className="hda-field__label">Second wake word</span>
+          <span className="hda-field__label">{t('admin.console.voice.second')}</span>
           <Select value={second} onChange={(event) => setSecond(event.target.value)}>
-            <option value="">None</option>
+            <option value="">{t('admin.console.voice.none')}</option>
             {options.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
           </Select>
         </label>
@@ -312,7 +311,7 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
           </Select>
         </label>
         <label className="hda-field">
-          <span className="hda-field__label">Device name</span>
+          <span className="hda-field__label">{t('admin.console.voice.deviceName')}</span>
           <Input
             size="sm"
             value={name}
@@ -323,9 +322,9 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
         </label>
       </div>
       <p className="m-0 text-xs">{t(ios ? 'admin.voice.ios.sensitivity.hint' : 'admin.voice.sensitivity.hint')}</p>
-      {same && <Note tone="alert">The two wake words are the same.</Note>}
+      {same && <Note tone="alert">{t('admin.console.voice.same')}</Note>}
       {!nameOk && (
-        <Note tone="alert">A device name is lowercase letters, digits and hyphens, and does not start with a hyphen.</Note>
+        <Note tone="alert">{t('admin.console.voice.badName')}</Note>
       )}
       <div className="hda-row flex-wrap items-center gap-sm">
         <Button
@@ -333,7 +332,7 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
           variant="primary"
           disabled={same || !nameOk}
           onClick={() =>
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               await api.tabletVoice(panel.id, {
                 // Held off: the other settings still save, and nothing asks to turn it on.
                 ...(held ? {} : { enabled }),
@@ -342,10 +341,10 @@ export function VoiceSatelliteEditor({ panel, ios = false }: { panel: PanelInfo;
                 sensitivity: (sensitivity || null) as TabletVoice['sensitivity'],
                 name,
               });
-              return ios ? t('admin.voice.ios.saved') : 'Saved. The tablet picks it up at once.';
+              return ios ? t('admin.voice.ios.saved') : t('admin.console.savedAtOnce');
             })}
         >
-          Save voice satellite
+          {t('admin.console.voice.save')}
         </Button>
         <Status status={status} />
       </div>
@@ -602,11 +601,12 @@ export function speakerStatusText(status: PanelInfo['speaker_status'], ios = fal
     : t('admin.speaker.status.connecting');
 }
 
+/** Each kind of sound, with its label's id in the catalog. */
 const VOLUME_KINDS: Array<{ key: keyof TabletVolume; label: string }> = [
-  { key: 'replies', label: 'Voice replies' },
-  { key: 'announcements', label: 'Announcements & messages' },
-  { key: 'calls', label: 'Intercom calls' },
-  { key: 'alarms', label: 'Alarms' },
+  { key: 'replies', label: 'admin.console.levels.replies' },
+  { key: 'announcements', label: 'admin.console.levels.announcements' },
+  { key: 'calls', label: 'admin.console.levels.calls' },
+  { key: 'alarms', label: 'admin.console.levels.alarms' },
 ];
 
 const asText = (value: number | null | undefined) => (value === null || value === undefined ? '' : String(value));
@@ -646,16 +646,13 @@ export function SoundLevelsEditor({ panel }: { panel: PanelInfo }) {
   const allOk = VOLUME_KINDS.every(({ key }) => ok(levels[key]));
   const toSend = VOLUME_KINDS.filter(({ key }) => changed.has(key) && levels[key] !== '');
   return (
-    <section className="flex flex-col gap-xs" aria-label="Sound levels">
-      <h3 className="m-0 text-sm">Sound levels</h3>
-      <p className="m-0 text-xs">
-        How loud each kind of sound is on this tablet, 0 to 100; the screen&rsquo;s own Volume sheet sets the same
-        levels. Alarms is the level for an alarm here that has no volume of its own. Sleep sounds keep their own level.
-      </p>
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.levels.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.levels.title')}</h3>
+      <p className="m-0 text-xs">{t('admin.console.levels.about')}</p>
       <div className="hda-row flex-wrap items-end gap-sm">
         {VOLUME_KINDS.map(({ key, label }) => (
           <label key={key} className="hda-field">
-            <span className="hda-field__label">{label}</span>
+            <span className="hda-field__label">{t(label)}</span>
             <Input
               size="sm"
               type="number"
@@ -673,22 +670,22 @@ export function SoundLevelsEditor({ panel }: { panel: PanelInfo }) {
           </label>
         ))}
       </div>
-      {!allOk && <Note tone="alert">Each level is a whole number from 0 to 100.</Note>}
+      {!allOk && <Note tone="alert">{t('admin.console.levels.bad')}</Note>}
       <div className="hda-row flex-wrap items-center gap-sm">
         <Button
           size="tiny"
           variant="primary"
           disabled={!allOk || toSend.length === 0}
           onClick={() =>
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               const body: Partial<TabletVolume> = {};
               for (const { key } of toSend) body[key] = Number(levels[key]);
               await api.setTabletVolume(panel.id, body);
               setChanged(new Set());
-              return 'Saved. The tablet picks it up at once.';
+              return t('admin.console.savedAtOnce');
             })}
         >
-          Save sound levels
+          {t('admin.console.levels.save')}
         </Button>
         <Status status={status} />
       </div>
@@ -719,22 +716,19 @@ export function IntercomEditor({ panel }: { panel: PanelInfo }) {
   const { status, run } = useAction();
   const cannot = callCameraWords(panel);
   return (
-    <section className="flex flex-col gap-xs" aria-label="Intercom">
-      <h3 className="m-0 text-sm">Intercom</h3>
-      <p className="m-0 text-xs">
-        Other screens and phones can call this tablet. A call rings until someone answers. With auto-answer on it
-        connects after the chime, and the red bar shows while it is open.
-      </p>
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.intercom.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.intercom.title')}</h3>
+      <p className="m-0 text-xs">{t('admin.console.intercom.about')}</p>
       <div className="hda-row flex-wrap items-center gap-sm">
         <Check
-          label="Answer calls by itself"
+          label={t('admin.console.intercom.auto')}
           checked={auto}
           onChange={(event) => {
             const on = event.target.checked;
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               await api.updatePanel(panel.id, { intercom_auto_answer: on });
               setAuto(on);
-              return on ? 'Calls connect after the chime.' : 'Calls ring until answered.';
+              return t(on ? 'admin.console.intercom.autoOn' : 'admin.console.intercom.autoOff');
             });
           }}
         />
@@ -743,7 +737,7 @@ export function IntercomEditor({ panel }: { panel: PanelInfo }) {
           checked={camera}
           onChange={(event) => {
             const on = event.target.checked;
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               await api.updatePanel(panel.id, { intercom_camera: on });
               setCamera(on);
               // Turned on where it cannot work yet: the reason below is the answer, not "is shown".
@@ -812,7 +806,7 @@ export function MessageChimeEditor({ panel }: { panel: PanelInfo }) {
           checked={on}
           onChange={(event) => {
             const wanted = event.target.checked;
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               await api.updatePanel(panel.id, { message_chime: wanted });
               setOn(wanted);
               return wanted ? t('admin.screen.messageChime.saidOn') : t('admin.screen.messageChime.saidOff');
@@ -826,9 +820,9 @@ export function MessageChimeEditor({ panel }: { panel: PanelInfo }) {
 }
 
 const BATTERY_CARE: Array<{ value: BatteryCareMode; label: string }> = [
-  { value: 'builtin', label: 'Built-in limit (recommended)' },
-  { value: 'smart_plug', label: 'Smart plug' },
-  { value: 'off', label: 'Off' },
+  { value: 'builtin', label: 'admin.console.battery.builtin' },
+  { value: 'smart_plug', label: 'admin.console.battery.plug' },
+  { value: 'off', label: 'admin.console.battery.off' },
 ];
 
 /** A record from a server too old to say: a plug meant smart plug mode. */
@@ -852,23 +846,23 @@ export function builtinStatus(panel: PanelInfo): { text: string; warn: boolean }
   const limit = panel.charge_limit_percent ?? 80;
   switch (android.charge_limit) {
     case 'unsupported':
-      return { text: 'Limit not supported on this tablet — use a smart plug.', warn: true };
+      return { text: t('admin.console.limit.unsupported'), warn: true };
     case 'off':
-      return { text: 'The tablet would not keep the limit on — use a smart plug.', warn: true };
+      return { text: t('admin.console.limit.off'), warn: true };
     case 'error':
-      return { text: 'Could not reach the tablet to check the limit. It tries again within the hour.', warn: true };
+      return { text: t('admin.console.limit.error'), warn: true };
     case 'on':
       break;
     default:
-      return { text: 'Not applied yet. It is turned on when the tablet next checks in.', warn: false };
+      return { text: t('admin.console.limit.notYet'), warn: false };
   }
   const battery = android.battery;
-  if (android.plugged === false) return { text: `On battery. Charging stops at ${limit}% when plugged in.`, warn: false };
-  if (android.plugged !== true || typeof battery !== 'number') return { text: `Charging stops at ${limit}%.`, warn: false };
-  if (android.charging === true && battery < limit) return { text: `Charging to ${limit}%`, warn: false };
-  if (battery >= limit - HOLDING_WITHIN) return { text: `Holding at ${battery}%`, warn: false };
-  if (android.charging === false) return { text: `Plugged in but not charging, at ${battery}%.`, warn: true };
-  return { text: `Charging to ${limit}%`, warn: false };
+  if (android.plugged === false) return { text: t('admin.console.limit.onBattery', { limit }), warn: false };
+  if (android.plugged !== true || typeof battery !== 'number') return { text: t('admin.console.limit.stopsAt', { limit }), warn: false };
+  if (android.charging === true && battery < limit) return { text: t('admin.console.limit.chargingTo', { limit }), warn: false };
+  if (battery >= limit - HOLDING_WITHIN) return { text: t('admin.console.limit.holding', { battery }), warn: false };
+  if (android.charging === false) return { text: t('admin.console.limit.stalled', { battery }), warn: true };
+  return { text: t('admin.console.limit.chargingTo', { limit }), warn: false };
 }
 
 /**
@@ -888,35 +882,33 @@ export function BatteryCareEditor({ panel }: { panel: PanelInfo }) {
   const plugMode = mode === 'smart_plug';
   const builtin = mode === 'builtin' && saved === 'builtin' ? builtinStatus(panel) : null;
   return (
-    <section className="flex flex-col gap-xs" aria-label="Battery care">
-      <h3 className="m-0 text-sm">Battery care</h3>
-      <p className="m-0 text-xs">
-        A tablet kept at 100% on its charger for years can swell. The built-in limit stops charging at 80–85%
-        using the tablet&rsquo;s own setting; a smart plug switches the charger off and on instead.
-      </p>
-      <Segmented label="How the battery is cared for" value={mode} onChange={setMode} options={BATTERY_CARE} />
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.battery.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.battery.title')}</h3>
+      <p className="m-0 text-xs">{t('admin.console.battery.about')}</p>
+      <Segmented label={t('admin.console.battery.how')} value={mode} onChange={setMode}
+        options={BATTERY_CARE.map((option) => ({ ...option, label: t(option.label) }))} />
       {mode === 'builtin' && (
         <Note tone={builtin?.warn ? 'alert' : 'default'}>
-          {builtin ? builtin.text : 'Not applied yet. It is turned on when the tablet next checks in.'}
+          {builtin ? builtin.text : t('admin.console.limit.notYet')}
         </Note>
       )}
       {mode === 'off' && (
-        <p className="m-0 text-xs">Nothing stops this tablet charging to 100%. Heat and battery health are still watched.</p>
+        <p className="m-0 text-xs">{t('admin.console.battery.offNote')}</p>
       )}
       <div className="hda-row flex-wrap items-end gap-sm">
         {plugMode && (
           <>
             <div className="hda-field">
               {/* A picker, not a typed id: the switch the charger is plugged into, by its name. */}
-              <EntityPicker label="Charger plug" value={plug || null} domains={['switch']} onChange={(entityId) => setPlug(entityId ?? '')} />
-              <span className="hda-field__hint">The smart plug the tablet&rsquo;s charger is plugged into.</span>
+              <EntityPicker label={t('admin.console.battery.plugLabel')} value={plug || null} domains={['switch']} onChange={(entityId) => setPlug(entityId ?? '')} />
+              <span className="hda-field__hint">{t('admin.console.battery.plugHint')}</span>
             </div>
             <label className="hda-field">
-              <span className="hda-field__label">On at %</span>
+              <span className="hda-field__label">{t('admin.console.battery.onAt')}</span>
               <Input size="sm" type="number" min={5} max={90} value={low} onChange={(event) => setLow(event.target.value)} />
             </label>
             <label className="hda-field">
-              <span className="hda-field__label">Off at %</span>
+              <span className="hda-field__label">{t('admin.console.battery.offAt')}</span>
               <Input size="sm" type="number" min={15} max={100} value={high} onChange={(event) => setHigh(event.target.value)} />
             </label>
           </>
@@ -925,9 +917,9 @@ export function BatteryCareEditor({ panel }: { panel: PanelInfo }) {
           size="tiny"
           variant="primary"
           disabled={plugMode && (!plugOk || !band)}
-          title={plugMode && !plugOk ? 'Choose the charger’s plug' : plugMode && !band ? 'Off must be at least 10 above On' : undefined}
+          title={plugMode && !plugOk ? t('admin.console.battery.choosePlug') : plugMode && !band ? t('admin.console.battery.band') : undefined}
           onClick={() =>
-            run('Saving…', async () => {
+            run(t('admin.console.saving'), async () => {
               await api.updatePanel(
                 panel.id,
                 plugMode
@@ -935,11 +927,11 @@ export function BatteryCareEditor({ panel }: { panel: PanelInfo }) {
                   : { battery_care: mode },
               );
               setSaved(mode);
-              if (plugMode) return `Kept between ${low}% and ${high}%.`;
-              return mode === 'builtin' ? 'Saved. The limit is turned on when the tablet next checks in.' : 'Battery care is off.';
+              if (plugMode) return t('admin.console.battery.kept', { low, high });
+              return t(mode === 'builtin' ? 'admin.console.battery.savedBuiltin' : 'admin.console.battery.savedOff');
             })}
         >
-          Save
+          {t('admin.console.battery.save')}
         </Button>
         <Status status={status} />
       </div>
@@ -953,9 +945,9 @@ const CAMERA_DEFAULTS: CameraStream = {
 };
 
 const CAMERA_MODES: Array<{ value: CameraMode; label: string }> = [
-  { value: 'off', label: 'Off' },
-  { value: 'always', label: 'Always' },
-  { value: 'away', label: 'Only when nobody is home' },
+  { value: 'off', label: 'admin.console.camera.mode.off' },
+  { value: 'always', label: 'admin.console.camera.mode.always' },
+  { value: 'away', label: 'admin.console.camera.mode.away' },
 ];
 
 /** A record from a server too old to say: on meant always. */
@@ -965,10 +957,10 @@ function cameraMode(stream: CameraStream): CameraMode {
 
 /** The server's answer to "is the house empty?", in words, for `away`. */
 function houseWords(presence: CameraStream['presence']): string {
-  if (!presence) return 'Whether the house is empty is not known yet, so the camera stays off.';
-  if (presence.house_empty === true) return `The house is empty (${presence.reason}): the camera may stream.`;
-  if (presence.house_empty === false) return `The camera waits: ${presence.reason}.`;
-  return `The camera stays off: ${presence.reason}.`;
+  if (!presence) return t('admin.console.camera.house.unknown');
+  if (presence.house_empty === true) return t('admin.console.camera.house.empty', { reason: presence.reason });
+  if (presence.house_empty === false) return t('admin.console.camera.house.waits', { reason: presence.reason });
+  return t('admin.console.camera.house.off', { reason: presence.reason });
 }
 
 /** An RTSP publish URL the server will take (backend panels/tablet_camera.py has the full check). */
@@ -1035,29 +1027,27 @@ export function CameraStreamEditor({ panel, wall = false }: { panel: PanelInfo; 
   const rateOk = Number(bitrate) >= 100 && Number(bitrate) <= 8000;
   const hasUrl = url !== '' || Boolean(saved.has_url);
   const save = (body: CameraStreamUpdate, said: (now: CameraStream) => string) =>
-    run('Saving…', async () => {
+    run(t('admin.console.saving'), async () => {
       const now = await (wall ? api.screenCamera : api.tabletCamera)(panel.id, body);
       setSaved(now);
       setUrl('');
       return said(now);
     });
   return (
-    <section className="flex flex-col gap-xs" aria-label="Security camera">
-      <h3 className="m-0 text-sm">Security camera</h3>
+    <section className="flex flex-col gap-xs" aria-label={t('admin.console.camera.title')}>
+      <h3 className="m-0 text-sm">{t('admin.console.camera.title')}</h3>
       {wall ? (
         <p className="m-0 text-xs">{t('admin.houseCamera.intro')}</p>
       ) : (
         <p className="m-0 text-xs">
-          Sends this tablet&rsquo;s front camera to your go2rtc server as a live stream (H.264 over RTSP), even while the
-          screen is off. Nothing is recorded on the tablet. Frigate must then be given the stream as a camera
-          (<code>rtsp://&lt;host&gt;:8554/&lt;name&gt;</code>) to detect, record and recognise faces.
+          {inline('admin.console.camera.about', { address: <code>rtsp://&lt;host&gt;:8554/&lt;name&gt;</code> })}
         </p>
       )}
-      <Segmented label="When to stream" value={mode} onChange={setMode} options={CAMERA_MODES} />
+      <Segmented label={t('admin.console.camera.when')} value={mode} onChange={setMode}
+        options={CAMERA_MODES.map((option) => ({ ...option, label: t(option.label) }))} />
       {mode === 'away' && (
-        <p className="m-0 text-xs" role="note" aria-label="House">
-          Streams only while every household person is known to be out, as this server sees them; unknown counts as
-          home. {houseWords(saved.presence)}
+        <p className="m-0 text-xs" role="note" aria-label={t('admin.console.camera.houseLabel')}>
+          {t('admin.console.camera.away')} {houseWords(saved.presence)}
         </p>
       )}
       {!wall && panel.call_camera?.paused_stream && !panel.android?.camera_streaming && (
@@ -1073,35 +1063,31 @@ export function CameraStreamEditor({ panel, wall = false }: { panel: PanelInfo; 
       )}
       {!wall && (
         <div className="hda-row flex-wrap items-end gap-sm">
-          <Check label="Only while plugged in" checked={plugged} onChange={(event) => setPlugged(event.target.checked)} />
-          <Check label="Motion sensor" checked={motion} onChange={(event) => setMotion(event.target.checked)} />
+          <Check label={t('admin.console.camera.plugged')} checked={plugged} onChange={(event) => setPlugged(event.target.checked)} />
+          <Check label={t('admin.console.camera.motion')} checked={motion} onChange={(event) => setMotion(event.target.checked)} />
         </div>
       )}
       {!wall && (
         <p className="m-0 text-xs">
-          Motion is read from frames the camera already takes (face wake, the stream) and shown in Home Assistant as{' '}
-          <code>binary_sensor.&lt;tablet&gt;_motion</code>. The motion sensor setting also opens the camera for motion
-          when nothing else has it, which costs battery and warmth.
+          {inline('admin.console.camera.motionAbout', { entity: <code>binary_sensor.&lt;tablet&gt;_motion</code> })}
         </p>
       )}
       <div className="hda-row flex-wrap items-end gap-sm">
         <label className="hda-field">
-          <span className="hda-field__label">Stream URL</span>
+          <span className="hda-field__label">{t('admin.console.camera.url')}</span>
           <Input
             mono
             size="sm"
             autoComplete="off"
             spellCheck={false}
             value={url}
-            placeholder={saved.url ? `${saved.url} — type to change` : 'rtsp://192.0.2.10:8554/hall_tablet'}
+            placeholder={saved.url ? t('admin.console.camera.urlSaved', { url: saved.url }) : 'rtsp://192.0.2.10:8554/hall_tablet'}
             onChange={(event) => setUrl(event.target.value.trim())}
           />
-          <span className="hda-field__hint">
-            go2rtc&rsquo;s RTSP address and a stream name. A user and password may go in it; they are never shown again.
-          </span>
+          <span className="hda-field__hint">{t('admin.console.camera.urlHint')}</span>
         </label>
         <label className="hda-field">
-          <span className="hda-field__label">Size</span>
+          <span className="hda-field__label">{t('admin.console.camera.size')}</span>
           {wall && sizes.length > 0 ? (
             <Select value={resolution} onChange={(event) => setResolution(event.target.value)}>
               {(sizes.includes(resolution) ? sizes : [resolution, ...sizes]).map((size) => (
@@ -1114,7 +1100,7 @@ export function CameraStreamEditor({ panel, wall = false }: { panel: PanelInfo; 
           {wall && <span className="hda-field__hint">{t('admin.houseCamera.sizeHint')}</span>}
         </label>
         <label className="hda-field">
-          <span className="hda-field__label">Frames/s</span>
+          <span className="hda-field__label">{t('admin.console.camera.fps')}</span>
           <Input size="sm" type="number" min={1} max={30} value={fps} onChange={(event) => setFps(event.target.value)} />
         </label>
         <label className="hda-field">
@@ -1152,7 +1138,7 @@ export function CameraStreamEditor({ panel, wall = false }: { panel: PanelInfo; 
           size="tiny"
           variant="primary"
           disabled={!urlOk || !sizeOk || !fpsOk || !rateOk || (enabled && !hasUrl)}
-          title={!urlOk ? 'rtsp://host:8554/name' : enabled && !hasUrl ? 'Give the stream URL first' : undefined}
+          title={!urlOk ? 'rtsp://host:8554/name' : enabled && !hasUrl ? t('admin.console.camera.urlFirst') : undefined}
           onClick={() =>
             save(
               {
@@ -1170,22 +1156,22 @@ export function CameraStreamEditor({ panel, wall = false }: { panel: PanelInfo; 
               },
               (now) => {
                 const set = cameraMode(now);
-                if (set === 'away') return `Streaming to ${now.url} only when nobody is home.`;
-                return set === 'always' ? `Streaming to ${now.url}.` : 'Camera off.';
+                if (set === 'away') return t('admin.console.camera.savedAway', { url: now.url ?? '' });
+                return set === 'always' ? t('admin.console.camera.savedAlways', { url: now.url ?? '' }) : t('admin.console.camera.savedOff');
               },
             )}
         >
-          Save camera
+          {t('admin.console.camera.save')}
         </Button>
         {saved.has_url && (
           <Button
             size="tiny"
             onClick={() => {
               setMode('off');
-              save({ mode: 'off', url: null }, () => 'Stream URL cleared; camera off.');
+              save({ mode: 'off', url: null }, () => t('admin.console.camera.cleared'));
             }}
           >
-            Clear URL
+            {t('admin.console.camera.clear')}
           </Button>
         )}
         <Status status={status} />
@@ -1206,9 +1192,9 @@ export function ExitPinEditor({ panel }: { panel: PanelInfo }) {
   const [has, setHas] = useState(Boolean(panel.has_exit_pin));
   const { status, run } = useAction();
   return (
-    <div className="hda-row flex-wrap items-end gap-sm" aria-label="Exit PIN">
+    <div className="hda-row flex-wrap items-end gap-sm" aria-label={t('admin.console.pin.title')}>
       <label className="hda-field">
-        <span className="hda-field__label">Exit PIN</span>
+        <span className="hda-field__label">{t('admin.console.pin.title')}</span>
         <Input
           mono
           size="sm"
@@ -1216,33 +1202,33 @@ export function ExitPinEditor({ panel }: { panel: PanelInfo }) {
           inputMode="numeric"
           autoComplete="off"
           value={pin}
-          placeholder={has ? 'set — type to change' : '4 to 12 digits'}
+          placeholder={t(has ? 'admin.console.pin.set' : 'admin.console.pin.digits')}
           onChange={(event) => setPin(event.target.value.replace(/\D/g, ''))}
         />
-        <span className="hda-field__hint">Opens the app's hidden exit for maintenance. The tablet gets it with its next check-in.</span>
+        <span className="hda-field__hint">{t('admin.console.pin.hint')}</span>
       </label>
       <Button
         size="tiny"
         disabled={pin.length < 4 || pin.length > 12}
         onClick={() =>
-          run('Saving…', async () => {
+          run(t('admin.console.saving'), async () => {
             setHas((await api.tabletExitPin(panel.id, pin)).has_exit_pin);
             setPin('');
-            return 'Exit PIN set.';
+            return t('admin.console.pin.saved');
           })}
       >
-        Set PIN
+        {t('admin.console.pin.save')}
       </Button>
       {has && (
         <Button
           size="tiny"
           onClick={() =>
-            run('Clearing…', async () => {
+            run(t('admin.console.pin.clearing'), async () => {
               setHas((await api.tabletExitPin(panel.id, null)).has_exit_pin);
-              return 'Exit PIN cleared.';
+              return t('admin.console.pin.cleared');
             })}
         >
-          Clear PIN
+          {t('admin.console.pin.clear')}
         </Button>
       )}
       <Status status={status} />
@@ -1307,7 +1293,7 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
           return;
         }
         if (next) URL.revokeObjectURL(next.url);
-        if (Date.now() >= deadline) throw new Error('The panel did not send a picture in time');
+        if (Date.now() >= deadline) throw new Error(t('admin.console.shot.late'));
         await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
       }
     } finally {
@@ -1317,9 +1303,9 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
 
   useEffect(() => {
     loadEvents();
-    run('Asking the panel for its screen…', async () => {
+    run(t('admin.console.shot.asking'), async () => {
       await capture();
-      return 'Screen up to date';
+      return t('admin.console.shot.upToDate');
     });
     // First open only: later refreshes are the person's.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1339,12 +1325,12 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
     const pageHeight = report?.h || image.current.naturalHeight / dpr;
     const x = ((event.clientX - box.left) / box.width) * pageWidth;
     const y = ((event.clientY - box.top) / box.height) * pageHeight;
-    run('Tapping…', async () => {
+    run(t('admin.console.tap.tapping'), async () => {
       await api.remoteTap(panel.id, x, y);
       await new Promise((resolve) => { setTimeout(resolve, 700); });
       await capture();
       loadEvents();
-      return 'Tapped';
+      return t('admin.console.tap.done');
     });
   };
 
@@ -1355,14 +1341,14 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
       {/* Diagnostics: what the device reports about itself, rung by rung. The
           verdict is on the row; this is its evidence. */}
       <div>
-        <strong className="block text-sm">Readings</strong>
+        <strong className="block text-sm">{t('admin.console.readings')}</strong>
         <RungStrip rungs={rungsFor(panel)} />
       </div>
       <div className="flex flex-wrap items-center gap-sm">
         <strong dir="auto">{panel.name}</strong>
         {panel.health?.safe_mode && (
-          <span className="hda-chip hda-chip--warn" title="The recovery ladder ran out: GPU path off, reboots spaced two hours apart">
-            Safe mode
+          <span className="hda-chip hda-chip--warn" title={t('admin.console.safe.hint')}>
+            {t('admin.console.safe.chip')}
           </span>
         )}
         {panel.health?.compositor_fallback && (
@@ -1376,26 +1362,23 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
             size="tiny"
             onClick={async () => {
               if (!(await confirmDialog({
-                title: `Take ${isolate(panel.name)} out of safe mode?`,
-                body: 'Only once the fault behind it is fixed: the browser goes back to the GPU path, '
-                  + 'and if the wedge is still there the panel will start rebooting again.',
-                action: 'Leave safe mode',
+                title: t('admin.console.safe.confirm', { name: isolate(panel.name) }),
+                body: t('admin.console.safe.body'),
+                action: t('admin.console.safe.leave'),
                 tone: 'default',
               }))) return;
-              run('Telling the agent…', async () => {
+              run(t('admin.console.safe.telling'), async () => {
                 const result = await api.leaveSafeMode(panel.id);
-                return result.agent_connected
-                  ? 'The agent is going back to the normal flags.'
-                  : 'Sent — the agent is not connected right now and will hear it when it is.';
+                return t(result.agent_connected ? 'admin.console.safe.told' : 'admin.console.safe.queued');
               });
             }}
           >
-            Leave safe mode
+            {t('admin.console.safe.leave')}
           </Button>
         )}
         {fully && (
           <Button size="tiny" aria-expanded={guide} onClick={() => setGuide((open) => !open)}>
-            Switch to the Homeframe app
+            {t('admin.console.app.switchTo')}
           </Button>
         )}
         {tablet && (
@@ -1403,39 +1386,38 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
             <Button
               size="tiny"
               onClick={() =>
-                run('Installing the newest app…', async () => {
+                run(t('admin.console.app.installing'), async () => {
                   const result = await api.tabletInstall(panel.id);
-                  return `Installed ${result.apk}.`;
+                  return t('admin.console.app.installed', { apk: result.apk });
                 })}
             >
-              Update app
+              {t('admin.console.app.update')}
             </Button>
             <Button
               size="tiny"
-              title="Installs the newest app once nobody has touched the tablet for five minutes"
+              title={t('admin.console.app.idleHint')}
               onClick={() =>
-                run('Queueing…', async () => {
+                run(t('admin.console.app.queueing'), async () => {
                   await api.tabletUpdateWhenIdle([panel.id]);
-                  return 'It will update the next time nobody is using it.';
+                  return t('admin.console.app.queued');
                 })}
             >
-              Update when idle
+              {t('admin.console.app.idle')}
             </Button>
-            <Button size="tiny" aria-expanded={guide} onClick={() => setGuide((open) => !open)}>Reinstall</Button>
+            <Button size="tiny" aria-expanded={guide} onClick={() => setGuide((open) => !open)}>{t('admin.console.app.reinstall')}</Button>
             {panel.fully_host && (
               <Button
                 size="tiny"
                 onClick={async () => {
                   if (!(await confirmDialog({
-                    title: `Switch ${isolate(panel.name)} back to Fully Kiosk?`,
-                    body: 'The screen gets a new key and Fully is pointed at it; the app stops working. '
-                      + 'On the tablet, choose Fully as the home app again.',
-                    action: 'Switch back',
+                    title: t('admin.console.fully.confirm', { name: isolate(panel.name) }),
+                    body: t('admin.console.fully.body'),
+                    action: t('admin.console.fully.action'),
                   }))) return;
-                  run('Switching back…', async () => (await api.tabletSwitchBack(panel.id)).note);
+                  run(t('admin.console.fully.switching'), async () => (await api.tabletSwitchBack(panel.id)).note);
                 }}
               >
-                Switch back to Fully
+                {t('admin.console.fully.button')}
               </Button>
             )}
           </>
@@ -1443,52 +1425,52 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
         {panel.kind !== 'fully' && !tablet && !ipad && !usbPort && (
           <Button
             size="tiny"
-            title={`For a screen powered from the ${computer}'s USB: lets Restart screen turn it off and on`}
+            title={t('admin.console.restart.setupHint', { computer })}
             onClick={() => setAskPort(true)}
           >
-            Set up Restart screen
+            {t('admin.console.restart.setup')}
           </Button>
         )}
         {panel.kind !== 'fully' && !tablet && !ipad && usbPort && (
           <Button
             size="tiny"
-            title={`Turns the screen's power off and on from the ${computer}'s USB, for a monitor that has gone blank while the ${computer} still draws`}
+            title={t('admin.console.restart.hint', { computer })}
             onClick={() =>
-              run('Restarting the screen…', async () => {
+              run(t('admin.console.restart.restarting'), async () => {
                 const result = await api.restartScreen(panel.id);
                 return result.delivered
-                  ? `Asked the ${computer} to restart the screen — it goes dark for a few seconds.`
-                  : 'The agent did not take it.';
+                  ? t('admin.console.restart.asked', { computer })
+                  : t('admin.console.restart.notTaken');
               })}
           >
-            Restart screen
+            {t('admin.console.restart.button')}
           </Button>
         )}
         {panel.kind !== 'fully' && !tablet && !ipad && usbPort && (
           <label
             className="hda-row gap-xs items-center text-sm"
-            title="For a monitor that sometimes stays black when it should come back on: restarts it each time it wakes, a few dark seconds instead of a stuck screen"
+            title={t('admin.console.restart.wakeHint')}
           >
             <input
               type="checkbox"
               checked={restartOnWake}
               onChange={(event) => {
                 const on = event.target.checked;
-                run(on ? 'Turning on…' : 'Turning off…', async () => {
+                run(t(on ? 'admin.console.restart.turningOn' : 'admin.console.restart.turningOff'), async () => {
                   await api.updatePanel(panel.id, { screen_restart_on_wake: on });
                   setRestartOnWake(on);
-                  return on ? 'The screen restarts each time it wakes.' : 'The screen is left alone when it wakes.';
+                  return t(on ? 'admin.console.restart.wakeOn' : 'admin.console.restart.wakeOff');
                 });
               }}
             />
-            Restart it when it wakes
+            {t('admin.console.restart.wake')}
           </label>
         )}
-        <Button size="tiny" disabled={capturing} onClick={() => run('Refreshing…', async () => { await capture(); return 'Screen up to date'; })}>
-          {capturing ? 'Capturing…' : 'Refresh screen'}
+        <Button size="tiny" disabled={capturing} onClick={() => run(t('admin.console.shot.refreshing'), async () => { await capture(); return t('admin.console.shot.upToDate'); })}>
+          {t(capturing ? 'admin.console.shot.capturing' : 'admin.console.shot.refresh')}
         </Button>
-        <Button size="tiny" onClick={loadEvents}>Refresh history</Button>
-        <Button size="tiny" onClick={onClose}>Close</Button>
+        <Button size="tiny" onClick={loadEvents}>{t('admin.console.history.refresh')}</Button>
+        <Button size="tiny" onClick={onClose}>{t('admin.console.close')}</Button>
       </div>
 
       {(tablet || ipad) && <TabletFacts panel={panel} />}
@@ -1514,11 +1496,10 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
       {askPort && (
         <div className="hda-row gap-sm flex-wrap items-end">
           <label className="hda-field">
-            <span className="hda-field__label">Screen’s USB port</span>
+            <span className="hda-field__label">{t('admin.console.usb.label')}</span>
             <Input mono size="sm" value={portDraft} placeholder="1-1.2" onChange={(event) => setPortDraft(event.target.value.trim())} />
             <span className="hda-field__hint">
-              Only for a screen powered from the {computer}’s USB. On the {computer}, <code>sudo uhubctl</code> lists the ports; the
-              screen is the one naming it (“1-1” hub, port 2 → 1-1.2).
+              {inline('admin.console.usb.hint', { command: <code>sudo uhubctl</code> }, { computer })}
             </span>
           </label>
           <Button
@@ -1526,16 +1507,16 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
             variant="primary"
             disabled={!/^[0-9]+-[0-9]+(\.[0-9]+)+$/.test(portDraft)}
             onClick={() =>
-              run('Saving…', async () => {
+              run(t('admin.console.saving'), async () => {
                 await api.updatePanel(panel.id, { screen_usb_port: portDraft });
                 setUsbPort(portDraft);
                 setAskPort(false);
-                return 'Saved — Restart screen is ready.';
+                return t('admin.console.usb.saved');
               })}
           >
-            Save
+            {t('admin.console.usb.save')}
           </Button>
-          <Button size="tiny" onClick={() => setAskPort(false)}>Cancel</Button>
+          <Button size="tiny" onClick={() => setAskPort(false)}>{t('admin.console.usb.cancel')}</Button>
         </div>
       )}
 
@@ -1545,32 +1526,32 @@ export function PanelConsole({ panel, onClose, hideAudio = false }: {
             <img
               ref={image}
               src={shot.url}
-              alt={`What ${panel.name} is showing`}
+              alt={t('admin.console.shot.alt', { name: panel.name })}
               className={`h-auto w-full rounded-lg border border-rule ${fully ? '' : 'cursor-crosshair'}`}
               onClick={tap}
             />
           ) : (
-            <div className="hda-empty" data-nothing-to-do="">{capturing ? 'Waiting for the screen…' : 'No picture yet.'}</div>
+            <div className="hda-empty" data-nothing-to-do="">{t(capturing ? 'admin.console.shot.waiting' : 'admin.console.shot.none')}</div>
           )}
           <figcaption>
-            {shot ? `Taken ${when(shot.takenAt)}` : ''}
-            {!fully && shot ? ' · click the picture to tap the panel there' : ''}
-            {report ? ` · showing ${report.face ?? 'the board'}`
-              + `${report.page_id ? `, page ${report.page_id}` : ''}`
-              + `${report.active ? ', in use now' : ''}`
+            {shot ? t('admin.console.shot.taken', { when: when(shot.takenAt) }) : ''}
+            {!fully && shot ? ` · ${t('admin.console.shot.tapHint')}` : ''}
+            {report ? ` · ${t('admin.console.report.showing', { face: report.face ?? t('admin.console.report.board') })}`
+              + `${report.page_id ? `, ${t('admin.console.report.page', { page: report.page_id })}` : ''}`
+              + `${report.active ? `, ${t('admin.console.report.active')}` : ''}`
               + `${report.viewport?.w ? `, ${report.viewport.w}×${report.viewport.h} @${report.viewport.dpr}x` : ''}`
-              + `${report.render_errors ? `, ${report.render_errors} widget error(s)` : ''}` : ''}
+              + `${report.render_errors ? `, ${t('admin.console.report.errors', { count: report.render_errors })}` : ''}` : ''}
           </figcaption>
         </figure>
 
-        <section tabIndex={0} className="max-h-105 overflow-auto [&_ol]:m-0 [&_ol]:grid [&_ol]:list-none [&_ol]:gap-1 [&_ol]:p-0 [&_ol]:text-xs [&_time]:me-1.5 [&_time]:text-ink-2 [&_time]:tabular-nums" aria-label="History">
-          <h4 className="mt-0 mb-xs">History</h4>
+        <section tabIndex={0} className="max-h-105 overflow-auto [&_ol]:m-0 [&_ol]:grid [&_ol]:list-none [&_ol]:gap-1 [&_ol]:p-0 [&_ol]:text-xs [&_time]:me-1.5 [&_time]:text-ink-2 [&_time]:tabular-nums" aria-label={t('admin.console.history.title')}>
+          <h4 className="mt-0 mb-xs">{t('admin.console.history.title')}</h4>
           {eventsError ? (
             <p className="hda-empty text-alert" data-nothing-to-do="">{t('admin.screen.historyFailed', { error: eventsError })}</p>
           ) : events === null ? (
-            <p className="hda-empty" data-nothing-to-do="">Loading…</p>
+            <p className="hda-empty" data-nothing-to-do="">{t('admin.console.history.loading')}</p>
           ) : events.length === 0 ? (
-            <p className="hda-empty" data-nothing-to-do="">Nothing recorded yet.</p>
+            <p className="hda-empty" data-nothing-to-do="">{t('admin.console.history.none')}</p>
           ) : (
             <ol>
               {events.map((event, index) => (
