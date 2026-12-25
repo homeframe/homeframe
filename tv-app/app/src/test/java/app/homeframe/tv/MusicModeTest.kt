@@ -39,6 +39,14 @@ class MusicModeTest {
         assertNull(MusicModeLogic.parse(json.parseToJsonElement("[1]")))
     }
 
+    @Test fun aRoomThatCouldNotJoinCarriesItsProblem() {
+        val room = MusicModeLogic.parse(json.parseToJsonElement(
+            """{"active": true, "rooms": [{"id": "den", "name": "Den", "in": true, "problem": "join_unseen"},
+              {"id": "kitchen", "name": "Kitchen", "in": true}]}"""))!!.rooms
+        assertEquals("join_unseen", room[0].problem)
+        assertNull(room[1].problem)
+    }
+
     @Test fun theDirectivesAndTheirCommandForm() {
         val state = MusicModeLogic.directive(json.parseToJsonElement("""{"type":"music_mode","state":$sessionJson}""").jsonObject)
         assertTrue(state is MusicDirective.State && state.session.active)

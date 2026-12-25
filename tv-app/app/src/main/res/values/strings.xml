@@ -35,7 +35,7 @@
     <string name="pair_connect">Connect</string>
     <string name="pair_search_again">Search again</string>
     <!-- %1$s: the server's address -->
-    <string name="pair_cant_reach">Can\'t reach %1$s. Trying again…</string>
+    <string name="pair_cant_reach">Can't reach %1$s. Trying again…</string>
     <string name="pair_lost_server">Lost the server for a moment. Asking for a new code…</string>
     <string name="pair_code_how">In the Homeframe admin, open Screens → Add a screen. Choose this TV under Found on your network, or enter this code:</string>
     <!-- %1$s: the server's address -->
@@ -149,7 +149,7 @@
     <string name="cameras_hint_unmute">"◀ ▶  switch camera     OK  unmute     Back  all cameras"</string>
     <string name="cameras_reconnecting">Reconnecting…</string>
     <string name="cameras_connecting">Connecting…</string>
-    <string name="cameras_cant_reach">Can\'t reach the camera</string>
+    <string name="cameras_cant_reach">Can't reach the camera</string>
     <string name="cameras_recent">RECENT ACTIVITY</string>
     <string name="cameras_nothing_seen">Nothing seen lately</string>
     <string name="cameras_no_connection">No camera connection</string>
@@ -531,6 +531,7 @@
     <string name="mm_mute">Mute</string>
     <string name="mm_unavailable">Unavailable</string>
     <string name="mm_room_playing">"Playing  ·  OK to remove"</string>
+    <string name="mm_room_cannot_join">"Can't join  ·  restart the speaker"</string>
     <string name="mm_room_not_in">"Not in  ·  OK to add"</string>
     <string name="mm_room_tv_sound">"  ·  TV sound"</string>
     <string name="mm_this_tv">"  (this TV)"</string>

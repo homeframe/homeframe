@@ -24,6 +24,8 @@ import kotlinx.serialization.json.putJsonArray
     @SerialName("in") val inSession: Boolean = false,
     val available: Boolean = true, val audio: String = "speaker", val tv: String? = null,
     val volume: Int? = null, val muted: Boolean = false,
+    /** Why a chosen room is not playing ("join_failed", "join_unseen"); null when it is fine. */
+    val problem: String? = null,
 )
 
 @Serializable data class MusicNowPlaying(

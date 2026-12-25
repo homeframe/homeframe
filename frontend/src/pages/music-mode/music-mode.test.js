@@ -112,6 +112,24 @@ describe('a running session', () => {
     expect(a.root.querySelector('.hd-mm__where').textContent).toBe(b.root.querySelector('.hd-mm__where').textContent);
   });
 
+  it('a room whose speaker could not join says why and does not look like it plays', async () => {
+    const view = mount();
+    await wait();
+    const now = getMusicMode();
+    setMusicMode({
+      ...now,
+      rooms: now.rooms.map((room) => (room.id === 'office'
+        ? { ...room, in: true, playing: false, problem: 'join_unseen' } : room)),
+    });
+    await wait();
+    const row = [...view.root.querySelectorAll('.hd-mm__level')].find((r) => r.textContent.includes('Office'));
+    expect(row.querySelector('.hd-mm__roomproblem').textContent)
+      .toBe("Office's speaker can't see the other speakers. Restarting that speaker usually fixes it.");
+    expect(row.querySelector('.hd-mm__roomproblem').hidden).toBe(false);
+    const kitchen = [...view.root.querySelectorAll('.hd-mm__level')].find((r) => r.textContent.includes('Kitchen'));
+    expect(kitchen.querySelector('.hd-mm__roomproblem').hidden).toBe(true);
+  });
+
   it('adds a room at once, and takes it back when the server says no', async () => {
     const notify = vi.fn();
     const view = mount({ notify });

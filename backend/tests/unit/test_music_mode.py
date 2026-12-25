@@ -938,11 +938,61 @@ async def test_a_refused_join_is_backed_off_and_stays_reported(sonos) -> None:
     assert state["consistency"]["ok"] is False
     assert state["consistency"]["drift"][0]["failed"] >= 1
     assert by_room(state)["living"]["playing"] is False
-    await mode.reconcile("test", now=1011.0)                  # the first backoff is over
+    await mode.reconcile("test", now=1031.0)                  # the first backoff is over
     assert len(link.joined) == tries + 2
     house.refuse_join = False
-    await mode.reconcile("test", now=1100.0)
+    await mode.reconcile("test", now=1200.0)
     assert mode.state()["consistency"]["ok"] is True
+    assert by_room(mode.state())["living"]["problem"] is None
+    assert by_room(mode.state())["living"]["playing"] is True
+
+
+async def test_a_room_that_cannot_join_says_why_and_stays_chosen(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+    state = await mode.start(["office", "living"])
+    living = by_room(state)["living"]
+    assert living["in"] is True and living["playing"] is False
+    assert living["problem"] == "join_failed"
+    assert by_room(state)["office"]["problem"] is None
+
+
+async def test_a_sonos_501_says_the_speaker_cannot_see_the_others(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+
+    async def refuse(leader, members):
+        link.joined.append((leader, list(members)))
+        return "Error on Office (UPnP error code 501): UPnP Error 501 received: Action Failed"
+
+    link.speaker_join = refuse
+    state = await mode.start(["office", "living"])
+    assert by_room(state)["living"]["problem"] == "join_unseen"
+
+
+async def test_the_repair_backs_off_up_to_ten_minutes_and_a_readd_resets_it(sonos) -> None:
+    mode, music, link, _, house = sonos
+    house.refuse_join = True
+    await mode.start(["office", "living"])
+    now = 1000.0
+    seen = []
+    for _ in range(7):
+        before = len(link.joined)
+        await mode.reconcile("test", now=now)
+        assert len(link.joined) == before + 1
+        gap = mode._repairs["p-living"]["next"] - now
+        seen.append(gap)
+        await mode.reconcile("test", now=now + gap - 1)          # still backing off
+        assert len(link.joined) == before + 1
+        now += gap
+    assert seen == [30.0, 60.0, 120.0, 300.0, 600.0, 600.0, 600.0]
+    await mode.change_rooms(remove=["living"])
+    assert "p-living" not in mode._repairs
+    await mode.change_rooms(add=["living"])
+    before = len(link.joined)
+    await mode.reconcile("test", now=now + 1)
+    assert len(link.joined) == before + 1                       # not waiting out the old backoff
+    assert mode._repairs["p-living"]["next"] - (now + 1) == 30.0
 
 
 async def test_the_ticker_reconciles_while_a_session_is_on(sonos) -> None:

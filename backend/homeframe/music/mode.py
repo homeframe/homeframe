@@ -77,7 +77,7 @@ RECONCILE_EVERY = 30.0
 # A grouping change settles in the speakers before it is checked (seconds).
 RECONCILE_SETTLE = 3.0
 # A repair that did not take is tried again after these (seconds), then the last.
-REPAIR_BACKOFF = (10.0, 30.0, 60.0, 120.0, 300.0)
+REPAIR_BACKOFF = (30.0, 60.0, 120.0, 300.0, 600.0)
 # The session commands kept for the admin's log (GET /api/music/mode/log).
 COMMAND_LOG_SIZE = 200
 # A silent stream (see `_stream_stall`): how long a suspect has to last before
@@ -299,6 +299,10 @@ class MusicMode:
         # The reconciler: when it last looked, and each repair's failures and next try.
         self._last_reconcile: float | None = None
         self._repairs: dict[str, dict[str, float]] = {}
+        # Rooms whose join the speaker itself refused: player -> "join_failed", or
+        # "join_unseen" (a Sonos UPnP 501: it cannot see the other speakers). The room
+        # stays chosen, so it rejoins once it can, but it is not playing and says why.
+        self._join_problems: dict[str, str] = {}
         # The silent-stream watch: the current suspect, the restart in flight,
         # when the last restart was and how many each track has had.
         self._suspect: dict[str, Any] | None = None
@@ -735,11 +739,16 @@ class MusicMode:
                 playing = session_playing and room.player_id in grouped
             else:
                 playing = inside and their_state == "playing"
+            problem = self._join_problems.get(room.player_id) if inside else None
+            if problem:
+                playing = False
             rooms.append({
                 "id": room.id, "name": room.name, "in": inside,
                 "available": self._available(room), "audio": room.audio, "tv": room.tv,
                 "volume": volume, "muted": bool(player.get("volume_muted")),
                 "playing": playing,
+                # Why a chosen room is not playing ("join_failed", "join_unseen"), or None.
+                "problem": problem,
             })
             if inside and isinstance(volume, int | float):
                 levels.append(int(volume))
@@ -1363,9 +1372,21 @@ class MusicMode:
             for member in missing:
                 self._native[member] = leader
             self._save()
+            for member in missing:
+                self._join_problems.pop(member, None)
             log.info("music_mode_grouped_natively", leader=leader, members=missing)
         else:
-            log.warning("music_mode_group_failed", leader=leader, members=missing, error=problem)
+            # A Sonos that lost sight of its household answers UPnP 501 "Action Failed".
+            code = "join_unseen" if "UPnP error code 501" in problem else "join_failed"
+            fresh = [m for m in missing if self._join_problems.get(m) != code]
+            for member in missing:
+                self._join_problems[member] = code
+            attempts = max((int((self._repairs.get(m) or {}).get("fails", 0)) for m in missing),
+                           default=0)
+            # Once, then once per backoff step (the reconciler only asks when one is due).
+            (log.warning if fresh else log.info)(
+                "music_mode_group_failed", leader=leader, members=missing, error=problem,
+                reason=code, attempt=attempts + 1)
         return problem
 
     # --- the reconciler -----------------------------------------------------------
@@ -1417,14 +1438,19 @@ class MusicMode:
             for player in list(self._repairs):
                 if player not in m["missing"] and player not in m["extra"]:
                     self._repairs.pop(player, None)
+            for player in list(self._join_problems):
+                if player not in m["missing"]:
+                    self._join_problems.pop(player, None)
             if not (m["missing"] or m["extra"] or m["foreign"]):
                 return self.consistency(m)
-            log.warning("music_mode_drift", reason=reason, source=m["source"],
-                        missing=self._room_ids(m["missing"]), extra=self._room_ids(m["extra"]),
-                        foreign=m["foreign"])
             leader = self._leader
             joining = [p for p in m["missing"] if self._due(p, now)]
             leaving = [p for p in m["extra"] if self._due(p, now)]
+            # A drift every check sees but nothing is due to repair is not news again.
+            (log.warning if joining or leaving or m["foreign"] else log.debug)(
+                "music_mode_drift", reason=reason, source=m["source"],
+                missing=self._room_ids(m["missing"]), extra=self._room_ids(m["extra"]),
+                foreign=m["foreign"])
             if joining and leader:
                 await self._soft("players/cmd/group_many",
                                  {"target_player": leader, "child_player_ids": joining})
@@ -1558,6 +1584,8 @@ class MusicMode:
                 # woken twice, one removal left it in), 2026-11-27.
                 if room.id in self._rooms_in or not self._available(room):
                     continue
+                self._repairs.pop(room.player_id, None)
+                self._join_problems.pop(room.player_id, None)
                 await self._snapshot(room)
                 quiet = (join_levels or {}).get(room.id)
                 if quiet is not None:

@@ -571,6 +571,7 @@ private fun RoomChip(r: MusicRoom, mine: Boolean, look: Look, modifier: Modifier
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(when {
                 !r.available -> stringResource(R.string.mm_unavailable)
+                r.inSession && r.problem != null -> stringResource(R.string.mm_room_cannot_join)
                 r.inSession -> stringResource(R.string.mm_room_playing) + if (r.audio == "tv") stringResource(R.string.mm_room_tv_sound) else ""
                 else -> stringResource(R.string.mm_room_not_in) + if (r.audio == "tv") stringResource(R.string.mm_room_tv_sound) else ""
             }, style = TextStyle(fontFamily = LocalLook.current.font, fontSize = 15.sp), maxLines = 1)

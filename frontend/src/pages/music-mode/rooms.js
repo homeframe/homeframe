@@ -7,10 +7,21 @@
 
 import { NAME, el } from '../../core/dom.js';
 import { isolate } from '../../core/format.js';
+import { t } from '../../core/i18n.js';
 import { createSlider } from '../../core/slider.js';
 import { createRoomChip } from '../music/room-chip.js';
 import { switchButton } from '../window-parts.js';
 import { emptyNote, iconButton, percentReadout, setGlyph } from './parts.js';
+
+/**
+ * Why a chosen room is not playing, in words ('' when it has no problem): the
+ * speaker refused to join the group (the server's `problem` code).
+ */
+export function roomProblem(room) {
+  if (!room?.in || !room.problem) return '';
+  const key = room.problem === 'join_unseen' ? 'music.room.joinUnseen' : 'music.room.joinFailed';
+  return t(key, { room: isolate(room.name) });
+}
 
 /** The chips. `onToggle(room)` decides what a tap means (join/leave, or pick). */
 export function createRoomChips({ label = 'Rooms', onToggle }) {
@@ -64,8 +75,10 @@ export function createRoomLevels({ controller }) {
       controller.setMute(!rows.get(room.id).room.muted, room.id);
     }, { className: 'hd-mm__mute' });
     const name = el('span', { class: 'hd-mm__levelname', text: room.name, attrs: { ...NAME } });
-    const row = el('div', { class: 'hd-mm__level', children: [name, mute, slider.root, pct] });
-    return { row, slider, mute, pct, name, room };
+    const why = el('small', { class: 'hd-mm__roomproblem', attrs: { role: 'status' } });
+    why.hidden = true;
+    const row = el('div', { class: 'hd-mm__level', children: [name, mute, slider.root, pct, why] });
+    return { row, slider, mute, pct, name, why, room };
   }
 
   function paint(rooms) {
@@ -88,6 +101,10 @@ export function createRoomLevels({ controller }) {
       entry.mute.setAttribute('aria-label', `${room.muted ? 'Unmute' : 'Mute'} ${isolate(room.name)}`);
       entry.row.classList.toggle('is-muted', room.muted);
       entry.row.classList.toggle('is-off', !room.available);
+      const problem = roomProblem(room);
+      entry.why.hidden = !problem;
+      if (entry.why.textContent !== problem) entry.why.textContent = problem;
+      entry.row.classList.toggle('is-failing', Boolean(problem));
     }
     // In the session's order, whatever order they joined in.
     const ordered = inRooms.map((room) => rows.get(room.id).row);
@@ -181,7 +198,9 @@ export function createRoomList({ controller }) {
       const entry = rows.get(room.id);
       entry.room = room;
       if (entry.name.textContent !== room.name) entry.name.textContent = room.name;
-      const says = !room.available ? 'Unavailable' : room.in ? (room.muted ? 'Muted' : 'Playing here') : 'Not playing';
+      const problem = roomProblem(room);
+      const says = !room.available ? 'Unavailable' : problem || (room.in ? (room.muted ? 'Muted' : 'Playing here') : 'Not playing');
+      entry.row.classList.toggle('is-failing', Boolean(problem));
       if (entry.state.textContent !== says) entry.state.textContent = says;
       entry.toggle.classList.toggle('is-on', room.in);
       entry.toggle.setAttribute('aria-checked', String(room.in));

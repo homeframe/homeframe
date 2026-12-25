@@ -65,5 +65,7 @@
   "music.youtube.untitled": "YouTube Music",
   "music.youtube.notALink": "Das ist kein Link zu einem YouTube-Song, -Album oder einer Playlist.",
   "music.youtube.none": "Um YouTube-Links auf den Lautsprechern abzuspielen, braucht Music Assistant YouTube Music.",
-  "music.youtube.failed": "Music Assistant hat nicht geantwortet. Versuch es noch mal."
+  "music.youtube.failed": "Music Assistant hat nicht geantwortet. Versuch es noch mal.",
+  "music.room.joinFailed": "Der Lautsprecher von {room} konnte nicht beitreten. Meist hilft ein Neustart des Lautsprechers.",
+  "music.room.joinUnseen": "Der Lautsprecher von {room} sieht die anderen Lautsprecher nicht. Meist hilft ein Neustart des Lautsprechers."
 }

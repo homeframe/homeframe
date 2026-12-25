@@ -1,0 +1,1 @@
+- **Music mode (#324):** a room whose speaker refuses to join the group no longer shows as playing. It stays chosen, says why ("Living Room's speaker couldn't join. Restarting that speaker usually fixes it."), and the server retries with a longer wait each time, up to ten minutes, instead of every minute or so. The TV app says the room can't join.
