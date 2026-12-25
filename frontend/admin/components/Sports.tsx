@@ -17,15 +17,25 @@ import { useAction, StatusLine } from './action';
 import { Section } from './Shell';
 import { Button, Chip, Empty, Field, Input, Note, RowForm, Select } from './ui/ad';
 
-/** "Sun, Dec 27, 10:00 AM" in the admin's language; the day alone when the hour is not set. */
-function when(start: string, timeKnown: boolean): string {
+/**
+ * "Sun, Dec 27, 10:00 AM" in the admin's language, on the house's clock (`zone`,
+ * the server's: a game at 1 PM in New York is 10 AM at home, wherever the admin
+ * is opened from); the day alone when the hour is not set.
+ */
+export function when(start: string, timeKnown: boolean, zone: string | null = null): string {
   const date = new Date(start);
   const day: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
-  return date.toLocaleString(formatLocale(), timeKnown ? { ...day, hour: 'numeric', minute: '2-digit' } : day);
+  const options = timeKnown ? { ...day, hour: 'numeric' as const, minute: '2-digit' as const } : day;
+  try {
+    return date.toLocaleString(formatLocale(), { ...options, timeZone: zone || undefined });
+  } catch {
+    // A zone this browser doesn't know: its own clock.
+    return date.toLocaleString(formatLocale(), options);
+  }
 }
 
-/** The line under a team: what its tile says now, in the admin's words. */
-export function nowWords(team: FollowedTeam): string {
+/** The line under a team: what its tile says now, in the admin's words, on the house's clock. */
+export function nowWords(team: FollowedTeam, zone: string | null = null): string {
   if (team.error && !team.game && !team.next) return t('admin.sports.now.error', { error: team.error });
   const game = team.game;
   const score = game?.score ? `${game.score.team}–${game.score.opponent}` : '—';
@@ -34,13 +44,13 @@ export function nowWords(team: FollowedTeam): string {
   if (team.show === 'next' && game) {
     const other = game.opponent.short || game.opponent.name;
     const against = t(game.home ? 'admin.sports.vs' : 'admin.sports.at', { team: other });
-    const at = when(game.start, game.time_known);
+    const at = when(game.start, game.time_known, zone);
     return t('admin.sports.now.next', {
       when: game.network ? t('admin.sports.on', { when: at, network: game.network }) : at,
       against,
     });
   }
-  if (team.next) return t('admin.sports.now.later', { when: when(team.next.start, team.next.time_known) });
+  if (team.next) return t('admin.sports.now.later', { when: when(team.next.start, team.next.time_known, zone) });
   return t('admin.sports.now.none');
 }
 
@@ -112,7 +122,7 @@ export function Sports() {
                 <span className="hda-rowitem__meta">
                   {leagues.find((entry) => entry.id === team.league)?.name ?? ''} · {team.source === 'teamtracker' ? t('admin.sports.source.teamtracker') : t('admin.sports.source.espn')}
                 </span>
-                <span className="hda-rowitem__meta" data-sports-now={team.show}>{nowWords(team)}</span>
+                <span className="hda-rowitem__meta" data-sports-now={team.show}>{nowWords(team, followed.zone ?? null)}</span>
               </span>
               <span className="hda-rowitem__actions">
                 <Button variant="quiet" aria-label={t('admin.sports.remove.name', { name: team.name })} onClick={() => unfollow(team)}>

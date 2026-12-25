@@ -19,7 +19,7 @@ vi.mock('../api/sports', () => ({
 
 import { sportsApi } from '../api/sports';
 import type { FollowedTeam } from '../api/sports';
-import { matching, nowWords, Sports } from './Sports';
+import { matching, nowWords, Sports, when } from './Sports';
 
 const mocked = sportsApi as unknown as Record<string, ReturnType<typeof vi.fn>>;
 
@@ -115,5 +115,17 @@ describe('the words', () => {
     expect(nowWords({ ...KRAKEN, show: 'quiet', game: null, next: { start: '2027-03-01T03:00:00Z', time_known: false, home: true, opponent: { name: 'x', short: 'x', abbr: 'X' } } }))
       .toMatch(/^Nothing this week\. Next game \w+, \w+ \d+$/);
     expect(nowWords({ ...KRAKEN, show: 'quiet', game: null, error: 'ESPN is busy (429)' })).toBe("Couldn't read its games yet: ESPN is busy (429)");
+  });
+
+  it('says game times on the house’s clock, whatever zone the browser is in (#311)', () => {
+    const plain = (text: string) => text.replace(/\s/g, ' ');
+    // 1 PM in New York is 10 AM on the Pacific coast, and the next day already in Tokyo at 3 AM.
+    expect(plain(when('2026-12-27T18:00:00Z', true, 'America/Los_Angeles'))).toBe('Sun, Dec 27, 10:00 AM');
+    expect(plain(when('2026-12-27T18:00:00Z', true, 'America/New_York'))).toBe('Sun, Dec 27, 1:00 PM');
+    expect(plain(when('2026-12-27T18:00:00Z', false, 'Asia/Tokyo'))).toBe('Mon, Dec 28');
+    // A zone the browser doesn't know: its own clock, not an error.
+    expect(when('2026-12-27T18:00:00Z', true, 'Nowhere/Else')).toMatch(/Dec 2[78]/);
+    const next = { ...KRAKEN, show: 'next' as const, game: { ...KRAKEN.game!, state: 'pre' as const, start: '2026-12-27T18:00:00Z', time_known: true, network: 'CBS' } };
+    expect(plain(nowWords(next, 'America/Los_Angeles'))).toContain('Sun, Dec 27, 10:00 AM');
   });
 });

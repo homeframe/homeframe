@@ -37,6 +37,8 @@ ROUTES: tuple[tuple[frozenset[str], re.Pattern[str], str], ...] = (
     # Asking Seerr for a title is an adult's, as on the TVs (#103).
     (_WRITE, re.compile(r"^/api/media/request$"), "media_request"),
     (_WRITE, re.compile(r"^/api/rooms/[^/]+/tv(/|$)"), "media"),
+    # "Watch on <TV>" from the Sports tile (#311) opens an app on a TV, as its remote does.
+    (_WRITE, re.compile(r"^/api/sports/watch$"), "media"),
     (_WRITE, re.compile(r"^/api/alarms/sleep/"), "media"),
     (frozenset({"POST"}), re.compile(r"^/api/ha/calendar/event/delete$"), "destructive"),
     (frozenset({"POST"}), re.compile(r"^/api/mealie/mealplan/clear$"), "destructive"),

@@ -6,3 +6,10 @@
   content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%;
   background: var(--hd-win-attention, currentColor);
 }
+
+/* "Watch on <TV>" (#311, src/pages/window-sports-watch.js): the score or the start
+   as the tile says it, large, then one pill per app a TV has that carries the game. */
+.hd-sports-watch__now { display: flex; align-items: baseline; gap: .6em; margin: 0 0 1rem; }
+.hd-sports-watch__now strong { font-size: 2.4em; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hd-sports-watch__now span { opacity: .8; }
+.hd-sports-watch__apps { margin-bottom: .5rem; }

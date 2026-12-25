@@ -654,7 +654,9 @@ fun AtHome(cfg: TvConfig, look: Look, states: Map<String, EntityState>, guest: B
         ?.let { InfoPanel.Line(it, alert = WeatherAlerts.loud(alerts), icon = "!") }
     // trash day (#136), the evening before and on the day; only when this TV's editor ticked it
     val trash = InfoPanel.trash(Repo.bundle.collectAsState().value.trash, cfg.info_panel)
-    val lines = (listOfNotNull(official, trash, rainSoon) + InfoPanel.lines(cfg.info_panel, states, guest, cfg, Prefs.room) + listOfNotNull(tomorrow)).take(max)
+    // a followed team on now or playing today (#311, Sports.kt), from the server
+    val sport = sportsLines()
+    val lines = (listOfNotNull(official, trash, rainSoon) + sport + InfoPanel.lines(cfg.info_panel, states, guest, cfg, Prefs.room) + listOfNotNull(tomorrow)).take(max)
     if (lines.isEmpty()) return
     Column(Modifier.width(380.dp).glass(look).padding(22.dp, 18.dp)) {
         CardTitle(stringResource(R.string.home_at_home), look)

@@ -91,6 +91,9 @@ def game(state: dict[str, Any]) -> dict[str, Any] | None:
         "broadcasts": found,
         "network": networks[0] if networks else None,
         "last_play": str(attrs.get("last_play") or "").strip() or None,
+        # TeamTracker does not say which part of the season a game is in.
+        "stage": None,
+        "round": None,
     }
 
 

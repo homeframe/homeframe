@@ -553,6 +553,13 @@
     <string name="info_sunrise">الشروق %1$s</string>
     <string name="info_sunrise_tomorrow">الشروق غدًا %1$s</string>
     <string name="info_sunset">الغروب %1$s</string>
+    <!-- Sports on the home screen's info card (#311, Sports.kt) -->
+    <string name="sports_vs">%1$s ضد %2$s</string>
+    <string name="sports_at">%1$s خارج أرضه ضد %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · النتيجة النهائية %2$s</string>
+    <string name="sports_final_plain">%1$s · انتهت المباراة</string>
+    <string name="sports_tbd">الموعد لم يُحدد</string>
     <string name="info_tomorrow">"غدًا %1$s° / %2$s°  %3$s"</string>
     <string name="info_tomorrow_rain">"غدًا %1$s° / %2$s°  %3$s، احتمال المطر %4$d%%"</string>
     <string name="info_rain_around">مطر محتمل نحو %1$s</string>

@@ -57,6 +57,10 @@ def create_tv_app() -> FastAPI:
     from homeframe.api import voice as voice_api
 
     app.include_router(voice_api.tv_router)
+    # Sports on the TV's home screen (#311): today's games of the followed teams.
+    from homeframe.api import sports as sports_api
+
+    app.include_router(sports_api.tv_router)
 
     @app.get("/healthz")
     async def tv_health() -> dict:
@@ -166,6 +170,10 @@ def bind(ctx: Any) -> None:
     music_mode_api.tv_service = tv_api.music_mode
     music_mode_api.tv_permissions = getattr(ctx, "permissions", None)
     music_mode_api.tv_data_dir = ctx.settings.data_dir
+    # Sports on the TVs' home screens (#311): the one poller every screen asks.
+    from homeframe.api import sports as sports_api
+
+    sports_api.tv_ctx = ctx
     from homeframe.api import voice as voice_api
     from homeframe.voice.listen import voice_of
 
