@@ -116,7 +116,7 @@ def overview(ctx: AppContext = Depends(get_context), who: Any = Depends(require_
 @router.post("")
 async def talk(
     request: Request,
-    to: list[str] = Query(default_factory=list),
+    to: list[str] | None = Query(default=None),
     ctx: AppContext = Depends(get_context),
 ) -> dict:
     # The tablet app's device token, a wall's cookie or a phone's session, as
@@ -127,7 +127,7 @@ async def talk(
     who = await _clip_sender(request, ctx)
     if not may_talk(ctx, who):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Ask an adult")
-    picked = list(dict.fromkeys(to))
+    picked = list(dict.fromkeys(to or []))
     if not picked or len(picked) > MAX_SPEAKERS or not all(_ENTITY.match(e) for e in picked):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Pick the speakers to talk on")
     known = {s["entity_id"] for s in speakers(ctx)}
