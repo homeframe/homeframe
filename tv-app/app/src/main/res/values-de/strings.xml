@@ -644,4 +644,14 @@
         <item>Was noch übrig ist, kann bis morgen warten.</item>
         <item>Süße Träume.</item>
     </string-array>
+    <string name="settings_live_tv">Live-TV-Reihe</string>
+    <string name="live_row">Live-TV</string>
+    <string name="live_next">Danach %1$s · %2$s</string>
+    <string name="live_season_episode">S%1$s · F%2$s</string>
+    <string name="live_episode">Folge %1$s</string>
+    <string name="live_nothing">Gerade läuft nichts</string>
+    <string name="live_break">Pause</string>
+    <string name="live_tuning">Wird eingeschaltet…</string>
+    <string name="live_keys">Hoch und runter wechselt den Sender · Zurück geht zum Start</string>
+    <string name="live_demo">Das Demo-Haus hat kein Tunarr, darum läuft hier nichts.</string>
 </resources>
