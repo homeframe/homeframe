@@ -1,11 +1,17 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { setResting } from '../core/rest.js';
 import { pinClock } from '../../test-clock.js';
 import { namedPagesOf, pageId, sortOntoPages } from '../core/named-pages.js';
 import { NAMED_RETURN_MS, SWIPE_PX } from './window-pages.js';
+import { phonePart } from './window-phone-lazy.js';
+import { sheetsPart } from './window-open.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([phonePart.load(), sheetsPart.load()]));
 
 /* Named pages of a board's tiles (#305): Home, Cameras, Kids, each its own
  * tiles, with a rail or tabs to move between them; back to Home at rest. */
