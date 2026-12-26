@@ -26,10 +26,11 @@ class PhotoFitTest {
         assertFalse(PhotoFit.whole(4f / 3, tv))
         assertFalse(PhotoFit.whole(3f / 2, tv))
         assertFalse("a panorama is cropped at its sides, as before", PhotoFit.whole(3f, tv))
-        // in half the screen a phone's 3:4 fills it, a tall 9:16 is whole
-        assertFalse(PhotoFit.whole(3f / 4, half))
-        assertTrue(PhotoFit.whole(9f / 16, half))
         assertFalse(PhotoFit.whole(null, tv))
+    }
+
+    @Test fun sideBySideEachPortraitIsWhole() {
+        for (portrait in listOf(9f / 16, 2f / 3, 3f / 4, 4f / 5)) assertTrue("$portrait", PhotoFit.whole(portrait, half, paired = true))
     }
 
     @Test fun aShapeNeedsBothSides() {

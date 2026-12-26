@@ -116,10 +116,10 @@ fades. With the TV's animations turned off (Android's accessibility settings)
 a slide is a fade too. TV app 0.16.6 or later slides; an older app fades
 whatever is chosen.
 
-Two portrait photos share a landscape TV, side by side. The second is the next
-portrait among the few photos coming up; one with none near it, and any photo
-that would lose much of its top and bottom to fill the screen, is shown whole
-over a soft, blurred copy of itself. A child's drawing is always shown alone and
+Two portrait photos share a landscape TV, side by side, each shown whole over a
+soft, blurred copy of itself. The second is the next portrait among the few
+photos coming up. One with none near it, and any other photo that would lose
+much of its top and bottom to fill the screen, is shown whole the same way. A child's drawing is always shown alone and
 whole. An older TV app shows one photo at a time, cropped to fill the screen.
 
 ## The calendar and lists pages

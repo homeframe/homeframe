@@ -4,7 +4,8 @@ package app.homeframe.tv
  * How a photo of one shape meets a screen of another in the TV's slideshow, by the walls' own
  * limits (frontend/src/pages/frame-order.js and frame-look.js): on a wide screen two portraits
  * stand side by side, and a photo that would lose too much of its height is shown whole over a
- * soft, blurred copy of itself. A photo wider than the screen is cropped, as it always was.
+ * soft, blurred copy of itself. Side by side each is always whole: no head or feet cut off.
+ * A photo wider than the screen is cropped, as it always was.
  *
  * No Android here, so it is tested as it is (PhotoFitTest).
  */
@@ -23,8 +24,12 @@ object PhotoFit {
     /** Whether a photo of this shape looks for another to stand beside on this screen. */
     fun pairs(photo: Float?, screen: Float?): Boolean = photo != null && screen != null && screen >= WIDE && photo < PORTRAIT
 
-    /** Whether a photo is shown whole over its blurred copy in a place of this shape (the screen, or half of it). */
-    fun whole(photo: Float?, place: Float?): Boolean = photo != null && place != null && place / photo > CROP_LIMIT
+    /**
+     * Whether a photo is shown whole over its blurred copy in a place of this shape: the screen, or
+     * half of it when [paired], where none of its height is cropped.
+     */
+    fun whole(photo: Float?, place: Float?, paired: Boolean = false): Boolean =
+        photo != null && place != null && place / photo > (if (paired) 1f else CROP_LIMIT)
 
     /**
      * [pixels] (ARGB, [w] x [h]) softened and darkened a little for the blurred copy: three box

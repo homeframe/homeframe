@@ -169,8 +169,8 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
                 near.firstNotNullOfOrNull { r -> small(r)?.takeIf { PhotoFit.pairs(PhotoFit.aspect(it.width, it.height), screen) }?.let { r to it } }
             }
             if (beside != null) {
-                val one = place(ref, small, w / 2, h) ?: return
-                val two = place(beside.first, beside.second, w / 2, h)
+                val one = place(ref, small, w / 2, h, paired = true) ?: return
+                val two = place(beside.first, beside.second, w / 2, h, paired = true)
                 if (two != null) {
                     round.shownBeside(beside.first, show)
                     if (show.no_repeats) SeenPhotos.save(context, round.remembered)
@@ -183,8 +183,8 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
     }
 
     /** [ref] for a place of [w] x [h]: cropped to fill it, or whole over its blurred copy (PhotoFit). */
-    private suspend fun place(ref: String, small: Bitmap, w: Int, h: Int): SlidePhoto? {
-        val whole = PhotoFit.whole(PhotoFit.aspect(small.width, small.height), PhotoFit.aspect(w, h))
+    private suspend fun place(ref: String, small: Bitmap, w: Int, h: Int, paired: Boolean = false): SlidePhoto? {
+        val whole = PhotoFit.whole(PhotoFit.aspect(small.width, small.height), PhotoFit.aspect(w, h), paired)
         val photo = full(ref, Size(w, h), !whole) ?: return null
         val fill = if (!whole) null else withContext(Dispatchers.Default) {
             val px = IntArray(small.width * small.height)
