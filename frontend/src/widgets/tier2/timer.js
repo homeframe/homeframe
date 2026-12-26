@@ -74,13 +74,15 @@ function gapPxOf(row) {
 export const timerWidget = {
   type: 'timer',
   displayName: 'Timer',
+  displayNameKey: 'widget.timer.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['timer'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Timer', required: true, domains: ['timer'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'entity_id', type: 'entity', label: 'Timer',
+      labelKey: 'widget.timer.name', required: true, domains: ['timer'] },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const countdown = el('div', { class: 'hd-timer__countdown' });

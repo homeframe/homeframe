@@ -545,6 +545,7 @@ function createWindowFace(ctx) {
 const windowWidget = {
   type: 'window',
   displayName: 'Window',
+  displayNameKey: 'widget.window.name',
   category: 'system',
   description: 'The panel at rest: the time, the day, and big tiles for this room over the house photos.',
   defaultSize: { w: 24, h: 14 },

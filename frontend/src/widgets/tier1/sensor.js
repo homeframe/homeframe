@@ -12,28 +12,34 @@ import { buildSparkline, SPARK_POINTS, sparklineRefreshMs } from '../sparkline.j
 export const sensorWidget = {
   type: 'sensor',
   displayName: 'Sensor',
+  displayNameKey: 'widget.sensor.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['sensor', 'binary_sensor', 'number', 'input_number'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Sensor', required: true },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'icon', type: 'icon', label: 'Icon' },
-    { key: 'prominent', type: 'boolean', label: 'Large value', default: false },
+    { key: 'entity_id', type: 'entity', label: 'Sensor', labelKey: 'widget.sensor.name', required: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
+    { key: 'prominent', type: 'boolean', label: 'Large value',
+      labelKey: 'widget.sensor.prominent', default: false },
     // A companion reading under the main one — "319 W" over "179 kWh this
     // month" — so two facts about the same thing share one card instead of
     // telling one story twice across two.
-    { key: 'secondary_entity', type: 'entity', label: 'Secondary reading' },
-    { key: 'secondary_label', type: 'text', label: 'Secondary label' },
+    { key: 'secondary_entity', type: 'entity', label: 'Secondary reading',
+      labelKey: 'widget.sensor.secondaryEntity' },
+    { key: 'secondary_label', type: 'text', label: 'Secondary label',
+      labelKey: 'widget.sensor.secondaryLabel' },
     // A state under the name — "Charging" / "Disconnected" on the car card —
     // filling the header line a prominent sensor otherwise leaves blank.
-    { key: 'status_entity', type: 'entity', label: 'Status entity' },
+    { key: 'status_entity', type: 'entity', label: 'Status entity', labelKey: 'widget.sensor.statusEntity' },
     // Recent history as a small area sparkline under the value — opt-in,
     // because a history fetch per tile is real work on a Pi and most sensors
     // are glanced at for their now, not their shape.
-    { key: 'sparkline', type: 'boolean', label: 'Show sparkline', default: false },
+    { key: 'sparkline', type: 'boolean', label: 'Show sparkline',
+      labelKey: 'widget.sensor.sparkline', default: false },
     { key: 'sparkline_hours', type: 'number', label: 'Sparkline hours',
+      labelKey: 'widget.sensor.sparklineHours',
       default: 24, min: 1, max: 168 },
   ],
   render(ctx) {

@@ -52,6 +52,12 @@ function stripComments(src) {
   });
 }
 
+/** A widget's English that names its catalog id next (`label: 'Title', labelKey: …`,
+ *  `displayName: 'Clock', displayNameKey: …`): its words are in a catalog, and the
+ *  English stays only because the widget contract wants it (widgets/contract.js
+ *  `widgetWords`). */
+const NAMED_NEXT = /^\s*,\s*(?:labelKey|displayNameKey)\s*:/;
+
 /** The hard-coded sentences in one file's source. */
 export function sentencesIn(src, { jsx = false } = {}) {
   const code = stripComments(src);
@@ -61,7 +67,9 @@ export function sentencesIn(src, { jsx = false } = {}) {
     const s = m[1] ?? m[2] ?? m[3] ?? '';
     // A template's words between its ${…} parts count too.
     const plain = s.replace(/\$\{[^}]*\}/g, ' ');
-    if (WORDS.test(plain) && !CODE.test(plain)) found.push(s.slice(0, 80));
+    if (WORDS.test(plain) && !CODE.test(plain) && !NAMED_NEXT.test(code.slice(literal.lastIndex))) {
+      found.push(s.slice(0, 80));
+    }
   }
   if (jsx) {
     // JSX text: between a tag's > and the next <, not inside braces.

@@ -11,14 +11,16 @@ import { formatLocale } from '../../core/i18n.js';
 export const logbookWidget = {
   type: 'logbook',
   displayName: 'Logbook',
+  displayNameKey: 'widget.logbook.name',
   category: 'entity',
   defaultSize: { w: 5, h: 5 },
   minSize: { w: 3, h: 2 },
   supportedDomains: [],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true },
-    { key: 'name', type: 'text', label: 'Title' },
-    { key: 'hours', type: 'number', label: 'Hours of history', default: 24, min: 1, max: 168 },
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'hours', type: 'number', label: 'Hours of history',
+      labelKey: 'widget.logbook.hours', default: 24, min: 1, max: 168 },
   ],
   render(ctx) {
     const list = el('ul', { class: 'hd-logbook' });

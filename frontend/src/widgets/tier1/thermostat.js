@@ -16,14 +16,16 @@ import { applyModeLabels, renderModes } from './thermostat-modes.js';
 export const thermostatWidget = {
   type: 'thermostat',
   displayName: 'Thermostat',
+  displayNameKey: 'widget.thermostat.name',
   category: 'entity',
   defaultSize: { w: 4, h: 4 },
   minSize: { w: 3, h: 3 },
   supportedDomains: ['climate'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Thermostat', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Thermostat',
+      labelKey: 'widget.thermostat.name', required: true,
       domains: ['climate'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
     /* Off the face by default — the artifact's thermostat has neither.
      *
      * Its card is exactly three things: the mode and the room's reading on the
@@ -38,14 +40,18 @@ export const thermostatWidget = {
      * mode picker from the entity's own `hvac_modes` and has the width to show
      * the words. Same call as the calendar's view switcher, and the same escape
      * hatch — a board that wants them on the face can still say so. */
-    { key: 'show_modes', type: 'boolean', label: 'Mode buttons on the face', default: false },
+    { key: 'show_modes', type: 'boolean', label: 'Mode buttons on the face',
+      labelKey: 'widget.thermostat.showModes', default: false },
     /* The window unit's ⏻ — off the face unless a board asks (the central
      * heat's card has no power button in the D grammar; the bedroom AC's
      * does, because "off" is that unit's resting state and starting it is the
      * card's whole first gesture). */
-    { key: 'show_power', type: 'boolean', label: 'Power button on the face', default: false },
-    { key: 'power_mode', type: 'text', label: 'Mode the power button starts', default: 'cool' },
+    { key: 'show_power', type: 'boolean', label: 'Power button on the face',
+      labelKey: 'widget.thermostat.showPower', default: false },
+    { key: 'power_mode', type: 'text', label: 'Mode the power button starts',
+      labelKey: 'widget.thermostat.powerMode', default: 'cool' },
     { key: 'show_detail', type: 'boolean', label: 'Humidity and action on the face',
+      labelKey: 'widget.thermostat.showDetail',
       default: false },
   ],
   render(ctx) {

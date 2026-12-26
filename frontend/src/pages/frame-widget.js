@@ -20,6 +20,7 @@ export function loadFrame() {
 const frameWidget = {
   type: 'frame',
   displayName: 'Frame',
+  displayNameKey: 'widget.frame.name',
   category: 'system',
   description: 'A display-only photo frame: the photos full screen, with a quiet corner.',
   defaultSize: { w: 24, h: 14 },

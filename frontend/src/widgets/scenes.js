@@ -111,14 +111,17 @@ export function orderScenes(entityIds, states, hour) {
 export default {
   type: 'scenes',
   displayName: 'Scenes',
+  displayNameKey: 'widget.scenes.name',
   category: 'system',
   defaultSize: { w: 24, h: 2 },
   minSize: { w: 4, h: 1 },
 
   configSchema: [
-    { key: 'entity_ids', type: 'entity-list', label: 'Scenes', required: true },
-    { key: 'rank_by_time', type: 'boolean', label: 'Put the likely one first', default: true },
-    { key: 'max', type: 'number', label: 'How many to show', default: 5 },
+    { key: 'entity_ids', type: 'entity-list', label: 'Scenes',
+      labelKey: 'widget.scenes.name', required: true },
+    { key: 'rank_by_time', type: 'boolean', label: 'Put the likely one first',
+      labelKey: 'widget.scenes.rankByTime', default: true },
+    { key: 'max', type: 'number', label: 'How many to show', labelKey: 'widget.field.howMany', default: 5 },
   ],
 
   render(ctx) {

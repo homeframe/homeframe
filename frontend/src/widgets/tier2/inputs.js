@@ -12,14 +12,15 @@ import { createTile, trackPress, updateTile } from '../base.js';
 export const selectWidget = {
   type: 'select',
   displayName: 'Select',
+  displayNameKey: 'widget.select.name',
   category: 'entity',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 3, h: 1 },
   supportedDomains: ['select', 'input_select'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true,
       domains: ['select', 'input_select'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const dropdown = el('select', { class: 'hd-select' });
@@ -124,14 +125,15 @@ export const selectWidget = {
 export const numberWidget = {
   type: 'number',
   displayName: 'Number',
+  displayNameKey: 'widget.number.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['number', 'input_number'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true,
       domains: ['number', 'input_number'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const { root, refs } = createTile(ctx, { extraClass: 'hd-tile--number' });
@@ -198,14 +200,15 @@ export function openNumberSheet(ctx) {
 export const textWidget = {
   type: 'text-input',
   displayName: 'Text input',
+  displayNameKey: 'widget.textInput.name',
   category: 'entity',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 3, h: 1 },
   supportedDomains: ['input_text'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true,
       domains: ['input_text'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const input = el('input', { class: 'hd-input', attrs: { type: 'text', ...NAME } });
@@ -241,14 +244,15 @@ export const textWidget = {
 export const datetimeWidget = {
   type: 'datetime',
   displayName: 'Date / time input',
+  displayNameKey: 'widget.datetime.name',
   category: 'entity',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 3, h: 1 },
   supportedDomains: ['input_datetime'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true,
       domains: ['input_datetime'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const input = el('input', { class: 'hd-input', attrs: { type: 'datetime-local' } });

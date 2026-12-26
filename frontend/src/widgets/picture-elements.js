@@ -27,18 +27,22 @@ const KINDS = ['state-icon', 'state-label', 'state-badge', 'button'];
 export default {
   type: 'picture-elements',
   displayName: 'Floorplan',
+  displayNameKey: 'widget.pictureElements.name',
   category: 'system',
   defaultSize: { w: 10, h: 8 },
   minSize: { w: 3, h: 3 },
 
   configSchema: [
-    { key: 'image', type: 'text', label: 'Background image URL', required: true },
-    { key: 'name', type: 'text', label: 'Title' },
-    { key: 'fit', type: 'select', label: 'Image fit', default: 'contain',
+    { key: 'image', type: 'text', label: 'Background image URL',
+      labelKey: 'widget.pictureElements.image', required: true },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'fit', type: 'select', label: 'Image fit',
+      labelKey: 'widget.pictureElements.fit', default: 'contain',
       options: ['contain', 'cover'] },
     // Overlays are authored by the builder's pin editor and stored as an
     // array; the generated form shows them as a list rather than raw JSON.
-    { key: 'elements', type: 'entity-list', label: 'Overlay entities' },
+    { key: 'elements', type: 'entity-list', label: 'Overlay entities',
+      labelKey: 'widget.pictureElements.elements' },
   ],
 
   render(ctx) {

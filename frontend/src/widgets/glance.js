@@ -132,13 +132,15 @@ const TONE_TOKEN = {
 const glanceWidget = {
   type: 'glance',
   displayName: 'Status strip',
+  displayNameKey: 'widget.glance.name',
   category: 'entity',
   defaultSize: { w: 3, h: 1 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['lock', 'cover', 'binary_sensor'],
   configSchema: [
-    { key: 'entity_ids', type: 'entity-list', label: 'Things to show', required: true },
-    { key: 'name', type: 'text', label: 'Title', default: 'Status' },
+    { key: 'entity_ids', type: 'entity-list', label: 'Things to show',
+      labelKey: 'widget.glance.entityIds', required: true },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Status' },
   ],
 
   render(ctx) {
