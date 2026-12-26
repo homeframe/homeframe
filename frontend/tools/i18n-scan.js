@@ -53,10 +53,11 @@ function stripComments(src) {
 }
 
 /** A widget's English that names its catalog id next (`label: 'Title', labelKey: …`,
- *  `displayName: 'Clock', displayNameKey: …`): its words are in a catalog, and the
+ *  `displayName: 'Clock', displayNameKey: …`, `description: '…', descriptionKey: …`):
+ *  its words are in a catalog, and the
  *  English stays only because the widget contract wants it (widgets/contract.js
  *  `widgetWords`). */
-const NAMED_NEXT = /^\s*,\s*(?:labelKey|displayNameKey)\s*:/;
+const NAMED_NEXT = /^\s*,\s*(?:labelKey|displayNameKey|descriptionKey)\s*:/;
 
 /** The hard-coded sentences in one file's source. */
 export function sentencesIn(src, { jsx = false } = {}) {

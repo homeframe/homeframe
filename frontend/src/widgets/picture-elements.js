@@ -20,6 +20,7 @@ import { formatState, friendlyName, isActive, isolate } from '../core/format.js'
 import { iconForEntity, ICONS } from '../core/icons.js';
 import { runAction } from '../core/actions.js';
 import { createTile, updateTile } from './base.js';
+import { optionLabels } from './option-words.js';
 
 /** Overlay kinds. `state-icon` is the workhorse; the others are labels. */
 const KINDS = ['state-icon', 'state-label', 'state-badge', 'button'];
@@ -38,7 +39,7 @@ export default {
     { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
     { key: 'fit', type: 'select', label: 'Image fit',
       labelKey: 'widget.pictureElements.fit', default: 'contain',
-      options: ['contain', 'cover'] },
+      options: ['contain', 'cover'], optionLabels: optionLabels(['contain', 'cover']) },
     // Overlays are authored by the builder's pin editor and stored as an
     // array; the generated form shows them as a list rather than raw JSON.
     { key: 'elements', type: 'entity-list', label: 'Overlay entities',

@@ -310,6 +310,11 @@ describe('widgetWords', () => {
       // An id no catalog has: the schema's own English.
       expect(widgetWords({ label: 'Plain', labelKey: 'no.such.id' })).toBe('Plain');
       expect(widgetWords({ label: 'Plain' })).toBe('Plain');
+      // A plugin's select with no words for its choices shows the values;
+      // one with no description says nothing.
+      expect(widgetWords({ label: 'Mode', options: ['a', 'b'] }, 'options'))
+        .toEqual([{ value: 'a', label: 'a' }, { value: 'b', label: 'b' }]);
+      expect(widgetWords({ displayName: 'Plugin' }, 'description')).toBe('');
     } finally {
       await setLocale(was);
     }
@@ -329,6 +334,21 @@ describe('every built-in widget says its name and settings from the catalog', ()
       expect(screenWords[id], id).toBe(english);
       expect(germanWords[id], id).toBeTruthy();
     }
+    // Its description, when it has one, the same way.
+    if (widget.description !== undefined) {
+      expect(widget.descriptionKey, `${widget.type}: description`).toBeTruthy();
+      expect(screenWords[widget.descriptionKey], widget.descriptionKey).toBe(widget.description);
+      expect(germanWords[widget.descriptionKey], widget.descriptionKey).toBeTruthy();
+    }
+    // And every choice of every select.
+    for (const field of widget.configSchema.filter((f) => Array.isArray(f.options))) {
+      for (const value of field.options) {
+        const words = field.optionLabels?.[value];
+        expect(words?.labelKey, `${widget.type}.${field.key}: ${value}`).toBeTruthy();
+        expect(screenWords[words.labelKey], words.labelKey).toBe(words.label);
+        expect(germanWords[words.labelKey], words.labelKey).toBeTruthy();
+      }
+    }
   });
 
   it('says them in the screen\'s language', async () => {
@@ -344,8 +364,14 @@ describe('every built-in widget says its name and settings from the catalog', ()
       const lock = tier2Widgets.find((widget) => widget.type === 'lock');
       expect([widgetWords(lock), ...lock.configSchema.map((field) => widgetWords(field))])
         .toEqual(['Schloss', 'Schloss', 'Eigener Name']);
+      const header = systemWidgets.find((widget) => widget.type === 'header');
+      expect(widgetWords(header.configSchema.find((field) => field.key === 'align'), 'options'))
+        .toEqual([{ value: 'left', label: 'Links' }, { value: 'center', label: 'Mitte' },
+          { value: 'right', label: 'Rechts' }]);
+      expect(widgetWords(MUSIC_WIDGET, 'description')).toMatch(/^Durchsuche die Bibliothek/);
       await setLocale('en');
       expect(widgetWords(clock)).toBe('Clock');
+      expect(widgetWords(MUSIC_WIDGET, 'description')).toBe(MUSIC_WIDGET.description);
     } finally {
       await setLocale(was);
     }

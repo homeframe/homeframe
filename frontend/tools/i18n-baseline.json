@@ -1,5 +1,5 @@
 {
- "total": 2193,
+ "total": 2189,
  "files": {
   "admin/api/http.ts": 3,
   "admin/App.tsx": 10,
@@ -138,8 +138,6 @@
   "src/detail/music.js": 1,
   "src/detail/screen.js": 1,
   "src/pages/cook.js": 18,
-  "src/pages/kitchen.js": 2,
-  "src/pages/music-lazy.js": 1,
   "src/pages/music-mode/controller.js": 7,
   "src/pages/music-mode/player.js": 10,
   "src/pages/music-mode/queue.js": 12,
@@ -163,7 +161,6 @@
   "src/pages/window-phone.js": 9,
   "src/pages/window-rooms.js": 9,
   "src/pages/window-sleep.js": 6,
-  "src/pages/window.js": 1,
   "src/runtime/alarm-ring.js": 3,
   "src/runtime/ambient.js": 2,
   "src/runtime/api.js": 8,

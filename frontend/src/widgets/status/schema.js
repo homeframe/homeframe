@@ -4,6 +4,7 @@
  */
 
 import { DEFAULT_CATEGORIES } from './categories.js';
+import { optionLabels } from '../option-words.js';
 
 export const statusConfigSchema = [
   {
@@ -14,6 +15,7 @@ export const statusConfigSchema = [
     multiple: true,
     default: DEFAULT_CATEGORIES,
     options: DEFAULT_CATEGORIES,
+    optionLabels: optionLabels(DEFAULT_CATEGORIES),
   },
   {
     key: 'exclude',

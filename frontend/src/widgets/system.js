@@ -14,6 +14,7 @@
 import energyWidget from './energy.js';
 import graphWidget from './graph.js';
 import { createTile } from './base.js';
+import { optionLabels } from './option-words.js';
 import { NAME, el, icon as iconEl, safeUrl, setText } from '../core/dom.js';
 import { isResting, onWake } from '../core/rest.js';
 import { ICONS } from '../core/icons.js';
@@ -39,7 +40,7 @@ export const headerWidget = {
     { key: 'text', type: 'text', label: 'Heading', labelKey: 'widget.header.text', default: 'Section' },
     { key: 'subtitle', type: 'text', label: 'Subtitle', labelKey: 'widget.header.subtitle' },
     { key: 'align', type: 'select', label: 'Alignment', labelKey: 'widget.header.align', default: 'left',
-      options: ['left', 'center', 'right'] },
+      options: ['left', 'center', 'right'], optionLabels: optionLabels(['left', 'center', 'right']) },
   ],
   render(ctx) {
     const heading = el('h2', { class: 'hd-header__title', attrs: { ...NAME } });
@@ -71,7 +72,7 @@ export const dividerWidget = {
   configSchema: [
     { key: 'orientation', type: 'select', label: 'Orientation',
       labelKey: 'widget.divider.orientation', default: 'horizontal',
-      options: ['horizontal', 'vertical'] },
+      options: ['horizontal', 'vertical'], optionLabels: optionLabels(['horizontal', 'vertical']) },
   ],
   render(ctx) {
     const root = el('div', { class: 'hd-divider', attrs: { role: 'separator' } });
@@ -222,7 +223,7 @@ export const imageWidget = {
     { key: 'entity_id', type: 'entity', label: 'Or an image entity', labelKey: 'widget.image.entityId',
       domains: ['image', 'camera', 'person'] },
     { key: 'fit', type: 'select', label: 'Fit', labelKey: 'widget.image.fit', default: 'cover',
-      options: ['cover', 'contain', 'fill'] },
+      options: ['cover', 'contain', 'fill'], optionLabels: optionLabels(['cover', 'contain', 'fill']) },
     { key: 'alt', type: 'text', label: 'Alt text', labelKey: 'widget.image.alt' },
   ],
   render(ctx) {
@@ -597,7 +598,7 @@ export const tabsWidget = {
   minSize: { w: 3, h: 1 },
   configSchema: [
     { key: 'style', type: 'select', label: 'Style', labelKey: 'widget.field.style', default: 'pills',
-      options: ['pills', 'underline'] },
+      options: ['pills', 'underline'], optionLabels: optionLabels(['pills', 'underline']) },
   ],
   render(ctx) {
     const root = el('nav', { class: 'hd-tabs', attrs: { 'aria-label': 'Pages' } });

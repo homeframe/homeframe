@@ -34,6 +34,7 @@ export const MUSIC_WIDGET = {
   displayNameKey: 'widget.music.name',
   category: 'system',
   description: 'Search the library and choose where it plays. Fills the page when it is alone on one.',
+  descriptionKey: 'widget.music.description',
   // Wide and tall by default: this is a page, and authoring it at tile size is
   // almost never what somebody means.
   defaultSize: { w: 24, h: 14 },
