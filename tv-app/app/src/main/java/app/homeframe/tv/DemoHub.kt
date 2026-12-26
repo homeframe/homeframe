@@ -32,10 +32,10 @@ class DemoHub(private val house: DemoHouse, private val guest: Boolean = false, 
     /** The socket "opened": the TV's config, as the server sends it on connect. */
     fun open() = deliver(config().toString())
 
-    /** The TV's config; as a Guest TV (ADB `demo_guest`), with a Guest's access: no lists (#241). */
+    /** The TV's config; as a Guest TV (ADB `demo_guest`), with a Guest's access: no lists (#241), no guide. */
     fun config(): JsonObject {
         val msg = house.configMessage()
-        if (!guest) return msg
+        if (!guest) return JsonObject(msg + ("access" to buildJsonObject { put("guide", true) }))
         return JsonObject(msg + ("access" to buildJsonObject {
             put("profile", "guest"); put("doors", "status"); put("ask", "not_here"); put("music", "queue"); put("lists", false)
             put("granted", grants())
@@ -101,6 +101,12 @@ class DemoHub(private val house: DemoHouse, private val guest: Boolean = false, 
                 val id = msg["id"]?.jsonPrimitive?.intOrNull ?: return
                 val ok = !guest && lists.update(msg.str("list") ?: "", msg.str("uid") ?: "", msg)
                 deliver(buildJsonObject { put("type", "tv_answer"); put("id", id); put("ok", ok) }.toString())
+            }
+            // the house guide (Guide.kt), as backend tv/ha_proxy.py sends it; a Guest TV gets none
+            "tv_guide", "tv_guide_page" -> {
+                val id = msg["id"]?.jsonPrimitive?.intOrNull ?: return
+                val said = if (guest) null else if (msg.str("type") == "tv_guide") DemoGuide.contents() else DemoGuide.page(msg.str("page") ?: "")
+                deliver(JsonObject(mapOf("type" to JsonPrimitive("tv_answer"), "id" to JsonPrimitive(id), "ok" to JsonPrimitive(said != null)) + said.orEmpty()).toString())
             }
             "demo_ring" -> ring()
             // a quick reply (#261): the hub says it at the door's speaker and tells the TV what was said

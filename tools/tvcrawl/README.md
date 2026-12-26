@@ -19,7 +19,7 @@ Needs Python 3.10+, nothing installed on the TV. Run from the repository root.
     python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/sofabaton.json --target bedroom-tv  # the living room's remote, replayed
     python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/alerts.json --target office-tv   # test chips (needs tv_id + command_cmd)
     python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/pseudo.json --target office-tv     # en-XA: strings.xml vs words in code (debug/qa build, Android 13+)
-    python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/pages.json --target tv-emulator     # calendar + lists pages, on the demo house
+    python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/pages.json --target tv-emulator     # calendar + lists + guide pages, on the demo house
     python3 -m tools.tvcrawl run tools/tvcrawl/scenarios/pages-guest.json --target tv-emulator # the same as a Guest TV: no lists
     python3 -m tools.tvcrawl soak --target garage-tv --minutes 120                          # random D-pad monkey + checks + memory
 
@@ -59,7 +59,7 @@ budget, naming each failure.
   sends them back to back in one `input` call (a few ms apart: a press during the
   transition the previous one started), OK only when the highlight is on `ok_on`;
   `{"screen": "settings"}` opens one of Homeframe's screens the way a server
-  command does (settings, weather, search, apps, music, night, morning, calendar, lists);
+  command does (settings, weather, search, apps, music, night, morning, calendar, lists, guide);
   `{"shot": "name"}` saves the screen as `name.png` in the run's folder;
   `{"music_fake": true}` as in `start`; `{"locale": "en-XA"}` sets the app's own language (Android 13+
   per-app locales, `""` back to the system's; also in `start`/`finish`); `{"pseudo_check": true}` records

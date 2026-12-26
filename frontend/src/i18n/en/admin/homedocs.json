@@ -1,0 +1,14 @@
+{
+  "admin.homedocs.title": "Homedocs",
+  "admin.homedocs.hint": "Optional. Your own pages about the house, read on the TVs: a Guide button beside the calendar and the lists. In Homedocs, put the guide's pages in a folder, share the folder and copy its link.",
+  "admin.homedocs.link": "Share link",
+  "admin.homedocs.linkHint": "The whole link Homedocs gives you, with its /s/ part. Homeframe keeps it encrypted and doesn't show it again.",
+  "admin.homedocs.readers": "Every TV except a Guest TV can read these pages, and so can anyone who has the link. Keep passwords and codes out of them.",
+  "admin.homedocs.save": "Connect",
+  "admin.homedocs.replace": "Use this link",
+  "admin.homedocs.saving": "Asking Homedocs…",
+  "admin.homedocs.saved": "{count, plural, one {Connected. # page.} other {Connected. # pages.}}",
+  "admin.homedocs.forget": "Disconnect",
+  "admin.homedocs.forgetting": "Disconnecting…",
+  "admin.homedocs.forgotten": "Disconnected. The Guide button is gone from the TVs."
+}

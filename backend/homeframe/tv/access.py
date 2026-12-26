@@ -40,7 +40,7 @@ log = get_logger(__name__)
 
 #: An unrestricted TV's `access` beyond its music: draws everything, as before #66.
 OPEN: dict[str, Any] = {"profile": None, "doors": "full", "blocked": [], "ask": "",
-                        "ended": False, "lists": True}
+                        "ended": False, "lists": True, "guide": False}
 
 
 def _policies(permissions: Any, tv_id: str) -> list[Policy]:
@@ -190,13 +190,28 @@ def granted(permissions: Any, tv_id: str) -> list[dict[str, Any]]:
     return out
 
 
+def may_read_guide(permissions: Any, tv_id: str) -> bool:
+    """The house guide is for the people who live here: any TV but a Guest one.
+    It says what the house can see and how its doors work."""
+    return not any(p.profile == "guest" for p in _policies(permissions, tv_id))
+
+
+def _has_guide(ctx: Any) -> bool:
+    if getattr(ctx, "store", None) is None or getattr(ctx, "secrets", None) is None:
+        return False
+    from homeframe.house_guide.service import guide_of
+
+    return guide_of(ctx).config.is_configured
+
+
 def access_for(
     permissions: Any, ctx: Any, tv: dict[str, Any], cfg: dict[str, Any]
 ) -> dict[str, Any]:
     """`access` beyond the music: what the TV may switch (see the module)."""
     policies = _policies(permissions, tv["id"])
+    guide = _has_guide(ctx) and may_read_guide(permissions, tv["id"])
     if not policies:
-        return dict(OPEN)
+        return {**OPEN, "guide": guide}
     room = str(tv.get("room") or "")
     facts = permissions.facts
     given = granted(permissions, tv["id"])
@@ -212,6 +227,8 @@ def access_for(
         # May it read the house's lists (#241): its home screen's Lists button and page,
         # by the same check `tv_lists` makes (tv/ha_proxy.py).
         "lists": check_call(policies, "todo", "get_items", set(), facts=facts, now=None) is None,
+        # The house guide's button and page: only once a guide is connected.
+        "guide": guide,
     }
 
 

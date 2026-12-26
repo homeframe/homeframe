@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object ScreenCommands {
     /** Commands that take the screen over: they wait while something plays. */
     val YANKS = setOf("go_home", "show_morning", "show_night", "show_weather", "start_screensaver",
-        "show_calendar", "show_lists")
+        "show_calendar", "show_lists", "show_guide")
     /** ...except these, which pause playback nobody is watching. */
     val PAUSE_UNATTENDED = setOf("show_morning")
     /** No key on the remote for this long: nobody is watching what plays. */
@@ -51,7 +51,7 @@ object ScreenCommands {
 
     /** Which of our activities must be in front once [action] has run (null: nothing to check). */
     fun expectedActivity(action: String): String? = when (action) {
-        "go_home", "show_morning", "show_night", "show_weather", "search", "show_calendar", "show_lists" -> "HomeActivity"
+        "go_home", "show_morning", "show_night", "show_weather", "search", "show_calendar", "show_lists", "show_guide" -> "HomeActivity"
         "show_cameras", "show_camera" -> "CamerasActivity"
         "start_screensaver" -> "SlideshowActivity"
         else -> null
@@ -60,7 +60,7 @@ object ScreenCommands {
     /** The home screen's screen name an action opens (HomeActivity's `screen` extra). */
     fun screenFor(action: String): String? = when (action) {
         "show_weather" -> "weather"; "search" -> "search"; "show_night" -> "night"; "show_morning" -> "morning"
-        "show_calendar" -> "calendar"; "show_lists" -> "lists"
+        "show_calendar" -> "calendar"; "show_lists" -> "lists"; "show_guide" -> "guide"
         else -> null
     }
 }

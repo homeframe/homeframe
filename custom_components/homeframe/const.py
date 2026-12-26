@@ -96,6 +96,7 @@ TV_COMMANDS: Final = [
     "show_night",
     "show_calendar",
     "show_lists",
+    "show_guide",
     "show_cameras",
     "show_camera",
     "start_screensaver",

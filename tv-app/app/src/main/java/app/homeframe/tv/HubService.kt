@@ -212,10 +212,12 @@ class HubService : LifecycleService() {
             // a live TV channel (Tunarr, #310), from a screen's On TV now
             "play_live" -> (c.data["channel"] as? String)?.takeIf { it.isNotBlank() }?.let { LiveTvActivity.open(this, it) }
             // screens inside Homeframe: bring it forward on that screen
-            "show_weather", "search", "show_morning", "show_night", "show_calendar", "show_lists" -> {
+            "show_weather", "search", "show_morning", "show_night", "show_calendar", "show_lists", "show_guide" -> {
                 if (c.action == "search") Search.pending.value = (c.data["query"] as? String).orEmpty()
                 // the calendar and lists pages (#241, Pages.kt): which list was asked for
                 if (c.action == "show_lists") Lists.ask(c.data["list"]?.toString())
+                // the house guide (Guide.kt): which page was asked for
+                if (c.action == "show_guide") Guide.ask(c.data["page"]?.toString())
                 if (c.action == "show_morning") Morning.until = System.currentTimeMillis() + ((c.data["minutes"] as? Number)?.toLong() ?: 120L) * 60_000
                 // Tomorrow, after Goodnight: up for half an hour unless put away; then the TV goes off.
                 if (c.action == "show_night") Night.until = System.currentTimeMillis() + ((c.data["minutes"] as? Number)?.toLong() ?: 30L) * 60_000
