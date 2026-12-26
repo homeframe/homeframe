@@ -26,6 +26,8 @@ TV_COMMANDS = (
     # The calendar page and the lists page (#241; `list` in the data: which list).
     "show_calendar",
     "show_lists",
+    # The house guide (house_guide/; `page` in the data: which page).
+    "show_guide",
     "show_cameras",
     "show_camera",
     "start_screensaver",

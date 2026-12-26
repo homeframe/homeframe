@@ -410,6 +410,11 @@
     <string name="lists_priority_medium">أولوية متوسطة</string>
     <string name="lists_priority_low">أولوية منخفضة</string>
     <string name="lists_waiting">بانتظار المزامنة</string>
+    <string name="guide_title">الدليل</string>
+    <string name="guide_loading">جارٍ فتح الدليل…</string>
+    <string name="guide_unavailable">تعذّرت قراءة الدليل الآن.</string>
+    <string name="guide_none">لا توجد صفحات في الدليل بعد.</string>
+    <string name="guide_page_unavailable">تعذّرت قراءة هذه الصفحة الآن.</string>
     <string name="lists_details">التفاصيل</string>
     <string name="lists_details_of">تفاصيل %1$s</string>
     <string name="lists_details_due">الاستحقاق</string>

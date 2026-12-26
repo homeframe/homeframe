@@ -220,7 +220,8 @@ class Device:
         m = re.search(r"Total frames rendered:\s*(\d+)", out)
         return int(m.group(1)) if m else None
 
-    SCREENS = {"night", "morning", "weather", "search", "music", "settings", "apps", "calendar", "lists"}
+    SCREENS = {"night", "morning", "weather", "search", "music", "settings", "apps", "calendar", "lists",
+               "guide"}
 
     def open_screen(self, name: str) -> None:
         """One of Homeframe's own screens, the way a server command opens it (no house action)."""

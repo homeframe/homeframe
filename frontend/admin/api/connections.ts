@@ -1,4 +1,4 @@
-/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Tunarr, HDHomeRun, Music, access). */
+/** Admin API: Home Assistant and the service connections (HA, MQTT, Frigate, Overseerr, Immich, Mealie, Tunarr, Homedocs, HDHomeRun, Music, access). */
 
 import type { EntityInfo, AreaInfo, FrigateCamera } from '../types';
 import { ifRevision, request } from './http';
@@ -112,6 +112,11 @@ export const serviceConnectionsApi = {
   saveTunarr: (body: { base_url: string }) => request<TunarrStatus & { channels: number }>('PUT', '/api/tunarr/config', body),
   forgetTunarr: () => request<TunarrStatus>('DELETE', '/api/tunarr/config'),
   tunarrOptions: (body: { convert_sound?: boolean }) => request<TunarrStatus>('PUT', '/api/tunarr/options', body),
+  /** The house guide (Homedocs): saving reads what the link shares, and saves only when it shares pages. */
+  getHouseGuide: () => request<HouseGuideStatus>('GET', '/api/house-guide/config'),
+  saveHouseGuide: (body: { link: string }) => request<HouseGuideStatus & { pages: number }>('PUT', '/api/house-guide/config', body),
+  forgetHouseGuide: () => request<HouseGuideStatus>('DELETE', '/api/house-guide/config'),
+  houseGuideOptions: (body: { guests?: boolean; kids?: boolean }) => request<HouseGuideStatus>('PUT', '/api/house-guide/options', body),
   /** HDHomeRun (#314): antenna channels. No sign-in: saving asks the tuner for its discover.json, and saves only then. */
   getHdhomerun: () => request<HdhrStatus>('GET', '/api/hdhomerun/config'),
   saveHdhomerun: (body: { base_url: string }) => request<HdhrStatus>('PUT', '/api/hdhomerun/config', body),
@@ -264,6 +269,16 @@ export interface TunarrStatus {
   convert_sound?: boolean;
   /** This server has ffmpeg, so it can convert. */
   sound_available?: boolean;
+}
+
+/** GET /api/house-guide/config: where the guide is read from. The link itself is never sent back. */
+export interface HouseGuideStatus {
+  configured: boolean;
+  base_url: string;
+  /** A Guest TV may show the guide (off unless turned on, and off again for a different link). */
+  guests: boolean;
+  /** The same for a Kid TV. */
+  kids: boolean;
 }
 
 /** GET /api/mealie/config — the token is never in this shape, only `has_token`. */

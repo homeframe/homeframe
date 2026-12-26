@@ -451,8 +451,8 @@ A TV command (what `script.homeframe_command` sent):
 action: homeframe.tv_command
 data:
   command: show_night       # go_home, show_weather, show_morning, show_night,
-  data: {minutes: 30}       # show_calendar, show_lists, show_cameras, show_camera,
-  rooms: [bedroom]          # start_screensaver, next_wallpaper, open_app, search,
+  data: {minutes: 30}       # show_calendar, show_lists, show_guide, show_cameras,
+  rooms: [bedroom]          # show_camera, start_screensaver, next_wallpaper, open_app, search,
                             # play_plex
 ```
 

@@ -212,6 +212,7 @@ fun HomeRoot(activity: HomeActivity) {
                         "weather" -> WeatherScreen(look)
                         "calendar" -> CalendarScreen(look)
                         "lists" -> ListsScreen(look)
+                        "guide" -> GuideScreen(look)
                         "music" -> MusicScreen(look, activity)
                         "music_mode" -> MusicModeScreen(look.media, activity)
                         "search" -> SearchScreen(look, activity)
@@ -428,6 +429,11 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
                             if (access.lists && !guest) {
                                 Spacer(Modifier.width(12.dp))
                                 MarkButton("lists", stringResource(R.string.lists_title), look, Modifier.homeFocus("lists")) { Lists.ask(null); activity.screen.value = "lists" }
+                            }
+                            // the house guide: only once one is connected (Settings, Connections, Homedocs)
+                            if (access.guide && !guest) {
+                                Spacer(Modifier.width(12.dp))
+                                MarkButton("guide", stringResource(R.string.guide_title), look, Modifier.homeFocus("guide")) { Guide.ask(null); activity.screen.value = "guide" }
                             }
                             Spacer(Modifier.width(12.dp))
                             GearButton(look, Modifier.homeFocus("gear")) { activity.screen.value = "settings" }

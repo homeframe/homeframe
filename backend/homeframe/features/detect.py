@@ -184,6 +184,10 @@ def _record_configured(ctx: Any, record: str) -> Answer:
         from homeframe.tunarr.service import tunarr_of
 
         return tunarr_of(ctx).config.is_configured
+    if record == "homedocs":
+        from homeframe.house_guide.service import guide_of
+
+        return guide_of(ctx).config.is_configured
     if record == "hdhomerun":
         from homeframe.hdhomerun.service import hdhomerun_of
 
@@ -594,6 +598,7 @@ _SERVER_CHECKS: dict[str, Callable[[Probe], Answer]] = {
     "local_accounts_set": lambda probe: bool(probe.ctx.local.config().accounts),
     "local_accounts_answering": lambda probe: _local_accounts_answering(probe),
     "tunarr_guide_read": lambda probe: _tunarr_guide_read(probe),
+    "homedocs_read": lambda probe: _homedocs_read(probe),
     "hdhomerun_lineup_read": lambda probe: _hdhomerun_lineup_read(probe),
     "allowed_hosts_has_ipv4": lambda probe: any(
         host.replace(".", "").isdigit() for host in probe.ctx.settings.allowed_hosts_list
@@ -609,6 +614,16 @@ def _tunarr_guide_read(probe: Probe) -> Answer:
     if service.error:
         return False
     return True if service.read_at else None
+
+
+def _homedocs_read(probe: Probe) -> Answer:
+    """The house guide was read, and its last read did not fail."""
+    from homeframe.house_guide.service import guide_of
+
+    service = guide_of(probe.ctx)
+    if service.error:
+        return False
+    return True if service.has_read else None
 
 
 def _hdhomerun_lineup_read(probe: Probe) -> Answer:

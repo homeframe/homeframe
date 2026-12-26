@@ -643,6 +643,18 @@ dependencies:
       configured: {method: service_record, record: tunarr}
       working: {method: server_check, check: tunarr_guide_read}
 
+  - id: homedocs
+    name: Homedocs
+    kind: service
+    core: false
+    what_it_is: A Home Assistant app that keeps pages about your home, written in plain Markdown, and can share a folder of them by a link.
+    why_you_might_want_it: Put your own house guide on the TV, so anyone at home can look up what to do.
+    setup_link: https://github.com/wendevlin/homedocs
+    help_article: homedocs
+    detect:
+      configured: {method: service_record, record: homedocs}
+      working: {method: server_check, check: homedocs_read}
+
   - id: hdhomerun
     name: HDHomeRun tuner
     kind: service
@@ -2375,6 +2387,26 @@ features:
         adds: Your own Plex search and Plex action scripts instead of Homeframe's.
         user_explanation: Name your Plex search and Plex action scripts.
         when_missing: Homeframe answers the TV's Plex search and Mark watched / Hide itself.
+
+  - id: house_guide
+    name: House guide
+    tier: optional
+    maturity: beta
+    maturity_note: >-
+      Tested with a stand-in for Homedocs; it has not yet been used on a real TV in a real
+      home. Tell us how it went in an issue on GitHub.
+    standalone: full
+    summary: Your own pages about the house, kept in Homedocs, read on the TV with the remote. An automation can open the page that fits the moment.
+    devices: [tv]
+    builds_on: [tv_app]
+    enable:
+      admin: "Settings → Connections → Homedocs"
+    help_article: homedocs
+    depends_on:
+      - id: homedocs
+        required: true
+        user_explanation: Needs Homedocs with your guide in a folder, connected by that folder's share link.
+        when_missing: No Guide button on the TV.
 
   - id: live_tv
     name: Live TV channels

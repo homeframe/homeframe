@@ -149,13 +149,20 @@ Guest TV, as it comes).
   lists (Guest, as it comes) is sent none, and a list the profile may not
   change is read only. A Kid TV, as it comes, may tick items off.
 
+The **house guide** is a third page of the same kind: your own pages about the
+house, read from Homedocs once it is connected
+([House guide](help/homedocs.md)). Its button sits beside the lists button (not
+on a Guest or Kid TV unless the house allows it there), and `show_guide` opens it, with `page` in its data ("water
+leaks") to open that page.
+
 An app older than these pages says nothing about them, and the server opens
 its morning screen for the calendar, as before; it has no lists page.
 
 ## When something else is on the TV
 
 A command that takes the whole screen (`go_home`, `show_morning`, `show_night`,
-`show_weather`, `start_screensaver`, `show_calendar`, `show_lists`) waits while another app is playing
+`show_weather`, `start_screensaver`, `show_calendar`, `show_lists`,
+`show_guide`) waits while another app is playing
 something, so an automation never takes a film away from someone watching it.
 `force: true` in the command's data overrides that. Alerts, camera pop-ups,
 `open_app` and `search` come up over anything, as before.

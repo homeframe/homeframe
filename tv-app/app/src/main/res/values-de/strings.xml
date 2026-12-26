@@ -478,6 +478,12 @@
     <string name="lists_priority_medium">Mittlere Priorität</string>
     <string name="lists_priority_low">Niedrige Priorität</string>
     <string name="lists_waiting">Wartet auf Synchronisierung</string>
+    <!-- The house guide: the house's own pages about how things work, on the TV -->
+    <string name="guide_title">Hausanleitung</string>
+    <string name="guide_loading">Anleitung wird geöffnet…</string>
+    <string name="guide_unavailable">Die Anleitung kann gerade nicht gelesen werden.</string>
+    <string name="guide_none">Die Anleitung hat noch keine Seiten.</string>
+    <string name="guide_page_unavailable">Diese Seite kann gerade nicht gelesen werden.</string>
     <string name="lists_details">Details</string>
     <string name="lists_details_of">Details zu %1$s</string>
     <string name="lists_details_due">Fällig</string>

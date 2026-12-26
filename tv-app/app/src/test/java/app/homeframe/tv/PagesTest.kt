@@ -143,7 +143,7 @@ class PagesTest {
     }
 
     @Test fun theAppSaysItHasThePages() {
-        assertEquals(listOf("calendar", "lists"), Pages.HAS)
+        assertEquals(listOf("calendar", "lists", "guide"), Pages.HAS)
         assertEquals("calendar", ScreenCommands.screenFor("show_calendar"))
         assertEquals("lists", ScreenCommands.screenFor("show_lists"))
         assertEquals("HomeActivity", ScreenCommands.expectedActivity("show_lists"))

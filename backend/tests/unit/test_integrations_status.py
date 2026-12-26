@@ -103,6 +103,9 @@ def house(**over) -> SimpleNamespace:
         _hdhomerun=SimpleNamespace(config=SimpleNamespace(is_configured=False, url=lambda: "",
                                                           get=lambda: None),
                                    error="", read_at=0.0),
+        # The house guide's reader (house_guide/service.py `guide_of`), with no link.
+        _house_guide=SimpleNamespace(config=SimpleNamespace(is_configured=False, get=lambda: None),
+                                     error="", has_read=False),
         local=None,
     )
     for key, value in over.items():

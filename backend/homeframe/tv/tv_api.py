@@ -719,7 +719,7 @@ async def tv_socket(ws: WebSocket) -> None:
                                 # Its default input method (tv/keyboards.py): the admin offers
                                 # the on-screen keyboard when it is one that draws none.
                                 "keyboard",
-                                # The pages this app has (#241): `calendar`, `lists`. An
+                                # The pages this app has (#241): `calendar`, `lists`, `guide`. An
                                 # older app is sent its morning screen for the calendar.
                                 "pages",
                             )
@@ -802,8 +802,9 @@ async def tv_socket(ws: WebSocket) -> None:
                 activity.note(tv, msg)
             elif isinstance(kind, str) and kind.startswith("ha_"):
                 await ha.handle(msg)
-            elif kind in ("tv_lists", "tv_list_check", "tv_list_update"):
-                # The lists page, in either mode (ha_proxy.py, #241).
+            elif kind in ("tv_lists", "tv_list_check", "tv_list_update",
+                          "tv_guide", "tv_guide_page"):
+                # The lists page (#241) and the guide page, in either mode (ha_proxy.py).
                 await ha.handle_tv(msg)
     except WebSocketDisconnect:
         pass
@@ -1131,6 +1132,7 @@ BRIDGE_COMMANDS = {
     "show_night",
     "show_calendar",
     "show_lists",
+    "show_guide",
     "show_alert",
     "announce",
     "go_home",

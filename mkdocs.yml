@@ -279,6 +279,7 @@ nav:
           - Mealie: help/mealie.md
           - HDHomeRun antenna TV: help/hdhomerun.md
           - Tunarr live TV: help/tunarr.md
+          - House guide from Homedocs: help/homedocs.md
           - Kroger cart: help/grocery-cart.md
       - Voice:
           - Voice speakers: help/voice-satellites.md

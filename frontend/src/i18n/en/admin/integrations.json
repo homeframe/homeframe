@@ -70,6 +70,7 @@
   "admin.integrations.powers.music": "Music",
   "admin.integrations.powers.recipes": "Recipes and the meal plan",
   "admin.integrations.powers.live_channels": "{count, plural, one {# live TV channel} other {# live TV channels}}",
+  "admin.integrations.powers.house_guide": "The house guide on the TVs",
   "admin.integrations.powers.live_none": "Live TV channels, once Tunarr has some",
   "admin.integrations.powers.antenna_channels": "{count, plural, one {# antenna channel} other {# antenna channels}}",
   "admin.integrations.powers.antenna_none": "Antenna channels, once the tuner has scanned some",
