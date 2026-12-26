@@ -36,7 +36,7 @@ not taken yet says so (`waiting`).
 A list is shown only where the TV's profile may read it (`todo.get_items`),
 and an item is ticked only where it may change it (`todo.update_item`), the
 same check every screen's list goes through (docs/PERMISSIONS.md). The guide is
-read on any TV, a Guest one only where the house allows it (tv/access.py
+read on any TV, a Guest or Kid one only where the house allows it (tv/access.py
 `may_read_guide`).
 
 States go out in HA's own compressed `subscribe_entities` shape (`a` = full state as

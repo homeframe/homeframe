@@ -5,13 +5,16 @@ Homedocs is a stand-in (doubles/fake_homedocs.py)."""
 from __future__ import annotations
 
 import asyncio
+import json
+import time
 
 import pytest
 
 from homeframe.house_guide.client import HomedocsClient
 from homeframe.house_guide.service import FRESH_SECONDS, guide_of
 from homeframe.integrations.services import Homedocs
-from homeframe.tv import ha_proxy
+from homeframe.tv import ha_proxy, tv_api
+from homeframe.tv import store as tv_store
 from homeframe.tv.access import access_for
 from tests.conftest import AdminClient, without_session
 from tests.doubles.fake_homedocs import LINK, TOKEN, FakeHomedocs
@@ -67,18 +70,18 @@ def _access(app) -> dict:
 
 def test_connecting_reads_the_folder_and_never_returns_the_link(admin_client, app, fake) -> None:
     assert admin_client.get("/api/house-guide/config").json() == {
-        "configured": False, "base_url": "", "guests": False}
+        "configured": False, "base_url": "", "guests": False, "kids": False}
     assert _access(app)["guide"] is False
     saved = connect(admin_client)
     assert saved.status_code == 200, saved.text
     assert saved.json() == {
         "configured": True, "base_url": "http://homedocs.test:8098", "guests": False,
-        "pages": 5}
+        "kids": False, "pages": 5}
     assert TOKEN not in saved.text
     assert TOKEN not in admin_client.get("/api/house-guide/config").text
     assert _access(app)["guide"] is True
     gone = admin_client.delete("/api/house-guide/config")
-    assert gone.json() == {"configured": False, "base_url": "", "guests": False}
+    assert gone.json() == {"configured": False, "base_url": "", "guests": False, "kids": False}
     assert _access(app)["guide"] is False
     assert _ask(app, "tv_guide")["ok"] is False
 
@@ -130,40 +133,121 @@ def test_a_page_the_link_does_not_share_is_never_asked_for(admin_client, app, fa
 
 
 @pytest.mark.adversarial
-def test_a_guest_tv_has_no_guide(admin_client, app, fake) -> None:
+@pytest.mark.parametrize("profile", ["guest", "kid"])
+def test_a_guest_or_kid_tv_has_no_guide(admin_client, app, fake, profile) -> None:
     connect(admin_client)
-    _assign(admin_client, "guest")
+    _assign(admin_client, profile)
     asked = len(fake.asked)
     assert _access(app)["guide"] is False
     assert _ask(app, "tv_guide")["code"] == "not_permitted"
     assert _ask(app, "tv_guide_page", page="guide/heating.md")["code"] == "not_permitted"
     assert len(fake.asked) == asked
-    _assign(admin_client, "kid")
+    _assign(admin_client, "simple")
     assert _access(app)["guide"] is True
     assert _ask(app, "tv_guide")["ok"] is True
 
 
-def test_the_house_may_let_a_guest_tv_read_it(admin_client, app, fake) -> None:
-    def allow(guests: bool):
-        return admin_client.put("/api/house-guide/options", json={"guests": guests})
+@pytest.mark.parametrize(("profile", "option", "other"), [
+    ("guest", "guests", "kids"), ("kid", "kids", "guests")])
+def test_the_house_may_let_a_guest_or_kid_tv_read_it(
+    admin_client, app, fake, profile, option, other
+) -> None:
+    def allow(**options: bool):
+        return admin_client.put("/api/house-guide/options", json=options)
 
-    assert allow(True).status_code == 409  # nothing connected yet
+    assert allow(**{option: True}).status_code == 409  # nothing connected yet
     connect(admin_client)
-    _assign(admin_client, "guest")
+    _assign(admin_client, profile)
+    allow(**{other: True})  # the other profile's choice is not this one's
     assert _access(app)["guide"] is False
-    assert allow(True).json()["guests"] is True
+    both = allow(**{option: True}).json()
+    assert both["guests"] is True and both["kids"] is True
     assert _access(app)["guide"] is True
     assert _ask(app, "tv_guide")["ok"] is True
     assert _ask(app, "tv_guide_page", page="guide/heating.md")["ok"] is True
-    # A new link keeps the choice; turning it off takes the guide away at once.
-    assert connect(admin_client).json()["guests"] is True
-    assert allow(False).json()["guests"] is False
+    # Turning it off takes the guide away at once, and leaves the other as it was.
+    off = allow(**{option: False}).json()
+    assert off[option] is False and off[other] is True
     assert _access(app)["guide"] is False
     assert _ask(app, "tv_guide")["code"] == "not_permitted"
     # Disconnecting forgets it.
-    allow(True)
+    allow(**{option: True})
     admin_client.delete("/api/house-guide/config")
-    assert connect(admin_client).json()["guests"] is False
+    assert connect(admin_client).json()[option] is False
+
+
+@pytest.mark.adversarial
+@pytest.mark.parametrize("link", [
+    "http://homedocs.test:8098/s/other.signature", "http://elsewhere.test:8098/s/" + TOKEN])
+def test_another_link_turns_guests_and_kids_off_again(
+    admin_client, app, fake, monkeypatch, link
+) -> None:
+    connect(admin_client)
+    admin_client.put("/api/house-guide/options", json={"guests": True, "kids": True})
+    again = connect(admin_client).json()  # the same link
+    assert again["guests"] is True and again["kids"] is True
+    # A link that does not work changes nothing.
+    fake.off = True
+    assert connect(admin_client, link).status_code == 502
+    fake.off = False
+    assert admin_client.get("/api/house-guide/config").json()["guests"] is True
+    monkeypatch.setattr("tests.doubles.fake_homedocs.TOKEN", link.rsplit("/", 1)[1])
+    other = connect(admin_client, link).json()
+    assert other["configured"] is True
+    assert other["guests"] is False and other["kids"] is False
+    _assign(admin_client, "guest")
+    assert _access(app)["guide"] is False
+
+
+@pytest.mark.adversarial
+def test_a_redirect_is_not_followed(admin_client, fake) -> None:
+    fake.moved = f"http://elsewhere.test/api/share/{TOKEN}"
+    assert connect(admin_client).status_code == 502
+    assert fake.hosts == ["homedocs.test"]
+
+
+@pytest.mark.adversarial
+def test_an_answer_over_1_mb_is_refused(admin_client, fake) -> None:
+    fake.huge = True
+    refused = connect(admin_client)
+    assert refused.status_code == 502 and "too big" in refused.json()["detail"]
+
+
+@pytest.mark.adversarial
+def test_a_server_that_never_finishes_its_answer_is_given_up_on(
+    admin_client, app, fake, clock, monkeypatch
+) -> None:
+    connect(admin_client)
+    monkeypatch.setattr("homeframe.house_guide.client.TOTAL_TIMEOUT", 0.1)
+    fake.slow = True
+    clock[0] += FRESH_SECONDS + 1
+    answer = _ask(app, "tv_guide_page", page="guide/heating.md")
+    assert answer["ok"] is False and "in time" in answer["error"]
+
+
+@pytest.mark.adversarial
+def test_the_link_s_token_never_reaches_a_tv(
+    admin_client, app, fake, clock, monkeypatch
+) -> None:
+    connect(admin_client)
+    tv_store.x(
+        "insert into tvs (id, room, name, token_hash, config, created) values (?,?,?,?,?,?)",
+        "den", "den", "Den TV", "hash", json.dumps({}), time.time(),
+    )
+    ctx = app.state.ctx
+    for part in ("permissions", "appearance", "screensavers"):
+        monkeypatch.setattr(tv_api, part, getattr(ctx, part))
+    [row] = tv_store.q("select * from tvs where id = ?", "den")
+    pushed = asyncio.run(tv_api.bundle_for(row))
+    assert pushed["access"]["guide"] is True
+    answers = [_ask(app, "tv_guide"), _ask(app, "tv_guide_page", page="guide/heating.md")]
+    assert all(a["ok"] for a in answers)
+    fake.down = True
+    clock[0] += FRESH_SECONDS + 1
+    answers.append(_ask(app, "tv_guide_page", page="guide/water-leaks.md"))
+    assert answers[-1]["ok"] is False
+    for sent in (pushed, *answers):
+        assert TOKEN not in json.dumps(sent) and "homedocs.test" not in json.dumps(sent)
 
 
 def test_an_edit_shows_within_a_minute_and_a_read_page_outlives_homedocs(

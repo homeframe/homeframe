@@ -18,7 +18,7 @@ export function Homedocs() {
   const [link, setLink] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [configured, setConfigured] = useState(false);
-  const [guests, setGuests] = useState(false);
+  const [readers, setReaders] = useState({ guests: false, kids: false });
   const { status, run } = useAction();
   const { pending, track } = usePending<'save' | 'forget' | 'options'>();
 
@@ -26,7 +26,7 @@ export function Homedocs() {
     api.getHouseGuide().then((current) => {
       setConfigured(current.configured);
       setBaseUrl(current.base_url);
-      setGuests(current.guests);
+      setReaders({ guests: current.guests, kids: current.kids });
     }).catch(() => undefined);
   }, []);
 
@@ -34,7 +34,7 @@ export function Homedocs() {
     const saved = await api.saveHouseGuide({ link });
     setConfigured(true);
     setBaseUrl(saved.base_url);
-    setGuests(saved.guests);
+    setReaders({ guests: saved.guests, kids: saved.kids });
     setLink('');
     return t('admin.homedocs.saved', { count: saved.pages });
   }));
@@ -43,12 +43,13 @@ export function Homedocs() {
     await api.forgetHouseGuide();
     setConfigured(false);
     setBaseUrl('');
-    setGuests(false);
+    setReaders({ guests: false, kids: false });
     return t('admin.homedocs.forgotten');
   }));
 
-  const allowGuests = (on: boolean) => track('options', () => run(t('admin.homedocs.savingOptions'), async () => {
-    setGuests((await api.houseGuideOptions({ guests: on })).guests);
+  const allow = (change: { guests?: boolean; kids?: boolean }) => track('options', () => run(t('admin.homedocs.savingOptions'), async () => {
+    const saved = await api.houseGuideOptions(change);
+    setReaders({ guests: saved.guests, kids: saved.kids });
     return t('admin.homedocs.savedOptions');
   }));
 
@@ -88,11 +89,18 @@ export function Homedocs() {
         <>
           <Check
             label={t('admin.homedocs.guests')}
-            checked={guests}
+            checked={readers.guests}
             disabled={pending !== null}
-            onChange={(event) => void allowGuests(event.target.checked)}
+            onChange={(event) => void allow({ guests: event.target.checked })}
           />
           <p className="hda-hint">{t('admin.homedocs.guestsHint')}</p>
+          <Check
+            label={t('admin.homedocs.kids')}
+            checked={readers.kids}
+            disabled={pending !== null}
+            onChange={(event) => void allow({ kids: event.target.checked })}
+          />
+          <p className="hda-hint">{t('admin.homedocs.kidsHint')}</p>
         </>
       ) : null}
     </Section>

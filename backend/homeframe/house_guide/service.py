@@ -8,6 +8,7 @@ answering. A guide matters most when something in the house has gone wrong.
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any
 
@@ -123,7 +124,8 @@ class GuideService:
             if self.config.get() == conn:
                 self._texts[page_id] = (text, until)
         titles = {p["id"]: p["title"] for p in pages}
-        blocks, links = read_page(text, page_id, set(titles))
+        # Off the event loop: a big page takes a moment, and every screen is served from it.
+        blocks, links = await asyncio.to_thread(read_page, text, page_id, set(titles))
         return {"id": page_id, "title": entry["title"], "blocks": blocks, "links": links}
 
 

@@ -23,29 +23,57 @@ import re
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+#: A longer page is read up to here, before any of the patterns below see it.
+MAX_SOURCE = 200_000
+#: And one paragraph up to here: each pattern runs over it in one go, and holds up the
+#: rest of the server meanwhile, whichever thread it is on.
+MAX_BLOCK_SOURCE = 10_000
 MAX_BLOCKS = 300
 MAX_LINKS = 60
 #: The longest one block's words: a paragraph taller than the screen can't be scrolled to.
 MAX_WORDS = 1200
 
+# A page is whatever someone typed, so no pattern here may go back over the page once
+# for each mark in it: what is between two marks has a longest length, or can't hold
+# the mark that opens it.
 _FENCE = re.compile(r"^\s*(```+|~~~+)")
-_HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$")
+_HEADING = re.compile(r"^\s{0,3}(#{1,6})\s(.*)$")
 _ITEM = re.compile(r"^(\s*)([-*+]|\d{1,4}[.)])\s+(.*)$")
 _RULE = re.compile(r"^\s{0,3}([-*_])\s*(?:\1\s*){2,}$")
 _UNDERLINE = re.compile(r"^\s{0,3}(=+|-+)\s*$")
-_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
-_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+_TABLE_RULE = re.compile(r"^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?$")
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
-_IMAGE = re.compile(r"!\[[^\]]*\]\((?:[^()\s]|\([^()]*\))*(?:\s+\"[^\"]*\")?\)")
+_IMAGE = re.compile(r"!\[[^\[\]]*\]\((?:[^()\s]|\([^()]*\))*(?:\s+\"[^\"]*\")?\)")
 _LINK = re.compile(r"\[([^\[\]]+)\]\(<?((?:[^()\s<>]|\([^()]*\))*)>?(?:\s+\"[^\"]*\")?\)")
 _AUTOLINK = re.compile(r"<(https?://[^<>\s]+)>")
-_CODE = re.compile(r"(`+)(.+?)\1")
-_BOLD = re.compile(r"(\*\*|__)(?=\S)(.+?)(?<=\S)\1")
+_CODE = re.compile(r"(?<!`)(`{1,3})(?!`)(.{1,500}?)(?<!`)\1(?!`)")
+_BOLD = re.compile(r"(\*\*|__)(?=\S)(.{1,500}?)(?<=\S)\1")
 _ITALIC = re.compile(
     r"(?<![\w*])\*(?=\S)([^*]+?)(?<=\S)\*(?![\w*])"
     r"|(?<![\w_])_(?=\S)([^_]+?)(?<=\S)_(?![\w_])"
 )
 _ESCAPED = re.compile(r"\\([!-/:-@\[-`{-~])")
+
+
+_PRIVATE = re.compile("[\ue000-\uf8ff]")
+_NOT_PRIVATE = re.compile("[^\ue000-\uf8ff]+")
+
+
+def _without_comments(text: str) -> str:
+    """The page without its `<!-- notes -->`; one that never ends is left as it is."""
+    kept: list[str] = []
+    at = 0
+    while (start := text.find("<!--", at)) >= 0 and (end := text.find("-->", start + 4)) >= 0:
+        kept.append(text[at:start])
+        at = end + 3
+    return "".join(kept) + text[at:]
+
+
+def _heading_words(text: str) -> str:
+    """A heading's words without the `##` that may close it."""
+    text = text.strip()
+    open_end = text.rstrip("#")
+    return open_end.rstrip() if not open_end or open_end[-1].isspace() else text
 
 
 def without_front_matter(text: str) -> str:
@@ -76,7 +104,8 @@ def _plain(text: str) -> str:
     """Words without the marks a TV does not draw."""
     text = _ITALIC.sub(lambda m: m.group(1) or m.group(2), text)
     text = _TAG.sub("", text)
-    return html.unescape(text)
+    # Between the stand-ins `runs_of` put in, so an entity can't spell one of those.
+    return _NOT_PRIVATE.sub(lambda m: _PRIVATE.sub("", html.unescape(m.group())), text)
 
 
 def runs_of(text: str) -> list[dict[str, Any]]:
@@ -88,12 +117,12 @@ def runs_of(text: str) -> list[dict[str, Any]]:
         kept.append(words)
         return chr(0xE000 + len(kept) - 1) if len(kept) <= 6000 else words
 
-    text = re.sub("[\ue000-\uf8ff]", "", text)
+    text = _PRIVATE.sub("", text)
     text = _CODE.sub(lambda m: keep(m.group(2).strip()), text)
     text = _ESCAPED.sub(lambda m: keep(m.group(1)), text)
 
     def put_back(words: str) -> str:
-        return re.sub("[\ue000-\uf8ff]", lambda m: kept[ord(m.group()) - 0xE000], words)
+        return _PRIVATE.sub(lambda m: kept[ord(m.group()) - 0xE000], words)
 
     runs: list[dict[str, Any]] = []
 
@@ -159,7 +188,7 @@ def read_page(
     blocks: list[dict[str, Any]] = []
 
     def add(kind: str, text: str, **more: Any) -> None:
-        text = _LINK.sub(link, _AUTOLINK.sub(r"\1", _IMAGE.sub("", text)))
+        text = _LINK.sub(link, _AUTOLINK.sub(r"\1", _IMAGE.sub("", text[:MAX_BLOCK_SOURCE])))
         runs = runs_of(text)
         if runs:
             blocks.extend(_split_long({"kind": kind, **more, "runs": runs}))
@@ -180,8 +209,10 @@ def read_page(
         item = None
 
     fence = ""
-    lines = _COMMENT.sub("", without_front_matter(markdown)).split("\n")
+    lines = _without_comments(without_front_matter(markdown[:MAX_SOURCE])).split("\n")
     for number, raw in enumerate(lines):
+        if len(blocks) >= MAX_BLOCKS:
+            break
         line = raw.expandtabs(4)
         if found := _FENCE.match(line):
             if not fence:
@@ -202,7 +233,7 @@ def read_page(
         if found := _HEADING.match(line):
             flush()
             indents.clear()
-            add("heading", found.group(2), level=min(3, len(found.group(1))))
+            add("heading", _heading_words(found.group(2)), level=min(3, len(found.group(1))))
             continue
         if paragraph and item is None and (found := _UNDERLINE.match(line)):
             text = " ".join(part.strip() for part in paragraph)
@@ -213,13 +244,13 @@ def read_page(
             flush()
             continue
         if "|" in line and (
-            _TABLE_RULE.match(line)
+            _TABLE_RULE.match(line.strip())
             or line.lstrip().startswith("|")
             or (number + 1 < len(lines) and "|" in lines[number + 1]
-                and _TABLE_RULE.match(lines[number + 1]))
+                and _TABLE_RULE.match(lines[number + 1].strip()))
         ):
             flush()
-            if not _TABLE_RULE.match(line):
+            if not _TABLE_RULE.match(line.strip()):
                 cells = [c.strip() for c in line.strip().strip("|").split("|")]
                 add("text", " · ".join(c for c in cells if c))
             continue

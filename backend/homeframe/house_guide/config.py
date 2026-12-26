@@ -21,9 +21,7 @@ SCHEMA_VERSION = 1
 SHARE_TOKEN = "house_guide.share_token"  # noqa: S105 - key name, not a credential
 
 #: `/s/<id>.<signature>`, or the page a browser lands on from it, `/#/s/<...>`.
-_SHARE = re.compile(
-    r"^(?P<base>.*?)/(?:#/)?s/(?P<token>[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:[/?#].*)?$"
-)
+_SHARE = re.compile(r"^(?P<base>.*?)/s/(?P<token>[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:[/?].*)?$")
 
 
 class GuideLinkError(ValueError):
@@ -35,22 +33,35 @@ def split_link(raw: str) -> tuple[str, str]:
     text = str(raw or "").strip()
     if text and "://" not in text:
         text = f"http://{text}"
-    parts = urlsplit(text)
-    found = _SHARE.match(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname or parts.username or not found:
-        raise GuideLinkError(
-            "That is not a Homedocs share link. In Homedocs, share the guide's folder "
-            "and copy the whole link."
-        )
-    return found["base"].rstrip("/"), found["token"]
+    refused = GuideLinkError(
+        "That is not a Homedocs share link. In Homedocs, share the guide's folder "
+        "and copy the whole link."
+    )
+    try:
+        parts = urlsplit(text)
+        _ = parts.port  # a port that is not one raises here
+    except ValueError as exc:
+        raise refused from exc
+    if parts.scheme not in ("http", "https") or not parts.hostname or "@" in parts.netloc:
+        raise refused
+    # The token is in the path, or in the fragment of the page a browser lands on. What is
+    # before it is the address, so a query there (or any other fragment) is not a share link.
+    if found := _SHARE.match(parts.path):
+        base = found["base"]
+    elif not parts.query and parts.fragment.startswith("/s/"):
+        base, found = parts.path, _SHARE.match(parts.fragment)
+    if not found:
+        raise refused
+    return f"{parts.scheme}://{parts.netloc}{base}".rstrip("/"), found["token"]
 
 
 @dataclass(frozen=True)
 class GuideConnection:
     base_url: str
     token: str
-    #: May a Guest TV show the guide? Off unless the house turns it on.
+    #: May a Guest TV, or a Kid one, show the guide? Off unless the house turns it on.
     guests: bool = False
+    kids: bool = False
 
 
 class GuideConfigStore:
@@ -67,30 +78,36 @@ class GuideConfigStore:
         token = self._secrets.get(SHARE_TOKEN) or ""
         if not base_url or not token:
             return None
-        return GuideConnection(base_url, token, record.get("guests") is True)
+        return GuideConnection(base_url, token, record.get("guests") is True,
+                               record.get("kids") is True)
 
     @property
     def is_configured(self) -> bool:
         return self.get() is not None
 
-    def _put(self, base_url: str, guests: bool) -> None:
+    def _put(self, base_url: str, *, guests: bool, kids: bool) -> None:
         self._col.put(RECORD_ID, {
-            "id": RECORD_ID, "base_url": base_url, "guests": guests,
+            "id": RECORD_ID, "base_url": base_url, "guests": guests, "kids": kids,
             "schema_version": SCHEMA_VERSION,
         })
 
     def save(self, base_url: str, token: str) -> None:
-        """A new link; who may read the guide stays as it was."""
+        """A new link is other pages, which nobody has looked through for a guest or a
+        kid: their TVs lose the guide until that is turned on again. The same link
+        saved again changes nothing."""
         before = self.get()
+        same = before is not None and (before.base_url, before.token) == (base_url, token)
         self._secrets.set(SHARE_TOKEN, token)
-        self._put(base_url, before is not None and before.guests)
+        self._put(base_url, guests=same and before.guests, kids=same and before.kids)
 
-    def set_guests(self, guests: bool) -> bool:
-        """Whether a Guest TV may show the guide; False when none is connected."""
+    def set_readers(self, *, guests: bool | None = None, kids: bool | None = None) -> bool:
+        """Whether a Guest TV, or a Kid one, may show the guide (None: as it was);
+        False when no guide is connected."""
         found = self.get()
         if found is None:
             return False
-        self._put(found.base_url, guests)
+        self._put(found.base_url, guests=found.guests if guests is None else guests,
+                  kids=found.kids if kids is None else kids)
         return True
 
     def clear(self) -> None:
@@ -107,4 +124,5 @@ class GuideConfigStore:
             "configured": found is not None,
             "base_url": found.base_url if found is not None else "",
             "guests": found is not None and found.guests,
+            "kids": found is not None and found.kids,
         }

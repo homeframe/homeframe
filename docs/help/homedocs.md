@@ -34,11 +34,13 @@ Headings, paragraphs, lists, bold words and links between the guide's pages. Pic
 
 An edit in Homedocs shows on the TV within a minute, the next time the page is opened. If Homedocs stops answering, pages the TV has opened since Homeframe started can still be read.
 
-A TV with the Guest profile has no guide, because it is for the people who live in the house. To let guests read it too, turn on **Show the guide on a Guest TV** under Settings → Connections → Homedocs.
+A TV with the Guest or Kid profile has no guide, because a guide can say how the doors work and when nobody is home. To let one read it, turn on **Show the guide on a Guest TV** or **Show the guide on a Kid TV** under Settings → Connections → Homedocs. Connecting a different link turns both off again.
+
+A very long page is cut: a TV shows the first 300 paragraphs and list items of a page.
 
 ## Common problems
 
 - **"That is not a Homedocs share link"**: copy the whole link from Homedocs' sharing page, with its `/s/` part. The address of Homedocs inside Home Assistant is not a share link.
 - **"Homedocs does not share that any more"**: the link was turned off or deleted, or the folder was moved out of Homedocs. Make a new link and connect again.
 - **"Homedocs is not answering at that address"**: check that Homedocs is running, and that its share port (8098 unless you changed it) is on under the app's Network settings.
-- **No Guide button on the TV**: the TV's app may be older than this page (Screens → the TV → update), or the TV may have the Guest profile ([above](#what-a-page-shows)).
+- **No Guide button on the TV**: the TV's app may be older than this page (Screens → the TV → update), or the TV may have the Guest or Kid profile ([above](#what-a-page-shows)).

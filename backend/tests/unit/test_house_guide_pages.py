@@ -5,7 +5,13 @@ from __future__ import annotations
 import pytest
 
 from homeframe.house_guide.config import GuideLinkError, split_link
-from homeframe.house_guide.pages import MAX_BLOCKS, MAX_WORDS, read_page, runs_of
+from homeframe.house_guide.pages import (
+    MAX_BLOCKS,
+    MAX_SOURCE,
+    MAX_WORDS,
+    read_page,
+    runs_of,
+)
 from homeframe.house_guide.service import pages_in
 
 KNOWN = {"guide/index.md", "guide/lights.md", "guide/rooms/index.md", "guide/rooms/hall.md"}
@@ -82,13 +88,36 @@ def test_a_huge_page_is_cut_and_a_long_paragraph_split() -> None:
 @pytest.mark.adversarial
 @pytest.mark.parametrize("nasty", [
     "[" * 3000, "**" * 3000, "`" * 3001, "![" * 2000, "<a" * 3000, "_a" * 3000,
-    "|-" * 3000, "[a](" * 1500, "* " * 3000, "<!--" * 1500, "- - " * 1000])
+    "|-" * 3000, "[a](" * 1500, "* " * 3000, "<!--" * 1500, "- - " * 1000,
+    # Each of these once took time by the square of its length.
+    "**a " * 20000, "__a " * 20000, "![" * 40000, "<!--" * 40000, "`a ``b " * 20000,
+    "`" * 100000, "# a" + " " * 100000 + "b", "# a" + "#" * 100000 + "b",
+    " " * 100000 + "x|"])
 def test_a_page_of_marks_is_read_quickly(nasty: str) -> None:
     import time
 
     began = time.monotonic()
     read(nasty)
     assert time.monotonic() - began < 2
+
+
+@pytest.mark.adversarial
+def test_a_page_past_the_cap_is_not_read() -> None:
+    blocks, _ = read("x" * 50 + "\n\n<!--" + "y" * MAX_SOURCE + "-->\n\nafter")
+    assert words(blocks[0]) == "x" * 50
+    assert "after" not in str(blocks)
+
+
+@pytest.mark.adversarial
+def test_an_entity_can_not_spell_a_stand_in() -> None:
+    assert runs_of("a &#xE000; b") == [{"text": "a b"}]
+    assert runs_of("`one` &#xE000;&#57345; **&#xE005;two**") == [
+        {"text": "one "}, {"text": "two", "bold": True}]
+
+
+def test_a_heading_loses_only_the_marks_that_close_it() -> None:
+    assert [words(b) for b in read("# About C#\n\n## Shut ##\n\n### ###\n")[0]] == [
+        "About C#", "Shut"]
 
 
 def test_a_share_link_is_its_address_and_token() -> None:
@@ -98,12 +127,16 @@ def test_a_share_link_is_its_address_and_token() -> None:
         "http://homedocs.example:8098", "abc.def")
     assert split_link("https://docs.example.com/home/s/abc.def?x=1#y") == (
         "https://docs.example.com/home", "abc.def")
+    assert split_link("https://docs.example.com/home/#/s/abc.def/page") == (
+        "https://docs.example.com/home", "abc.def")
 
 
 @pytest.mark.adversarial
 @pytest.mark.parametrize("bad", [
     "", "homedocs.example:8098", "http://homedocs.example:8098/#/lights", "ftp://a.example/s/a.b",
-    "http://a.example/s/nodot", "http://user:pw@a.example/s/a.b", "http:///s/a.b"])
+    "http://a.example/s/nodot", "http://user:pw@a.example/s/a.b", "http:///s/a.b",
+    "http://a.example/x?y=/s/a.b", "http://a.example/x?y=1#/s/a.b", "http://a.example/x#y/s/a.b",
+    "http://a.example:port/s/a.b", "http://[a.example/s/a.b"])
 def test_what_is_not_a_share_link_is_refused(bad: str) -> None:
     with pytest.raises(GuideLinkError):
         split_link(bad)

@@ -3,6 +3,8 @@ Homedocs' share server does (its /api/share routes; every page made up)."""
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -15,13 +17,22 @@ def _file(path: str, title: str) -> dict[str, Any]:
     return {"type": "file", "name": path.rsplit("/", 1)[-1], "path": path, "title": title}
 
 
+async def _drip() -> AsyncIterator[bytes]:
+    while True:
+        yield b" "
+        await asyncio.sleep(0.005)
+
+
 class FakeHomedocs:
     """`down`: nothing answers; `other`: something else answers; `off`: the link
-    was disabled."""
+    was disabled; `moved`: it sends the reader to that address; `huge`: it answers with
+    more than a page; `slow`: its answer comes a byte at a time and never ends."""
 
     def __init__(self) -> None:
-        self.down = self.other = self.off = False
+        self.down = self.other = self.off = self.huge = self.slow = False
+        self.moved = ""
         self.asked: list[str] = []
+        self.hosts: list[str] = []
         self.pages = {
             "guide/index.md":
                 "---\ntitle: Welcome\n---\n# Welcome\n\nSee [the leaks](water-leaks).\n",
@@ -40,10 +51,17 @@ class FakeHomedocs:
 
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.asked.append(request.url.path)
+        self.hosts.append(request.url.host)
         if self.down:
             raise httpx.ConnectError(f"refused {request.url}", request=request)
         if self.other:
             return httpx.Response(200, text="<html>a router</html>")
+        if self.moved:
+            return httpx.Response(302, headers={"location": self.moved})
+        if self.huge:
+            return httpx.Response(200, json={"type": "page", "home": "x" * (1024 * 1024)})
+        if self.slow:
+            return httpx.Response(200, content=_drip())
         base = f"/api/share/{TOKEN}"
         if self.off or not request.url.path.startswith(base):
             return httpx.Response(404, json={"error": "Not found"})

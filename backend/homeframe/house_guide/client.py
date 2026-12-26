@@ -9,13 +9,17 @@ disabled or deleted answers 404, the same as one that never was.
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 import httpx
 
 from homeframe.house_guide.config import GuideConnection
 
+#: One wait on Homedocs: to connect, or for its next bytes.
 TIMEOUT = 10.0
+#: The whole answer: a server that sends a little at a time never reaches TIMEOUT.
+TOTAL_TIMEOUT = 15.0
 #: A page of words is a few KB; more than this is not one.
 MAX_BYTES = 1024 * 1024
 
@@ -35,6 +39,7 @@ class HomedocsClient:
         url = f"{conn.base_url}/api/share/{conn.token}{path}"
         try:
             async with (
+                asyncio.timeout(TOTAL_TIMEOUT),
                 httpx.AsyncClient(timeout=TIMEOUT, transport=self._transport) as client,
                 client.stream("GET", url, params=params) as response,
             ):
@@ -43,7 +48,7 @@ class HomedocsClient:
                     body += chunk
                     if len(body) > MAX_BYTES:
                         raise HomedocsError("That Homedocs page is too big to show")
-        except httpx.TimeoutException as exc:
+        except (TimeoutError, httpx.TimeoutException) as exc:
             raise HomedocsError("Homedocs did not answer in time") from exc
         except (httpx.HTTPError, httpx.InvalidURL) as exc:
             # The exception's own words can hold the address, token included.

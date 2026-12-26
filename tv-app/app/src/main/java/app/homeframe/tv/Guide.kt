@@ -12,7 +12,8 @@ import kotlinx.serialization.json.intOrNull
  * The house guide's data, without Android in the way (unit-tested): the house's own pages,
  * kept in Homedocs and read by the server (backend house_guide/), which sends a page as plain
  * blocks, so the app needs no browser. Asked over the TV's socket like the lists page
- * (`tv_guide`, `tv_guide_page`, backend tv/ha_proxy.py); a Guest TV is sent none.
+ * (`tv_guide`, `tv_guide_page`, backend tv/ha_proxy.py); a Guest or Kid TV is sent it
+ * only where the house allows that.
  */
 data class GuideEntry(val id: String, val title: String, val depth: Int = 0)
 data class GuideRun(val text: String, val bold: Boolean = false)

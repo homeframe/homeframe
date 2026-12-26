@@ -12,7 +12,9 @@
   "admin.homedocs.forgetting": "Disconnecting…",
   "admin.homedocs.forgotten": "Disconnected. The Guide button is gone from the TVs.",
   "admin.homedocs.guests": "Show the guide on a Guest TV",
-  "admin.homedocs.guestsHint": "Off, a TV with the Guest profile has no Guide button. A guide can say when nobody is home and how the doors work, so look through it before you turn this on.",
+  "admin.homedocs.guestsHint": "When this is off, a TV with the Guest profile has no Guide button. A guide can say when nobody is home and how the doors work, so look through it before you turn this on.",
+  "admin.homedocs.kids": "Show the guide on a Kid TV",
+  "admin.homedocs.kidsHint": "When this is off, a TV with the Kid profile has no Guide button. Connecting a different link turns both of these off again.",
   "admin.homedocs.savingOptions": "Saving…",
   "admin.homedocs.savedOptions": "Saved."
 }

@@ -529,6 +529,7 @@
     <string name="info_sunrise">Sunrise %1$s</string>
     <string name="info_sunrise_tomorrow">Sunrise tomorrow %1$s</string>
     <string name="info_sunset">Sunset %1$s</string>
+    <!-- Sports on the home screen's info card (#311, Sports.kt) -->
     <string name="sports_vs">%1$s vs %2$s</string>
     <string name="sports_at">%1$s at %2$s</string>
     <string name="sports_score">%1$s–%2$s</string>
@@ -539,28 +540,6 @@
     <string name="info_tomorrow_rain">"Tomorrow %1$s° / %2$s°  %3$s, %4$d%% rain"</string>
     <string name="info_rain_around">Rain likely around %1$s</string>
     <string name="info_rain_soon">Rain likely soon</string>
-    <string-array name="morning_notes">
-        <item>Have a wonderful day.</item>
-        <item>You make this house a home.</item>
-        <item>Coffee first, then conquer the day.</item>
-        <item>{pets} love you very much.</item>
-        <item>Today\'s going to be a good one.</item>
-        <item>Proud of you. Go get \'em.</item>
-        <item>Don\'t forget to hug each other before you go.</item>
-        <item>Small steps still move you forward.</item>
-        <item>You are loved more than you know.</item>
-        <item>Make today a little brighter for someone.</item>
-    </string-array>
-    <string-array name="night_notes">
-        <item>Sleep well.</item>
-        <item>Today was a good one.</item>
-        <item>{pets} are tucked in.</item>
-        <item>Rest up — tomorrow\'s yours.</item>
-        <item>Lucky to share this house with you.</item>
-        <item>Goodnight.</item>
-        <item>Whatever\'s left can wait until morning.</item>
-        <item>Sweet dreams.</item>
-    </string-array>
     <!-- Live TV (Tunarr, #310) -->
     <string name="settings_live_tv">Live TV row</string>
     <string name="settings_sports">Sports on the home screen</string>
@@ -574,13 +553,14 @@
     <string name="live_no_sound">This channel\'s sound isn\'t supported on this TV</string>
     <string name="live_keys">Up and down change channel · Menu opens the guide · Back goes home</string>
     <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
+    <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->
     <string name="pages_empty">Nothing on this page the TV can switch</string>
     <string name="settings_saver_face">Screensaver face</string>
     <string name="saver_face_profile">As its screensaver</string>
     <string name="saver_face_photos">Photos</string>
     <string name="saver_face_classic">Time and date</string>
     <string name="saver_face_big">Big time</string>
-    <string name="saver_face_analog">Analog</string>
+    <string name="saver_face_analog">Analogue</string>
     <string name="saver_face_word">In words (English)</string>
     <string name="saver_face_flip">Flip clock</string>
     <string name="saver_face_night">Night: dim and warm</string>
@@ -588,6 +568,6 @@
     <string name="rows_plex">Plex</string>
     <string name="rows_apps">Apps</string>
     <string name="live_guide">Guide</string>
-    <string name="live_group_antenna">Antenna</string>
+    <string name="live_group_antenna">Aerial</string>
     <string name="live_group_home">Home channels</string>
 </resources>
