@@ -1,15 +1,36 @@
 /**
- * The timer card (FR-W-13). Its sheet and its text live in `timer-sheet.js`.
- * Split out of `tier2.js`.
+ * The timer card (FR-W-13). Its sheet lives in `timer-sheet.js`, its words in
+ * `timer-text.js`. Split out of `tier2.js`.
  */
 
 import { el, icon as iconEl, setText } from '../../core/dom.js';
 import { foldToFit } from '../../core/fit.js';
 import { ICONS } from '../../core/icons.js';
 import { restingInterval } from '../../core/rest.js';
+import { busyUntil, lazyPart } from '../../core/lazy.js';
 import { createTile, instCaption, trackPress, updateTile } from '../base.js';
-import { QUICK_TIMERS, openTimerSheet, remainingText, timerValueText } from './timer-sheet.js';
+import { QUICK_TIMERS, remainingText, timerValueText } from './timer-text.js';
 import { Measure } from '../../parts/viz.js';
+
+/** The sheet that sets a timer: opened by a tap or a hold only, so its own
+ *  chunk, fetched ahead after the first paint (NFR-2, #327). */
+export const timerSheetPart = lazyPart('timer sheet', () => import('./timer-sheet.js')
+  // Its stylesheet with it: in before the first build (#327).
+  .then(async (module) => { await module.styles(); return module; }));
+
+/** Open the timer's sheet: at once when its code is in, else once it lands
+ *  (the pressed control `aria-busy` meanwhile). */
+export function openTimerSheet(ctx, control = null) {
+  if (timerSheetPart.loaded) {
+    timerSheetPart.loaded.openTimerSheet(ctx);
+    return;
+  }
+  const loading = timerSheetPart.load().then(
+    (loaded) => loaded.openTimerSheet(ctx),
+    (error) => console.error('homeframe: the timer sheet could not be loaded', error),
+  );
+  busyUntil(control, loading);
+}
 
 /** How much of a running timer is left, 0..1, or null (parts/viz.js). */
 export function timerFraction(state) {
@@ -182,7 +203,7 @@ export const timerWidget = {
       text: 'More…',
       on: {
         pointerdown: (event) => event.stopPropagation(),
-        click: (event) => { event.stopPropagation(); openTimerSheet(root._ctx ?? ctx); },
+        click: (event) => { event.stopPropagation(); openTimerSheet(root._ctx ?? ctx, event.currentTarget); },
       },
     });
     quick.replaceChildren(...presets, more);

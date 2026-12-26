@@ -11,7 +11,7 @@ import { ICONS } from '../core/icons.js';
 describe('every icon the window names exists', () => {
   it('in core/icons.js ICONS', () => {
     const files = ['window.js', 'window-sheets.js', 'window-house.js', 'window-calendar.js', 'window-media.js', 'window-parts.js',
-      'window-open.js', 'window-rooms.js', 'window-menu.js', 'window-glance.js', 'window-tiles.js', 'window-common.js'];
+      'window-open.js', 'window-rooms.js', 'window-room-sheets.js', 'window-menu.js', 'window-glance.js', 'window-tiles.js', 'window-common.js'];
     const used = new Set();
     for (const file of files) {
       const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), file), 'utf8');

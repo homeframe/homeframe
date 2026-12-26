@@ -19,6 +19,11 @@ import { formatLocale, t } from '../core/i18n.js';
 import { onWake } from '../core/rest.js';
 import { DAY_MS, eventEditor, midnight } from './window-house.js';
 import { dayName } from './window-house-sheets.js';
+import sheetUrl from './window-calendar.css?url';
+import { lazySheet } from '../core/lazy.js';
+
+/** The calendar's stylesheet (window-calendar.css), linked once: the part waits for it (#327). */
+export const styles = () => lazySheet(sheetUrl);
 
 const startOf = (event) => {
   const raw = event.start?.dateTime ?? event.start?.date ?? event.start;

@@ -159,7 +159,7 @@
   "src/pages/window-parts.js": 1,
   "src/pages/window-phone-player.js": 2,
   "src/pages/window-phone.js": 9,
-  "src/pages/window-rooms.js": 9,
+  "src/pages/window-room-sheets.js": 9,
   "src/pages/window-sleep.js": 6,
   "src/runtime/alarm-ring.js": 3,
   "src/runtime/ambient.js": 2,

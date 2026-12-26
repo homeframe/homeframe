@@ -1,12 +1,18 @@
 /**
- * The timer's sheet, its presets, and the words its header says. Split out of
- * `tier2.js` with the timer card.
+ * The timer's sheet and its presets. Split out of `tier2.js` with the timer
+ * card; opened by a tap only, so its own chunk (timer.js `timerSheetPart`,
+ * NFR-2, #327). The words the card's face says stay at start (timer-text.js).
  */
 
 import { el } from '../../core/dom.js';
-import { formatState, formatTime, friendlyName } from '../../core/format.js';
+import { friendlyName } from '../../core/format.js';
 import { openKeyboardFor } from '../../core/keyboard.js';
 import { closeControlSheet, openControlSheet } from '../../core/sheet.js';
+import sheetUrl from './timer-sheet.css?url';
+import { lazySheet } from '../../core/lazy.js';
+
+/** The sheet's stylesheet (timer-sheet.css), linked once: the part waits for it (#327). */
+export const styles = () => lazySheet(sheetUrl);
 
 /**
  * Set a timer, and change your mind about one that is running.
@@ -137,55 +143,3 @@ export function openTimerSheet(ctx) {
 
 /** What a kitchen actually reaches for, in minutes. */
 const TIMER_PRESETS = [1, 3, 5, 10, 15, 20, 30, 45, 60];
-
-/** The three on the card's face. The other six are one hold away. */
-export const QUICK_TIMERS = [5, 10, 20];
-
-/** The header line: what it is doing, and when it lands. */
-export function timerValueText(state) {
-  const status = state?.state;
-  if (status === 'active') {
-    const finishes = state.attributes?.finishes_at;
-    const at = finishes ? new Date(finishes) : null;
-    if (at && !Number.isNaN(at.getTime())) {
-      const time = formatTime(at);
-      return `running · ends ${time.toLowerCase()}`;
-    }
-    return 'running';
-  }
-  if (status === 'paused') return 'paused';
-  return 'ready';
-}
-
-export function remainingText(state) {
-  if (!state || state.state === 'idle') return '—';
-  const finishes = state.attributes?.finishes_at;
-  if (!finishes) {
-    /* A paused timer has no `finishes_at` — there is no future moment it ends
-     * at — but it does carry `remaining`, and that is the only thing anybody
-     * wants from it. Falling through to `formatState` printed the word
-     * "Paused" where the countdown had been, so pausing a three-minute timer
-     * lost the answer to "how long is left" at exactly the moment you asked.
-     *
-     * Caught driving the real kitchen timer, not in a test: the face read
-     * "Paused" and I had written the pause myself an hour earlier.
-     *
-     * HA sends `remaining` as HH:MM:SS. Trimming a leading zero hour keeps it
-     * the same shape as the running countdown beside it. */
-    const remaining = String(state.attributes?.remaining ?? '');
-    if (/^\d{1,2}:\d{2}:\d{2}$/.test(remaining)) {
-      return remaining.replace(/^0+:0?/, '').replace(/^:/, '') || remaining;
-    }
-    return formatState(state);
-  }
-
-  const remaining = Math.max(0, (new Date(finishes).getTime() - Date.now()) / 1000);
-  if (Number.isNaN(remaining)) return formatState(state);
-
-  const hours = Math.floor(remaining / 3600);
-  const minutes = Math.floor((remaining % 3600) / 60);
-  const seconds = Math.floor(remaining % 60);
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-    : `${minutes}:${String(seconds).padStart(2, '0')}`;
-}

@@ -13,7 +13,9 @@ import { createTile, updateTile } from '../base.js';
 import { detailsButton, hasDetails, taskFields } from './todo-fields.js';
 
 /** A task's details editor (#239): its own chunk, fetched ahead after the first paint (#309). */
-export const taskDetailsPart = lazyPart('task details', () => import('./todo-details.js'));
+export const taskDetailsPart = lazyPart('task details', () => import('./todo-details.js')
+  // Its stylesheet with it: in before the first build (#327).
+  .then(async (module) => { await module.styles(); return module; }));
 
 /** "3 items" — the compact face's whole answer. A todo entity's state *is*
  *  the count of items still needing action, so the face costs no fetch. */

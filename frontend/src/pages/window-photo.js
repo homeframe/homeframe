@@ -18,6 +18,11 @@ import { el, NAME, setText } from '../core/dom.js';
 import { isolate } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { chip, chips, label, row, rowName, switchButton } from './window-parts.js';
+import sheetUrl from './window-photo.css?url';
+import { lazySheet } from '../core/lazy.js';
+
+/** The sheet's stylesheet (window-photo.css), linked once: the part waits for it (#327). */
+export const styles = () => lazySheet(sheetUrl);
 
 /** "On 4 screens", "On 1 screen", or that none could show it. */
 export function resultLine(result) {

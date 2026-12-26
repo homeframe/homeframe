@@ -51,6 +51,11 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // stays, window-camera-sheet.js, so a doorbell never waits), music mode's verbs
 // on a speaker sheet, the menu's Weather and People (window-house-sheets.js)
 // and the tablet's Volume sheet: 284.4 KB to 269.6 KB, about 22 KB of headroom.
+// Then #327: the room sheets (window-room-sheets.js, in the sheets' chunk),
+// the timer's sheet (widgets/tier2/timer-sheet.js), music mode's prepare and
+// commit behind its ways in (pages/music-mode/open.js), and the styles of a
+// task's details, the calendar's day, the photo sheet and the timer sheet,
+// each with its code: 273.0 KB to 268.0 KB, about 24 KB of headroom.
 const BUDGET_BYTES = 292 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a

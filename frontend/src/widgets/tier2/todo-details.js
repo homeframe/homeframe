@@ -18,6 +18,11 @@ import { el, NAME, setText } from '../../core/dom.js';
 import { formatTime } from '../../core/format.js';
 import { formatDate, t } from '../../core/i18n.js';
 import { PRIORITIES } from './todo-fields.js';
+import sheetUrl from './todo-details.css?url';
+import { lazySheet } from '../../core/lazy.js';
+
+/** The editor's stylesheet (todo-details.css), linked once: the part waits for it (#327). */
+export const styles = () => lazySheet(sheetUrl);
 
 export { detailsButton, hasDetails, taskFields } from './todo-fields.js';
 

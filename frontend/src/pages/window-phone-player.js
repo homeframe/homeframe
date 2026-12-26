@@ -28,7 +28,7 @@ import '../core/nowplaying-words.js';
 import { groupOf, isWallScreen, playerPhase } from '../core/playing.js';
 import { chooseActive } from '../runtime/nowplaying.js';
 import { createMusicModeController } from './music-mode/controller.js';
-import { musicModePress, openMusicMode } from './music-mode/index.js';
+import { musicModePress, openMusicMode } from './music-mode/open.js';
 import { roomName, shareable } from './window-media.js';
 import { optimistic } from './window-parts.js';
 import { awayReason, houseGate } from './window-away.js';
