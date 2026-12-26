@@ -24,6 +24,10 @@ final class VoiceMicrophoneAudio: VoiceMicrophone {
     }
 
     func stop() { sound.stop() }
+
+    /// The intercom's capture: iOS's voice processing, for the wake word and
+    /// a conversation alike, so nothing is switched for realtime voice.
+    var echoCancelled: Bool { sound.voiceProcessing }
 }
 
 #if DEBUG
@@ -53,6 +57,9 @@ final class SyntheticMicrophone: VoiceMicrophone {
         timer?.cancel()
         timer = nil
     }
+
+    /// A tone, not a microphone: nothing to cancel.
+    var echoCancelled: Bool { false }
 }
 #endif
 

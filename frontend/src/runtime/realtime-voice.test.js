@@ -140,7 +140,7 @@ describe('talking over an answer, decided on the screen', () => {
     // Somebody talks over it, for a third of a second.
     for (let i = 0; i < SUSTAIN_CHUNKS; i += 1) w.speak(pcm(1024, 9000));
     expect(w.nodes.every((n) => n.stopped)).toBe(true);
-    expect(socket.sent).toContain(JSON.stringify({ type: 'stop' }));
+    expect(socket.sent.some((m) => typeof m === 'string' && JSON.parse(m).type === 'stop')).toBe(true);
     expect(w.states.at(-1)).toEqual({ state: 'listening', source: 'realtime' });
     // The old answer's last pieces still on the way are not played.
     socket.hear(pcm(2400, 100).buffer);
@@ -149,6 +149,69 @@ describe('talking over an answer, decided on the screen', () => {
     socket.hear(JSON.stringify({ type: 'done' }));
     socket.hear(pcm(2400, 100).buffer);
     expect(w.nodes).toHaveLength(3);
+    voice.stop();
+  });
+});
+
+describe('what was heard of an answer, for the provider\'s history (#325)', () => {
+  const stops = (socket) => socket.sent.filter((m) => typeof m === 'string' && JSON.parse(m).type === 'stop')
+    .map((m) => JSON.parse(m));
+
+  it('talked over: the stop says how much of the answer came out of the speaker', async () => {
+    const w = world();
+    const voice = createRealtimeVoice({ win: w.win, mic: w.mic });
+    await voice.start();
+    const [socket] = w.sockets;
+    socket.open();
+    const [speaker] = w.speakers;
+    speaker.outputLatency = 0.1;
+    // Two pieces of 0.1 s from 0.05 s on; heard to 0.3 s - 0.1 s of the speaker's delay.
+    socket.hear(pcm(2400, 100).buffer);
+    socket.hear(pcm(2400, 100).buffer);
+    speaker.currentTime = 0.3;
+    for (let i = 0; i < 5; i += 1) w.speak(pcm(1024, 2000));
+    for (let i = 0; i < SUSTAIN_CHUNKS; i += 1) w.speak(pcm(1024, 9000));
+    expect(stops(socket)).toEqual([{ type: 'stop', played_ms: 150 }]);
+    voice.stop();
+  });
+
+  it('the provider heard it first: the screen still says what it played', async () => {
+    const w = world();
+    const voice = createRealtimeVoice({ win: w.win, mic: w.mic });
+    await voice.start();
+    const [socket] = w.sockets;
+    socket.open();
+    const [speaker] = w.speakers;
+    socket.hear(pcm(4800, 100).buffer);
+    speaker.currentTime = 0.1;
+    socket.hear(JSON.stringify({ type: 'interrupt' }));
+    expect(stops(socket)).toEqual([{ type: 'stop', played_ms: 50 }]);
+    // Nothing playing: an interrupt has nothing to stop and says nothing.
+    socket.hear(JSON.stringify({ type: 'interrupt' }));
+    expect(stops(socket)).toHaveLength(1);
+    voice.stop();
+  });
+
+  it('counts the answer it stopped in, not the one before', async () => {
+    const w = world();
+    const voice = createRealtimeVoice({ win: w.win, mic: w.mic });
+    await voice.start();
+    const [socket] = w.sockets;
+    socket.open();
+    const [speaker] = w.speakers;
+    socket.hear(pcm(2400, 100).buffer);
+    socket.hear(JSON.stringify({ type: 'done' }));
+    // Still playing the end of it after `done`: it is the same answer.
+    speaker.currentTime = 0.1;
+    socket.hear(JSON.stringify({ type: 'interrupt' }));
+    expect(stops(socket).at(-1).played_ms).toBe(50);
+    socket.hear(JSON.stringify({ type: 'done' }));
+    // The next answer: counted from its own start.
+    speaker.currentTime = 2;
+    socket.hear(pcm(4800, 100).buffer);
+    speaker.currentTime = 2.15;
+    socket.hear(JSON.stringify({ type: 'interrupt' }));
+    expect(stops(socket).at(-1).played_ms).toBe(100);
     voice.stop();
   });
 });
@@ -238,7 +301,7 @@ describe('realtime voice in the Homeframe app (the app\'s microphone)', () => {
     for (let i = 0; i < HELD_CHUNKS; i += 1) say(800);
     expect(socket.sent).toHaveLength(0);
     for (let i = 0; i < SUSTAIN_CHUNKS; i += 1) say(20000);
-    const stop = socket.sent.findIndex((m) => m === JSON.stringify({ type: 'stop' }));
+    const stop = socket.sent.findIndex((m) => typeof m === 'string' && JSON.parse(m).type === 'stop');
     expect(stop).toBe(0);
     expect(w.nodes.every((n) => n.stopped)).toBe(true);
     // Still talking once the speaker is quiet: the held sound goes up.
