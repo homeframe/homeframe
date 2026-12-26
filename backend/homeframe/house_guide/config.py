@@ -21,7 +21,23 @@ SCHEMA_VERSION = 1
 SHARE_TOKEN = "house_guide.share_token"  # noqa: S105 - key name, not a credential
 
 #: `/s/<id>.<signature>`, or the page a browser lands on from it, `/#/s/<...>`.
-_SHARE = re.compile(r"^(?P<base>.*?)/s/(?P<token>[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?:[/?].*)?$")
+_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+#: A share link is a short address; anything longer is not one.
+MAX_LINK = 2048
+
+
+def _share(text: str) -> tuple[str, str] | None:
+    """(what is before `/s/`, the token) for the first `/s/<token>` that ends the text or is
+    followed by `/` or `?`. A scan, not a pattern: no input can make it go back over itself."""
+    at = text.find("/s/")
+    while at >= 0:
+        rest = text[at + 3:]
+        ends = [i for i in (rest.find("/"), rest.find("?")) if i >= 0]
+        token = rest[:min(ends)] if ends else rest
+        if _TOKEN.fullmatch(token):
+            return text[:at], token
+        at = text.find("/s/", at + 1)
+    return None
 
 
 class GuideLinkError(ValueError):
@@ -31,6 +47,8 @@ class GuideLinkError(ValueError):
 def split_link(raw: str) -> tuple[str, str]:
     """A share link as (address, token)."""
     text = str(raw or "").strip()
+    if len(text) > MAX_LINK:
+        raise GuideLinkError("That is not a Homedocs share link: it is far too long.")
     if text and "://" not in text:
         text = f"http://{text}"
     refused = GuideLinkError(
@@ -46,13 +64,13 @@ def split_link(raw: str) -> tuple[str, str]:
         raise refused
     # The token is in the path, or in the fragment of the page a browser lands on. What is
     # before it is the address, so a query there (or any other fragment) is not a share link.
-    if found := _SHARE.match(parts.path):
-        base = found["base"]
-    elif not parts.query and parts.fragment.startswith("/s/"):
-        base, found = parts.path, _SHARE.match(parts.fragment)
-    if not found:
+    found = _share(parts.path)
+    base = found[0] if found else ""
+    if found is None and not parts.query and parts.fragment.startswith("/s/"):
+        base, found = parts.path, _share(parts.fragment)
+    if found is None:
         raise refused
-    return f"{parts.scheme}://{parts.netloc}{base}".rstrip("/"), found["token"]
+    return f"{parts.scheme}://{parts.netloc}{base}".rstrip("/"), found[1]
 
 
 @dataclass(frozen=True)
