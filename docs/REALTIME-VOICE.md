@@ -163,7 +163,17 @@ page:  microphone (intercom-audio.js openMic, 16 kHz, echo cancellation)
   playing answer (louder than the echo left in the microphone, about a third
   of a second of it) stops every piece playing or queued, tells the server
   `stop` (the provider is told to stop talking) and listens for the next
-  turn. What the provider still sends of the old answer is dropped. One
+  turn. What the provider still sends of the old answer is dropped.
+- **What was heard stays, the rest goes** (#325). The `stop` carries
+  `played_ms`: how much of the answer came out of this speaker (its
+  schedule less the speaker's delay), also when the provider heard the
+  person first and the server sent `interrupt`. For OpenAI the server cuts
+  the answer's items to it (`conversation.item.truncate`, by the audio it
+  passed on per item: the item it stopped in at that point, any after it to
+  nothing), so the model's history is what the person heard and it does not
+  go on as if it had said the rest. A cut OpenAI refuses is not the
+  conversation's error. Gemini Live has no such message: it keeps only what
+  it had sent when it was interrupted, which is close. One
   follow-up setting and window, `FOLLOW_UP_MS` (8 s), for every backend
   ("One way to talk" below).
 - **The provider never hears its own answer** (`runtime/mic-gate.js`,
@@ -175,7 +185,7 @@ page:  microphone (intercom-audio.js openMic, 16 kHz, echo cancellation)
   (admin: Talk over answers): `auto` (the default) listens over the answer
   only when the microphone is echo-canceled (the browser's `getUserMedia`
   says so; a microphone array such as the XVF3800 has its own as well; the
-  Android app says `aec`); `on`; `off` (the screen waits for its answer to
+  Android and iOS apps say `aec`); `on`; `off` (the screen waits for its answer to
   finish; a tap on the pill still stops it). Talking over it held: the held
   sound goes up only if the person is still heard within 0.7 s once the
   speaker went quiet, else it was the echo and is dropped; two such false
@@ -235,6 +245,13 @@ page:          the same session as a wall (realtime-voice.js), the app's sound a
   the device has the echo canceller, and then the person can talk over the
   answer as on a wall (`mic-gate.js`). Without it the page waits for its
   answer to finish. Either way the provider never hears the answer.
+  On iPhone and iPad the satellite's microphone is already the intercom's
+  capture (`IntercomAudio`: the session in play-and-record, voice-chat mode,
+  `setVoiceProcessingEnabled(true)` on the input), for the wake word as for
+  a conversation, so nothing is switched: the page is told `aec: true`
+  when the microphone is open with voice processing on
+  (`IntercomAudio.voiceProcessing`), else `false`. The session, and with it
+  the alarm's and the sleep sound's volume, is left as it is.
 - **`voice_handback`** reaches the app as a directive; within 30 s of a
   hand-over it starts Home Assistant's run, as a tap would.
 - **The report.** The app's `voice` report says `realtime`: whether a wake
@@ -398,8 +415,10 @@ showed Listening… again 462 ms after the person started talking. Unit tests:
   room. How well a tablet's echo canceller takes out the answer the WebView
   plays (it depends on the device) decides whether talking over it needs
   tuning; `auto` falls back to waiting after two false starts.
-- **iPhone and iPad** do not say `aec` yet, so they wait for the answer to
-  finish (no talking over it by voice).
+- **iPhone and iPad on a real device**: iOS's voice processing is sure to
+  cancel what the app plays through its own audio engine; whether it takes
+  out the WebView's answer as well is not measured yet (simulator only).
+  If it does not, `auto` falls back to waiting after two false starts.
 - **The Voice PE and other Home Assistant speakers** keep their own behavior
   (their "stop" word, their own follow-ups).
 - Gemini's usage figures were not reported on the free tier in the runs above,

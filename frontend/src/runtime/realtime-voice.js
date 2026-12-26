@@ -15,7 +15,9 @@
  * - talking over the answer stops it at once, decided here on the screen
  *   (barge-in.js, the same for every backend): playback stops, the server is
  *   told `stop` and the provider stops talking; the provider's own
- *   `interrupt`, when it hears it first, does the same;
+ *   `interrupt`, when it hears it first, does the same. The `stop` says how
+ *   much of the answer this speaker played (`played_ms`), so the provider's
+ *   history holds only what the person heard (#325);
  * - the edge light and the pill are the satellite's (`homeframe-voice`
  *   events, voice-indicator.js): Listening… while it listens, the answer's
  *   words while it speaks;
@@ -117,6 +119,7 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     const session = {
       socket, speaker, ended: false, opened: false, playing: new Set(), playAt: 0,
       early: [], quiet: null, said: '', microphone: null, followUp: 'always', ending: null,
+      clips: [], answerOver: false,
       talkOver: 'auto', echoCancelled: detail?.mic === 'host' ? detail?.aec === true : true, gate: null,
     };
     // The screen's choice (the server's `hello`) and its microphone's echo cancellation.
@@ -173,6 +176,9 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
       node.connect(speaker.destination);
       const now = speaker.currentTime;
       if (session.playAt < now) session.playAt = now + 0.05;
+      // The first sound of the next answer: the count of what was heard starts again.
+      if (session.answerOver) { session.clips = []; session.answerOver = false; }
+      session.clips.push({ at: session.playAt, duration: clip.duration });
       node.start(session.playAt);
       session.playAt += clip.duration;
       session.playing.add(node);
@@ -185,15 +191,27 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     // pause long enough to be the start of the next answer.
     let dropping = false;
     let droppedAt = 0;
+    // The speaker's own delay: the answer is still coming out after the page played it.
+    const lag = () => Number(speaker.outputLatency || speaker.baseLatency || 0);
+    // How much of this answer came out of the speaker, in ms: the provider's
+    // history is cut to it (OpenAI, `conversation.item.truncate`, #325).
+    const playedMs = () => {
+      const heardTo = speaker.currentTime - lag();
+      let seconds = 0;
+      for (const clip of session.clips) seconds += Math.min(clip.duration, Math.max(0, heardTo - clip.at));
+      return Math.round(seconds * 1000);
+    };
+    // The answer stops; the server hears how much of it was played.
     const talkedOver = () => {
+      const played = playedMs();
+      session.answerOver = true;
       dropping = true;
       droppedAt = Date.now();
       stopPlaying();
       session.said = '';
       say('listening');
+      if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'stop', played_ms: played }));
     };
-    // The speaker's own delay: the answer is still coming out after the page played it.
-    const lag = () => Number(speaker.outputLatency || speaker.baseLatency || 0);
     const answering = () => session.playing.size > 0 || speaker.currentTime < session.playAt + lag();
     const tailMs = () => (session.gate.mode === 'half' ? HALF_TAIL_MS : DUPLEX_TAIL_MS);
 
@@ -229,6 +247,7 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
         if (session.playing.size) say('replying', session.said);
       } else if (message?.type === 'done') {
         dropping = false;
+        session.answerOver = true;
         // Until the answer finished on this speaker, and its echo with it.
         const left = Math.max(0, session.playAt + lag() - speaker.currentTime) + tailMs() / 1000;
         const over = session.followUp === 'asked' && session.spoke && !asksBack(session.said);
@@ -263,7 +282,6 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
           // Talked over: the answer stops now; what was said goes up once
           // the gate is sure it was the person (mic-gate.js).
           talkedOver();
-          if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'stop' }));
         }
         if (heard.speech && session.opened) {
           quietAgain();

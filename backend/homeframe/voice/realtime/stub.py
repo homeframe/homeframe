@@ -156,7 +156,7 @@ class StubRealtime:
         await self._queue.put(Event("transcript_out", text=SAID))
         await self._queue.put(Event("turn_done"))
 
-    async def interrupt(self) -> None:
+    async def interrupt(self, played_ms: float | None = None) -> None:
         if self._answer is not None and not self._answer.done():
             self._answer.cancel()
 

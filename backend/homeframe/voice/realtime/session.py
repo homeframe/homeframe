@@ -8,7 +8,9 @@ stays on the server, and so does the decision about what may be done.
 What crosses the screen's socket (api/voice_realtime.py):
 
 - screen -> server: binary frames of 16 kHz mono PCM16; text `{"type": "end"}`
-  (the microphone closed), `{"type": "stop"}` (a tap on the pill: stop talking),
+  (the microphone closed), `{"type": "stop", "played_ms"}` (talked over, or a tap on the
+  pill: stop talking; `played_ms` of the answer were heard, for OpenAI's
+  history, providers.py `interrupt`),
   `{"type": "bye"}` (the conversation is over), `{"type": "handback"}` (the page
   has no microphone: Home Assistant's pipeline takes the request).
 - server -> screen: binary frames of 24 kHz mono PCM16 (the answer);
@@ -49,6 +51,19 @@ log = get_logger(__name__)
 MAX_SESSION_S = 300.0
 
 Send = Callable[[bytes | dict[str, Any]], Awaitable[None]]
+
+
+#: More than any answer: what a screen says it played beyond this is not believed.
+MAX_PLAYED_MS = MAX_SESSION_S * 1000
+
+
+def played_of(value: Any) -> float | None:
+    """The screen's `played_ms`: a number of milliseconds, or nothing."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if not 0 <= value <= MAX_PLAYED_MS:
+        return None
+    return float(value)
 
 
 def setup_for(panel: Any, settings: RealtimeSettings) -> dict[str, Any]:
@@ -245,7 +260,7 @@ class RealtimeSession:
         if kind == "end":
             await self.provider.end_audio()
         elif kind == "stop":
-            await self.provider.interrupt()
+            await self.provider.interrupt(played_ms=played_of(control.get("played_ms")))
         elif kind == "bye":
             return False
         elif kind == "handback":

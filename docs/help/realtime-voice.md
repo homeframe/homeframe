@@ -63,7 +63,8 @@ A screen needs its voice assistant on (the screen's **Microphone, speaker and ca
 - It works while the app is open on the screen. With the app in the background, Home Assistant's voice pipeline answers.
 - With OpenAI it keeps a connection ready while the app is open and its screen is on, as a wall screen does. With Gemini, or right after the app comes back to the front, it connects when you say the wake word, so the first answer can take a moment longer.
 - On iPhone and iPad, tapping the microphone button talks to the AI too, the same as the wake word. Tap it again to end the conversation.
-- On Android, the app uses the device's echo canceller during the conversation when it has one, so you can talk over the answer; speak up a little. Without one, and on iPhone and iPad for now, the screen waits for its answer to finish before it listens again.
+- On Android, the app uses the device's echo canceller during the conversation when it has one, so you can talk over the answer; speak up a little. iPhone and iPad use their own voice processing the same way. Without an echo canceller the screen waits for its answer to finish before it listens again.
+- When you talk over an OpenAI answer, the AI remembers only the part you heard, so it doesn't carry on as if it had finished.
 - An older app keeps Home Assistant's voice pipeline until it's updated.
 - The **Screens** list shows what each app says: nothing when it's using realtime voice, "while the app is in the background" when Home Assistant answers for now, and "Needs the latest Homeframe app" when the app hasn't said.
 

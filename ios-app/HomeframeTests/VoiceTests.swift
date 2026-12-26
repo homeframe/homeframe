@@ -248,6 +248,9 @@ final class FakeMicrophone: VoiceMicrophone {
     var stops = 0
     var onPcm: (@Sendable (Data) -> Void)?
     var isOpen: Bool { starts > stops }
+    /// iOS's voice processing on, while open.
+    var cancelsEcho = false
+    var echoCancelled: Bool { isOpen && cancelsEcho }
 
     func start(onPcm: @escaping @Sendable (Data) -> Void) -> Bool {
         guard opens else { return false }
@@ -978,6 +981,41 @@ final class VoiceSatelliteTests: XCTestCase {
         voice.talk()
         voice.handBack()
         XCTAssertEqual(link.said.last, .voiceRequest(start: true, phrase: ""))
+    }
+
+    func testThePageHearsWhetherTheSoundIsEchoCancelled() async {
+        // iOS's voice processing on (the intercom's capture): the person may talk over the answer.
+        microphone.cancelsEcho = true
+        let voice = connected()
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        page.answer = { script in script.contains("__hfMic") ? 1 as NSNumber : nil }
+        // Tap to talk: the microphone opens for the conversation before the page is told.
+        voice.talk()
+        await eventually("the page is told") { self.pageSaid("homeframe-realtime") }
+        XCTAssertTrue(pageSaid("mic:'host',aec:true"))
+        XCTAssertFalse(pageSaid("aec:false"))
+        XCTAssertEqual(microphone.starts, 1, "the same capture: nothing reopened for the conversation")
+    }
+
+    func testWithoutVoiceProcessingThePageHearsNoAec() async {
+        let detector = FakeDetector()
+        let voice = connected(detector: detector)
+        var served = on
+        served.realtime = true
+        voice.follow(served)
+        detector.drain()
+        microphone.onPcm?(chunk(0xAA))
+        await eventually("the page is told") { self.pageSaid("homeframe-realtime") }
+        XCTAssertTrue(pageSaid("mic:'host',aec:false"))
+    }
+
+    func testTheStartScript() {
+        XCTAssertEqual(RealtimeHandOver.startScript(aec: true),
+                       "(function(){window.dispatchEvent(new CustomEvent('homeframe-realtime',"
+                       + "{detail:{action:'start',source:'tablet',mic:'host',aec:true}}));return 1})()")
+        XCTAssertTrue(RealtimeHandOver.startScript(aec: false).contains("aec:false"))
     }
 
     func testTheReportSaysWhetherItHandsOver() {

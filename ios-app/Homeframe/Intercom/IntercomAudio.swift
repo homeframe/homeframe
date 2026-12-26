@@ -35,6 +35,9 @@ final class IntercomAudio: IntercomSound {
     private var open = false
     private let message = Message()
     private let voice = AVSpeechSynthesizer()
+    /// The microphone is open with iOS's voice processing on (its echo
+    /// canceller): what realtime voice tells the page as `aec` (#325).
+    private(set) var voiceProcessing = false
     /// Something else has the audio session now (the app's alarm ring, while
     /// the voice satellite closes its microphone): `stop` leaves it active.
     var keepsSession: () -> Bool = { false }
@@ -99,6 +102,7 @@ final class IntercomAudio: IntercomSound {
     func stop() {
         guard open else { return }
         open = false
+        voiceProcessing = false
         if tapped {
             engine.inputNode.removeTap(onBus: 0)
             tapped = false
@@ -130,7 +134,7 @@ final class IntercomAudio: IntercomSound {
         var microphone = false
         if IntercomPermission.granted {
             let input = engine.inputNode
-            try? input.setVoiceProcessingEnabled(true)
+            let processed = (try? input.setVoiceProcessingEnabled(true)) != nil
             let format = input.outputFormat(forBus: 0)
             if format.sampleRate > 0, format.channelCount > 0,
                let converter = AVAudioConverter(from: format, to: wire) {
@@ -140,6 +144,7 @@ final class IntercomAudio: IntercomSound {
                 }
                 tapped = true
                 microphone = true
+                voiceProcessing = processed && input.isVoiceProcessingEnabled
             } else {
                 NSLog("HfIntercom: this device gives no microphone input (%.0f Hz, %d channels)",
                       format.sampleRate, Int(format.channelCount))
