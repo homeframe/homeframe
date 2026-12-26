@@ -165,10 +165,11 @@ describe('what was heard of an answer, for the provider\'s history (#325)', () =
     socket.open();
     const [speaker] = w.speakers;
     speaker.outputLatency = 0.1;
-    // Two pieces of 0.1 s from 0.05 s on; heard to 0.3 s - 0.1 s of the speaker's delay.
+    speaker.currentTime = 1;
+    // Two pieces of 0.1 s from 1.05 s on; heard to 1.3 s less 0.1 s of the speaker's delay.
     socket.hear(pcm(2400, 100).buffer);
     socket.hear(pcm(2400, 100).buffer);
-    speaker.currentTime = 0.3;
+    speaker.currentTime = 1.3;
     for (let i = 0; i < 5; i += 1) w.speak(pcm(1024, 2000));
     for (let i = 0; i < SUSTAIN_CHUNKS; i += 1) w.speak(pcm(1024, 9000));
     expect(stops(socket)).toEqual([{ type: 'stop', played_ms: 150 }]);
@@ -182,8 +183,9 @@ describe('what was heard of an answer, for the provider\'s history (#325)', () =
     const [socket] = w.sockets;
     socket.open();
     const [speaker] = w.speakers;
+    speaker.currentTime = 1;
     socket.hear(pcm(4800, 100).buffer);
-    speaker.currentTime = 0.1;
+    speaker.currentTime = 1.1;
     socket.hear(JSON.stringify({ type: 'interrupt' }));
     expect(stops(socket)).toEqual([{ type: 'stop', played_ms: 50 }]);
     // Nothing playing: an interrupt has nothing to stop and says nothing.
@@ -199,10 +201,11 @@ describe('what was heard of an answer, for the provider\'s history (#325)', () =
     const [socket] = w.sockets;
     socket.open();
     const [speaker] = w.speakers;
+    speaker.currentTime = 1;
     socket.hear(pcm(2400, 100).buffer);
     socket.hear(JSON.stringify({ type: 'done' }));
     // Still playing the end of it after `done`: it is the same answer.
-    speaker.currentTime = 0.1;
+    speaker.currentTime = 1.1;
     socket.hear(JSON.stringify({ type: 'interrupt' }));
     expect(stops(socket).at(-1).played_ms).toBe(50);
     socket.hear(JSON.stringify({ type: 'done' }));
