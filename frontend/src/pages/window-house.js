@@ -16,7 +16,9 @@ import { lazyPart } from '../core/lazy.js';
  * by a person from the house menu, and fetched ahead in idle time (core/lazy.js),
  * so the open is the same synchronous build it was. The month view, repeating
  * events, feeds, meals and shifts (#129) outgrew the start-up budget. */
-export const calendarPart = lazyPart('calendar', () => import('./window-calendar.js'));
+export const calendarPart = lazyPart('calendar', () => import('./window-calendar.js')
+  // Its stylesheet with it: in before the first build (#327).
+  .then(async (module) => { await module.styles(); return module; }));
 
 /* The weather and people sheets (window-house-sheets.js), on demand too (#321):
  * opened by a person from the house menu, fetched ahead in idle time. */

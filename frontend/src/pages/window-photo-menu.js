@@ -8,7 +8,9 @@
 
 import { busyUntil, lazyPart } from '../core/lazy.js';
 
-export const photoSheetPart = lazyPart('photo sheet', () => import('./window-photo.js'));
+export const photoSheetPart = lazyPart('photo sheet', () => import('./window-photo.js')
+  // Its stylesheet with it: in before the first build (#327).
+  .then(async (module) => { await module.styles(); return module; }));
 
 /** The send-a-photo part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installPhoto(w) {

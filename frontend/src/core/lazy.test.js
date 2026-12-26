@@ -27,6 +27,22 @@ describe('lazyPart', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it('tells whoever waits once it is in, without fetching it itself (#327)', async () => {
+    const load = vi.fn(() => Promise.resolve({ n: 1 }));
+    const part = lazyPart('waited', load);
+    const seen = [];
+    part.whenLoaded((module) => seen.push(['a', module.n]));
+    const stop = part.whenLoaded(() => seen.push(['b']));
+    stop();
+    await Promise.resolve();
+    expect(load).not.toHaveBeenCalled();
+    await part.load();
+    expect(seen).toEqual([['a', 1]]);
+    // In already: at once.
+    part.whenLoaded((module) => seen.push(['c', module.n]));
+    expect(seen).toEqual([['a', 1], ['c', 1]]);
+  });
+
   it('fetches a `first` part ahead before the others (#321: one thing\'s sheet)', async () => {
     vi.useFakeTimers();
     // No frames and no idle callbacks here: the prefetch steps on its timer fallback.

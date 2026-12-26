@@ -1,8 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readRuntimeCss } from '../../tools/runtime-css.mjs';
-import { autoListWidget, datetimeWidget, fanFaceValue, fanSpeedModel, fanStepCall, fanWidget, mapWidget, numberWidget, openTimerSheet, selectWidget, timerValueText, timerWidget, todoCountText, todoWidget } from './tier2.js';
+import { autoListWidget, datetimeWidget, fanFaceValue, fanSpeedModel, fanStepCall, fanWidget, mapWidget, numberWidget, openTimerSheet, selectWidget, timerSheetPart, timerValueText, timerWidget, todoCountText, todoWidget } from './tier2.js';
 import { closeControlSheet } from '../core/sheet.js';
 import { setResting } from '../core/rest.js';
+
+// The timer's sheet loads on demand (#327); these open it at once, as a panel
+// does once it has been fetched ahead.
+beforeAll(() => timerSheetPart.load());
 
 /** The built sheet with its comments out, for the rules a widget declares
  *  at a rung instead of discovering with a ladder step. */

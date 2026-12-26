@@ -6,7 +6,8 @@
  * the bytes they save. A feature that is only ever opened by a person (music
  * mode's screen, the kitchen's recipe book and meal plan, the generic detail
  * screen, the calendar and its event editor, the music page, the media center,
- * the bedside's and the menu's rarer sheets, a task's details), only once a camera goes live (its
+ * the bedside's and the menu's rarer sheets, a task's details, a room's sheets,
+ * the timer's sheet, music mode's open), only once a camera goes live (its
  * player), or only once a screen rests (the ambient and photo faces), is the
  * exception: it is a dynamic `import()` of its own chunk, so
  * the start-up bundle does not carry it. Its styles can stay out the same way
@@ -33,20 +34,41 @@ const parts = [];
  * @param {object} [options]
  * @param {boolean} [options.first] fetched ahead before the others: a part a
  *   tap on almost any board reaches (one thing's sheet, #321)
- * @returns {{ name: string, readonly loaded: object | null, load: () => Promise<object> }}
+ * @returns {{ name: string, readonly loaded: object | null, load: () => Promise<object>, whenLoaded: (fn: (module: object) => void) => () => void }}
  */
 export function lazyPart(name, load, { first = false } = {}) {
   let module = null;
   let pending = null;
+  /** Called once the module is in, however it came (whenLoaded). */
+  const waiters = new Set();
   const part = {
     name,
     /** The module, once it is in; null before. */
     get loaded() {
       return module;
     },
+    /** `fn(module)`: at once when it is in, else when it lands, without
+     *  asking for it (the prefetch or an open does). Returns a cancel. */
+    whenLoaded(fn) {
+      if (module) {
+        fn(module);
+        return () => {};
+      }
+      waiters.add(fn);
+      return () => waiters.delete(fn);
+    },
     load() {
       pending ??= load().then((loaded) => {
         module = loaded;
+        const due = [...waiters];
+        waiters.clear();
+        for (const fn of due) {
+          try {
+            fn(loaded);
+          } catch (error) {
+            console.error(`homeframe: "${name}" failed to start`, error);
+          }
+        }
         return loaded;
       }, (error) => {
         pending = null;

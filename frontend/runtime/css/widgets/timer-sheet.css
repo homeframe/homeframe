@@ -1,0 +1,46 @@
+/* --- the timer's sheet (widgets/tier2/timer-sheet.js) ---------------------
+   On demand (#327): linked with the sheet's code. Named in the entry where
+   these rules sat (after widgets/domain.css); no later start-up rule ties one
+   of them on an element the sheet draws. */
+
+/* Setting a timer: the transport for one that is already running, then the
+ * durations. "can we set timer pause / start / stop / set the timer etc from
+ * the UI?" and "can you set an exact number or only the predefined?" — so the
+ * presets are a grid you can hit without looking and the exact field sits
+ * under them rather than replacing them. */
+.hd-timerset { display: flex; flex-direction: column; gap: calc(16px * var(--hd-scale)); }
+.hd-timerset__transport { display: flex; gap: calc(10px * var(--hd-scale)); }
+.hd-timerset__transport .hd-btn { flex: 1; justify-content: center; }
+.hd-timerset__label {
+  color: var(--hd-text-dim);
+  font-size: var(--hd-font-sm);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.hd-timerset__presets {
+  display: grid;
+  /* Three across on a phone, more on a wall, and every one a real target. */
+  grid-template-columns: repeat(auto-fit, minmax(calc(96px * var(--hd-scale)), 1fr));
+  gap: calc(8px * var(--hd-scale));
+}
+.hd-timerset__presets .hd-btn {
+  min-height: var(--hd-touch-min);
+  justify-content: center;
+  font-variant-numeric: tabular-nums;
+}
+.hd-timerset__exact { display: flex; gap: calc(8px * var(--hd-scale)); }
+.hd-timerset__field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hd-touch-min);
+  padding: 0 calc(14px * var(--hd-scale));
+  border-radius: var(--hd-radius-row);
+  border: 1px solid var(--hd-border);
+  background: var(--hd-surface-2);
+  color: var(--hd-text);
+  font: inherit;
+  font-size: var(--hd-font);
+  font-variant-numeric: tabular-nums;
+}
+.hd-timerset__field:focus { outline: 2px solid var(--hd-accent); outline-offset: 2px; }

@@ -69,6 +69,8 @@
 /* Domain tiles (lock, fan, vacuum, the sparkline, the timer transport), then
    cover, thermostat and the media tile. */
 @import './css/widgets/domain.css';
+/* The timer's sheet, linked with its code (#327). */
+/* on demand: @import './css/widgets/timer-sheet.css'; */
 @import './css/widgets/cover.css';
 @import './css/widgets/thermostat.css';
 @import './css/widgets/media.css';
@@ -108,6 +110,8 @@
 @import './css/widgets/traffic.css';
 @import './css/widgets/timer.css';
 @import './css/widgets/todo.css';
+/* A task's details, linked with the editor's code (#327). */
+/* on demand: @import './css/widgets/todo-details.css'; */
 @import './css/widgets/inputs.css';
 @import './css/widgets/template.css';
 @import './css/widgets/navigation.css';
@@ -155,6 +159,10 @@
 @import './css/tokens/bloom-type.css';
 @import './css/pages/media-grammar.css';
 @import './css/pages/window.css';
+/* The calendar's day and the sheet that sends a photo: window sheets, linked
+   with their code (#327). */
+/* on demand: @import './css/pages/calendar-day.css'; */
+/* on demand: @import './css/pages/photo-send.css'; */
 /* The chore chart, a window sheet's content: after the window it sits in. */
 /* on demand: @import './css/pages/chores.css'; */
 /* Alarms: the bedside face and its sheet restyle the window, and the ringing

@@ -21,7 +21,7 @@ import { createProgressDriver } from '../core/progress.js';
 import { createSlider } from '../core/slider.js';
 import { followedName, getMusicMode, musicModeLabel, onMusicMode, roomsIn } from '../core/music-mode.js';
 import { matchRooms } from './music-mode/match.js';
-import { musicModePress, openMusicMode } from './music-mode/index.js';
+import { musicModePress, openMusicMode } from './music-mode/open.js';
 import { dockTimeline } from '../runtime/nowplaying.js';
 import { chip, chips, closeButton, label } from './window-parts.js';
 import { setBackground } from '../core/picture-bg.js';

@@ -87,9 +87,11 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
 
   it('names them, and the readers still read them where they are named', () => {
     expect(onDemand.map(name)).toEqual([
+      'widgets/timer-sheet.css',
       'detail/entity-history.css',
       'faces/clock-faces.css',
       'faces/photoframe.css',
+      'widgets/todo-details.css',
       'faces/ambient.css',
       'detail/entity-screen.css',
       'pages/music-face.css',
@@ -97,6 +99,8 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/media-start.css',
       'pages/recipes.css',
       'pages/meals.css',
+      'pages/calendar-day.css',
+      'pages/photo-send.css',
       'pages/chores.css',
       'pages/phone.css',
       'pages/music-mode-screen.css',
@@ -118,6 +122,10 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
     expect(css).toContain('.hd-mc {');
     expect(css).toContain('.hd-chores {');
     expect(css).toContain('.hd-ph {');
+    expect(css).toContain('.hd-timerset {');
+    expect(css).toContain('.hd-todo__details-sheet {');
+    expect(css).toContain('.hd-calday__meal {');
+    expect(css).toContain('.hd-win__photo-pick {');
   });
 
   it('keeps them out of the sheet the build makes: the entry imports none of them', () => {
@@ -157,12 +165,20 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
      * belongs in the part's own file; failing that, check it the same way and
      * add it here. */
     const CHECKED = {
-      'detail/states.css': ['hd-entity__figure', 'hd-entity__rangebtn'],
+      // The timer sheet's buttons inside a control sheet (#327): three classes
+      // deeper than the timer sheet's own rules, so order never decided it.
+      'detail/control-sheet.css': ['hd-timerset__presets', 'hd-timerset__transport'],
+      // A task's details name the chips by their row (#327: `.hd-todo__part
+      // .hd-pickchip`), above the chip's own rule; `.is-on` and the states set
+      // colors and outlines, which the details never do; a theme's chips are
+      // under `:root[data-th-chrome]`, higher still.
+      'detail/entity.css': ['hd-pickchip'],
+      'detail/states.css': ['hd-entity__figure', 'hd-entity__rangebtn', 'hd-pickchip'],
       // The music face's filters, rooms and artwork (the action bar's own art
       // sits outside the results): other elements, or nothing the face's rule sets.
       'pages/media-grammar.css': ['hd-musicface__extras', 'hd-musicface__filters', 'hd-musicface__rooms', 'hd-result__art'],
       'pages/window.css': ['hd-mc__title', 'hd-recipeshost'],
-      'themes/board.css': ['hd-entity__rangebtn'],
+      'themes/board.css': ['hd-entity__rangebtn', 'hd-pickchip'],
       // A theme's phone face (#321): every rule is under `:root[data-th-window]`,
       // above the phone sheet's own; its numeric tiles, the one tie, are
       // restated in phone.css.

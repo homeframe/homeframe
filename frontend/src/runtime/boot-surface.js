@@ -10,7 +10,7 @@ import { scopeOf } from '../core/playing.js';
 import { openMediaDetail } from '../detail/media.js';
 import { openMoreInfo } from '../detail/more-info.js';
 import { createNowPlaying } from './nowplaying.js';
-import { musicModePress, openMusicMode } from '../pages/music-mode/index.js';
+import { musicModePress, openMusicMode } from '../pages/music-mode/open.js';
 import { DashboardRenderer, isHeld } from './renderer.js';
 
 /** Builds the dock, the toasts and the renderer onto the boot's shared `rt` (runtime/index.js). */

@@ -14,7 +14,7 @@ import { getIntercom, onIntercom } from '../core/intercom.js';
 import { getMusicMode, musicModeLabel } from '../core/music-mode.js';
 import { decodeWithin, isDecoded, noteDecoded } from '../core/picture-bg.js';
 import { isResting } from '../core/rest.js';
-import { musicModePress, openMusicMode } from './music-mode/index.js';
+import { musicModePress, openMusicMode } from './music-mode/open.js';
 import { avatarStyle, personFor } from '../core/people.js';
 import { pictureFor } from '../widgets/people.js';
 import { todoListFace } from '../widgets/tier2.js';

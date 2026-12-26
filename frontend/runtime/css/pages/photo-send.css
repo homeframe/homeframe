@@ -1,0 +1,36 @@
+/* --- a photo from a phone: the sheet that sends one (pages/window-photo.js)
+   On demand (#327): linked with the sheet's code. Named in the entry where
+   these rules sat (after pages/window.css); no later start-up rule ties one of
+   them on an element the sheet draws. The attention card that shows a photo
+   on the walls stays in window.css. */
+
+.hd-win__photo-pick { display: flex; flex-direction: column; gap: .6em; }
+.hd-win__photo-preview {
+  display: block; width: 100%; max-height: 40vh; object-fit: contain; border-radius: var(--hd-win-r-card);
+  background: var(--hd-win-fg-a6);
+}
+.hd-win__photo-preview[hidden], .hd-win__photo-input[hidden], .hd-win__photo-progress[hidden] { display: none; }
+/* From the library (#122): the albums, then a grid of small pictures to pick one by. */
+.hd-win__photo-albums:empty, .hd-win__photo-grid:empty { display: none; }
+.hd-win__photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35em; max-height: 46vh; overflow-y: auto; }
+.hd-win__photo-cell {
+  padding: 0; border: 2px solid transparent; border-radius: var(--hd-win-r-card); overflow: hidden;
+  aspect-ratio: 1; background: var(--hd-win-fg-a6); cursor: pointer;
+}
+.hd-win__photo-cell.is-picked { border-color: var(--hd-win-hosted-accent); }
+.hd-win__photo-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hd-win__photo-where { display: flex; flex-direction: column; gap: .5em; }
+.hd-win__photo-note { margin: 0; color: var(--hd-win-fg-a62); font-size: .9em; }
+.hd-win__photo-note:empty { display: none; }
+.hd-win__photo-send { display: flex; align-items: center; gap: .5em; margin-top: .4em; }
+.hd-win__photo-caption { flex: 1 1 auto; min-width: 0; width: 100%; min-height: var(--hd-touch-min, 48px); }
+.hd-win__photo-send > .hd-win__chip { flex: 0 0 auto; }
+.hd-win__photo-progress { height: .35em; border-radius: var(--hd-win-r-pill); background: var(--hd-win-fg-a16); overflow: hidden; }
+.hd-win__photo-progress i {
+  display: block; height: 100%; background: var(--hd-win-fg-a85);
+  transform: scaleX(0); transform-origin: var(--hd-inline-start-side); transition: transform .2s linear;
+}
+[data-tier='low'] .hd-win__photo-progress i { transition: none; }
+.hd-win__photo-status { margin: 0; font-size: 1.05em; }
+.hd-win__photo-status:empty { display: none; }
+.hd-win__photo-status.is-error { color: var(--hd-win-critical-text); }

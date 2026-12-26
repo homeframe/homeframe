@@ -1300,34 +1300,10 @@ html.hd-win-night .hd-backdrop { opacity: 0; }
 
 /* --- the house menu's own pages (pages/window-house.js) ------------------- */
 .hd-win__agenda { display: flex; flex-direction: column; gap: 1.1em; min-height: calc(var(--hd-win-h) * .3); }
-.hd-win__agenda-day { display: flex; flex-direction: column; gap: .3em; }
-.hd-win__agenda-dot { flex: none; width: .55em; height: .55em; border-radius: 50%; }
-/* An event's people (#81): a dot each, in a slot as wide as two so the times line up. */
-.hd-win__agenda-dots { flex: none; display: inline-flex; align-items: center; gap: .15em; min-width: 1.25em; }
 .hd-win__agenda-time { flex: none; width: 6.4em; color: var(--hd-win-fg-a62); font-variant-numeric: tabular-nums; }
 .hd-win__empty { margin: 0; padding: 1em 0; color: var(--hd-win-fg-a62); }
-.hd-win__agenda-actions { display: flex; justify-content: flex-end; margin-bottom: .6em; }
-.hd-win__agenda-actions[hidden] { display: none; }
-/* All day, at the top of a day (#129): its events as a band of pills, tinted in
-   their person's color, before the day's timed rows. */
-.hd-win__agenda-allday { display: flex; flex-wrap: wrap; gap: .35em; padding-block: .2em; }
-.hd-win__agenda-allday > .hd-win__row--band { flex: 1 1 14em; min-inline-size: 0; max-inline-size: 100%; padding-inline: .7em; border: 0; border-radius: .7em; background: color-mix(in srgb, var(--lane-colour, currentColor) 18%, transparent); }
-.hd-win__agenda-repeat { flex: none; display: inline-flex; color: var(--hd-win-fg-a62); }
-.hd-win__agenda-repeat svg { inline-size: 1em; block-size: 1em; }
-/* A change not yet taken by Google or Microsoft (#239): as a task's "Waiting to sync". */
-.hd-win__agenda-what { flex: 1; min-width: min(5.5em, 35%); display: flex; flex-direction: column; }
-.hd-win__agenda-what .hd-win__row-name { flex: none; min-width: 0; }
-.hd-win__agenda-waiting { font-style: italic; font-size: 0.8em; color: var(--hd-win-fg-a62); }
-/* A linked calendar that could not be read just now, and how old what it shows is. */
-.hd-win__agenda-trouble { margin: 0; color: var(--hd-win-fg-a62); font-size: .9em; }
-.hd-win__agenda-trouble[hidden] { display: none; }
-/* The day's meal (#129), under its name: a quiet line with the plate. */
-.hd-calday__meal { display: flex; align-items: center; gap: .4em; margin: 0; font-size: .9em; color: var(--hd-win-fg-a62); min-inline-size: 0; }
-.hd-calday__meal svg { flex: none; inline-size: 1.1em; block-size: 1.1em; }
-.hd-calday__meal > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The day's shifts (#129): a person's rotation, quiet beside their dot. */
-.hd-calday__shifts { display: flex; flex-wrap: wrap; gap: .3em 1em; margin: 0; font-size: .9em; color: var(--hd-win-fg-a62); }
-.hd-calday__shift { display: inline-flex; align-items: center; gap: .4em; min-inline-size: 0; }
+/* The calendar's day, its events, meals and shifts: pages/calendar-day.css,
+   linked with the calendar's code (#327). */
 /* The editor's repeat (pages/window-event-repeat.js): its parts a column of chips and rows. */
 .hd-win__repeat { display: flex; flex-direction: column; gap: .5em; }
 .hd-win__repeat[hidden], .hd-win__repeat [hidden] { display: none; }
@@ -1380,37 +1356,8 @@ html.hd-win-night .hd-backdrop { opacity: 0; }
 .hd-win__attn.is-photo .hd-win__attn-row.is-lead .hd-win__attn-what b { color: var(--hd-win-hosted-accent); }
 .hd-win__attn-photo { display: block; width: 100%; max-height: 66vh; object-fit: contain; background: var(--hd-win-photo-mat); }
 .hd-win.is-night .hd-win__attn-photo { filter: brightness(.45); }
-/* On the phone: the sheet that sends one. */
-.hd-win__photo-pick { display: flex; flex-direction: column; gap: .6em; }
-.hd-win__photo-preview {
-  display: block; width: 100%; max-height: 40vh; object-fit: contain; border-radius: var(--hd-win-r-card);
-  background: var(--hd-win-fg-a6);
-}
-.hd-win__photo-preview[hidden], .hd-win__photo-input[hidden], .hd-win__photo-progress[hidden] { display: none; }
-/* From the library (#122): the albums, then a grid of small pictures to pick one by. */
-.hd-win__photo-albums:empty, .hd-win__photo-grid:empty { display: none; }
-.hd-win__photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35em; max-height: 46vh; overflow-y: auto; }
-.hd-win__photo-cell {
-  padding: 0; border: 2px solid transparent; border-radius: var(--hd-win-r-card); overflow: hidden;
-  aspect-ratio: 1; background: var(--hd-win-fg-a6); cursor: pointer;
-}
-.hd-win__photo-cell.is-picked { border-color: var(--hd-win-hosted-accent); }
-.hd-win__photo-cell img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.hd-win__photo-where { display: flex; flex-direction: column; gap: .5em; }
-.hd-win__photo-note { margin: 0; color: var(--hd-win-fg-a62); font-size: .9em; }
-.hd-win__photo-note:empty { display: none; }
-.hd-win__photo-send { display: flex; align-items: center; gap: .5em; margin-top: .4em; }
-.hd-win__photo-caption { flex: 1 1 auto; min-width: 0; width: 100%; min-height: var(--hd-touch-min, 48px); }
-.hd-win__photo-send > .hd-win__chip { flex: 0 0 auto; }
-.hd-win__photo-progress { height: .35em; border-radius: var(--hd-win-r-pill); background: var(--hd-win-fg-a16); overflow: hidden; }
-.hd-win__photo-progress i {
-  display: block; height: 100%; background: var(--hd-win-fg-a85);
-  transform: scaleX(0); transform-origin: var(--hd-inline-start-side); transition: transform .2s linear;
-}
-[data-tier='low'] .hd-win__photo-progress i { transition: none; }
-.hd-win__photo-status { margin: 0; font-size: 1.05em; }
-.hd-win__photo-status:empty { display: none; }
-.hd-win__photo-status.is-error { color: var(--hd-win-critical-text); }
+/* On the phone, the sheet that sends one: pages/photo-send.css, linked with
+   its code (#327). */
 
 /* --- a theme's drawn figures (pages/window-viz.js) --------------------------
    The clock dial and a tile's ring or gauge exist in every window and are

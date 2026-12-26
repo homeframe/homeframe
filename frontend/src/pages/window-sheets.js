@@ -31,6 +31,7 @@ import { bigValue, clockText, contactName, isDoorCover, remainingSeconds, setPoi
 // The start-up pieces, where they always were for whoever reads them from here.
 export { bigValue, clockText, contactName, isDoorCover, remainingSeconds, setPointText };
 export { cameraSheet, posterWhenDecoded } from './window-camera-sheet.js';
+export { roomSheets } from './window-room-sheets.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
   live.callService?.(domain, service, { target: { entity_id: entityId }, serviceData });

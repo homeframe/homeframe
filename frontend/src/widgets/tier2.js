@@ -35,7 +35,8 @@ export { _arcPath } from './tier2/gauge.js';
 export { fanFaceValue, fanSpeedModel, fanStepCall } from './tier2/fan.js';
 export { openFanSheet } from './tier2/domain.js';
 export { openNumberSheet } from './tier2/inputs.js';
-export { openTimerSheet, timerValueText } from './tier2/timer-sheet.js';
+export { openTimerSheet, timerSheetPart } from './tier2/timer.js';
+export { timerValueText } from './tier2/timer-text.js';
 export {
   autoListWidget,
   binaryChipWidget,

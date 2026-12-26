@@ -28,8 +28,9 @@ import { cameraSheet } from './window-camera-sheet.js';
 import { lazyPart } from '../core/lazy.js';
 
 /* One thing's sheet (window-sheets.js: a light, the climate, a fan, a timer, a
- * TV, the locks, a blind, any entity): opened by a tap, so not in the start-up
- * bundle (NFR-2, #321); fetched ahead first after the first paint, so a tap
+ * TV, the locks, a blind, any entity) and the room sheets (window-room-sheets.js:
+ * a room's lights and blinds, a room of the house menu, heating and cooling,
+ * #327): opened by a tap, so not in the start-up bundle (NFR-2, #321); fetched ahead first after the first paint, so a tap
  * finds it in memory. The camera sheet stays at start (window-camera-sheet.js):
  * the doorbell and the attention card open it, and they never wait. */
 export const sheetsPart = lazyPart('sheets', () => import('./window-sheets.js'), { first: true });
@@ -620,5 +621,5 @@ export function installOpen(w) {
     () => watchPage(),
   );
 
-  Object.assign(w, { nav, frame, present, closeSheet, activate, openBuilt, openEntity, lockouts, openLocks, liveLayer, openCamera, openMedia, keep, openKept, warm, warmers, warmNext, releaseKept, primeLater: parked.primeLater, openFindMusic, openWatch });
+  Object.assign(w, { nav, frame, present, closeSheet, activate, openBuilt, openEntity, withSheets, lockouts, openLocks, liveLayer, openCamera, openMedia, keep, openKept, warm, warmers, warmNext, releaseKept, primeLater: parked.primeLater, openFindMusic, openWatch });
 }

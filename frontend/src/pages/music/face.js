@@ -14,7 +14,7 @@ import { createSlider } from '../../core/slider.js';
 import { onHaAway } from '../../core/health.js';
 import { createVoiceSearch } from '../../core/voice-search.js';
 import { getMusicMode, musicModeLabel, onMusicMode } from '../../core/music-mode.js';
-import { musicModePress, openMusicMode } from '../music-mode/index.js';
+import { musicModePress, openMusicMode } from '../music-mode/open.js';
 import { awayReason, houseGate } from '../window-away.js';
 import { installFavourites } from './favourites.js';
 import { installLoaders } from './loaders.js';
