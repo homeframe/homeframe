@@ -409,6 +409,31 @@ def _agent_status(
             "nothing or open things by themselves. See the screen’s Device page.",
             agent_seen,
         )
+    voice_trouble = None if tablet else panel.get("voice_trouble")
+    if voice_trouble == "deaf":
+        # The voice satellite is online and connected, and its microphone
+        # sends no sound (agent av.py `hearing`, #327): it hears no wake
+        # word, and nothing else says so. The agent asks root to restart a
+        # microphone array with a known fault, and restarts the satellite.
+        return _status(
+            "attention",
+            "warn",
+            f"The voice assistant on this {device} can’t hear: its microphone sends no "
+            "sound. Unplug the microphone and plug it back in, or restart the "
+            f"{device}. See the screen’s Device page.",
+            agent_seen,
+        )
+    if voice_trouble == "disconnected":
+        # The satellite waits for Home Assistant to connect again, and Home
+        # Assistant may still show it as fine (#327); the agent restarts it.
+        return _status(
+            "attention",
+            "warn",
+            f"The voice assistant on this {device} has lost its connection to Home "
+            "Assistant, so it won’t answer its wake word. Homeframe restarts it; if this "
+            "stays, reload the ESPHome integration in Home Assistant.",
+            agent_seen,
+        )
     if not tablet and _get(health, "cdp_ok") is False:
         return _status(
             "attention", "warn", "Homeframe can’t reload this screen until it restarts.", agent_seen

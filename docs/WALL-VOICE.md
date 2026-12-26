@@ -149,6 +149,46 @@ the satellite use it, and a running satellite is restarted when the source
 is made (it chooses its microphone at start). If the sound server refuses
 the module, the device is listed and used as it was.
 
+After the device drops off USB and comes back (#327). Measured on PipeWire
+1.4.2 with WirePlumber (Debian 13) on a null device standing in for the
+array: while the device is gone, `hf_voice_mic` stays, its input stream
+(`input.hf_voice_mic`, a source-output owned by the remap module) is joined
+to nothing (source index 4294967295), and the source keeps sending zeros, so
+the satellite's own stall watchdog never fires; when the device comes back
+under its name, WirePlumber joins the stream to the new device by itself.
+So the sound path recovers, but the device may not: the XVF3800 can come
+back from a restart sending nothing (the `xvf3800-no-capture` fault above),
+and only a source the agent makes again is listened to and put right. Until
+0.7.30 a source left by an earlier run of the agent was kept as it was and
+never seen as "made for" any device, so a restart of the device after a
+restart of the agent was never acted on. Now each look reads
+`pactl -f json list source-outputs`: a source joined to its device as it
+is now is taken on (and listened to once), one joined to another index or
+to nothing is made again.
+
+Whether the satellite hears: while it runs and is not muted, the agent
+listens for one second every five minutes on the microphone the satellite
+uses and keeps the verdict (`hearing` in the voice report: `result`,
+`peak_db`, `at`, `linked`, `deaf`, and `woke_at`, the last wake word).
+Deaf is no data, a voice source joined to nothing, or only zeros twice in a
+row; a USB voice source that is deaf is put right by root as after a start
+(at most twice in a run of the agent). The server shows it on the Device
+page, records `voice_hearing` in the screen's history, and Device health
+says the screen needs attention while a recent listen says deaf.
+
+The satellite's watchdog (`agent/hadash_agent/voice.py`, #327). The kitchen
+screen's satellite logged "Disconnected from Home Assistant; waiting for
+reconnection" on 12-24 and heard nothing for 22 hours: it is the ESPHome
+server and waits for Home Assistant to connect again, and Home Assistant
+kept it as loaded and idle and never did. A restart of the satellite made
+Home Assistant connect at once. So the agent, which hears `lva_status` on
+the peripheral socket, restarts a running satellite that has said it is
+disconnected for 10 minutes (`DISCONNECTED_RESTART_S`), or whose microphone
+has been deaf for 15 (`DEAF_RESTART_S`); the gap between two restarts
+starts at 10 minutes and doubles up to 4 hours. The voice report says
+`disconnected_at`, `restarts`, `restart_why` and `restarted_at`; Device
+health says the screen needs attention after 15 minutes disconnected.
+
 ## Who's looking, from the screen's own camera (`agent/hadash_agent/looking.py`)
 
 A tablet says "Hello" to whoever walks up because its camera is a Frigate

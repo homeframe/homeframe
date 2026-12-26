@@ -79,6 +79,23 @@ export interface WallVoiceStatus {
   supported?: boolean | null;
   /** The assistant's own playback level, percent, while it runs. */
   volume?: number | null;
+  /** What the screen's own short listen on its microphone last heard (#327). */
+  hearing?: WallVoiceHearing | null;
+  /** When it last heard its wake word, Unix seconds. */
+  woke_at?: number | null;
+  /** Since when it has said it is disconnected from Home Assistant, Unix seconds. */
+  disconnected_at?: number | null;
+  /** The screen's watchdog: restarts since the agent started, and why the last. */
+  restarts?: number | null;
+  restart_why?: string | null;
+  restarted_at?: number | null;
+}
+export interface WallVoiceHearing {
+  result: string;
+  peak_db?: number | null;
+  at?: number | null;
+  linked?: boolean | null;
+  deaf: boolean;
 }
 export type WallVoice = TabletVoice & {
   device_name?: string;

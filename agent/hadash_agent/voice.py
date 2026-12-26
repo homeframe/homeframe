@@ -45,6 +45,14 @@ This module is the agent's half:
   (`listening_start`). With the house's follow-up setting `always`, the
   satellite listens again after every answer, as it does by itself when Home
   Assistant's answer asks something back (`continue_conversation`).
+- **Whether it hears.** The satellite stays online with a microphone that
+  sends nothing (a USB microphone that dropped off and came back can do
+  that), so the report says what the agent's own short listen last heard
+  (av.py `hearing`) and when the wake word was last heard (`woke_at`).
+- **A watchdog.** A satellite disconnected from Home Assistant for
+  `DISCONNECTED_RESTART_S` (it waits for Home Assistant to connect again,
+  and Home Assistant may never), or deaf for `DEAF_RESTART_S`, is restarted,
+  with a growing gap between two; the report says how often and why.
 - **Its own volume.** The satellite has a playback level of its own (the
   media player Home Assistant shows), on top of the speaker's: the socket
   says it (`volume_status`), and the admin's speaker test plays at it, so
@@ -87,6 +95,22 @@ WAKE_WORDS = ("okay_nabu", "hey_jarvis", "hey_mycroft", "alexa")
 MACHINES = ("x86_64", "aarch64")
 _WORD = re.compile(r"^[a-z0-9_]{1,64}$")
 _NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")
+
+#: The watchdog (#327). linux-voice-assistant 2.1.1 says "Disconnected from
+#: Home Assistant; waiting for reconnection" and waits for Home Assistant to
+#: connect again (it is the server). On the kitchen screen Home Assistant
+#: kept the satellite as loaded and never came back: 22 hours deaf, until
+#: the satellite was restarted, when Home Assistant connected at once. So a
+#: satellite disconnected this long is restarted.
+DISCONNECTED_RESTART_S = 10 * 60
+#: A microphone that still hears nothing (av.py `hearing`, after root's
+#: repair where there is one) gets the satellite restarted too: it opens the
+#: microphone again from the start.
+DEAF_RESTART_S = 15 * 60
+#: Never more often than this, and backing off: each restart doubles the
+#: wait, up to `RESTART_MAX_GAP_S`.
+RESTART_GAP_S = 10 * 60
+RESTART_MAX_GAP_S = 4 * 3600
 
 #: The satellite's states, as the page's voice indicator knows them
 #: (frontend/src/runtime/voice-indicator.js).
@@ -264,7 +288,26 @@ class VoiceService:
         machine: Callable[[], str] = platform.machine,
         on_change: Callable[[], None] | None = None,
         cancels_echo: Callable[[], bool] | None = None,
+        hearing: Callable[[], dict | None] | None = None,
     ) -> None:
+        # What the agent's own last listen on the satellite's microphone
+        # heard (av.py `hearing`): whether the satellite can hear at all.
+        self._hearing = hearing
+        # When the satellite last heard its wake word (Unix time), for the
+        # report: with `hearing`, how a deaf satellite is told from a quiet
+        # kitchen.
+        self.woke_at: int | None = None
+        # The watchdog: since when (monotonic) the satellite has said it is
+        # disconnected from Home Assistant, or the microphone has been deaf;
+        # its restarts in this run of the agent, the last one, and why.
+        self._clock: Callable[[], float] = time.monotonic
+        self._disconnected_since: float | None = None
+        self._deaf_since: float | None = None
+        self._restarted_at: float | None = None
+        self.restarts = 0
+        self.restart_why: str | None = None
+        self.restarted_at: int | None = None
+        self.disconnected_at: int | None = None
         # Whether the microphone in use has the screen's speaker canceled
         # out of it (av.py `VOICE_SOURCES`).
         self._cancels_echo = cancels_echo
@@ -397,6 +440,47 @@ class VoiceService:
         if self.service not in ("running", "starting"):
             self._set("starting")
         self._listen()
+        self._watch()
+
+    # --- the watchdog -----------------------------------------------------------
+
+    def _watch(self) -> None:
+        """Every tick while the satellite should run: one that has been
+        disconnected from Home Assistant, or deaf, too long is restarted (a
+        signal; systemd starts it again), with a growing gap between two."""
+        now = self._clock()
+        running = self.service == "running"
+        if not running or self.connected is not False:
+            self._disconnected_since = None
+        elif self._disconnected_since is None:
+            self._disconnected_since = now
+        heard = self._heard() if running else None
+        if not (heard or {}).get("deaf"):
+            self._deaf_since = None
+        elif self._deaf_since is None:
+            self._deaf_since = now
+        why = None
+        if self._disconnected_since is not None \
+                and now - self._disconnected_since >= DISCONNECTED_RESTART_S:
+            why = "disconnected"
+        elif self._deaf_since is not None and now - self._deaf_since >= DEAF_RESTART_S:
+            why = "deaf"
+        if why is None:
+            return
+        gap = min(RESTART_MAX_GAP_S, RESTART_GAP_S * 2 ** max(0, self.restarts - 1))
+        if self._restarted_at is not None and now - self._restarted_at < gap:
+            return
+        log.warning("voice_watchdog_restart", why=why, restarts=self.restarts + 1)
+        self._restarted_at = now
+        self.restarts += 1
+        self.restart_why = why
+        self.restarted_at = int(time.time())
+        # A new window from now for the satellite as it comes back.
+        self._disconnected_since = now if self._disconnected_since is not None else None
+        self._deaf_since = now if self._deaf_since is not None else None
+        self._signal()
+        if self._on_change:
+            self._on_change()
 
     def _sensitivity(self) -> bool:
         """Write the admin's wake word sensitivity where the satellite reads
@@ -737,6 +821,8 @@ class VoiceService:
         event = message.get("event")
         if event == "state":
             raw_state = str(data.get("state"))
+            if raw_state == "wake_word":
+                self.woke_at = int(time.time())
             if raw_state == "wake_word" and self.realtime():
                 # Handed to the page (the satellite started no pipeline).
                 self._skip_idle = True
@@ -766,6 +852,11 @@ class VoiceService:
             connected = status == "connected" if status else None
             if connected != self.connected:
                 self.connected = connected
+                if connected is False:
+                    self.disconnected_at = int(time.time())
+                    log.info("voice_disconnected")
+                elif connected:
+                    self.disconnected_at = None
                 if self._on_change:
                     self._on_change()
         elif event == "volume_status":
@@ -819,7 +910,11 @@ class VoiceService:
         nothing, and a screen whose satellite was never on says nothing."""
         now = {"service": self.service, "why": self.why, "connected": self.connected,
                "installed": self.installed, "supported": self.supported(),
-               "volume": self.reply_level(), "realtime": self.realtime()}
+               "volume": self.reply_level(), "realtime": self.realtime(),
+               "hearing": self._heard(), "woke_at": self.woke_at,
+               "disconnected_at": self.disconnected_at if self.connected is False else None,
+               "restarts": self.restarts, "restart_why": self.restart_why,
+               "restarted_at": self.restarted_at}
         if now == self._sent or (self._sent is None and self.service == "off"
                                  and not now["installed"]):
             return {}
@@ -828,6 +923,21 @@ class VoiceService:
 
     def not_heard(self) -> None:
         self._sent = None
+
+    def listening(self) -> bool:
+        """Whether the satellite has the microphone open now: running and
+        not muted."""
+        return self.service == "running" and not self._settings.get("muted")
+
+    def _heard(self) -> dict | None:
+        """The last listen's verdict while the satellite runs; None when it
+        does not (the agent does not listen then) or nothing was heard yet."""
+        if self._hearing is None or self.service != "running":
+            return None
+        try:
+            return self._hearing()
+        except Exception:  # noqa: BLE001 - never lose a report over it
+            return None
 
     def _close(self) -> None:
         self._stop.set()

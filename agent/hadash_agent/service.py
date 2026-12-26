@@ -366,6 +366,9 @@ class ScreenAgent:
             repair=lambda: repair_microphone(self.software.run_dir),
             # The satellite's own playback level: the speaker test plays at it.
             voice_level=lambda: getattr(self.voice, "reply_level", lambda: None)(),
+            # While the satellite listens, the agent checks now and then
+            # that its microphone sends sound (`hearing`, in the voice report).
+            listening=self._voice_listening,
         )
         self._av_wanted = False
         # Who has the camera (camera.py `CameraUse`): one object for the
@@ -430,6 +433,7 @@ class ScreenAgent:
             install_result=install_result,
             on_change=self._kick.set,
             cancels_echo=lambda: self.av.cancels_echo(),
+            hearing=lambda: getattr(self.av, "hearing", lambda: None)(),
         )
         # Look inside this screen (support.py, #235): the admin's device
         # report, gathered off this loop, and remote access (SSH), which the
@@ -1036,6 +1040,12 @@ class ScreenAgent:
         if not judged or any(health.faults for health in judged):
             return None
         return min(health.quiet_seconds for health in judged)
+
+    def _voice_listening(self) -> bool:
+        """Whether the voice satellite has the microphone open now: running
+        and not muted (a muted one is not listened on either)."""
+        voice = getattr(self, "voice", None)
+        return bool(voice is not None and getattr(voice, "listening", lambda: False)())
 
     def _want_config(self) -> None:
         self._config_wanted = True

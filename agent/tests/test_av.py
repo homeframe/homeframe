@@ -47,6 +47,7 @@ class Tools:
         if argv[:4] == ["pactl", "-f", "json", "list"]:
             # As on Debian 13: the JSON listing of modules has no numbers.
             what = {"sinks": self.sinks, "sources": self.sources, "sink-inputs": [],
+                    "source-outputs": getattr(self, "outputs", []),
                     "modules": [{k: v for k, v in m.items() if k != "index"}
                                 for m in getattr(self, "modules", [])]}[argv[4]]
             return done(json.dumps(what).encode())
@@ -64,6 +65,13 @@ class Tools:
             self.sources.append({"name": words["source_name"], "index": 600 + len(self.calls),
                                  "description": "Remapped source", "channel_map": "mono",
                                  "properties": {}})
+            # Its input, joined to the device as it is now (PipeWire 1.4.2's
+            # listing: the module's number as text, the device's index).
+            master = next((s.get("index") for s in self.sources if s["name"] == words["master"]),
+                          av.NO_INDEX)
+            self.outputs = [*getattr(self, "outputs", []), {
+                "index": 700 + len(self.calls), "owner_module": str(self.modules[-1]["index"]),
+                "source": master, "properties": {"node.name": f"input.{words['source_name']}"}}]
             return done()
         if argv[:2] == ["pactl", "unload-module"]:
             gone = [m for m in self.modules if str(m["index"]) == argv[2]]
@@ -71,6 +79,8 @@ class Tools:
             for module in gone:
                 name = module["argument"].split("source_name=")[1].split()[0]
                 self.sources = [s for s in self.sources if s["name"] != name]
+                self.outputs = [o for o in getattr(self, "outputs", [])
+                                if o["owner_module"] != str(module["index"])]
             return done()
         if argv[0] == "v4l2-ctl":
             target = next(a for a in argv if a.startswith("--stream-to=")).split("=", 1)[1]
@@ -915,9 +925,154 @@ def test_one_module_of_a_voice_source_that_lived_on_is_left_alone(tmp_path: Path
                                    "channel_map": "mono", "properties": {}}])
     tools.modules = [{"index": 9, "name": "module-remap-source",
                       "argument": f"master={ARRAY['name']} source_name={VOICE}"}]
+    tools.outputs = [{"index": 60, "owner_module": "9", "source": ARRAY["index"],
+                      "properties": {"node.name": f"input.{VOICE}"}}]
     restarted: list[int] = []
     m = manager(tmp_path, tools, on_microphone=lambda: restarted.append(1))
     m.poll()
     assert len(tools.ran("pactl", "list", "short", "modules")) == 1
     assert tools.ran("pactl", "unload-module") == [] and tools.ran("pactl", "load-module") == []
     assert restarted == []
+
+
+# --- a device that restarted itself after the agent did (#327) -------------------------
+
+LIVED_ON = {"name": VOICE, "index": 41, "description": "Remapped source", "channel_map": "mono",
+            "properties": {}}
+
+
+def _lived_on(joined_to) -> Tools:
+    """The voice source an earlier run of the agent made, its module, and its
+    input joined to `joined_to` (the device's index, or `av.NO_INDEX`)."""
+    tools = Tools(sources=[ARRAY, dict(LIVED_ON)])
+    tools.modules = [{"index": 9, "name": "module-remap-source",
+                      "argument": f"master={ARRAY['name']} source_name={VOICE}"}]
+    tools.outputs = [{"index": 60, "owner_module": "9", "source": joined_to,
+                      "properties": {"node.name": f"input.{VOICE}"}}]
+    return tools
+
+
+def test_a_device_that_restarted_after_the_agent_did_gets_its_voice_source_again(
+        tmp_path: Path, monkeypatch) -> None:
+    """The kitchen screen, 12-25: the voice source was made at boot, the agent
+    restarted later, and then the microphone array dropped off USB and came
+    back (a new device, the same name). The agent took the source for one it
+    did not make and left it alone: never made again, never listened to,
+    never put right, and the satellite never woke again."""
+    tools = _lived_on(ARRAY["index"])
+    restarted: list[int] = []
+    asked: list[int] = []
+    popen, started = _mics([Recorder(tone(8000, 1.0)), Recorder(b""), Recorder(tone(8000, 1.0))])
+    m = manager(tmp_path, tools, on_microphone=lambda: restarted.append(1), popen=popen,
+                repair=lambda: asked.append(1) or True)
+    m.poll()
+    # Joined to the device: taken on as made for it, listened to once, not
+    # made again and the satellite not restarted.
+    assert tools.ran("pactl", "load-module") == [] and restarted == []
+    assert m._voice_made == {VOICE: ARRAY["index"]} and len(started) == 1
+    # The device restarts itself between two ticks: no card changed, a new
+    # index, and the sound server joined the input to it again by its name.
+    tools.sources = [{**ARRAY, "index": 99}, dict(LIVED_ON)]
+    tools.outputs[0]["source"] = 99
+    monkeypatch.setattr(av, "VOICE_CHECK_S", -1.0)
+    m.poll()
+    # Made again for the new device, the default again, the satellite again,
+    # and listened to: it sends nothing, so root is asked.
+    assert len(tools.ran("pactl", "load-module")) >= 1 and restarted[:1] == [1]
+    assert asked == [1] and m.snapshot["picked"]["microphone"] == VOICE
+
+
+def test_a_voice_source_joined_to_nothing_is_made_again(tmp_path: Path) -> None:
+    """The agent started after the device came back and the input stayed
+    joined to the device that went (or to nothing): made again at once."""
+    tools = _lived_on(av.NO_INDEX)
+    restarted: list[int] = []
+    m = manager(tmp_path, tools, on_microphone=lambda: restarted.append(1))
+    m.poll()
+    assert tools.ran("pactl", "unload-module") == [["pactl", "unload-module", "9"]]
+    assert len(tools.ran("pactl", "load-module")) == 1 and restarted == [1]
+    assert tools.outputs[0]["source"] == ARRAY["index"]
+    # Joined to an old device's index: the same.
+    tools = _lived_on(55)
+    m = manager(tmp_path, tools)
+    m.poll()
+    assert len(tools.ran("pactl", "load-module")) == 1
+
+
+def test_the_link_is_read_from_the_stream_name_or_the_module() -> None:
+    raw = json.dumps([
+        {"index": 60, "owner_module": "536870916", "source": 74,
+         "properties": {"node.name": f"input.{VOICE}"}},
+        {"index": 61, "owner_module": None, "source": 59, "properties": {"node.name": "parec"}},
+        {"index": 62, "owner_module": "7", "source": 4294967295, "properties": {}},
+    ]).encode()
+    assert av.voice_links(raw, VOICE) == [74]
+    assert av.voice_links(raw, VOICE, {"7"}) == [74, None]
+    assert av.voice_links(raw, "other") == [] and av.voice_links(b"nonsense", VOICE) == []
+
+
+def test_a_sound_server_that_does_not_say_leaves_the_source_alone(tmp_path: Path) -> None:
+    tools = _lived_on(ARRAY["index"])
+    tools.outputs = []
+    m = manager(tmp_path, tools)
+    m.poll()
+    assert tools.ran("pactl", "load-module") == [] and m._voice_linked == {VOICE: None}
+
+
+# --- whether the satellite hears ----------------------------------------------------------
+
+ZEROS = b"\0" * int(av.RATE * 2 * av.VOICE_HEAR_SECONDS)
+
+
+def test_while_the_satellite_listens_the_agent_checks_it_hears(tmp_path: Path,
+                                                             monkeypatch) -> None:
+    tools = _lived_on(ARRAY["index"])
+    listening = [False]
+    recorders = [Recorder(tone(8000, 1.0)), Recorder(tone(8000, 1.0))]
+    popen, started = _mics(recorders)
+    m = manager(tmp_path, tools, popen=popen, listening=lambda: listening[0])
+    m.poll()
+    assert started == [] and m.hearing() is None
+    # Not before it listens; then once, and not again until it is due.
+    listening[0] = True
+    m.poll()
+    m.poll()
+    assert len(started) == 1 and f"--device={VOICE}" in started[0]
+    heard = m.hearing()
+    assert heard["result"] == "good" and heard["deaf"] is False and heard["linked"] is True
+    assert isinstance(heard["at"], int)
+    monkeypatch.setattr(av, "VOICE_HEAR_S", -1.0)
+    m.poll()
+    assert len(started) == 2
+
+
+def test_a_voice_source_that_sends_only_zeros_is_deaf_and_root_is_asked(
+        tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(av, "VOICE_HEAR_S", -1.0)
+    tools = _lived_on(ARRAY["index"])
+    asked: list[int] = []
+    # The one listen after the source is taken on, two checks, and the
+    # microphone test after root put it right.
+    popen, _started = _mics([Recorder(tone(8000, 1.0)), Recorder(ZEROS), Recorder(ZEROS),
+                             Recorder(tone(8000, 3.0))])
+    m = manager(tmp_path, tools, popen=popen, listening=lambda: True,
+                repair=lambda: asked.append(1) or True)
+    m.poll()
+    # Once is a quiet room behind a gate: said, not acted on.
+    heard = m.hearing()
+    assert heard["result"] == "zeros" and heard["deaf"] is False and asked == []
+    # Twice in a row: deaf, and root is asked; the device is listened to again.
+    m.poll()
+    assert asked == [1]
+    assert m.hearing()["result"] == "good" and m.hearing()["deaf"] is False
+
+
+def test_a_microphone_that_sends_nothing_is_deaf_at_once(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(av, "VOICE_HEAR_S", -1.0)
+    tools = Tools(sources=[MONITOR, USB_MIC])
+    m = manager(tmp_path, tools, popen=lambda *_a, **_k: Recorder(b""), listening=lambda: True)
+    m.poll()
+    heard = m.hearing()
+    assert heard["result"] == "no_data" and heard["deaf"] is True and heard["linked"] is None
+    assert av.hearing_result({"result": "silent", "peak_db": -75.0}) == "silent"
+    assert av.hearing_result({"result": "silent", "peak_db": -90.3}) == "zeros"
