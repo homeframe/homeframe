@@ -40771,6 +40771,7 @@
     "voice": "",
     "screens": [],
     "follow_up": "asked",
+    "talk_over": {},
     "sensitive": null,
     "has_key": {
      "openai": false,

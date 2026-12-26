@@ -131,6 +131,10 @@ object VoiceSatellite {
         return RealtimeHandOver(
             evaluate = { js, done -> main.post { Panel.host?.evaluate(js, done) ?: done(null) } },
             ended = ended,
+            // Echo-cancelled capture while it talks; the page decides from it whether it can be
+            // talked over (#328).
+            capture = { AudioRecordMicrophone.conversation = it },
+            aec = { AudioRecordMicrophone.echoCancelled },
         )
     }
 

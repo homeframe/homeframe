@@ -85,4 +85,40 @@ class RealtimeHandOverTest {
         assertEquals("(function(){var f=window.__hfMic;return f?f(['QUJD','REVG']):-1})()",
             RealtimeHandOver.pushScript(listOf("QUJD", "REVG")))
     }
+
+    @Test
+    fun echo_cancelled_capture_for_the_conversation_only_and_the_page_is_told() {
+        val page = Page()
+        val capture = mutableListOf<Boolean>()
+        val ended = mutableListOf<Boolean>()
+        var clock = 0L
+        val talk = RealtimeHandOver(page::evaluate, { ended += it }, now = { clock },
+            capture = { capture += it }, aec = { true })
+        talk.begin()
+        assertEquals(listOf(true), capture)
+        assertTrue(page.scripts[0].contains("mic:'host',aec:true"))
+        // Nobody took it: the wake word's capture again, for Home Assistant's pipeline.
+        talk.audio(chunk(1))
+        clock = RealtimeHandOver.GRACE_MS + 1
+        page.answers[1]("-1")
+        assertEquals(listOf(false), ended)
+        assertEquals(listOf(true, false), capture)
+        talk.stop()
+        assertEquals(false, capture.last())
+    }
+
+    @Test
+    fun without_an_echo_canceller_the_page_hears_no_aec() {
+        assertTrue(RealtimeHandOver.startScript(false).contains("aec:false"))
+        val page = Page()
+        val talk = RealtimeHandOver(page::evaluate, {}, aec = { error("no effects here") })
+        talk.begin()
+        assertTrue(page.scripts[0].contains("aec:false"))
+    }
+
+    @Test
+    fun the_conversation_uses_voice_communication_capture() {
+        assertEquals(android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION, MicCapture.source(true))
+        assertEquals(android.media.MediaRecorder.AudioSource.VOICE_RECOGNITION, MicCapture.source(false))
+    }
 }

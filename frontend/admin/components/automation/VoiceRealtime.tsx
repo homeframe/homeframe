@@ -16,6 +16,10 @@
  * Assistant's pipeline (runtime realtime-voice.js, agent voice.py): listen
  * again without the wake word when the answer asks something back, or after
  * every answer.
+ *
+ * Talk over answers, per picked screen (runtime mic-gate.js, #328):
+ * Automatic listens over the answer only where the microphone has echo
+ * cancellation; Off always waits for the answer to finish.
  */
 
 import { useEffect, useState } from 'react';
@@ -48,6 +52,11 @@ export function VoiceRealtime() {
   const pick = (id: string, on: boolean) => set({
     screens: on ? [...form.screens.filter((s) => s !== id), id] : form.screens.filter((s) => s !== id),
   });
+  const talkOver = (id: string, value: string) => {
+    const rest = { ...(form.talk_over ?? {}) };
+    delete rest[id];
+    set({ talk_over: value === 'on' || value === 'off' ? { ...rest, [id]: value } : rest });
+  };
   const fallback = form.fallback;
 
   const save = async () => {
@@ -60,6 +69,7 @@ export function VoiceRealtime() {
         voice: form.voice,
         screens: form.screens,
         follow_up: form.follow_up ?? 'asked',
+        talk_over: form.talk_over ?? {},
         allow_sensitive: form.sensitive !== null,
         keys: { [form.provider]: key ? key.trim() : null },
       });
@@ -172,6 +182,15 @@ export function VoiceRealtime() {
                 <li key={choice.id}>
                   <Check label={t('admin.voiceRealtime.screens.label', { name: choice.name, kind })} checked={picked} disabled={!form.enabled} onChange={(e) => pick(choice.id, e.target.checked)} />
                   {note ? <p className="text-sm text-ink-2">{note}</p> : null}
+                  {picked && form.enabled ? (
+                    <Field label={t('admin.voiceRealtime.talkOver.title', { name: choice.name })} hint={t('admin.voiceRealtime.talkOver.hint')}>
+                      <Select value={form.talk_over?.[choice.id] ?? 'auto'} onChange={(e) => talkOver(choice.id, e.target.value)}>
+                        <option value="auto">{t('admin.voiceRealtime.talkOver.auto')}</option>
+                        <option value="on">{t('admin.voiceRealtime.talkOver.on')}</option>
+                        <option value="off">{t('admin.voiceRealtime.talkOver.off')}</option>
+                      </Select>
+                    </Field>
+                  ) : null}
                 </li>
               );
             })}

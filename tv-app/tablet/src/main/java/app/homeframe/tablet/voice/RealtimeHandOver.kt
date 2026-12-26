@@ -13,7 +13,11 @@ import java.util.Base64
  * pushed into the page (`window.__hfMic`, a list of base64 chunks of [CHUNK_BYTES], the
  * page's own chunk size). The answer the page plays.
  *
- * - [begin] tells the page (`homeframe-realtime`, `mic: 'host'`).
+ * - [begin] tells the page (`homeframe-realtime`, `mic: 'host'`, and `aec`: whether this
+ *   sound is echo-canceled) and asks for echo-canceled capture for the conversation
+ *   ([capture], [AudioRecordMicrophone.conversation]); its end gives the wake word's back.
+ *   The page decides from `aec` whether the person can talk over the answer (mic-gate.js,
+ *   #328): without it, the page waits for its answer to finish.
  * - Until the page takes the first chunks (its module loads), they are kept, at most
  *   [MAX_EARLY], and sent again with the next; one call at a time.
  * - The page says `1` while it listens. Once it took some, anything else is the end of the
@@ -27,6 +31,10 @@ class RealtimeHandOver(
     private val ended: (accepted: Boolean) -> Unit,
     private val now: () -> Long = { System.currentTimeMillis() },
     private val encode: (ByteArray) -> String = { Base64.getEncoder().encodeToString(it) },
+    /** Echo-cancelled capture on (the conversation) or off (the wake word's again). */
+    private val capture: (Boolean) -> Unit = {},
+    /** Whether that capture is echo-canceled on this device. */
+    private val aec: () -> Boolean = { false },
 ) : HandOver {
     private val lock = Any()
     private var startedAt = 0L
@@ -38,7 +46,8 @@ class RealtimeHandOver(
 
     override fun begin() {
         synchronized(lock) { startedAt = now() }
-        evaluate(START_SCRIPT) { }
+        capture(true)
+        evaluate(startScript(runCatching(aec).getOrDefault(false))) { }
     }
 
     override fun audio(pcm: ByteArray) {
@@ -59,6 +68,7 @@ class RealtimeHandOver(
 
     override fun stop() {
         synchronized(lock) { done = true; queue.clear() }
+        capture(false)
     }
 
     private fun pump() {
@@ -94,6 +104,7 @@ class RealtimeHandOver(
         if (done) return
         done = true
         queue.clear()
+        capture(false)
         VLog.i(if (took) "realtime conversation ended" else "the page did not take the conversation")
         ended(took)
     }
@@ -108,8 +119,9 @@ class RealtimeHandOver(
         /** No conversation lasts longer than this here. */
         const val LIMIT_MS = 5 * 60_000L
 
-        const val START_SCRIPT = "(function(){window.dispatchEvent(new CustomEvent('homeframe-realtime'," +
-            "{detail:{action:'start',source:'tablet',mic:'host'}}));return 1})()"
+        fun startScript(aec: Boolean): String =
+            "(function(){window.dispatchEvent(new CustomEvent('homeframe-realtime'," +
+                "{detail:{action:'start',source:'tablet',mic:'host',aec:$aec}}));return 1})()"
 
         /** The chunks, base64 (no quotes or backslashes in it), to the page's `__hfMic`. */
         fun pushScript(chunks: List<String>): String =

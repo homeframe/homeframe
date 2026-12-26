@@ -160,13 +160,32 @@ page:  microphone (intercom-audio.js openMic, 16 kHz, echo cancellation)
 - **Talking over it is the screen's decision** (`runtime/barge-in.js`), so it
   works the same whichever backend answers: the screen owns the microphone
   (the browser's echo cancellation on) and the speaker, and speech over a
-  playing answer (louder than the echo left in the microphone, about a fifth
+  playing answer (louder than the echo left in the microphone, about a third
   of a second of it) stops every piece playing or queued, tells the server
   `stop` (the provider is told to stop talking) and listens for the next
-  turn. What the provider still sends of the old answer is dropped. The
-  provider's own `interrupt`, when it hears it first, does the same. One
+  turn. What the provider still sends of the old answer is dropped. One
   follow-up setting and window, `FOLLOW_UP_MS` (8 s), for every backend
   ("One way to talk" below).
+- **The provider never hears its own answer** (`runtime/mic-gate.js`,
+  #328). While the answer sounds on the screen's speaker (the page's
+  schedule plus the speaker's own delay) and for a tail after (250 ms with
+  echo cancellation, 500 ms without), the microphone's sound is held on the
+  screen, never sent: the provider's voice detection would take its own
+  voice for the person, cut the answer, answer itself and loop. Per screen
+  (admin: Talk over answers): `auto` (the default) listens over the answer
+  only when the microphone is echo-canceled (the browser's `getUserMedia`
+  says so; a microphone array such as the XVF3800 has its own as well; the
+  Android app says `aec`); `on`; `off` (the screen waits for its answer to
+  finish; a tap on the pill still stops it). Talking over it held: the held
+  sound goes up only if the person is still heard within 0.7 s once the
+  speaker went quiet, else it was the echo and is dropped; two such false
+  starts in one conversation and `auto` stops listening over answers for
+  the rest of it. Follow-up listening starts when the answer finished on
+  the speaker, not when the server's `done` came.
+- **Short answers.** The instructions (`voice/realtime/tools.py`) ask for a
+  few words after switching something ("Lights on."), no offer or question
+  back, and a hint taken as the request ("it's dark in here"): a question
+  back keeps the screen listening under `asked`.
 - **What the screen shows.** The edge light and pill are the satellite's
   (`homeframe-voice` events, `source: realtime`): Listening…, the answer's
   words while it speaks, Listening… again after it. The follow-up window
@@ -209,12 +228,13 @@ page:          the same session as a wall (realtime-voice.js), the app's sound a
   closed its microphone (the conversation ended, or the session was refused)
   the app goes back to its wake word. A page that takes nothing within 4 s
   (an older page, no page) means Home Assistant's pipeline answers instead.
-- **No echo cancellation.** The satellite's microphone does not cancel the
-  page's answer, so while an answer plays the page holds the sound back (the
-  last third of a second kept) instead of sending the provider its own
-  voice. Talking over it is decided on the screen as on a wall
-  (`barge-in.js`, the echo-following threshold), and the held sound goes
-  after the `stop`.
+- **Echo cancellation.** For the conversation the app's microphone switches
+  to voice-communication capture with Android's `AcousticEchoCanceler` and
+  `NoiseSuppressor` (`AudioRecordMicrophone.conversation`), and back to the
+  wake word's voice-recognition capture after; the page is told `aec` when
+  the device has the echo canceller, and then the person can talk over the
+  answer as on a wall (`mic-gate.js`). Without it the page waits for its
+  answer to finish. Either way the provider never hears the answer.
 - **`voice_handback`** reaches the app as a directive; within 30 s of a
   hand-over it starts Home Assistant's run, as a tap would.
 - **The report.** The app's `voice` report says `realtime`: whether a wake
@@ -375,8 +395,11 @@ showed Listening… again 462 ms after the person started talking. Unit tests:
   nothing, and the screen's drop of the rest of the old answer does the work.
 - **Tablets and phones on a real device**: the app's path below is proven
   by unit tests on each side and a simulator build, not yet on a tablet in a
-  room. How loud the answer is in a tablet's microphone (no echo
-  cancellation there) decides whether talking over it needs tuning.
+  room. How well a tablet's echo canceller takes out the answer the WebView
+  plays (it depends on the device) decides whether talking over it needs
+  tuning; `auto` falls back to waiting after two false starts.
+- **iPhone and iPad** do not say `aec` yet, so they wait for the answer to
+  finish (no talking over it by voice).
 - **The Voice PE and other Home Assistant speakers** keep their own behavior
   (their "stop" word, their own follow-ups).
 - Gemini's usage figures were not reported on the free tier in the runs above,
