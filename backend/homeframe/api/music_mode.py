@@ -169,9 +169,26 @@ def music_access(permissions: Any, principal: Any, category: str, what: str) -> 
     return permissions.music_access(caller)
 
 
-def guest_refused(exc: Any, ctx: Any = None) -> HTTPException:
-    """The guest queue's refusal for the glass: said in the house's language
-    (voice/action_words.py), English where it can't be told."""
+def caller_locales(principal: Any) -> tuple[str | None, str | None]:
+    """The person's own language and the screen's, as `house_locale` takes
+    them (`person`, `screen`): a person's account carries the first, a wall
+    or a TV the second. None for what the caller has not chosen."""
+    if isinstance(principal, dict):
+        return None, principal.get("locale") or None
+    kind = type(principal).__name__
+    locale = getattr(principal, "locale", None) or None
+    if kind == "User":
+        return locale, None
+    if kind == "Panel":
+        return None, locale
+    return None, None
+
+
+def guest_refused(exc: Any, ctx: Any = None, by: Any = None) -> HTTPException:
+    """The guest queue's refusal for the glass: said in the language of the
+    screen (or person) that asked, as a voice answer is
+    (voice/action_words.py `request_language`), else the house's; English
+    where it can't be told."""
     from homeframe.voice.action_words import in_language, said_of
 
     language = ""
@@ -180,7 +197,9 @@ def guest_refused(exc: Any, ctx: Any = None) -> HTTPException:
             from homeframe.core.locale import house_locale
             from homeframe.voice.action_words import language_of
 
-            language = language_of(house_locale(ctx.appearance.get()))
+            person, screen = caller_locales(by)
+            language = language_of(house_locale(ctx.appearance.get(),
+                                                person=person, screen=screen))
         except Exception:  # noqa: BLE001 - a refusal is never lost for want of a language
             language = ""
     said = in_language(said_of(exc), language)
@@ -190,7 +209,7 @@ def guest_refused(exc: Any, ctx: Any = None) -> HTTPException:
 
 
 async def guest_add(mode: MusicMode, access: dict[str, Any], uri: str, enqueue: str,
-                    play, ctx: Any = None) -> dict[str, Any]:
+                    play, ctx: Any = None, by: Any = None) -> dict[str, Any]:
     """A "queue only" sender's add to the session's queue (#67): the end of
     it (or next, where allowed), a song at a time, within the room's limit."""
     from homeframe.music.guest import GuestRefused, check_enqueue
@@ -206,7 +225,7 @@ async def guest_add(mode: MusicMode, access: dict[str, Any], uri: str, enqueue: 
                                       str(access.get("who") or "A guest"),
                                       int(access.get("limit") or 3), play)
     except GuestRefused as exc:
-        raise guest_refused(exc, ctx) from exc
+        raise guest_refused(exc, ctx, by) from exc
     added.pop("result", None)
     await mode.refresh_queue()
     return {**mode.state(),
@@ -295,7 +314,7 @@ def _session_routes(router: APIRouter, service: Callable[..., MusicMode],
         # "Queue only" (#67): checked and counted, then the same play.
         return await _command(mode, by, "guest_add", args, guest_add(
             mode, access, body.uri, body.enqueue, lambda: mode.play(body.uri, body.enqueue),
-            get_context(request)))
+            get_context(request), by))
 
     @router.post("/queue")
     async def queue(body: QueueBody, request: Request, mode: MusicMode = Depends(service),

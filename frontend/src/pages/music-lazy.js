@@ -31,6 +31,7 @@ export const musicPart = lazyPart('music', () => import('./music-loaded.js')
 export const MUSIC_WIDGET = {
   type: 'music',
   displayName: 'Music',
+  displayNameKey: 'widget.music.name',
   category: 'system',
   description: 'Search the library and choose where it plays. Fills the page when it is alone on one.',
   // Wide and tall by default: this is a page, and authoring it at tile size is

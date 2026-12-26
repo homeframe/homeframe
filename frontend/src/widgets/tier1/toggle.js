@@ -7,14 +7,15 @@ import { createTile, updateTile } from '../base.js';
 export const toggleWidget = {
   type: 'toggle',
   displayName: 'Toggle',
+  displayNameKey: 'widget.toggle.name',
   category: 'entity',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['switch', 'input_boolean', 'automation', 'fan', 'siren'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'icon', type: 'icon', label: 'Icon' },
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
   ],
   render(ctx) {
     const { root, refs } = createTile(ctx, { extraClass: 'hd-tile--toggle' });

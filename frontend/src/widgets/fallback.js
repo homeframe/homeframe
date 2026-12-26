@@ -30,6 +30,7 @@ const TOGGLEABLE_DOMAINS = new Set([
 export default {
   type: 'entity',
   displayName: 'Entity',
+  displayNameKey: 'widget.entity.name',
   category: 'entity',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 1 },
@@ -38,10 +39,11 @@ export default {
   supportedDomains: [],
 
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'icon', type: 'icon', label: 'Icon' },
-    { key: 'show_state', type: 'boolean', label: 'Show state', default: true },
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
+    { key: 'show_state', type: 'boolean', label: 'Show state',
+      labelKey: 'widget.entity.showState', default: true },
   ],
 
   render(ctx) {

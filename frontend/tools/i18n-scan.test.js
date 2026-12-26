@@ -24,6 +24,16 @@ describe('the scanner', () => {
     expect(sentencesIn('<p>Choose a room first</p>', { jsx: true })).toEqual(['Choose a room first']);
   });
 
+  it('passes over a widget’s English that names its catalog id', () => {
+    const src = `
+      const w = { displayName: 'Status strip',
+        displayNameKey: 'widget.glance.name',
+        configSchema: [{ key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+          { key: 'x', type: 'text', label: 'Things to show' }] };
+    `;
+    expect(sentencesIn(src)).toEqual(['Things to show']);
+  });
+
   it('reads a comment mark inside a string as the string’s own', () => {
     // `image/*` opened a block comment that ran to the next `*/` in the file:
     // the words between were lost, and the quotes left over paired up wrongly,

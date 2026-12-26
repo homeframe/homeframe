@@ -80,41 +80,48 @@ export function parseApps(config) {
 export const mediaWidget = {
   type: 'media',
   displayName: 'Media player',
+  displayNameKey: 'widget.media.name',
   category: 'entity',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 3, h: 2 },
   supportedDomains: ['media_player'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Media player', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Media player', labelKey: 'widget.media.name', required: true,
       domains: ['media_player'] },
     // Several players as one tile — "this tile is the office pair". The tile
     // drives whichever of them is active, and its detail screen offers exactly
     // these rooms to join and leave rather than every speaker in the house.
     { key: 'entity_ids', type: 'entity-list', label: 'Speakers (optional set)',
+      labelKey: 'widget.media.entityIds',
       domains: ['media_player'] },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'show_artwork', type: 'boolean', label: 'Show artwork', default: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'show_artwork', type: 'boolean', label: 'Show artwork',
+      labelKey: 'widget.media.showArtwork', default: true },
     // "Plex, YouTube" — or "Name=Source" when the launcher id differs. See
     // parseApps for why these are authored rather than read off the TV.
-    { key: 'apps', type: 'text', label: 'App shortcuts (comma-separated)' },
+    { key: 'apps', type: 'text', label: 'App shortcuts (comma-separated)', labelKey: 'widget.media.apps' },
     // Power routed through the room's Harmony rather than at the TV directly:
     // forcing the panel on behind the hub's back leaves the physical remote
     // convinced everything is off, and its buttons dead until someone presses
     // its ON. A remote entity or the hub's activities select both work.
     { key: 'power_entity', type: 'entity', label: 'Power via (a universal remote, e.g. Harmony)',
+      labelKey: 'widget.media.powerEntity',
       domains: ['remote', 'select'] },
-    { key: 'power_activity', type: 'text', label: 'Power-on activity' },
+    { key: 'power_activity', type: 'text', label: 'Power-on activity',
+      labelKey: 'widget.media.powerActivity' },
     // Where app launches go. An Android TV that hides select_source still
     // opens apps through its remote entity's activity deep-link.
-    { key: 'app_entity', type: 'entity', label: 'Launch apps via',
+    { key: 'app_entity', type: 'entity', label: 'Launch apps via', labelKey: 'widget.media.appEntity',
       domains: ['remote'] },
     // The idle face: favorites that *start* music through Music Assistant.
     // "Morning jazz=library://playlist/5, …" in the admin's text field; boards
     // may also author the canonical [{name, uri}] form. See widgets/favorites.js.
-    { key: 'favorites', type: 'text', label: 'Favorites (Name=MA uri, comma-separated)' },
+    { key: 'favorites', type: 'text', label: 'Favorites (Name=MA uri, comma-separated)',
+      labelKey: 'mediaCenter.field.favorites' },
     // Only for the house whose Music Assistant player is not simply wearing
     // the entity's friendly name — matching is by name and never fuzzy.
-    { key: 'music_player', type: 'text', label: 'Music Assistant player (override)' },
+    { key: 'music_player', type: 'text', label: 'Music Assistant player (override)',
+      labelKey: 'mediaCenter.field.musicPlayer' },
   ],
   render(ctx) {
     // Resolved per call rather than captured: on a tile that is a *set* of

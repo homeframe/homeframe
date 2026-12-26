@@ -240,7 +240,7 @@ async def play(
 
     access = music_access(getattr(ctx, "permissions", None), user, "music_add", "play")
     if access["level"] != "full":
-        return await _guest_play(ctx, access, payload, targets)
+        return await _guest_play(ctx, access, payload, targets, user)
     try:
         if len(targets) == 1:
             await ctx.music.play(
@@ -275,7 +275,7 @@ def _queues_changed(ctx: AppContext, queue_ids: list[str]) -> None:
 
 
 async def _guest_play(ctx: AppContext, access: dict, payload: PlayRequest,
-                      targets: list[str]) -> dict:
+                      targets: list[str], by: object = None) -> dict:
     """A "queue only" add from the music sheet (#67): one song to the end of
     the queue of one speaker that is already playing (or next, where the
     screen allows it). Choosing where music plays is the hosts'."""
@@ -303,7 +303,7 @@ async def _guest_play(ctx: AppContext, access: dict, payload: PlayRequest,
             lambda: ctx.music.play(payload.uri, player_id, enqueue=payload.enqueue,
                                    radio_mode=False))
     except GuestRefused as exc:
-        raise guest_refused(exc, ctx) from exc
+        raise guest_refused(exc, ctx, by) from exc
     except MusicError as exc:
         raise _fail(exc) from exc
     _queues_changed(ctx, [player_id])

@@ -17,17 +17,18 @@ import { createTile, trackPress, updateTile } from '../base.js';
  * widgets differ only in which services they call, and writing five nearly
  * identical modules would make a change to tile behavior a five-file edit.
  */
-function domainWidget({ type, displayName, domains, buttons, slider, presets }) {
+function domainWidget({ type, displayName, displayNameKey, domains, buttons, slider, presets }) {
   return {
     type,
     displayName,
+    displayNameKey,
     category: 'entity',
     defaultSize: { w: 4, h: slider ? 3 : 2 },
     minSize: { w: 3, h: 2 },
     supportedDomains: domains,
     configSchema: [
-      { key: 'entity_id', type: 'entity', label: displayName, required: true, domains },
-      { key: 'name', type: 'text', label: 'Name override' },
+      { key: 'entity_id', type: 'entity', label: displayName, labelKey: displayNameKey, required: true, domains },
+      { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
     ],
     render(ctx) {
       const entityId = ctx.config?.entity_id ?? '';
@@ -145,12 +146,14 @@ function domainWidget({ type, displayName, domains, buttons, slider, presets }) 
 export const lockWidget = domainWidget({
   type: 'lock',
   displayName: 'Lock',
+  displayNameKey: 'widget.lock.name',
   domains: ['lock'],
 });
 
 export const vacuumWidget = domainWidget({
   type: 'vacuum',
   displayName: 'Vacuum',
+  displayNameKey: 'widget.vacuum.name',
   domains: ['vacuum'],
   // Icon-first (#127 pass, finally applied here): play/pause/home glyphs, and
   // primary follows the job — Pause while cleaning (it was never primary

@@ -9,15 +9,18 @@ import { createTile, updateTile } from '../base.js';
 export const trafficWidget = {
   type: 'traffic',
   displayName: 'Commute',
+  displayNameKey: 'widget.traffic.name',
   category: 'entity',
   defaultSize: { w: 4, h: 3 },
   minSize: { w: 3, h: 2 },
   supportedDomains: ['sensor'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Travel-time sensor', required: true,
+    { key: 'entity_id', type: 'entity', label: 'Travel-time sensor',
+      labelKey: 'widget.traffic.entityId', required: true,
       domains: ['sensor'] },
-    { key: 'name', type: 'text', label: 'Label' },
-    { key: 'baseline', type: 'number', label: 'Typical minutes (for delta)', min: 0, max: 600 },
+    { key: 'name', type: 'text', label: 'Label', labelKey: 'widget.field.label' },
+    { key: 'baseline', type: 'number', label: 'Typical minutes (for delta)',
+      labelKey: 'widget.traffic.baseline', min: 0, max: 600 },
   ],
 
   render(ctx) {

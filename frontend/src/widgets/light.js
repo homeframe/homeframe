@@ -32,17 +32,21 @@ import { createTile, updateTile } from './base.js';
 export default {
   type: 'light',
   displayName: 'Light',
+  displayNameKey: 'widget.light.name',
   category: 'entity',
   defaultSize: { w: 4, h: 3 },
   minSize: { w: 2, h: 2 },
   supportedDomains: ['light'],
 
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Light', required: true, domains: ['light'] },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'icon', type: 'icon', label: 'Icon' },
-    { key: 'drag_to_dim', type: 'boolean', label: 'Drag to dim', default: true },
-    { key: 'show_percentage', type: 'boolean', label: 'Show brightness %', default: true },
+    { key: 'entity_id', type: 'entity', label: 'Light',
+      labelKey: 'widget.light.name', required: true, domains: ['light'] },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
+    { key: 'drag_to_dim', type: 'boolean', label: 'Drag to dim',
+      labelKey: 'widget.light.dragToDim', default: true },
+    { key: 'show_percentage', type: 'boolean', label: 'Show brightness %',
+      labelKey: 'widget.light.showPercentage', default: true },
   ],
 
   render(ctx) {

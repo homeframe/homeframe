@@ -27,6 +27,7 @@ import { unresponsiveAfter, unresponsiveEnabled, unresponsiveEntities, unrespons
 export const statusWidget = {
   type: 'status',
   displayName: 'Status summary',
+  displayNameKey: 'widget.status.name',
   category: 'system',
   defaultSize: { w: 10, h: 1 },
   minSize: { w: 4, h: 1 },

@@ -253,3 +253,42 @@ def test_the_glass_gets_a_guest_refusal_in_the_house_language() -> None:
         "Music is not playing right now")
     assert in_language(Said("guestRefused.playingRoom"), "de").startswith("Gäste können Songs zu")
     assert in_language(Said("guestRefused.nothingThere"), "ar").startswith("لا شيء")
+
+
+def test_the_glass_gets_a_guest_refusal_in_the_screen_language() -> None:
+    from types import SimpleNamespace
+
+    from homeframe.api.music_mode import caller_locales, guest_refused
+    from homeframe.models.appearance import Appearance
+    from homeframe.music.guest import GuestRefused
+
+    class Panel:  # the screen's token, as current_panel gives it
+        def __init__(self, locale: str | None) -> None:
+            self.id = "p1"
+            self.locale = locale
+
+    class User:  # a person's account
+        def __init__(self, locale: str | None) -> None:
+            self.id = "u1"
+            self.locale = locale
+
+    ctx = SimpleNamespace(appearance=SimpleNamespace(get=lambda: Appearance(locale="en-US")))
+    refused = GuestRefused(Said("guestRefused.notActive"), code="not_active")
+    german = "Gerade läuft keine Musik"
+    # The screen's own language, over the house's English.
+    assert guest_refused(refused, ctx, Panel("de")).detail["error"] == german
+    # A TV by its device token says its language in its config.
+    assert guest_refused(refused, ctx, {"id": "tv1", "locale": "de"}).detail["error"] == german
+    # A person's own language, on their phone.
+    assert guest_refused(refused, ctx, User("de")).detail["error"] == german
+    # A screen that uses the house's: the house's.
+    assert guest_refused(refused, ctx, Panel(None)).detail["error"] == (
+        "Music is not playing right now")
+    house_de = SimpleNamespace(appearance=SimpleNamespace(get=lambda: Appearance(locale="de-DE")))
+    assert guest_refused(refused, house_de, Panel(None)).detail["error"] == german
+    assert guest_refused(refused, house_de).detail["error"] == german
+    # Home Assistant's token, or nothing: no screen language.
+    assert caller_locales(None) == (None, None)
+    assert caller_locales(SimpleNamespace(locale="de")) == (None, None)
+    assert caller_locales(Panel("de")) == (None, "de")
+    assert caller_locales(User("de")) == ("de", None)

@@ -26,15 +26,19 @@ export function todoCountText(state) {
 export const todoWidget = {
   type: 'todo',
   displayName: 'To-do list',
+  displayNameKey: 'widget.todo.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['todo'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'List', required: true, domains: ['todo'] },
-    { key: 'name', type: 'text', label: 'Title' },
-    { key: 'allow_add', type: 'boolean', label: 'Allow adding items', default: true },
-    { key: 'hide_completed', type: 'boolean', label: 'Hide completed', default: false },
+    { key: 'entity_id', type: 'entity', label: 'List',
+      labelKey: 'widget.todo.entityId', required: true, domains: ['todo'] },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'allow_add', type: 'boolean', label: 'Allow adding items',
+      labelKey: 'widget.todo.allowAdd', default: true },
+    { key: 'hide_completed', type: 'boolean', label: 'Hide completed',
+      labelKey: 'widget.todo.hideCompleted', default: false },
   ],
 
   /* The board face is the artifact's compact tile and nothing more: icon,

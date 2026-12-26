@@ -9,15 +9,17 @@ import { createTile, updateTile } from '../base.js';
 export const buttonWidget = {
   type: 'button',
   displayName: 'Button',
+  displayNameKey: 'widget.button.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['button', 'input_button', 'script', 'scene'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Entity', required: true },
-    { key: 'name', type: 'text', label: 'Label' },
-    { key: 'icon', type: 'icon', label: 'Icon' },
-    { key: 'confirm', type: 'boolean', label: 'Confirm before running', default: false },
+    { key: 'entity_id', type: 'entity', label: 'Entity', labelKey: 'widget.entity.name', required: true },
+    { key: 'name', type: 'text', label: 'Label', labelKey: 'widget.field.label' },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
+    { key: 'confirm', type: 'boolean', label: 'Confirm before running',
+      labelKey: 'widget.button.confirm', default: false },
   ],
   render(ctx) {
     const { root, refs } = createTile(ctx, { extraClass: 'hd-tile--button' });

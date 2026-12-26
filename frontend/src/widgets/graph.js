@@ -158,20 +158,23 @@ export function buildBars(series, bounds) {
 export default {
   type: 'graph',
   displayName: 'Graph',
+  displayNameKey: 'widget.graph.name',
   category: 'entity',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 3, h: 2 },
   supportedDomains: ['sensor', 'number', 'input_number'],
 
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Sensor', required: true },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'hours', type: 'number', label: 'Hours shown', default: 24, min: 1, max: 720 },
-    { key: 'statistic', type: 'select', label: 'Statistic',
+    { key: 'entity_id', type: 'entity', label: 'Sensor', labelKey: 'widget.sensor.name', required: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'hours', type: 'number', label: 'Hours shown',
+      labelKey: 'widget.graph.hours', default: 24, min: 1, max: 720 },
+    { key: 'statistic', type: 'select', label: 'Statistic', labelKey: 'widget.graph.statistic',
       options: ['auto', 'mean', 'min', 'max', 'change'], default: 'auto' },
-    { key: 'style', type: 'select', label: 'Style',
+    { key: 'style', type: 'select', label: 'Style', labelKey: 'widget.field.style',
       options: ['auto', 'line', 'bars'], default: 'auto' },
-    { key: 'from_zero', type: 'boolean', label: 'Start the axis at zero', default: false },
+    { key: 'from_zero', type: 'boolean', label: 'Start the axis at zero',
+      labelKey: 'widget.graph.fromZero', default: false },
   ],
 
   render(ctx) {

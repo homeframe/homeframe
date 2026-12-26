@@ -25,6 +25,7 @@ import { createTile, updateTile } from './base.js';
 export default {
   type: 'template',
   displayName: 'Template',
+  displayNameKey: 'widget.template.name',
   category: 'system',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 1 },
@@ -34,13 +35,16 @@ export default {
       key: 'template',
       type: 'text',
       label: 'Jinja template (rendered by Home Assistant)',
+      labelKey: 'widget.template.template',
       multiline: true,
       default: "{{ states('sensor.example') }}",
       required: true,
     },
-    { key: 'name', type: 'text', label: 'Title' },
-    { key: 'markdown', type: 'boolean', label: 'Render result as markdown', default: false },
-    { key: 'prominent', type: 'boolean', label: 'Large text', default: false },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'markdown', type: 'boolean', label: 'Render result as markdown',
+      labelKey: 'widget.template.markdown', default: false },
+    { key: 'prominent', type: 'boolean', label: 'Large text',
+      labelKey: 'widget.template.prominent', default: false },
   ],
 
   render(ctx) {

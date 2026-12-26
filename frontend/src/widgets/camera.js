@@ -49,22 +49,25 @@ export {
 export default {
   type: 'camera',
   displayName: 'Camera',
+  displayNameKey: 'widget.camera.name',
   category: 'entity',
   defaultSize: { w: 8, h: 6 },
   minSize: { w: 3, h: 2 },
   supportedDomains: ['camera', 'image'],
 
   configSchema: [
-    { key: 'camera', type: 'select', label: 'Camera', required: true,
+    { key: 'camera', type: 'select', label: 'Camera', labelKey: 'widget.camera.name', required: true,
       optionsSource: 'frigate.cameras' },
     { key: 'entity_id', type: 'entity', label: 'Home Assistant camera entity (optional)',
+      labelKey: 'widget.camera.entityId',
       domains: ['camera', 'image'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
     // The tile's strip only. "on the cameras tab with all the cameras, we dont
     // need to show speech etc. only show that on the LARGE camera view of a
     // single camera" — so this switch governs the glance surface and nothing
     // else; the expanded view always shows events, whatever it says.
-    { key: 'show_events', type: 'boolean', label: 'Event strip on the tile', default: true },
+    { key: 'show_events', type: 'boolean', label: 'Event strip on the tile',
+      labelKey: 'widget.camera.showEvents', default: true },
     // "maybe we dont need to load the person speech things since the screen is
     // small so they take up a ton of room... but maybe just as chips like
     // 'speech' or 'person' no image and then you can click it to see that
@@ -73,8 +76,10 @@ export default {
     // decides by its own tier (see wantsEventThumbnails), and either explicit
     // answer overrides that. The expanded view always keeps the pictures.
     { key: 'event_thumbnails', type: 'boolean',
-      label: 'Event thumbnails on the tile (off = compact text chips)' },
+      label: 'Event thumbnails on the tile (off = compact text chips)',
+      labelKey: 'widget.camera.eventThumbnails' },
     { key: 'live', type: 'boolean', label: 'Live video (off = snapshots only)',
+      labelKey: 'widget.camera.live',
       default: true },
     // Below this width a tile shows stills and only goes live when expanded.
     //
@@ -87,23 +92,27 @@ export default {
     // A postage-stamp tile does not need 30fps of a driveway. Tap it and it
     // goes live at full quality, which is when motion actually matters.
     { key: 'live_min_width', type: 'number', label: 'Go live above this width (px)',
+      labelKey: 'widget.camera.liveMinWidth',
       default: 640, min: 0, max: 4096 },
     { key: 'expand_on_tap', type: 'boolean', label: 'Tap to expand full quality',
+      labelKey: 'widget.camera.expandOnTap',
       default: true },
     // Off by default: measured on the kitchen wall, an expanded 3840x2160
     // stream managed 82 frames in 45 seconds — about 1.8fps — because the Pi 5
     // has no H.264 decoder. Only turn this on for a board that genuinely does.
     { key: 'full_stream_on_expand', type: 'boolean',
       label: 'Expanded uses the full-resolution stream (needs hardware decode)',
+      labelKey: 'widget.camera.fullStreamOnExpand',
       default: false },
     // Activity companions (#112): Frigate's HA integration exposes per-camera
     // binary sensors, and a wall of cameras should say which one is worth
     // looking at without being watched.
-    { key: 'motion_entity', type: 'entity', label: 'Motion sensor',
+    { key: 'motion_entity', type: 'entity', label: 'Motion sensor', labelKey: 'widget.camera.motionEntity',
       domains: ['binary_sensor'] },
-    { key: 'person_entity', type: 'entity', label: 'Person sensor',
+    { key: 'person_entity', type: 'entity', label: 'Person sensor', labelKey: 'widget.camera.personEntity',
       domains: ['binary_sensor'] },
     { key: 'sound_entities', type: 'entity-list', label: 'Sound sensors',
+      labelKey: 'widget.camera.soundEntities',
       domains: ['binary_sensor'] },
   ],
 
