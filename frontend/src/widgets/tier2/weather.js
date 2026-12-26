@@ -10,6 +10,7 @@ import { alertBanner, alertsOf } from '../../core/weather-alerts.js';
 import { createTile, updateTile } from '../base.js';
 import { buildSparkline } from '../sparkline.js';
 import { formatDegrees, formatForecastLabel, insideReadingValue, isNumber } from './weather-values.js';
+import { optionLabels } from '../option-words.js';
 
 /** Forecasts change slowly, and a wall panel should not poll like a browser. */
 const REFRESH_MS = 15 * 60 * 1000;
@@ -32,7 +33,7 @@ export const weatherWidget = {
       labelKey: 'widget.weather.nameLabel' },
     { key: 'forecast', type: 'select', label: 'Forecast',
       labelKey: 'widget.weather.forecast', default: 'daily',
-      options: ['daily', 'hourly', 'none'] },
+      options: ['daily', 'hourly', 'none'], optionLabels: optionLabels(['daily', 'hourly', 'none']) },
     { key: 'periods', type: 'number', label: 'Periods shown',
       labelKey: 'widget.weather.periods', default: 5, min: 1, max: 12 },
     // A room thermometer beside the sky — "61° outside · 73° inside" is the

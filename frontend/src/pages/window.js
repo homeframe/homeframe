@@ -548,6 +548,7 @@ const windowWidget = {
   displayNameKey: 'widget.window.name',
   category: 'system',
   description: 'The panel at rest: the time, the day, and big tiles for this room over the house photos.',
+  descriptionKey: 'widget.window.description',
   defaultSize: { w: 24, h: 14 },
   minSize: { w: 8, h: 6 },
   configSchema: [],

@@ -440,6 +440,7 @@ const frameWidget = {
   displayNameKey: 'widget.frame.name',
   category: 'system',
   description: 'A display-only photo frame: the photos full screen, with a quiet corner.',
+  descriptionKey: 'widget.frame.description',
   defaultSize: { w: 24, h: 14 },
   minSize: { w: 8, h: 6 },
   configSchema: [],

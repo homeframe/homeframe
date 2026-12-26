@@ -153,6 +153,13 @@ export function defaultConfig(widget) {
   return config;
 }
 
+/** An id's words in the house's language, or the English when it has none. */
+function said(id, english) {
+  if (!id) return english;
+  const words = t(id);
+  return words === id ? english : words;
+}
+
 /**
  * A widget's name, or one of its settings' labels, in the house's language.
  * The schema keeps its English (`displayName`, `label`: the contract wants
@@ -160,12 +167,24 @@ export function defaultConfig(widget) {
  * catalog names the id too (`displayNameKey`, `labelKey`), and this reads that
  * id when it can. Looked up when asked, never at load: the language is not
  * known until the catalogs are.
- * @param {{ displayName?: string, displayNameKey?: string, label?: string, labelKey?: string }} item
+ *
+ * `widgetWords(widget, 'description')` is the widget's `description` the same
+ * way (`descriptionKey`), '' when it has none. `widgetWords(field, 'options')`
+ * is a select's choices, `[{ value, label }]`: each value's label from the
+ * field's `optionLabels` (`{ [value]: { label, labelKey } }`), the value itself
+ * when it has none.
+ * @param {{ displayName?: string, displayNameKey?: string, label?: string, labelKey?: string,
+ *   description?: string, descriptionKey?: string, options?: string[],
+ *   optionLabels?: Record<string, { label: string, labelKey?: string }> }} item
+ * @param {'name' | 'description' | 'options'} [part]
  */
-export function widgetWords(item) {
-  const id = item.displayNameKey ?? item.labelKey;
-  const english = item.displayName ?? item.label ?? '';
-  if (!id) return english;
-  const said = t(id);
-  return said === id ? english : said;
+export function widgetWords(item, part = 'name') {
+  if (part === 'description') return said(item.descriptionKey, item.description ?? '');
+  if (part === 'options') {
+    return (item.options ?? []).map((value) => {
+      const words = item.optionLabels?.[value];
+      return { value, label: words ? said(words.labelKey, words.label) : String(value) };
+    });
+  }
+  return said(item.displayNameKey ?? item.labelKey, item.displayName ?? item.label ?? '');
 }

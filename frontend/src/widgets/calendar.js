@@ -28,6 +28,7 @@ import { entityList, formatTime, isolate } from '../core/format.js';
 import { ICONS } from '../core/icons.js';
 import { restingInterval } from '../core/rest.js';
 import { createTile, updateTile } from './base.js';
+import { optionLabels } from './option-words.js';
 import { formatLocale, t } from '../core/i18n.js';
 import {
   colourFor, familyView, loadFamilyView,
@@ -90,7 +91,7 @@ export default {
       labelKey: 'widget.calendar.entities', required: true,
       domains: ['calendar'] },
     { key: 'view', type: 'select', label: 'View',
-      labelKey: 'widget.calendar.view', default: 'agenda', options: VIEWS },
+      labelKey: 'widget.calendar.view', default: 'agenda', options: VIEWS, optionLabels: optionLabels(VIEWS) },
     { key: 'days', type: 'number', label: 'Days ahead (agenda)',
       labelKey: 'widget.calendar.days', default: 7, min: 1, max: 60 },
     { key: 'people_days', type: 'number', label: 'Days side by side',

@@ -30,6 +30,8 @@ describe('the scanner', () => {
         displayNameKey: 'widget.glance.name',
         configSchema: [{ key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
           { key: 'x', type: 'text', label: 'Things to show' }] };
+      const m = { description: 'Search the library and choose where it plays.',
+        descriptionKey: 'widget.music.description' };
     `;
     expect(sentencesIn(src)).toEqual(['Things to show']);
   });

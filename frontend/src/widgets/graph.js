@@ -26,6 +26,7 @@ import { friendlyName, isolate } from '../core/format.js';
 import { ICONS } from '../core/icons.js';
 import { restingInterval } from '../core/rest.js';
 import { createTile, updateTile } from './base.js';
+import { optionLabels } from './option-words.js';
 
 const REFRESH_MS = 5 * 60 * 1000;
 const VIEW = { width: 320, height: 120 };
@@ -170,9 +171,11 @@ export default {
     { key: 'hours', type: 'number', label: 'Hours shown',
       labelKey: 'widget.graph.hours', default: 24, min: 1, max: 720 },
     { key: 'statistic', type: 'select', label: 'Statistic', labelKey: 'widget.graph.statistic',
-      options: ['auto', 'mean', 'min', 'max', 'change'], default: 'auto' },
+      options: ['auto', 'mean', 'min', 'max', 'change'], default: 'auto',
+      optionLabels: optionLabels(['auto', 'mean', 'min', 'max', 'change']) },
     { key: 'style', type: 'select', label: 'Style', labelKey: 'widget.field.style',
-      options: ['auto', 'line', 'bars'], default: 'auto' },
+      options: ['auto', 'line', 'bars'], default: 'auto',
+      optionLabels: optionLabels(['auto', 'line', 'bars']) },
     { key: 'from_zero', type: 'boolean', label: 'Start the axis at zero',
       labelKey: 'widget.graph.fromZero', default: false },
   ],
