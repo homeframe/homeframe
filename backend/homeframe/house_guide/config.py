@@ -49,6 +49,8 @@ def split_link(raw: str) -> tuple[str, str]:
 class GuideConnection:
     base_url: str
     token: str
+    #: May a Guest TV show the guide? Off unless the house turns it on.
+    guests: bool = False
 
 
 class GuideConfigStore:
@@ -63,17 +65,33 @@ class GuideConfigStore:
             return None
         base_url = str(record.get("base_url") or "")
         token = self._secrets.get(SHARE_TOKEN) or ""
-        return GuideConnection(base_url, token) if base_url and token else None
+        if not base_url or not token:
+            return None
+        return GuideConnection(base_url, token, record.get("guests") is True)
 
     @property
     def is_configured(self) -> bool:
         return self.get() is not None
 
-    def save(self, base_url: str, token: str) -> None:
-        self._secrets.set(SHARE_TOKEN, token)
+    def _put(self, base_url: str, guests: bool) -> None:
         self._col.put(RECORD_ID, {
-            "id": RECORD_ID, "base_url": base_url, "schema_version": SCHEMA_VERSION,
+            "id": RECORD_ID, "base_url": base_url, "guests": guests,
+            "schema_version": SCHEMA_VERSION,
         })
+
+    def save(self, base_url: str, token: str) -> None:
+        """A new link; who may read the guide stays as it was."""
+        before = self.get()
+        self._secrets.set(SHARE_TOKEN, token)
+        self._put(base_url, before is not None and before.guests)
+
+    def set_guests(self, guests: bool) -> bool:
+        """Whether a Guest TV may show the guide; False when none is connected."""
+        found = self.get()
+        if found is None:
+            return False
+        self._put(found.base_url, guests)
+        return True
 
     def clear(self) -> None:
         self._secrets.delete(SHARE_TOKEN)
@@ -88,4 +106,5 @@ class GuideConfigStore:
         return {
             "configured": found is not None,
             "base_url": found.base_url if found is not None else "",
+            "guests": found is not None and found.guests,
         }

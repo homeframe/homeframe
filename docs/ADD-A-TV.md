@@ -145,7 +145,7 @@ Guest TV, as it comes).
 The **house guide** is a third page of the same kind: your own pages about the
 house, read from Homedocs once it is connected
 ([House guide](help/homedocs.md)). Its button sits beside the lists button (not
-on a Guest TV), and `show_guide` opens it, with `page` in its data ("water
+on a Guest TV unless the house allows it there), and `show_guide` opens it, with `page` in its data ("water
 leaks") to open that page.
 
 An app older than these pages says nothing about them, and the server opens

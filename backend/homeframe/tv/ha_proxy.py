@@ -36,7 +36,8 @@ not taken yet says so (`waiting`).
 A list is shown only where the TV's profile may read it (`todo.get_items`),
 and an item is ticked only where it may change it (`todo.update_item`), the
 same check every screen's list goes through (docs/PERMISSIONS.md). The guide is
-read on any TV but a Guest one (tv/access.py `may_read_guide`).
+read on any TV, a Guest one only where the house allows it (tv/access.py
+`may_read_guide`).
 
 States go out in HA's own compressed `subscribe_entities` shape (`a` = full state as
 `{s, a, lc}`, `r` = removed ids), so the TV's existing parser takes them unchanged.
@@ -379,7 +380,7 @@ class TvHaSession:
     def _may_read_guide(self) -> bool:
         from homeframe.tv.access import may_read_guide
 
-        return may_read_guide(getattr(_ctx, "permissions", None), self.tv_id)
+        return may_read_guide(getattr(_ctx, "permissions", None), _ctx, self.tv_id)
 
     async def guide(self, _msg: dict[str, Any]) -> dict[str, Any]:
         """The house guide's pages, by title."""

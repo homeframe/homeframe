@@ -3,6 +3,7 @@
     GET    /api/house-guide/config   whether one is connected, and where (admin)
     PUT    /api/house-guide/config   connect: saved only once the link answers with pages
     DELETE /api/house-guide/config   disconnect
+    PUT    /api/house-guide/options  whether a Guest TV may show the guide
 
 The TVs read the guide over their own socket (tv/ha_proxy.py `tv_guide`),
 where their profile is checked. The link's token is never returned.
@@ -28,6 +29,10 @@ router = APIRouter(prefix="/api/house-guide", tags=["house_guide"])
 
 class GuideConfigIn(BaseModel):
     link: str = Field(min_length=1, max_length=1024)
+
+
+class GuideOptionsIn(BaseModel):
+    guests: bool
 
 
 async def _tell_tvs() -> None:
@@ -82,3 +87,17 @@ async def clear_config(
     service.forget()
     await _tell_tvs()
     return service.config.to_public()
+
+
+@router.put("/options")
+async def write_options(
+    body: GuideOptionsIn,
+    ctx: AppContext = Depends(get_context),
+    _user: User = Depends(require_admin),
+) -> dict:
+    config = guide_of(ctx).config
+    if not config.set_guests(body.guests):
+        raise HTTPException(status.HTTP_409_CONFLICT, "Connect Homedocs first")
+    await _tell_tvs()
+    log.info("house_guide_options", guests=body.guests)
+    return config.to_public()

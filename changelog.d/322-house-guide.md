@@ -2,5 +2,5 @@
   Settings → Connections → Homedocs, and the TV gets a Guide button: your own
   pages about the house, in type you can read from the sofa, walked with the
   remote. `show_guide` (from Home Assistant, `homeframe.tv_command`) opens it,
-  or one page of it: "Water leaks" when a leak sensor gets wet. Not on a Guest
-  TV. Needs this version of the TV app.
+  or one page of it: "Water leaks" when a leak sensor gets wet. A Guest
+  TV has it only if you turn that on. Needs this version of the TV app.

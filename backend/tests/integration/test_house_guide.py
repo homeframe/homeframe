@@ -67,17 +67,18 @@ def _access(app) -> dict:
 
 def test_connecting_reads_the_folder_and_never_returns_the_link(admin_client, app, fake) -> None:
     assert admin_client.get("/api/house-guide/config").json() == {
-        "configured": False, "base_url": ""}
+        "configured": False, "base_url": "", "guests": False}
     assert _access(app)["guide"] is False
     saved = connect(admin_client)
     assert saved.status_code == 200, saved.text
     assert saved.json() == {
-        "configured": True, "base_url": "http://homedocs.test:8098", "pages": 5}
+        "configured": True, "base_url": "http://homedocs.test:8098", "guests": False,
+        "pages": 5}
     assert TOKEN not in saved.text
     assert TOKEN not in admin_client.get("/api/house-guide/config").text
     assert _access(app)["guide"] is True
     gone = admin_client.delete("/api/house-guide/config")
-    assert gone.json() == {"configured": False, "base_url": ""}
+    assert gone.json() == {"configured": False, "base_url": "", "guests": False}
     assert _access(app)["guide"] is False
     assert _ask(app, "tv_guide")["ok"] is False
 
@@ -100,6 +101,8 @@ def test_only_an_admin_connects_it(admin_client, fake) -> None:
     with without_session(admin_client) as anon:
         assert anon.get("/api/house-guide/config").status_code == 401
         assert anon.put("/api/house-guide/config", json={"link": LINK}).status_code in (401, 403)
+        assert anon.put("/api/house-guide/options", json={"guests": True}).status_code in (
+            401, 403)
         assert anon.delete("/api/house-guide/config").status_code in (401, 403)
 
 
@@ -138,6 +141,29 @@ def test_a_guest_tv_has_no_guide(admin_client, app, fake) -> None:
     _assign(admin_client, "kid")
     assert _access(app)["guide"] is True
     assert _ask(app, "tv_guide")["ok"] is True
+
+
+def test_the_house_may_let_a_guest_tv_read_it(admin_client, app, fake) -> None:
+    def allow(guests: bool):
+        return admin_client.put("/api/house-guide/options", json={"guests": guests})
+
+    assert allow(True).status_code == 409  # nothing connected yet
+    connect(admin_client)
+    _assign(admin_client, "guest")
+    assert _access(app)["guide"] is False
+    assert allow(True).json()["guests"] is True
+    assert _access(app)["guide"] is True
+    assert _ask(app, "tv_guide")["ok"] is True
+    assert _ask(app, "tv_guide_page", page="guide/heating.md")["ok"] is True
+    # A new link keeps the choice; turning it off takes the guide away at once.
+    assert connect(admin_client).json()["guests"] is True
+    assert allow(False).json()["guests"] is False
+    assert _access(app)["guide"] is False
+    assert _ask(app, "tv_guide")["code"] == "not_permitted"
+    # Disconnecting forgets it.
+    allow(True)
+    admin_client.delete("/api/house-guide/config")
+    assert connect(admin_client).json()["guests"] is False
 
 
 def test_an_edit_shows_within_a_minute_and_a_read_page_outlives_homedocs(

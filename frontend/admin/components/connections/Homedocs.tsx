@@ -11,20 +11,22 @@ import { t } from '../../../src/core/i18n.js';
 import { api } from '../../api';
 import { StatusLine, useAction } from '../action';
 import { Section } from '../Shell';
-import { Button, Field, Input } from '../ui/ad';
+import { Button, Check, Field, Input } from '../ui/ad';
 import { ActionRow, StateChip, usePending } from './shared';
 
 export function Homedocs() {
   const [link, setLink] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [configured, setConfigured] = useState(false);
+  const [guests, setGuests] = useState(false);
   const { status, run } = useAction();
-  const { pending, track } = usePending<'save' | 'forget'>();
+  const { pending, track } = usePending<'save' | 'forget' | 'options'>();
 
   useEffect(() => {
     api.getHouseGuide().then((current) => {
       setConfigured(current.configured);
       setBaseUrl(current.base_url);
+      setGuests(current.guests);
     }).catch(() => undefined);
   }, []);
 
@@ -32,6 +34,7 @@ export function Homedocs() {
     const saved = await api.saveHouseGuide({ link });
     setConfigured(true);
     setBaseUrl(saved.base_url);
+    setGuests(saved.guests);
     setLink('');
     return t('admin.homedocs.saved', { count: saved.pages });
   }));
@@ -40,7 +43,13 @@ export function Homedocs() {
     await api.forgetHouseGuide();
     setConfigured(false);
     setBaseUrl('');
+    setGuests(false);
     return t('admin.homedocs.forgotten');
+  }));
+
+  const allowGuests = (on: boolean) => track('options', () => run(t('admin.homedocs.savingOptions'), async () => {
+    setGuests((await api.houseGuideOptions({ guests: on })).guests);
+    return t('admin.homedocs.savedOptions');
   }));
 
   return (
@@ -75,6 +84,17 @@ export function Homedocs() {
         ) : null}
       </ActionRow>
       <StatusLine status={status} />
+      {configured ? (
+        <>
+          <Check
+            label={t('admin.homedocs.guests')}
+            checked={guests}
+            disabled={pending !== null}
+            onChange={(event) => void allowGuests(event.target.checked)}
+          />
+          <p className="hda-hint">{t('admin.homedocs.guestsHint')}</p>
+        </>
+      ) : null}
     </Section>
   );
 }

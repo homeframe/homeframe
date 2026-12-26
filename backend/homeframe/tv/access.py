@@ -190,18 +190,17 @@ def granted(permissions: Any, tv_id: str) -> list[dict[str, Any]]:
     return out
 
 
-def may_read_guide(permissions: Any, tv_id: str) -> bool:
-    """The house guide is for the people who live here: any TV but a Guest one.
-    It says what the house can see and how its doors work."""
-    return not any(p.profile == "guest" for p in _policies(permissions, tv_id))
-
-
-def _has_guide(ctx: Any) -> bool:
+def may_read_guide(permissions: Any, ctx: Any, tv_id: str) -> bool:
+    """A house guide is connected and this TV may show it. It is for the people
+    who live here, so a Guest TV has it only where the house turned that on."""
     if getattr(ctx, "store", None) is None or getattr(ctx, "secrets", None) is None:
         return False
     from homeframe.house_guide.service import guide_of
 
-    return guide_of(ctx).config.is_configured
+    found = guide_of(ctx).config.get()
+    if found is None:
+        return False
+    return found.guests or not any(p.profile == "guest" for p in _policies(permissions, tv_id))
 
 
 def access_for(
@@ -209,7 +208,7 @@ def access_for(
 ) -> dict[str, Any]:
     """`access` beyond the music: what the TV may switch (see the module)."""
     policies = _policies(permissions, tv["id"])
-    guide = _has_guide(ctx) and may_read_guide(permissions, tv["id"])
+    guide = may_read_guide(permissions, ctx, tv["id"])
     if not policies:
         return {**OPEN, "guide": guide}
     room = str(tv.get("room") or "")

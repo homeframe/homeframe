@@ -116,6 +116,7 @@ export const serviceConnectionsApi = {
   getHouseGuide: () => request<HouseGuideStatus>('GET', '/api/house-guide/config'),
   saveHouseGuide: (body: { link: string }) => request<HouseGuideStatus & { pages: number }>('PUT', '/api/house-guide/config', body),
   forgetHouseGuide: () => request<HouseGuideStatus>('DELETE', '/api/house-guide/config'),
+  houseGuideOptions: (body: { guests: boolean }) => request<HouseGuideStatus>('PUT', '/api/house-guide/options', body),
   /** HDHomeRun (#314): antenna channels. No sign-in: saving asks the tuner for its discover.json, and saves only then. */
   getHdhomerun: () => request<HdhrStatus>('GET', '/api/hdhomerun/config'),
   saveHdhomerun: (body: { base_url: string }) => request<HdhrStatus>('PUT', '/api/hdhomerun/config', body),
@@ -274,6 +275,8 @@ export interface TunarrStatus {
 export interface HouseGuideStatus {
   configured: boolean;
   base_url: string;
+  /** A Guest TV may show the guide (off unless turned on). */
+  guests: boolean;
 }
 
 /** GET /api/mealie/config — the token is never in this shape, only `has_token`. */
