@@ -22,6 +22,7 @@ what works, then what is not set up yet.
 | Mealie | Settings → Connections → Mealie |
 | HDHomeRun (antenna channels) | Settings → Connections → HDHomeRun |
 | Tunarr (live TV channels) | Settings → Connections → Tunarr |
+| Homedocs (the house guide on the TV) | Settings → Connections → Homedocs |
 | Google Calendar, Microsoft 365 calendar | Settings → Calendars & weather (by signing in) |
 | Calendar links (iCal links and CalDAV) | Settings → Calendars & weather |
 | Apple iCloud, Nextcloud, CalDAV accounts | Settings → Calendars & weather |
@@ -75,6 +76,8 @@ Homeframe already keeps:
   **Test**.
 - HDHomeRun: how the last reading of its channels went (Homeframe reads the
   tuner about every 15 minutes). **Test** asks the tuner for its discover.json.
+- Homedocs: how the last reading of the house guide went (it is read when a TV
+  opens it). **Test** reads what the share link shares.
 - Tunarr: how the last reading of its channels and guide went (Homeframe
   reads it about once a minute for the TVs and tiles). **Test** asks Tunarr
   for its version.

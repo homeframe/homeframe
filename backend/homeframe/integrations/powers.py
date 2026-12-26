@@ -186,6 +186,10 @@ def _linked(*sources: str, provider: str = "") -> Callable[[Facts], tuple[list[L
     return read
 
 
+def _homedocs(f: Facts) -> tuple[list[Line], int]:
+    return [_line("house_guide")], f.tvs
+
+
 def _paperless(f: Facts) -> tuple[list[Line], int]:
     return [_line("documents")], 0
 
@@ -201,6 +205,7 @@ READERS: dict[str, Callable[[Facts], tuple[list[Line], int]]] = {
     "mealie": _mealie,
     "tunarr": _tunarr,
     "hdhomerun": _hdhomerun,
+    "homedocs": _homedocs,
     "calendar_links": _calendars(None),
     "calendar_google": _calendars("google"),
     "calendar_microsoft": _calendars("microsoft"),

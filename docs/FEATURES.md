@@ -20,7 +20,7 @@ A feature marked **Beta** is built and covered by tests, but has not yet run on 
 
 When only part of a feature is new, the whole feature carries the badge and the note names the part. The Homeframe tablet app, for example, runs every day, but its face wake, burn-in shift, auto brightness and motion sensor have not yet run on a real tablet.
 
-Beta now: the tablet app's face wake, burn-in shift, auto brightness and motion sensor (`tablet_app`), people and pets seen by a tablet (`tablet_presence`), e-ink displays, both TRMNL and ESPHome (`eink_displays`), small ESP32 touchscreens (`esp_touchscreens`), which have not yet run on a real board, countdowns (`countdowns`), trash day (`trash_day`), which has not yet run for weeks on a real screen, pets under People and the Pets fed tile (`pets_fed`), which has not yet run on a real wall screen, a tablet as a speaker (`tablet_speaker`), which has played in sync on one real tablet but not yet for weeks, a wall screen's camera as a security camera (`wall_camera`), which has streamed from one real mini PC but not yet for weeks, the OK-to-wake clock for a child's room (`ok_to_wake`), which has not yet run night after night on a real screen, the household report (`household_report`), which has not yet run for weeks in a real house, YouTube on wall screens (`youtube_wall`), which has been tested with a stand-in for YouTube's player and not yet watched on a real wall screen, music that follows you (`music_follow`), which has not yet followed a real person around a real house, a screen's sound in other rooms (`screen_sound`), which has been measured in a lab but has not yet played on a real speaker, kids' drawings among the photos (`kids_drawings`), which no real wall, Frame or TV has shown for weeks yet, inbox approvals on wall screens (`inbox_wall`), which have not yet been used on a real wall screen, live TV channels from an antenna or Tunarr (`live_tv`), which have not yet run for weeks on a real TV, and custom tiles (`custom_tiles`), whose sandbox is tested in a browser but which have not yet run for weeks on real wall screens. The Home Assistant add-on and the Homeframe integration from HACS are no longer beta: both have real installs (see [HARDWARE.md](HARDWARE.md)).
+Beta now: the tablet app's face wake, burn-in shift, auto brightness and motion sensor (`tablet_app`), people and pets seen by a tablet (`tablet_presence`), e-ink displays, both TRMNL and ESPHome (`eink_displays`), small ESP32 touchscreens (`esp_touchscreens`), which have not yet run on a real board, countdowns (`countdowns`), trash day (`trash_day`), which has not yet run for weeks on a real screen, pets under People and the Pets fed tile (`pets_fed`), which has not yet run on a real wall screen, a tablet as a speaker (`tablet_speaker`), which has played in sync on one real tablet but not yet for weeks, a wall screen's camera as a security camera (`wall_camera`), which has streamed from one real mini PC but not yet for weeks, the OK-to-wake clock for a child's room (`ok_to_wake`), which has not yet run night after night on a real screen, the household report (`household_report`), which has not yet run for weeks in a real house, YouTube on wall screens (`youtube_wall`), which has been tested with a stand-in for YouTube's player and not yet watched on a real wall screen, music that follows you (`music_follow`), which has not yet followed a real person around a real house, a screen's sound in other rooms (`screen_sound`), which has been measured in a lab but has not yet played on a real speaker, kids' drawings among the photos (`kids_drawings`), which no real wall, Frame or TV has shown for weeks yet, inbox approvals on wall screens (`inbox_wall`), which have not yet been used on a real wall screen, live TV channels from an antenna or Tunarr (`live_tv`), which have not yet run for weeks on a real TV, the house guide on the TV (`house_guide`), which has not yet been used on a real TV, and custom tiles (`custom_tiles`), whose sandbox is tested in a browser but which have not yet run for weeks on real wall screens. The Home Assistant add-on and the Homeframe integration from HACS are no longer beta: both have real installs (see [HARDWARE.md](HARDWARE.md)).
 
 ## Features by tier
 
@@ -862,6 +862,18 @@ New, Continue watching, This week, Watchlist and Leaving soon from Plex on the T
   - A Plex rows publisher (`plex_publisher`): Your own publisher's lists instead of Homeframe's. Missing: Homeframe builds the rows.
   - Your own Home Assistant scripts (`ha_hook_scripts`): Your own Plex search and Plex action scripts instead of Homeframe's. Missing: Homeframe answers the TV's Plex search and Mark watched / Hide itself.
 
+### House guide (`house_guide`)
+
+Your own pages about the house, kept in Homedocs, read on the TV with the remote. An automation can open the page that fits the moment.
+
+- **Tier:** Optional · **Shows on:** tv
+- **Without Home Assistant:** Works fully
+- **Beta:** Tested with a stand-in for Homedocs; it has not yet been used on a real TV in a real home. Tell us how it went in an issue on GitHub.
+- **Turn it on:** Settings → Connections → Homedocs
+- **Builds on:** `tv_app`
+- **Needs:**
+  - Homedocs (`homedocs`). Missing: No Guide button on the TV.
+
 ### Live TV channels (`live_tv`)
 
 Antenna channels from an HDHomeRun and your own Tunarr channels in a Live TV row on the TV home screen, playing in the TV app, and an "On TV now" tile that puts a channel on a TV.
@@ -1149,6 +1161,7 @@ Home Assistant, screens and TVs find Homeframe by itself, and keep finding it af
 | Plex in Home Assistant (`ha_plex`) | ha_integration | Home Assistant's Plex integration, which shows your Plex players and lets automations play titles. | `media_center`, `watch_on_tv` | [plex](help/plex.md) |
 | A Plex rows publisher (`plex_publisher`) | service | A small program of your own that sends Plex's New, Continue watching, Watchlist and Leaving soon lists to Homeframe. Optional - Homeframe builds the same rows from your Plex server. | `plex_rows` | [plex-rows-publisher](help/plex-rows-publisher.md) |
 | Seerr / Overseerr / Jellyseerr (`overseerr`) | service | A request app for Plex or Jellyfin, where people ask for films and shows to be added. | `media_center`, `requests`, `seasons` | [overseerr](help/overseerr.md) |
+| Homedocs (`homedocs`) | service | A Home Assistant app that keeps pages about your home, written in plain Markdown, and can share a folder of them by a link. | `house_guide` | [homedocs](help/homedocs.md) |
 | HDHomeRun tuner (`hdhomerun`) | service | A network TV tuner from SiliconDust that plays free over-the-air channels from an antenna to any device on your home network. | `live_tv` | [hdhomerun](help/hdhomerun.md) |
 | Tunarr (`tunarr`) | service | A server that makes 24/7 live TV channels out of your Plex, Jellyfin or Emby library. | `live_tv` | [tunarr](help/tunarr.md) |
 | Immich (`immich`) | service | A self-hosted photo library, like Google Photos on your own server. | `photos`, `frames`, `kids_drawings` | [immich](help/immich.md) |

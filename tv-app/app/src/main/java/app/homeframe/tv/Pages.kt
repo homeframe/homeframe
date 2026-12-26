@@ -30,8 +30,8 @@ import java.util.concurrent.atomic.AtomicInteger
  * TV's profile (a Guest TV is sent no lists; a list the profile may not change is read only).
  */
 object Pages {
-    /** What this app's hello says it has: the server sends its calendar and lists here. */
-    val HAS = listOf("calendar", "lists")
+    /** What this app's hello says it has: the server sends its calendar, lists and house guide (Guide.kt) here. */
+    val HAS = listOf("calendar", "lists", "guide")
 }
 
 /** One week of the calendar page, from [start] (a day), its events by day. */

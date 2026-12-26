@@ -561,3 +561,48 @@ class Hdhomerun(Integration):
         except HdhrError as exc:
             return IntegrationStatus("problem", problem_of(str(exc)))
         return IntegrationStatus("ok", version=str(found.get("FirmwareVersion") or ""))
+
+
+class Homedocs(Integration):
+    """The house guide (house_guide/). Read when a TV asks for it, so its last
+    read is the answer once there is one; Test reads what the link shares."""
+
+    id, name, credential, help = "homedocs", "Homedocs", "login", "homedocs"
+    fix = "#/settings/connection-homedocs"
+
+    def set_up(self, ctx: Any) -> bool:
+        from homeframe.house_guide.service import guide_of
+
+        return guide_of(ctx).config.is_configured
+
+    def address(self, ctx: Any) -> str:
+        from homeframe.house_guide.service import guide_of
+
+        found = guide_of(ctx).config.get()
+        return found.base_url if found else ""
+
+    def secrets(self, ctx: Any) -> tuple[str, ...]:
+        from homeframe.house_guide.service import guide_of
+
+        found = guide_of(ctx).config.get()
+        return (found.token if found else "",)
+
+    def kept(self, ctx: Any, memory: Memory) -> IntegrationStatus:
+        from homeframe.house_guide.service import guide_of
+
+        service = guide_of(ctx)
+        if service.error:
+            return IntegrationStatus("problem", problem_of(service.error))
+        if service.has_read:
+            return IntegrationStatus("ok")
+        return _last_check(memory, self.id) or IntegrationStatus("unknown")
+
+    async def probe(self, ctx: Any) -> IntegrationStatus | None:
+        from homeframe.house_guide.client import HomedocsError
+        from homeframe.house_guide.service import guide_of
+
+        try:
+            await guide_of(ctx).contents(fresh=True)
+        except HomedocsError as exc:
+            return IntegrationStatus("problem", problem_of(str(exc)))
+        return IntegrationStatus("ok")

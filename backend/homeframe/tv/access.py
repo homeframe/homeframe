@@ -40,7 +40,7 @@ log = get_logger(__name__)
 
 #: An unrestricted TV's `access` beyond its music: draws everything, as before #66.
 OPEN: dict[str, Any] = {"profile": None, "doors": "full", "blocked": [], "ask": "",
-                        "ended": False, "lists": True}
+                        "ended": False, "lists": True, "guide": False}
 
 
 def _policies(permissions: Any, tv_id: str) -> list[Policy]:
@@ -190,13 +190,28 @@ def granted(permissions: Any, tv_id: str) -> list[dict[str, Any]]:
     return out
 
 
+def may_read_guide(permissions: Any, ctx: Any, tv_id: str) -> bool:
+    """A house guide is connected and this TV may show it. It is for the grown-ups
+    who live here, so a Guest or Kid TV has it only where the house turned that on."""
+    if getattr(ctx, "store", None) is None or getattr(ctx, "secrets", None) is None:
+        return False
+    from homeframe.house_guide.service import guide_of
+
+    found = guide_of(ctx).config.get()
+    if found is None:
+        return False
+    allowed = {"guest": found.guests, "kid": found.kids}
+    return all(allowed.get(p.profile, True) for p in _policies(permissions, tv_id))
+
+
 def access_for(
     permissions: Any, ctx: Any, tv: dict[str, Any], cfg: dict[str, Any]
 ) -> dict[str, Any]:
     """`access` beyond the music: what the TV may switch (see the module)."""
     policies = _policies(permissions, tv["id"])
+    guide = may_read_guide(permissions, ctx, tv["id"])
     if not policies:
-        return dict(OPEN)
+        return {**OPEN, "guide": guide}
     room = str(tv.get("room") or "")
     facts = permissions.facts
     given = granted(permissions, tv["id"])
@@ -212,6 +227,8 @@ def access_for(
         # May it read the house's lists (#241): its home screen's Lists button and page,
         # by the same check `tv_lists` makes (tv/ha_proxy.py).
         "lists": check_call(policies, "todo", "get_items", set(), facts=facts, now=None) is None,
+        # The house guide's button and page: only once a guide is connected.
+        "guide": guide,
     }
 
 

@@ -46,6 +46,7 @@ object AppMarks {
         // the home screen's way into the calendar and lists pages (#241)
         "calendar" to { c -> calendar(c) },
         "lists" to { c -> checklist(c) },
+        "guide" to { c -> book(c) },
     )
     private val words = mapOf(
         "com.apple.atve.androidtv.appletv" to "tv",
@@ -201,6 +202,22 @@ object AppMarks {
         drawLine(c, Offset(s * .32f, s * .12f), Offset(s * .32f, s * .26f), s * .075f, StrokeCap.Round)
         drawLine(c, Offset(s * .68f, s * .12f), Offset(s * .68f, s * .26f), s * .075f, StrokeCap.Round)
         for (row in 0..1) for (col in 0..2) drawCircle(c, s * .045f, Offset(s * (.32f + col * .18f), s * (.52f + row * .16f)))
+    }
+
+    /** An open book: two pages either side of the spine. */
+    private fun DrawScope.book(c: Color) {
+        val s = size.minDimension
+        for (side in listOf(-1f, 1f)) {
+            fun x(f: Float) = s * (.5f + side * f)
+            val page = Path().apply {
+                moveTo(x(0f), s * .28f)
+                quadraticTo(x(.18f), s * .16f, x(.38f), s * .2f)
+                lineTo(x(.38f), s * .74f)
+                quadraticTo(x(.18f), s * .7f, x(0f), s * .82f)
+            }
+            drawPath(page, c, style = stroke())
+        }
+        drawLine(c, Offset(s * .5f, s * .28f), Offset(s * .5f, s * .82f), s * .075f, StrokeCap.Round)
     }
 
     private fun DrawScope.checklist(c: Color) {

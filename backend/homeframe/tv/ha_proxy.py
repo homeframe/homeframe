@@ -21,6 +21,13 @@ with its own token asks here too), its lists page:
   tv_list_update {id, list, uid,       -> tv_answer {id, ok, error?}
                   due_date?, due_datetime?, priority?, parent?}
 
+And the house guide (house_guide/), in either mode too:
+
+  tv_guide {id}                        -> tv_answer {id, ok, error?, title, pages: [{id,
+                                           title, depth}]}
+  tv_guide_page {id, page}             -> tv_answer {id, ok, error?, page: {id, title,
+                                           blocks, links: [{page, label}]}}
+
 A list the TV may change also says which details its tasks can be given
 (`fields`: due, due_time, priorities, parent; #239, the same reading as the
 screens' todo-details.js), and an item changed here that its task manager has
@@ -28,7 +35,9 @@ not taken yet says so (`waiting`).
 
 A list is shown only where the TV's profile may read it (`todo.get_items`),
 and an item is ticked only where it may change it (`todo.update_item`), the
-same check every screen's list goes through (docs/PERMISSIONS.md).
+same check every screen's list goes through (docs/PERMISSIONS.md). The guide is
+read on any TV, a Guest or Kid one only where the house allows it (tv/access.py
+`may_read_guide`).
 
 States go out in HA's own compressed `subscribe_entities` shape (`a` = full state as
 `{s, a, lc}`, `r` = removed ids), so the TV's existing parser takes them unchanged.
@@ -368,17 +377,41 @@ class TvHaSession:
                     **({"reason": exc.reason} if getattr(exc, "reason", None) else {})}
         return {"ok": result.ok, **({"error": result.error} if result.error else {})}
 
+    def _may_read_guide(self) -> bool:
+        from homeframe.tv.access import may_read_guide
+
+        return may_read_guide(getattr(_ctx, "permissions", None), _ctx, self.tv_id)
+
+    async def guide(self, _msg: dict[str, Any]) -> dict[str, Any]:
+        """The house guide's pages, by title."""
+        from homeframe.house_guide.service import guide_of
+
+        if not self._may_read_guide():
+            return {"ok": False, "error": "not allowed", "code": "not_permitted"}
+        return {"ok": True, **await guide_of(_ctx).contents()}
+
+    async def guide_page(self, msg: dict[str, Any]) -> dict[str, Any]:
+        """One of the house guide's pages, as blocks (house_guide/pages.py)."""
+        from homeframe.house_guide.service import guide_of
+
+        if not self._may_read_guide():
+            return {"ok": False, "error": "not allowed", "code": "not_permitted"}
+        page = str(msg.get("page") or "")[:512]
+        return {"ok": True, "page": await guide_of(_ctx).page(page)}
+
     async def handle_tv(self, msg: dict[str, Any]) -> None:
-        """`tv_lists`, `tv_list_check`, `tv_list_update`: answered as `tv_answer`."""
+        """The lists page's and the guide page's questions: answered as `tv_answer`."""
         handlers = {"tv_lists": self.lists, "tv_list_check": self.list_check,
-                    "tv_list_update": self.list_update}
+                    "tv_list_update": self.list_update,
+                    "tv_guide": self.guide, "tv_guide_page": self.guide_page}
         handler = handlers.get(str(msg.get("type")))
         if handler is None:
             return
         try:
             out = await handler(msg)
         except Exception as exc:  # noqa: BLE001 - HA down or a bad request: say so to the TV
-            log.info("tv_lists_failed", tv=self.tv_id, error=str(exc)[:200])
+            log.info("tv_ask_failed", tv=self.tv_id, asked=str(msg.get("type")),
+                     error=str(exc)[:200])
             out = {"ok": False, "error": str(exc)[:200]}
         await self._send({"type": "tv_answer", "id": msg.get("id"), **out})
 

@@ -212,6 +212,26 @@ class DemoHouseTest {
         assertEquals(false, gout.last()["ok"]!!.jsonPrimitive.booleanOrNull)
     }
 
+    @Test fun theDemoHouseHasAGuideAndItsGuestTvNone() {
+        val (h, out) = hub()
+        assertTrue(json.decodeFromString<Bundle>(h.config().toString()).access.guide)
+        h.receive(buildJsonObject { put("type", "tv_guide"); put("id", 1) })
+        val read = Guide.entries(out.last())!!
+        for (e in read) {
+            h.receive(buildJsonObject { put("type", "tv_guide_page"); put("id", 2); put("page", e.id) })
+            val p = Guide.page(out.last())!!
+            assertEquals(e.title, p.title)
+            assertTrue(p.blocks.isNotEmpty() && p.links.all { l -> read.any { it.id == l.page } })
+        }
+        val gout = mutableListOf<JsonObject>()
+        val g = DemoHub(house(), guest = true) { gout += json.parseToJsonElement(it).jsonObject }
+        assertTrue(!json.decodeFromString<Bundle>(g.config().toString()).access.guide)
+        g.receive(buildJsonObject { put("type", "tv_guide"); put("id", 3) })
+        assertNull(Guide.entries(gout.last()))
+        g.receive(buildJsonObject { put("type", "tv_guide_page"); put("id", 4); put("page", read[0].id) })
+        assertNull(Guide.page(gout.last()))
+    }
+
     @Test fun aGuestDemoTvHasLiveGrantsAndTheHouseNone() {
         assertTrue(hub().first.config()["access"]?.jsonObject?.get("granted") == null)
         val guest = DemoHub(house(), guest = true) { }
