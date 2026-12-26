@@ -475,8 +475,9 @@ class VoiceService:
         self.restarts += 1
         self.restart_why = why
         self.restarted_at = int(time.time())
-        # A new window for the satellite as it comes back.
-        self._disconnected_since = self._deaf_since = None
+        # A new window from now for the satellite as it comes back.
+        self._disconnected_since = now if self._disconnected_since is not None else None
+        self._deaf_since = now if self._deaf_since is not None else None
         self._signal()
         if self._on_change:
             self._on_change()
