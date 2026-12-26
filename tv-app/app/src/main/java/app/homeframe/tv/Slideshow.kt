@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -49,6 +50,10 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
     private val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     /** "On this day · 2022" over Immich memories, opposite the clock. */
     private val caption = TextView(ctx)
+    /** The same for a pair: each at the foot of its own half, where it covers no face (at the
+     *  top, whole portraits have theirs). A clock at the bottom stands above them. */
+    private val halves = List(2) { TextView(ctx) }
+    private val pair = LinearLayout(ctx)
     private val handler = Handler(Looper.getMainLooper())
     private val scrim = View(ctx).apply {
         background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0x99000000.toInt(), 0x00000000))
@@ -82,13 +87,21 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         addView(box, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
             setMargins(dp(48f).toInt(), dp(40f).toInt(), dp(48f).toInt(), dp(40f).toInt())
         })
-        caption.apply {
+        for (line in halves + caption) line.apply {
             textSize = 20f; setTextColor(0xD9FFFFFF.toInt()); typeface = resources.getFont(R.font.inter_400); alpha = 0f
             background = GradientDrawable().apply { cornerRadius = dp(40f); setColor(0x66000000) }
             setPadding(dp(18f).toInt(), dp(6f).toInt(), dp(18f).toInt(), dp(6f).toInt())
         }
         addView(caption, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
             setMargins(dp(48f).toInt(), dp(40f).toInt(), dp(48f).toInt(), dp(40f).toInt())
+        })
+        // one line each, so a long one ends in "…" rather than reach into the other half
+        for (line in halves) pair.addView(FrameLayout(ctx).apply {
+            line.isSingleLine = true; line.ellipsize = TextUtils.TruncateAt.END
+            addView(line, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
+        }, LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(24f).toInt(); marginEnd = dp(24f).toInt() })
+        addView(pair, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM).apply {
+            bottomMargin = dp(40f).toInt()
         })
     }
 
@@ -107,6 +120,17 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             box.requestLayout(); caption.requestLayout()
             box.animate().alpha(1f).setDuration(1500).start()
         }.start()
+    }
+
+    /** While photos that may pair have captions, a clock at the bottom leaves room under it for a
+     *  pair's: always, rather than shift as pairs come and go. */
+    private fun placeClock() {
+        val bundle = Repo.bundle.value
+        val room = bundle.screensaver.any { it !in bundle.screensaver_show.whole && captionOf(it) != null }
+        val line = halves[0].lineHeight + halves[0].paddingTop + halves[0].paddingBottom
+        val under = dp(40f).toInt() + if (room) line + dp(8f).toInt() else 0
+        val at = box.layoutParams as LayoutParams
+        if (at.bottomMargin != under) { at.bottomMargin = under; box.requestLayout() }
     }
 
     private val tick = object : Runnable {
@@ -129,6 +153,7 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             val refs = Repo.bundle.value.screensaver
             val cfg = Repo.bundle.value.config.screensaver
             val interval = cfg.interval_seconds.coerceAtLeast(5) * 1000L
+            placeClock()
             if (cfg.effect == "clock") {
                 a.alpha = 0f; b.alpha = 0f
             } else if (refs.isNotEmpty()) {
@@ -171,7 +196,7 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         // same either way, while the one to go beside it is looked for.
         coroutineScope {
             val one = async { place(ref, small, w / 2, h, paired = true) }
-            val two = async { withTimeoutOrNull(look) { partner(ref, refs, show, caption, screen, w / 2, h) } }
+            val two = async { withTimeoutOrNull(look) { partner(ref, refs, show, screen, w / 2, h) } }
             val first = one.await()
             if (first == null) { two.cancel(); return@coroutineScope }
             val beside = two.await()
@@ -179,15 +204,13 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
                 round.shownBeside(beside.first, show)
                 if (show.no_repeats) SeenPhotos.save(context, round.remembered)
             }
-            swap(first, beside?.second, false, caption)
+            swap(first, beside?.second, false, caption, beside?.let { captionOf(it.first) })
         }
     }
 
     /** The portrait to go beside [ref], loaded for its half, or null when none of the photos looked at is one. */
-    private suspend fun partner(ref: String, refs: List<String>, show: SaverShow, caption: String?, screen: Float?, w: Int, h: Int): Pair<String, SlidePhoto>? {
+    private suspend fun partner(ref: String, refs: List<String>, show: SaverShow, screen: Float?, w: Int, h: Int): Pair<String, SlidePhoto>? {
         for (r in round.ahead(refs, ref, show) { shapes[it]?.let { shape -> PhotoFit.pairs(shape, screen) } }) {
-            // one caption stands for both, so only photos it is true of share the screen
-            if (captionOf(r) != caption) continue
             val small = small(r) ?: continue
             if (!PhotoFit.pairs(PhotoFit.aspect(small.width, small.height), screen)) continue
             return place(r, small, w, h, paired = true)?.let { r to it }
@@ -226,7 +249,8 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             ?: bundle.screensaver_captions[ref]
     }
 
-    private fun swap(one: SlidePhoto, two: SlidePhoto?, whole: Boolean, cap: String?) {
+    /** [cap] and [cap2]: the captions of [one] and of [two]. */
+    private fun swap(one: SlidePhoto, two: SlidePhoto?, whole: Boolean, cap: String?, cap2: String? = null) {
         val back = if (front === a) b else a
         val leaving = front
         back.animate().cancel(); leaving.animate().cancel()
@@ -248,8 +272,13 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             leaving.animate().alpha(0f).setDuration(PhotoChange.FADE_MS).withLayer().start()
         }
         front = back
-        if (cap != null) { caption.text = cap; caption.animate().alpha(1f).setDuration(1200).start() }
-        else caption.animate().alpha(0f).setDuration(800).start()
+        say(caption, cap.takeIf { two == null })
+        say(halves[0], cap.takeIf { two != null }); say(halves[1], cap2)
+    }
+
+    private fun say(line: TextView, text: String?) {
+        if (text != null) { line.text = text; line.animate().alpha(1f).setDuration(1200).start() }
+        else line.animate().alpha(0f).setDuration(800).start()
     }
 
     /**
@@ -263,7 +292,7 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         if (world.stages.isEmpty()) return
         fun face(id: String, w: Int) = Faces.res(id, w)?.let { runCatching { resources.getFont(it) }.getOrNull() }
         face(world.fonts.display.ifEmpty { world.fonts.body }, world.fonts.display_weight)?.let { time.typeface = it }
-        face(world.fonts.body, 400)?.let { sub.typeface = it; caption.typeface = it }
+        face(world.fonts.body, 400)?.let { sub.typeface = it; for (line in halves + caption) line.typeface = it }
         val noPhoto = Repo.bundle.value.config.screensaver.effect == "clock" || Repo.bundle.value.screensaver.isEmpty()
         val rest = world.stages["resting"] ?: return
         if (world.window != "theme" || !noPhoto || (world.axes["rest_face"] ?: "clock") == "photo") return
