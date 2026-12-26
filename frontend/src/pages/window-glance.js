@@ -19,7 +19,7 @@ import {
   countdownLines, personBriefLines, roomBriefLines, splitClock, todayLines, trashLine, tripLine, weatherLine, withBriefEvents,
 } from './window-day.js';
 import { faceCircle, lineWords } from './window-parts.js';
-import { contactName } from './window-sheets.js';
+import { contactName } from './window-sheet-values.js';
 import { setDialTime } from './window-viz.js';
 
 /**

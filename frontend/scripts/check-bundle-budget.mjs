@@ -45,6 +45,12 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // first speaks en-GB, like a catalog) and a task's details editor
 // (widgets/tier2/todo-details.js; the list keeps todo-fields.js): 285.8 KB
 // to 282.4 KB, about 9.6 KB of headroom (#309).
+// Then what a wall never draws or only a tap opens (#321): the phone face and
+// its stylesheet (pages/window-phone-lazy.js; a phone waits for it at mount),
+// one thing's sheet (window-sheets.js, fetched ahead first; the camera sheet
+// stays, window-camera-sheet.js, so a doorbell never waits), music mode's verbs
+// on a speaker sheet, the menu's Weather and People (window-house-sheets.js)
+// and the tablet's Volume sheet: 284.4 KB to 269.6 KB, about 22 KB of headroom.
 const BUDGET_BYTES = 292 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a

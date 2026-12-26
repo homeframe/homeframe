@@ -5,16 +5,23 @@
  * made up, in the shape the server sends (backend standalone/weather_alerts.py).
  */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { closeAllDetails } from '../detail/screen.js';
 import { openEntityDetail } from '../detail/entity.js';
-import { weatherSheet } from '../pages/window-house.js';
+import { weatherSheet } from '../pages/window-house-sheets.js';
 import { tier2Widgets } from '../widgets/tier2.js';
 import { createCorner } from '../pages/frame-corner.js';
 import {
   alertBanner, alertDetails, alertLine, alertsIn, alertsOf, alertsSheet, healthLevelsOf, levelsDetails,
 } from './weather-alerts.js';
+import { houseSheetsPart } from '../pages/window-house.js';
+import { phonePart } from '../pages/window-phone-lazy.js';
+import { sheetsPart } from '../pages/window-open.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([houseSheetsPart.load(), phonePart.load(), sheetsPart.load()]));
 
 const now = new Date();
 const at = (hours, minutes = 0) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), hours, minutes);

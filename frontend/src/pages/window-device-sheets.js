@@ -13,7 +13,7 @@ import { el, setText } from '../core/dom.js';
 import { friendlyName } from '../core/format.js';
 import { t as tr } from '../core/i18n.js';
 import { chip, chips, label, row, rowLevel, rowName, rows, sheetNote, stateWords } from './window-parts.js';
-import { bigValue } from './window-sheets.js';
+import { bigValue } from './window-sheet-values.js';
 
 const call = (live, domain, service, entityId, serviceData = {}) =>
   live.callService?.(domain, service, { target: { entity_id: entityId }, serviceData });

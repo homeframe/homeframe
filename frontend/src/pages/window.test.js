@@ -1,11 +1,20 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { isNightFor, nextEventLine, splitClock, tileValue, weatherLine } from './window.js';
 import { shadeForLuminance } from '../runtime/backgrounds.js';
 import { readRuntimeCss, resolveWindowTokens } from '../../tools/runtime-css.mjs';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { pinClock } from '../../test-clock.js';
+import { sheetsPart } from './window-open.js';
+import { phonePart } from './window-phone-lazy.js';
+import { houseSheetsPart } from './window-house.js';
+import { volumePart } from './window-menu.js';
+import { controllerPart } from './window-media.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([sheetsPart.load(), phonePart.load(), houseSheetsPart.load(), volumePart.load(), controllerPart.load()]));
 
 // One arbiter per test (core/surface-manager.js): a board a test leaves open must not stand in front of the next.
 beforeEach(() => _resetSurfaceManager());

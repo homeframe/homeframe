@@ -11,7 +11,7 @@ import { dimTargets, gestureTargets } from '../core/levels.js';
 import { createSlider } from '../core/slider.js';
 import { idsOf } from './window-common.js';
 import { chip, chips, label as caption, optimistic, row, rowLevel, rowName, rowOpen, rows, section as partSection, switchButton } from './window-parts.js';
-import { isDoorCover as isDoorCoverOf } from './window-sheets.js';
+import { isDoorCover as isDoorCoverOf } from './window-sheet-values.js';
 import { tileValue } from './window-tiles.js';
 
 /** A member Home Assistant cannot reach, in the household's words. */

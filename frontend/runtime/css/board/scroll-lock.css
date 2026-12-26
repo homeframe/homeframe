@@ -1,0 +1,8 @@
+/* --- a page held still (core/scroll-lock.js) ------------------------------
+   While a sheet or a screen is open the page under it holds still; the sheet
+   scrolls itself. The body is pinned where the page was (core/scroll-lock.js:
+   iOS Safari scrolls a document under `overflow: hidden`), and nothing chains
+   or rubber-bands into it. A phone's face (pages/phone.css, on demand) and any
+   screen's detail screens (detail/screen.js) hold it. */
+:root.hd-scroll-locked,
+:root.hd-scroll-locked body { overflow: hidden; overscroll-behavior: none; }

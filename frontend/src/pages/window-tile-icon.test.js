@@ -1,9 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ICONS } from '../core/icons.js';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { TILE_ICONS } from './window-tile-icon.js';
+import { phonePart } from './window-phone-lazy.js';
+import { sheetsPart } from './window-open.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([phonePart.load(), sheetsPart.load()]));
 
 /* Press and hold a tile, then Change icon (#307): this screen's icon by
  * default, the board's for every screen with "On every screen". */

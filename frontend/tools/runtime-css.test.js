@@ -98,6 +98,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/recipes.css',
       'pages/meals.css',
       'pages/chores.css',
+      'pages/phone.css',
       'pages/music-mode-screen.css',
       'board/wall-drawing.css',
       'pages/sports.css',
@@ -116,6 +117,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
     expect(css).toContain('.hd-musicstart {');
     expect(css).toContain('.hd-mc {');
     expect(css).toContain('.hd-chores {');
+    expect(css).toContain('.hd-ph {');
   });
 
   it('keeps them out of the sheet the build makes: the entry imports none of them', () => {
@@ -160,12 +162,14 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       // sits outside the results): other elements, or nothing the face's rule sets.
       'pages/media-grammar.css': ['hd-musicface__extras', 'hd-musicface__filters', 'hd-musicface__rooms', 'hd-result__art'],
       'pages/window.css': ['hd-mc__title', 'hd-recipeshost'],
-      'pages/phone.css': [
-        'hd-mc__list', 'hd-musicface__results', 'hd-musicface__side',
-        'hd-recipe', 'hd-recipes', 'hd-recipes__browse', 'hd-recipes__grid', 'hd-recipeshost',
-        'hd-results', 'hd-results__list', 'hd-results__list--wall',
-      ],
       'themes/board.css': ['hd-entity__rangebtn'],
+      // A theme's phone face (#321): every rule is under `:root[data-th-window]`,
+      // above the phone sheet's own; its numeric tiles, the one tie, are
+      // restated in phone.css.
+      'themes/window.css': [
+        'hd-ph__card', 'hd-ph__grid', 'hd-ph__lines', 'hd-ph__room', 'hd-ph__room-name',
+        'hd-ph__room-sub', 'hd-ph__status', 'hd-ph__tile', 'hd-ph__title', 'hd-ph__who',
+      ],
       'rtl.css': ['hd-mc__back', 'hd-mm__progress', 'hd-mm__transport'],
     };
     const classesIn = (file) => new Set([...uncommented(file).matchAll(/\.(hd-[\w-]+)/g)].map((m) => m[1]));

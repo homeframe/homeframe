@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { busyUntil, lazyPart, lazySheet, SHEET_WAIT_MS } from './lazy.js';
+import { busyUntil, lazyPart, lazySheet, prefetchParts, SHEET_WAIT_MS } from './lazy.js';
 
 describe('lazyPart', () => {
   it('loads once, and has the module once it is in', async () => {
@@ -25,6 +25,27 @@ describe('lazyPart', () => {
     expect(part.loaded).toBeNull();
     await expect(part.load()).resolves.toEqual({ ok: true });
     expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches a `first` part ahead before the others (#321: one thing\'s sheet)', async () => {
+    vi.useFakeTimers();
+    // No frames and no idle callbacks here: the prefetch steps on its timer fallback.
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    vi.stubGlobal('requestIdleCallback', undefined);
+    try {
+      const order = [];
+      const later = lazyPart('later', () => { order.push('later'); return Promise.resolve({}); });
+      const first = lazyPart('first', () => { order.push('first'); return Promise.resolve({}); }, { first: true });
+      prefetchParts({ timeout: 10 });
+      await vi.runAllTimersAsync();
+      expect(order.indexOf('first')).toBeGreaterThanOrEqual(0);
+      expect(order.indexOf('first')).toBeLessThan(order.indexOf('later'));
+      expect(first.loaded).not.toBeNull();
+      expect(later.loaded).not.toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });
 
