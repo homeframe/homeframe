@@ -103,6 +103,7 @@ export function createMicGate({ choice = 'auto', echoCancelled = false, clock = 
       if (heard !== 'barge-in') return none();
       confirming = { at: t, chunks: held };
       held = [];
+      barge.reset();
       was = false;
       quietAt = null;
       return { ...none(), barge: true };

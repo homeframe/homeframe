@@ -75,6 +75,7 @@ describe('VoiceRealtime', () => {
 
   it('lets each picked screen choose whether its answer can be talked over', async () => {
     mocked.get.mockResolvedValue({ ...SETTINGS, enabled: true, screens: ['p-1'], screen_choices: WALLS });
+    mocked.save.mockImplementation(async (body) => ({ ...SETTINGS, ...body, screen_choices: WALLS, has_key: { openai: true, gemini: false } }));
     render(<VoiceRealtime />);
     const choice = await screen.findByLabelText(/^Talk over Kitchen's answers/);
     expect((choice as HTMLSelectElement).value).toBe('auto');
@@ -82,7 +83,7 @@ describe('VoiceRealtime', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocked.save).toHaveBeenCalled());
     expect(sent(0).talk_over).toEqual({ 'p-1': 'off' });
-    fireEvent.change(choice, { target: { value: 'auto' } });
+    fireEvent.change(await screen.findByLabelText(/^Talk over Kitchen's answers/), { target: { value: 'auto' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocked.save).toHaveBeenCalledTimes(2));
     expect(sent(1).talk_over).toEqual({});
