@@ -932,7 +932,7 @@ class AvManager:
         # What the last listen heard (`hearing`), when it was (monotonic),
         # and how many in a row heard only zeros.
         self._hearing: dict | None = None
-        self._heard_at = 0.0
+        self._heard_at = -VOICE_HEAR_S  # monotonic() counts from boot: check at once on a fresh machine too
         self._zeros = 0
         self._on_microphone = on_microphone
         # Asks root to put a silent microphone right; True when it did.
