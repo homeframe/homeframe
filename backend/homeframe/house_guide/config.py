@@ -8,7 +8,6 @@ in the encrypted store, and `to_public()` says only that there is one.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlsplit
@@ -21,9 +20,15 @@ SCHEMA_VERSION = 1
 SHARE_TOKEN = "house_guide.share_token"  # noqa: S105 - key name, not a credential
 
 #: `/s/<id>.<signature>`, or the page a browser lands on from it, `/#/s/<...>`.
-_TOKEN = re.compile(r"[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+")
+_TOKEN_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 #: A share link is a short address; anything longer is not one.
 MAX_LINK = 2048
+
+
+def _is_token(text: str) -> bool:
+    """`<id>.<signature>`: two non-empty runs of letters, digits, `_` and `-`."""
+    head, dot, tail = text.partition(".")
+    return bool(dot and head and tail) and _TOKEN_CHARS.issuperset(head + tail)
 
 
 def _share(text: str) -> tuple[str, str] | None:
@@ -34,7 +39,7 @@ def _share(text: str) -> tuple[str, str] | None:
         rest = text[at + 3:]
         ends = [i for i in (rest.find("/"), rest.find("?")) if i >= 0]
         token = rest[:min(ends)] if ends else rest
-        if _TOKEN.fullmatch(token):
+        if _is_token(token):
             return text[:at], token
         at = text.find("/s/", at + 1)
     return None
