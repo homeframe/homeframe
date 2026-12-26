@@ -74,6 +74,7 @@ async def test_an_allowed_request_runs_after_homeframe_says_yes(
     assert checked[0]["intent"] == "HassTurnOn"
     assert checked[0]["targets"] == ["light.playroom_lamp"]
     assert checked[0]["device"] == satellite
+    assert checked[0]["language"] == "en"
     assert [call.data["entity_id"] for call in turned_on] == [["light.playroom_lamp"]]
 
 
@@ -129,6 +130,7 @@ async def test_a_song_for_the_queue_goes_to_homeframe(
     speech = await _say(hass, "add Yellow Submarine to the queue", satellite)
     assert speech == "Added Yellow Submarine. It's 2nd in line."
     assert posted(aioclient_mock, "voice/queue_song")[0]["song"] == "Yellow Submarine"
+    assert posted(aioclient_mock, "voice/queue_song")[0]["language"] == "en"
     assert posted(aioclient_mock, "voice/check") == []
 
 
@@ -276,3 +278,13 @@ async def test_a_kid_tablet_home_assistant_does_not_know_is_reported_not_routed(
     report = posted(aioclient_mock, "voice/report")[-1]
     assert report["screens"]["playroom"]["routed"] is False
     assert "homeframe-playroom" in report["screens"]["playroom"]["problem"]
+
+
+def test_the_two_fallback_answers_follow_the_language() -> None:
+    from custom_components.homeframe.scoped_voice import said_in
+
+    assert said_in(NO_CHECK, "en") == NO_CHECK
+    assert said_in(NO_CHECK, None) == NO_CHECK
+    assert said_in(NO_CHECK, "fr") == NO_CHECK
+    assert said_in(NOT_UNDERSTOOD, "de-DE").startswith("Entschuldigung")
+    assert said_in(NO_CHECK, "ja") != NO_CHECK

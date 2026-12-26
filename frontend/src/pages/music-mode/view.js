@@ -35,6 +35,7 @@ import { createMusicModeController } from './controller.js';
 import { matchRooms } from './match.js';
 import { createFinders } from './find.js';
 import { createFollow } from './follow.js';
+import { createListenAlong } from './listen-along.js';
 import { createScreenSound, createScreenSoundStart } from './screen-sound.js';
 import { musicWords } from '../music/words.js';
 import { createLyrics, lyricsOf } from './lyrics.js';
@@ -56,14 +57,14 @@ export { matchRooms };
  */
 export const styles = () => Promise.all([lazySheet(sheetUrl), musicWords()]);
 
-export const END_MESSAGE =
-  'Playback stops in every room, the rooms are ungrouped, each room’s volume goes back to where it was before, and any TV goes back to what it was doing.';
+/** The id of what ending resets, said in the confirm (`t(END_MESSAGE)`). */
+export const END_MESSAGE = 'music.mode.endMessage';
 
 /** The rooms in a phone's head chip: "Office", "Office + Bedroom", "Kitchen + 3 more". */
 export function roomsSummary(names) {
-  if (!names.length) return 'No rooms';
+  if (!names.length) return t('music.mode.noRooms');
   if (names.length <= 2) return names.join(' + ');
-  return `${names[0]} + ${names.length - 1} more`;
+  return t('music.mode.roomsMore', { first: names[0], count: names.length - 1 });
 }
 
 /** With the session already known, the screen's own check of it waits at most this long (idle time first). */
@@ -130,7 +131,7 @@ export function createMusicModeView({
   controller = createMusicModeController({ api, notify }),
   onClose = null,
 } = {}) {
-  const root = el('div', { class: 'hd-mm', attrs: { 'aria-label': 'Music mode' } });
+  const root = el('div', { class: 'hd-mm', attrs: { 'aria-label': t('music.mode.title') } });
   let tier = null;
   let parts = null;
   let unsubscribe = null;
@@ -202,8 +203,8 @@ export function createMusicModeView({
     const guestNote = limited
       ? el('p', { class: 'hd-mm__guest', text: canAdd ? t('music.guest.note') : t('music.guest.noMusic') })
       : null;
-    const endButton = textButton('End music mode', () => askEnd(), 'hd-mm__end');
-    const closeButton = phone ? iconButton('chevronDown', 'Close music mode', () => onClose?.(), { className: 'hd-mm__close' }) : null;
+    const endButton = textButton(t('music.mode.end'), () => askEnd(), 'hd-mm__end');
+    const closeButton = phone ? iconButton('chevronDown', t('music.mode.close'), () => onClose?.(), { className: 'hd-mm__close' }) : null;
     const roomsText = el('span', { class: 'hd-mm__roomstext' });
     const roomsButton = phone ? el('button', {
       class: 'hd-mm__roomsbtn',
@@ -213,7 +214,7 @@ export function createMusicModeView({
     }) : null;
     // Its own class first: the crawl (tools/uiqa/crawl/engine.py) knows a way back by it.
     if (closeButton) closeButton.className = 'hd-mm__close hd-mm__btn';
-    const menuButton = phone && !limited ? iconButton('dotsVertical', 'More: end music mode', () => openMenu(), { className: 'hd-mm__menubtn' }) : null;
+    const menuButton = phone && !limited ? iconButton('dotsVertical', t('music.mode.menu'), () => openMenu(), { className: 'hd-mm__menubtn' }) : null;
     const head = el('div', {
       class: 'hd-mm__head',
       children: phone
@@ -222,10 +223,10 @@ export function createMusicModeView({
     });
 
     // --- the start view, for a session that is not running.
-    const startTitle = el('h3', { class: 'hd-mm__starttitle', text: 'Music mode' });
+    const startTitle = el('h3', { class: 'hd-mm__starttitle', text: t('music.mode.title') });
     const startNote = el('p', { class: 'hd-mm__startnote' });
     const startChips = createRoomChips({
-      label: 'Rooms to play in',
+      label: t('music.find.rooms'),
       onToggle: (room) => {
         picked = new Set(picked ?? []);
         if (picked.has(room.id)) picked.delete(room.id);
@@ -234,18 +235,19 @@ export function createMusicModeView({
       },
     });
     const everyRoom = createHouseChip({
-      text: 'Every room',
+      text: t('music.mode.everyRoom'),
       onClick: () => { picked = new Set(getMusicMode().rooms.filter((r) => r.available).map((r) => r.id)); paint(getMusicMode()); },
     });
     const startButton = el('button', {
       class: 'hd-mm__startbtn',
       attrs: { type: 'button' },
-      text: 'Start music mode',
+      text: t('music.mode.start'),
       on: { click: () => start() },
     });
     // A wall screen's sound, started with nothing playing yet, in the rooms
     // picked here (./screen-sound.js): shown only where the household turned
     // it on and a screen can.
+    const listenAlong = limited || tier.layout === 'minimal' ? null : createListenAlong({ controller });
     const startSound = limited || tier.layout === 'minimal' ? null
       : createScreenSoundStart({ controller, rooms: () => [...(picked ?? [])] });
     const startView = el('div', {
@@ -253,17 +255,17 @@ export function createMusicModeView({
       // A guest cannot start the music: the start view only says so.
       children: limited
         ? [startTitle, startNote]
-        : [startTitle, startNote, startChips.root, el('div', { class: 'hd-mm__startacts', children: [everyRoom, startButton] }), startSound?.root],
+        : [startTitle, startNote, startChips.root, el('div', { class: 'hd-mm__startacts', children: [everyRoom, startButton] }), listenAlong?.root, startSound?.root],
     });
 
     // --- the live view.
     // A phone's lyrics are one tap from the title (its tab bar has no room for a sixth).
     const lyricsButton = phone
-      ? iconButton('textBox', 'Lyrics', () => showPane(paneKey === 'lyrics' ? '' : 'lyrics'), { className: 'hd-mm__lyricsbtn' })
+      ? iconButton('textBox', t('music.mode.lyrics'), () => showPane(paneKey === 'lyrics' ? '' : 'lyrics'), { className: 'hd-mm__lyricsbtn' })
       : null;
     const player = createPlayer({ controller, layout: tier.layout, motion: tier.motion, aside: lyricsButton, limited });
     const chips = tier.layout === 'minimal' || phone || limited ? null : createRoomChips({
-      label: 'Rooms playing',
+      label: t('music.mode.roomsPlaying'),
       onToggle: (room) => controller.setRoom(room.id, !room.in),
     });
     const levels = tier.layout === 'minimal' || limited ? null : phone ? createRoomList({ controller }) : createRoomLevels({ controller });
@@ -285,19 +287,19 @@ export function createMusicModeView({
 
     const panes = queue
       ? {
-          ...(phone ? { now: { label: 'Playing', icon: 'music', node: null } } : {}),
-          queue: { label: 'Up next', icon: 'queue', node: queue.root },
-          ...(levels ? { rooms: { label: 'Rooms', icon: 'speaker', node: el('div', { class: 'hd-mm__roomspane', children: [levels.root] }) } } : {}),
+          ...(phone ? { now: { label: t('music.play.playing'), icon: 'music', node: null } } : {}),
+          queue: { label: t('music.mode.upNext'), icon: 'queue', node: queue.root },
+          ...(levels ? { rooms: { label: t('music.mode.rooms'), icon: 'speaker', node: el('div', { class: 'hd-mm__roomspane', children: [levels.root] }) } } : {}),
           // A phone's keyboard is not raised by a tab: the field is one more tap.
-          ...(finders ? { search: { label: canAdd ? t('music.guest.addSongs') : 'Search', icon: 'search', node: finders.search.root, onShow: () => { if (!phone) finders.search.focus(); } } } : {}),
-          ...(finders?.playlists ? { playlists: { label: 'Playlists', icon: 'playlists', node: finders.playlists.root, onShow: () => finders.playlists.show() } } : {}),
-          lyrics: { label: 'Lyrics', node: lyrics.root },
+          ...(finders ? { search: { label: canAdd ? t('music.guest.addSongs') : t('music.mode.search'), icon: 'search', node: finders.search.root, onShow: () => { if (!phone) finders.search.focus(); } } } : {}),
+          ...(finders?.playlists ? { playlists: { label: t('music.mode.playlists'), icon: 'playlists', node: finders.playlists.root, onShow: () => finders.playlists.show() } } : {}),
+          lyrics: { label: t('music.mode.lyrics'), node: lyrics.root },
         }
       : {};
     // Full stands a pane open; compact opens one over the player on a tap; a
     // phone's tab bar always names one, now playing included.
     let paneKey = tier.layout === 'full' ? 'queue' : '';
-    const tabs = el('div', { class: 'hd-mm__tabs', attrs: { role: 'tablist', 'aria-label': 'Music mode' } });
+    const tabs = el('div', { class: 'hd-mm__tabs', attrs: { role: 'tablist', 'aria-label': t('music.mode.title') } });
     const tabButtons = {};
     const paneNodes = Object.entries(panes).filter(([, pane]) => pane.node);
     for (const [key, pane] of Object.entries(panes)) {
@@ -321,7 +323,7 @@ export function createMusicModeView({
       tabs.append(tabButtons[key]);
     }
     if (phone && tabButtons.lyrics) tabButtons.lyrics.hidden = true;
-    const backToPlayer = textButton('← Now playing', () => showPane(''), 'hd-mm__backtoplayer');
+    const backToPlayer = textButton(t('music.mode.backToPlayer'), () => showPane(''), 'hd-mm__backtoplayer');
     const panel = queue
       ? el('section', {
           class: 'hd-mm__panel',
@@ -378,10 +380,10 @@ export function createMusicModeView({
     const confirmEnd = el('button', {
       class: 'hd-mm__danger',
       attrs: { type: 'button' },
-      text: 'End music mode',
+      text: t('music.mode.end'),
       on: { click: () => { closeConfirm(); controller.end(); } },
     });
-    const confirmKeep = textButton('Keep playing', () => closeConfirm());
+    const confirmKeep = textButton(t('music.mode.keep'), () => closeConfirm());
     const confirm = el('div', {
       class: 'hd-mm__confirm',
       attrs: { role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'hd-mm-confirm-title', 'aria-describedby': 'hd-mm-confirm-text' },
@@ -389,8 +391,8 @@ export function createMusicModeView({
         el('div', {
           class: 'hd-mm__confirmbox',
           children: [
-            el('h3', { attrs: { id: 'hd-mm-confirm-title' }, text: 'End music mode?' }),
-            el('p', { attrs: { id: 'hd-mm-confirm-text' }, text: END_MESSAGE }),
+            el('h3', { attrs: { id: 'hd-mm-confirm-title' }, text: t('music.mode.endAsk') }),
+            el('p', { attrs: { id: 'hd-mm-confirm-text' }, text: t(END_MESSAGE) }),
             el('div', { class: 'hd-mm__confirmacts', children: [confirmKeep, confirmEnd] }),
           ],
         }),
@@ -422,12 +424,12 @@ export function createMusicModeView({
       const session = getMusicMode();
       const upcoming = Math.max(0, (session.queue?.items?.length ?? 0) - (Number(session.queue?.index) || 0) - 1);
       sheet.open({
-        title: 'Music mode',
+        title: t('music.mode.title'),
         from: menuButton,
         actions: [
-          { key: 'rooms', label: 'Rooms and volume', act: () => showPane('rooms') },
-          upcoming > 0 && { key: 'clear', label: 'Clear up next', act: () => controller.clearQueue() },
-          { key: 'end', label: 'End music mode…', act: () => askEnd(), danger: true },
+          { key: 'rooms', label: t('music.mode.roomsAndVolume'), act: () => showPane('rooms') },
+          upcoming > 0 && { key: 'clear', label: t('music.mode.clearUpNext'), act: () => controller.clearQueue() },
+          { key: 'end', label: t('music.mode.endEllipsis'), act: () => askEnd(), danger: true },
         ],
       });
     }
@@ -453,7 +455,7 @@ export function createMusicModeView({
         endButton.hidden = !active || limited;
         const names = roomsIn(session).map((room) => isolate(room.name)); // drawn only
         const whereText = active
-          ? (names.length ? `Playing in ${names.join(', ')}` : 'No rooms playing')
+          ? (names.length ? t('music.rooms.playingIn', { rooms: names.join(', ') }) : t('music.mode.noRoomsPlaying'))
           : '';
         if (where.textContent !== whereText) where.textContent = whereText;
         // A phone's head is its way out too: it stands on the start view, close alone.
@@ -463,7 +465,7 @@ export function createMusicModeView({
           menuButton.hidden = !active;
           const summary = roomsSummary(names);
           if (roomsText.textContent !== summary) roomsText.textContent = summary;
-          roomsButton.setAttribute('aria-label', `Rooms: ${names.length ? `playing in ${names.join(', ')}` : 'none playing'}. Change rooms and volume`);
+          roomsButton.setAttribute('aria-label', names.length ? t('music.mode.roomsLabel', { rooms: names.join(', ') }) : t('music.mode.roomsLabelNone'));
         }
 
         if (!active) {
@@ -479,19 +481,20 @@ export function createMusicModeView({
           const known = musicModeKnown();
           if (limited) {
             startNote.textContent = !known
-              ? (readFailed ? t('music.guest.notAnswering') : 'Loading…')
+              ? (readFailed ? t('music.guest.notAnswering') : t('music.mode.loading'))
               : t('music.guest.notPlaying');
             return;
           }
           startNote.textContent = !known
-            ? (readFailed ? 'Music mode is not answering right now.' : 'Loading…')
+            ? (readFailed ? t('music.guest.notAnswering') : t('music.mode.loading'))
             : ended
-              ? 'Music mode ended. Pick rooms to start it again.'
+              ? t('music.mode.ended')
             : rooms.length
-              ? (startItem ? `Pick the rooms to play ${isolate(startItem.name ?? startItem.title ?? 'it')} in.` : 'One queue in any set of rooms. Pick where it plays.')
-              : 'Starts in every room that can play.';
+              ? (startItem ? t('music.mode.pickFor', { name: isolate(startItem.name ?? startItem.title ?? t('music.mode.it')) }) : t('music.mode.pickNote'))
+              : t('music.mode.startsEverywhere');
           startButton.disabled = !known || (rooms.length > 0 && !(picked?.size));
           startSound?.paint(known ? session : null);
+          listenAlong?.paint(session);
           return;
         }
 

@@ -6,10 +6,14 @@
 
 import { describe, expect, it } from 'vitest';
 
+import { registerCatalog } from '../../src/core/i18n.js';
+import adminWords from '../../src/i18n/en/admin';
 import type { PanelInfo } from '../api';
 import {
   CLOCK_QUIET_S, CLOCK_WARN_S, DISK_LOW_MB, clockTone, clockWords, freeSpaceWords, offsetWords, rowHints,
 } from './screenHealth';
+
+registerCatalog('en', adminWords);
 
 const panel = (extra: Partial<PanelInfo> & { disk?: number | null }): PanelInfo => ({
   id: 'p', name: 'P', dashboard_id: null, has_token: true, last_seen: null,

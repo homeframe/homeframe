@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { _resetMusicMode, setMusicMode } from '../core/music-mode.js';
 import { chipState, mediaSheet, mediaStage, roomName, sessionRoomFor, sourceFor } from './window-media.js';
+import { controllerPart } from './window-media.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([controllerPart.load()]));
 
 const LR = 'media_player.living_room';
 const K = 'media_player.kitchen';

@@ -580,6 +580,9 @@ export function createApi() {
         ...(uri ? { uri } : {}),
         ...(enqueue ? { enqueue } : {}),
       }),
+    /** Join `room`'s speaker to `source`'s TV sound; no `source`: stop listening along. */
+    musicModeListen: (room, source = null) =>
+      postJson('/api/music/mode/listen', { room, ...(source ? { source } : {}) }),
     musicModeRooms: ({ add = [], remove = [] } = {}) =>
       postJson('/api/music/mode/rooms', {
         ...(add.length ? { add } : {}),

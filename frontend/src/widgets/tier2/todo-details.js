@@ -17,37 +17,14 @@
 import { el, NAME, setText } from '../../core/dom.js';
 import { formatTime } from '../../core/format.js';
 import { formatDate, t } from '../../core/i18n.js';
-import { ICONS } from '../../core/icons.js';
-import { iconButton } from '../../parts/icon-button.js';
+import { PRIORITIES } from './todo-fields.js';
 
-const UPDATE_ITEM = 4;
-const DUE_DATE = 16;
-const DUE_DATETIME = 32;
-const PRIORITIES = ['high', 'medium', 'low'];
+export { detailsButton, hasDetails, taskFields } from './todo-fields.js';
+
 /** How far one press of the time's − or + moves it. */
 export const TIME_STEP_MINUTES = 30;
 /** The time a due time starts at when one is first given. */
 const FIRST_TIME = '09:00';
-
-/** What a task on this list can be given: `{ due, dueTime, priorities, parent }`. */
-export function taskFields(state) {
-  const attributes = state?.attributes ?? {};
-  const features = Number(attributes.supported_features) || 0;
-  const fields = Array.isArray(attributes.task_fields) ? attributes.task_fields : [];
-  const writable = (features & UPDATE_ITEM) !== 0;
-  const kept = Array.isArray(attributes.priorities) ? attributes.priorities : PRIORITIES;
-  return {
-    due: writable && (features & DUE_DATE) !== 0,
-    dueTime: writable && (features & DUE_DATETIME) !== 0,
-    priorities: writable && fields.includes('priority') ? PRIORITIES.filter((p) => kept.includes(p)) : [],
-    parent: writable && fields.includes('parent'),
-  };
-}
-
-/** Has the list any detail to set? */
-export function hasDetails(fields) {
-  return Boolean(fields?.due || fields?.priorities?.length || fields?.parent);
-}
 
 const pad = (n) => String(n).padStart(2, '0');
 const isoDay = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -114,13 +91,6 @@ export function patchFor(draft, first, fields) {
 export function parentChoices(item, items) {
   return items.filter((other) => other.uid && other.uid !== item.uid
     && other.status !== 'completed' && other.parent !== item.uid);
-}
-
-/** The button at a task's end that opens its details. */
-export function detailsButton(item, onOpen) {
-  const button = iconButton(t('todo.details.open', { item: item.summary ?? '' }), ICONS.tune, () => onOpen(item));
-  button.classList.add('hd-todo__details');
-  return button;
 }
 
 function dayWords(day, now = new Date()) {

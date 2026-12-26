@@ -200,6 +200,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from homeframe.tunarr.service import tunarr_of
 
     await tunarr_of(ctx).start()
+    # Antenna channels (hdhomerun/): one reader of the tuner's channels and guide.
+    from homeframe.hdhomerun.service import hdhomerun_of
+
+    await hdhomerun_of(ctx).start()
     # The household inbox (inbox/): originals deleted past the retention
     # setting, and the email mailbox read, on its own clock.
     from homeframe.inbox.service import service_of as inbox_service_of
@@ -363,6 +367,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await chores_of(ctx).stop()
         await trips_of(ctx).stop()
         await tunarr_of(ctx).stop()
+        await hdhomerun_of(ctx).stop()
         await inbox_service_of(ctx).stop()
         await cook_of(ctx).stop()
         await sleep_of(ctx).stop()

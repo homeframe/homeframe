@@ -6,6 +6,7 @@ import { createMockMusicServer } from './mock.js';
 import { parseLyrics } from './lyrics.js';
 import { matchRooms, musicModeTier, musicModeScreen, openMusicMode, closeMusicMode } from './index.js';
 import { createMusicModeView, END_MESSAGE } from './view.js';
+import { t } from '../../core/i18n.js';
 import { WALL_ZOOM } from './tier.js';
 import { sessionRoomsFor } from '../music/playback.js';
 
@@ -68,6 +69,29 @@ describe('starting', () => {
   });
 });
 
+describe('listening along with a room\'s TV sound', () => {
+  it('offers only what the server offers, joins on a tap, and says why a join failed', async () => {
+    const listen = vi.spyOn(server.api, 'musicModeListen');
+    const view = mount();
+    await wait();
+    expect(view.root.querySelector('.hd-mm__listen').hidden).toBe(true);
+    setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [] } });
+    await wait();
+    const block = view.root.querySelector('.hd-mm__listen');
+    expect(block.hidden).toBe(false);
+    expect(block.textContent).toContain('Listen with Living Room');
+    expect(block.querySelector('.hd-mm__listenchips').textContent).not.toContain('Living Room');
+    setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [{ room: 'kitchen', with: 'living_room', problem: 'join_failed' }] } });
+    await wait();
+    expect(block.querySelector('.hd-mm__listenproblem').textContent)
+      .toBe("Kitchen's speaker couldn't join. Restarting that speaker usually fixes it.");
+    setMusicMode({ ...getMusicMode(), listen_with: { offers: [{ room: 'living_room', name: 'Living Room' }], listening: [] } });
+    await wait();
+    [...block.querySelectorAll('.hd-mm__listenchip')].find((c) => c.textContent === 'Kitchen').click();
+    expect(listen).toHaveBeenCalledWith('kitchen', 'living_room');
+  });
+});
+
 describe('a screen\'s sound from the start view (#265)', () => {
   it('is not on the start view of a house that never turned it on', async () => {
     const view = mount();
@@ -109,6 +133,24 @@ describe('a running session', () => {
       expect(view.root.querySelector('.hd-mm__title').textContent).toBe('Paper Planes at Dusk');
     }
     expect(a.root.querySelector('.hd-mm__where').textContent).toBe(b.root.querySelector('.hd-mm__where').textContent);
+  });
+
+  it('a room whose speaker could not join says why and does not look like it plays', async () => {
+    const view = mount();
+    await wait();
+    const now = getMusicMode();
+    setMusicMode({
+      ...now,
+      rooms: now.rooms.map((room) => (room.id === 'office'
+        ? { ...room, in: true, playing: false, problem: 'join_unseen' } : room)),
+    });
+    await wait();
+    const row = [...view.root.querySelectorAll('.hd-mm__level')].find((r) => r.textContent.includes('Office'));
+    expect(row.querySelector('.hd-mm__roomproblem').textContent)
+      .toBe("Office's speaker can't see the other speakers. Restarting that speaker usually fixes it.");
+    expect(row.querySelector('.hd-mm__roomproblem').hidden).toBe(false);
+    const kitchen = [...view.root.querySelectorAll('.hd-mm__level')].find((r) => r.textContent.includes('Kitchen'));
+    expect(kitchen.querySelector('.hd-mm__roomproblem').hidden).toBe(true);
   });
 
   it('adds a room at once, and takes it back when the server says no', async () => {
@@ -243,9 +285,9 @@ describe('a running session', () => {
     view.root.querySelector('.hd-mm__end').click();
     const confirm = view.root.querySelector('.hd-mm__confirm');
     expect(confirm.hidden).toBe(false);
-    expect(confirm.textContent).toContain(END_MESSAGE);
-    expect(END_MESSAGE).toMatch(/volume/);
-    expect(END_MESSAGE).toMatch(/TV/);
+    expect(confirm.textContent).toContain(t(END_MESSAGE));
+    expect(t(END_MESSAGE)).toMatch(/volume/);
+    expect(t(END_MESSAGE)).toMatch(/TV/);
     confirm.querySelector('.hd-mm__danger').click();
     expect(end).toHaveBeenCalled();
     await wait();

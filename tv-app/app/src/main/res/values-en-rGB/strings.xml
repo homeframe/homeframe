@@ -439,6 +439,7 @@
     <string name="mm_mute">Mute</string>
     <string name="mm_unavailable">Unavailable</string>
     <string name="mm_room_playing">"Playing  ·  OK to remove"</string>
+    <string name="mm_room_cannot_join">"Can't join  ·  restart the speaker"</string>
     <string name="mm_room_not_in">"Not in  ·  OK to add"</string>
     <string name="mm_room_tv_sound">"  ·  TV sound"</string>
     <string name="mm_this_tv">"  (this TV)"</string>
@@ -523,12 +524,20 @@
     <string name="info_sunrise">Sunrise %1$s</string>
     <string name="info_sunrise_tomorrow">Sunrise tomorrow %1$s</string>
     <string name="info_sunset">Sunset %1$s</string>
+    <!-- Sports on the home screen's info card (#311, Sports.kt) -->
+    <string name="sports_vs">%1$s vs %2$s</string>
+    <string name="sports_at">%1$s at %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · final, %2$s</string>
+    <string name="sports_final_plain">%1$s · final</string>
+    <string name="sports_tbd">time TBD</string>
     <string name="info_tomorrow">"Tomorrow %1$s° / %2$s°  %3$s"</string>
     <string name="info_tomorrow_rain">"Tomorrow %1$s° / %2$s°  %3$s, %4$d%% rain"</string>
     <string name="info_rain_around">Rain likely around %1$s</string>
     <string name="info_rain_soon">Rain likely soon</string>
     <!-- Live TV (Tunarr, #310) -->
     <string name="settings_live_tv">Live TV row</string>
+    <string name="settings_sports">Sports on the home screen</string>
     <string name="live_row">Live TV</string>
     <string name="live_next">Next %1$s · %2$s</string>
     <string name="live_season_episode">S%1$s · E%2$s</string>
@@ -536,6 +545,24 @@
     <string name="live_nothing">Nothing on</string>
     <string name="live_break">Break</string>
     <string name="live_tuning">Tuning in…</string>
-    <string name="live_keys">Up and down change channel · Back goes home</string>
+    <string name="live_no_sound">This channel\'s sound isn\'t supported on this TV</string>
+    <string name="live_keys">Up and down change channel · Menu opens the guide · Back goes home</string>
     <string name="live_demo">The demo house has no Tunarr, so nothing plays here.</string>
+    <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->
+    <string name="pages_empty">Nothing on this page the TV can switch</string>
+    <string name="settings_saver_face">Screensaver face</string>
+    <string name="saver_face_profile">As its screensaver</string>
+    <string name="saver_face_photos">Photos</string>
+    <string name="saver_face_classic">Time and date</string>
+    <string name="saver_face_big">Big time</string>
+    <string name="saver_face_analog">Analogue</string>
+    <string name="saver_face_word">In words (English)</string>
+    <string name="saver_face_flip">Flip clock</string>
+    <string name="saver_face_night">Night: dim and warm</string>
+    <string name="settings_home_rows">Row order</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">Apps</string>
+    <string name="live_guide">Guide</string>
+    <string name="live_group_antenna">Aerial</string>
+    <string name="live_group_home">Home channels</string>
 </resources>

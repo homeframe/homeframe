@@ -7,7 +7,11 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultConfig, validateWidget } from './contract.js';
+import { defaultConfig, validateWidget, widgetWords } from './contract.js';
+import { getLocale, registerCatalog, setLocale } from '../core/i18n.js';
+import screenWords from '../i18n/en/screens.json';
+import germanWords from '../i18n/de/screens.json';
+import { MEDIA_CENTER_WIDGET } from './media-center-lazy.js';
 import {
   _resetRegistry,
   candidatesForDomain,
@@ -28,6 +32,11 @@ import mediaCenterWidget from './media-center.js';
 import { tier2Widgets } from './tier2.js';
 import { tier1Widgets } from './tier1.js';
 import { systemWidgets } from './system.js';
+import glanceWidget from './glance.js';
+import windowWidget from '../pages/window.js';
+import frameWidget from '../pages/frame-widget.js';
+import { MUSIC_WIDGET } from '../pages/music-lazy.js';
+import { MEALS_WIDGET, RECIPES_WIDGET } from '../pages/kitchen.js';
 
 const ALL_WIDGETS = [
   fallbackWidget,
@@ -285,5 +294,60 @@ describe('FR-W-3: no domain is unrenderable', () => {
 describe('defaultConfig', () => {
   it('derives defaults from the schema', () => {
     expect(defaultConfig(fallbackWidget)).toEqual({ show_state: true });
+  });
+});
+
+describe('widgetWords', () => {
+  it('says a built-in widget\'s name and settings in the language, else the schema\'s English', async () => {
+    registerCatalog('en', screenWords);
+    registerCatalog('de', { 'mediaCenter.field.title': 'Titel' });
+    const was = getLocale();
+    try {
+      await setLocale('de');
+      const [title, browse] = MEDIA_CENTER_WIDGET.configSchema;
+      expect(widgetWords(title)).toBe('Titel');
+      expect(widgetWords(browse)).toBe('Plex durchsuchen über');
+      // An id no catalog has: the schema's own English.
+      expect(widgetWords({ label: 'Plain', labelKey: 'no.such.id' })).toBe('Plain');
+      expect(widgetWords({ label: 'Plain' })).toBe('Plain');
+    } finally {
+      await setLocale(was);
+    }
+  });
+});
+
+describe('every built-in widget says its name and settings from the catalog', () => {
+  const BUILT_IN = [...ALL_WIDGETS, glanceWidget, windowWidget, frameWidget, MUSIC_WIDGET,
+    MEALS_WIDGET, RECIPES_WIDGET];
+
+  it.each(BUILT_IN.map((widget) => [widget.type, widget]))('%s', (_type, widget) => {
+    // The id is there, English says what the schema says, and German has it.
+    for (const item of [widget, ...widget.configSchema]) {
+      const id = item.displayNameKey ?? item.labelKey;
+      const english = item.displayName ?? item.label;
+      expect(id, `${widget.type}: ${english}`).toBeTruthy();
+      expect(screenWords[id], id).toBe(english);
+      expect(germanWords[id], id).toBeTruthy();
+    }
+  });
+
+  it('says them in the screen\'s language', async () => {
+    registerCatalog('en', screenWords);
+    registerCatalog('de', germanWords);
+    const was = getLocale();
+    try {
+      await setLocale('de');
+      const clock = systemWidgets.find((widget) => widget.type === 'clock');
+      expect(widgetWords(clock)).toBe('Uhr');
+      expect(clock.configSchema.map((field) => widgetWords(field)))
+        .toEqual(['Sekunden zeigen', 'Datum zeigen', '12-Stunden-Uhr']);
+      const lock = tier2Widgets.find((widget) => widget.type === 'lock');
+      expect([widgetWords(lock), ...lock.configSchema.map((field) => widgetWords(field))])
+        .toEqual(['Schloss', 'Schloss', 'Eigener Name']);
+      await setLocale('en');
+      expect(widgetWords(clock)).toBe('Clock');
+    } finally {
+      await setLocale(was);
+    }
   });
 });

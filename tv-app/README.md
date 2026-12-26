@@ -39,6 +39,18 @@ Android refuses to install it over the old one; after a key rotation,
 `scripts/sign-apk.sh` adds the lineage that lets installs signed with the previous
 key take it (docs/RELEASING.md, "Rotating the app key").
 
+### Sound the TV can't decode (optional FFmpeg audio)
+
+Movies on a Tunarr channel keep their own soundtrack, often DTS or E-AC3, which
+many TVs can't decode, so those channels play silent. Every player in the app
+asks Media3 for an extension audio decoder after the TV's own decoders and
+passthrough (`Players.kt`); a build with `-PffmpegAudio=true` (or
+`ffmpegAudio=true` in `gradle.properties`) adds Jellyfin's prebuilt FFmpeg
+decoder (`org.jellyfin.media3:media3-ffmpeg-decoder`, matching the Media3
+version) to fill that in. That library is GPL-3.0, so it is off by default: an
+APK built with it is GPL-3.0 as a whole. Dolby TrueHD inside an MPEG-TS stream
+isn't read by Media3 at all, decoder or not.
+
 CI builds the debug APKs and runs the unit tests of both modules (the `tv-app` job in
 `.github/workflows/ci.yml`; the APKs are kept as build artifacts for a week).
 

@@ -58,10 +58,18 @@ TOOLS: tuple[dict[str, Any], ...] = (
         },
     },
 )
-#: What the model is told, for one screen.
+#: What the model is told, for one screen. Short on purpose (#328): people
+#: talk to it from across the room and want it done, not discussed, and a
+#: question back keeps the screen listening (the follow-up setting).
 INSTRUCTIONS = (
     "You are the voice assistant of a home, speaking from a screen called "
-    "{screen}{room}. Answer in one or two short sentences, in a warm, plain voice. "
+    "{screen}{room}. Be brief, in a warm, plain voice. "
+    "When you switch something, do it, then confirm in a few words, like "
+    "\"Lights on.\" or \"Done.\", and stop: no offer, no follow-up question, no "
+    "small talk. Take a hint as the request: \"it's dark in here\" means turn on "
+    "the lights in {here}. Ask something back only when you cannot act without "
+    "the answer, in one short question. Anything else: one short sentence, two "
+    "at most. "
     "To switch something, call find_devices if you don't know its entity_id, then "
     "control_device. When a tool answers with ok false, say its speech and nothing "
     "more; never say you did something a tool did not do. You cannot unlock, open "
@@ -70,7 +78,8 @@ INSTRUCTIONS = (
 
 
 def instructions_for(screen: str, room: str | None) -> str:
-    return INSTRUCTIONS.format(screen=screen, room=f" in the {room}" if room else "")
+    return INSTRUCTIONS.format(screen=screen, room=f" in the {room}" if room else "",
+                               here=f"the {room}" if room else "this room")
 
 
 TOOL_NAMES: frozenset[str] = frozenset(t["name"] for t in TOOLS)

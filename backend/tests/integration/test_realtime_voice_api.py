@@ -74,7 +74,7 @@ class FakeProvider:
 
     async def end_audio(self) -> None: ...
 
-    async def interrupt(self) -> None: ...
+    async def interrupt(self, played_ms: float | None = None) -> None: ...
 
     async def close(self) -> None: ...
 
@@ -395,7 +395,22 @@ def test_one_follow_up_setting_for_realtime_and_home_assistants_pipeline(
     save(admin_client, keys={"openai": FAKE_KEY}, follow_up="always")
     FakeProvider.script = []
     got = _talk(admin_client, screen["token"])
-    assert got[0] == {"type": "hello", "follow_up": "always"}
+    assert got[0] == {"type": "hello", "follow_up": "always", "talk_over": "auto"}
+
+
+def test_each_screen_chooses_whether_its_answer_can_be_talked_over(
+        admin_client: AdminClient, screen) -> None:
+    """Auto (left out) unless picked; unknown screens and values are dropped
+    (#328, runtime mic-gate.js)."""
+    assert admin_client.get("/api/voice/realtime").json()["talk_over"] == {}
+    saved = save(admin_client, keys={"openai": FAKE_KEY},
+                 talk_over={"kitchen": "off", "nope": "on"})
+    assert saved["talk_over"] == {"kitchen": "off"}
+    assert save(admin_client, talk_over={"kitchen": "sometimes"})["talk_over"] == {}
+    save(admin_client, talk_over={"kitchen": "off"})
+    FakeProvider.script = []
+    got = _talk(admin_client, screen["token"])
+    assert got[0] == {"type": "hello", "follow_up": "asked", "talk_over": "off"}
 
 
 def _barge(admin: AdminClient, token: str | None, csrf: bool = True) -> int:

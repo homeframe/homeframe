@@ -195,6 +195,7 @@ nav:
       - TVs:
           - Add a TV: ADD-A-TV.md
           - The Apple TV app (in development): APPLE-TV.md
+          - Live TV for TV apps: LIVE-TV-API.md
           - Android TV: help/android-tv.md
           - Developer mode: help/android-debugging.md
           - HDMI-CEC: help/hdmi-cec.md
@@ -264,6 +265,7 @@ nav:
           - Music Assistant: help/music-assistant.md
           - Guest music: help/guest-music.md
           - Music that follows you: help/music-follow.md
+          - Listen along with a room's TV: help/music-listen-along.md
           - A screen's sound in other rooms: help/screen-sound-in-rooms.md
           - Sonos: help/sonos.md
           - Speakers: help/speakers.md
@@ -275,6 +277,7 @@ nav:
           - Overseerr: help/overseerr.md
           - Immich: help/immich.md
           - Mealie: help/mealie.md
+          - HDHomeRun antenna TV: help/hdhomerun.md
           - Tunarr live TV: help/tunarr.md
           - Kroger cart: help/grocery-cart.md
       - Voice:

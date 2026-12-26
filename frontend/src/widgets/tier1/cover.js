@@ -13,17 +13,21 @@ import { iconButton } from '../../parts/icon-button.js';
 export const coverWidget = {
   type: 'cover',
   displayName: 'Cover',
+  displayNameKey: 'widget.cover.name',
   category: 'entity',
   defaultSize: { w: 4, h: 3 },
   minSize: { w: 3, h: 2 },
   supportedDomains: ['cover'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Cover', required: true, domains: ['cover'] },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'show_position', type: 'boolean', label: 'Show position slider', default: true },
+    { key: 'entity_id', type: 'entity', label: 'Cover',
+      labelKey: 'widget.cover.name', required: true, domains: ['cover'] },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'show_position', type: 'boolean', label: 'Show position slider',
+      labelKey: 'widget.cover.showPosition', default: true },
     // Authored, because integrations lie: this garage claims SET_POSITION and
     // sets no device_class, so neither signal can tell it from a blind.
-    { key: 'press_card', type: 'boolean', label: 'Press card (garage/gate)', default: false },
+    { key: 'press_card', type: 'boolean', label: 'Press card (garage/gate)',
+      labelKey: 'widget.cover.pressCard', default: false },
   ],
   render(ctx) {
     const entityId = ctx.config?.entity_id ?? '';

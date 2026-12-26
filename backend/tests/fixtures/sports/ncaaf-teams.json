@@ -1,0 +1,110 @@
+{
+ "_note": "GET football/college-football/teams?limit=1000 on 2026-12-25, trimmed to six schools",
+ "sports": [
+  {
+   "id": "20",
+   "leagues": [
+    {
+     "abbreviation": "NCAAF",
+     "id": "23",
+     "name": "NCAA - Football",
+     "season": {
+      "displayName": "2026",
+      "year": 2026
+     },
+     "shortName": "NCAA Football",
+     "slug": "college-football",
+     "teams": [
+      {
+       "team": {
+        "abbreviation": "ALA",
+        "displayName": "Alabama Crimson Tide",
+        "id": "333",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "Alabama",
+        "name": "Crimson Tide",
+        "nickname": "Alabama",
+        "shortDisplayName": "Alabama",
+        "slug": "alabama-crimson-tide"
+       }
+      },
+      {
+       "team": {
+        "abbreviation": "AUB",
+        "displayName": "Auburn Tigers",
+        "id": "2",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "Auburn",
+        "name": "Tigers",
+        "nickname": "Auburn",
+        "shortDisplayName": "Auburn",
+        "slug": "auburn-tigers"
+       }
+      },
+      {
+       "team": {
+        "abbreviation": "BYU",
+        "displayName": "BYU Cougars",
+        "id": "252",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "BYU",
+        "name": "Cougars",
+        "nickname": "BYU",
+        "shortDisplayName": "BYU",
+        "slug": "byu-cougars"
+       }
+      },
+      {
+       "team": {
+        "abbreviation": "FLA",
+        "displayName": "Florida Gators",
+        "id": "57",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "Florida",
+        "name": "Gators",
+        "nickname": "Florida",
+        "shortDisplayName": "Florida",
+        "slug": "florida-gators"
+       }
+      },
+      {
+       "team": {
+        "abbreviation": "UGA",
+        "displayName": "Georgia Bulldogs",
+        "id": "61",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "Georgia",
+        "name": "Bulldogs",
+        "nickname": "Georgia",
+        "shortDisplayName": "Georgia",
+        "slug": "georgia-bulldogs"
+       }
+      },
+      {
+       "team": {
+        "abbreviation": "UTAH",
+        "displayName": "Utah Utes",
+        "id": "254",
+        "isActive": true,
+        "isAllStar": false,
+        "location": "Utah",
+        "name": "Utes",
+        "nickname": "Utah",
+        "shortDisplayName": "Utah",
+        "slug": "utah-utes"
+       }
+      }
+     ],
+     "year": 2026
+    }
+   ],
+   "name": "Football",
+   "slug": "football"
+  }
+ ]
+}

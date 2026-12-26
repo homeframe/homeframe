@@ -18,6 +18,8 @@ export interface ListedTeam {
   short: string;
   abbr: string;
   from_home_assistant?: boolean;
+  /** This week's AP Top 25 rank, in a college league (#316); such teams come first. */
+  rank?: number;
 }
 
 export interface Opponent {
@@ -35,6 +37,10 @@ export interface Game {
   score: { team: string; opponent: string } | null;
   status: string | null;
   network: string | null;
+  /** The part of the season (#311): `null` in the regular season. */
+  stage?: 'preseason' | 'postseason' | null;
+  /** A postseason game's round as ESPN names it ("Wild Card"). */
+  round?: string | null;
 }
 
 export interface FollowedTeam {
@@ -54,6 +60,8 @@ export interface FollowedTeam {
 export interface Followed {
   teams: FollowedTeam[];
   on: boolean;
+  /** The house's time zone (tz-database name), for game times on its clock; null: not chosen. */
+  zone?: string | null;
 }
 
 export const sportsApi = {

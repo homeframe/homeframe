@@ -22,6 +22,8 @@ export interface RealtimeSettings {
   screens: string[];
   /** After an answer, listen again without the wake word: when it asked something back, or always. */
   follow_up: 'asked' | 'always';
+  /** Per screen: talk over its answer (on), or it waits for its answer to finish (off); left out is automatic. */
+  talk_over?: Record<string, TalkOver>;
   /** An adult's yes to locks, the garage and the alarm: when, never who by id on screen. */
   sensitive: { by: string; at: string } | null;
   has_key: Record<string, boolean>;
@@ -34,6 +36,8 @@ export interface RealtimeSettings {
   warm?: string[];
 }
 
+export type TalkOver = 'on' | 'off';
+
 export interface RealtimeSave {
   enabled: boolean;
   provider: 'openai' | 'gemini';
@@ -41,6 +45,7 @@ export interface RealtimeSave {
   voice: string;
   screens: string[];
   follow_up: 'asked' | 'always';
+  talk_over: Record<string, TalkOver>;
   allow_sensitive: boolean;
   /** null keeps the stored key; '' forgets it. */
   keys: Record<string, string | null>;

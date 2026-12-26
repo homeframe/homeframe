@@ -1,9 +1,13 @@
 """The Tunarr connection: its address, nothing secret.
 
 Tunarr has no sign-in by default, so the record is only the address the
-server reaches it at (and the version it said when it was saved). The
-address goes to the TVs too: they play a channel straight from Tunarr, so it
-must be one the TVs can reach as well (docs/help/tunarr.md).
+server reaches it at, the version it said when it was saved, and one option:
+
+    convert_sound   the TVs play each channel through Homeframe, its sound
+                    made AC-3 (tunarr/sound.py); on unless turned off
+
+With the option off the TVs play a channel straight from Tunarr, so the
+address must be one the TVs can reach as well (docs/help/tunarr.md).
 """
 
 from __future__ import annotations
@@ -42,6 +46,7 @@ def clean_address(raw: str) -> str:
 class TunarrConnection:
     base_url: str
     version: str = ""
+    convert_sound: bool = True
 
 
 class TunarrConfigStore:
@@ -56,7 +61,11 @@ class TunarrConfigStore:
         base_url = str(record.get("base_url") or "")
         if not base_url:
             return None
-        return TunarrConnection(base_url=base_url, version=str(record.get("version") or ""))
+        return TunarrConnection(
+            base_url=base_url,
+            version=str(record.get("version") or ""),
+            convert_sound=record.get("convert_sound") is not False,
+        )
 
     @property
     def is_configured(self) -> bool:
@@ -66,14 +75,35 @@ class TunarrConfigStore:
         found = self.get()
         return found.base_url if found is not None else ""
 
-    def save(self, base_url: str, version: str = "") -> TunarrConnection:
+    def _put(self, found: TunarrConnection) -> TunarrConnection:
         self._col.put(TUNARR_RECORD_ID, {
             "id": TUNARR_RECORD_ID,
-            "base_url": base_url,
-            "version": version,
+            "base_url": found.base_url,
+            "version": found.version,
+            "convert_sound": found.convert_sound,
             "schema_version": TUNARR_SCHEMA_VERSION,
         })
-        return TunarrConnection(base_url=base_url, version=version)
+        return found
+
+    def save(self, base_url: str, version: str = "") -> TunarrConnection:
+        """Connect (again): a new address keeps the option already chosen."""
+        before = self.get()
+        convert = before.convert_sound if before is not None else True
+        return self._put(TunarrConnection(base_url, version, convert_sound=convert))
+
+    def set_options(self, *, convert_sound: bool | None = None) -> TunarrConnection | None:
+        """Change the option; None when Tunarr is not connected."""
+        found = self.get()
+        if found is None:
+            return None
+        if convert_sound is not None:
+            found = TunarrConnection(found.base_url, found.version, convert_sound)
+        return self._put(found)
+
+    @property
+    def convert_sound(self) -> bool:
+        found = self.get()
+        return found is not None and found.convert_sound
 
     def clear(self) -> None:
         try:
@@ -87,4 +117,5 @@ class TunarrConfigStore:
             "configured": found is not None,
             "base_url": found.base_url if found is not None else "",
             "version": found.version if found is not None else "",
+            "convert_sound": found.convert_sound if found is not None else True,
         }

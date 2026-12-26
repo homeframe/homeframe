@@ -189,6 +189,7 @@ export function captionFor(domain, stats, { canDrag = true } = {}) {
 export default {
   type: 'entity-group',
   displayName: 'Group control',
+  displayNameKey: 'widget.entityGroup.name',
   category: 'system',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 3, h: 3 },
@@ -199,17 +200,21 @@ export default {
     // list that is three copies that drift apart. The explicit list stays for
     // the one-off — a card holding two lights that are not a group anywhere
     // else — and for dashboards written before groups existed.
-    { key: 'group_id', type: 'group', label: 'Group' },
-    { key: 'entity_ids', type: 'entity-list', label: 'Entities (if no group)' },
-    { key: 'name', type: 'text', label: 'Title', default: 'Group' },
+    { key: 'group_id', type: 'group', label: 'Group', labelKey: 'widget.group.name' },
+    { key: 'entity_ids', type: 'entity-list', label: 'Entities (if no group)',
+      labelKey: 'widget.entityGroup.entityIds' },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Group' },
     { key: 'show_position', type: 'boolean', label: 'Group position control',
+      labelKey: 'widget.entityGroup.showPosition',
       default: true },
     { key: 'show_individual', type: 'boolean', label: 'Long-press for individual control',
+      labelKey: 'widget.entityGroup.showIndividual',
       default: true },
     // The room's scene presets, offered inside the long-press screen rather
     // than as their own board card — a 7in panel's rows are too dear for
     // buttons used a few times a day (#122).
-    { key: 'scenes', type: 'entity-list', label: 'Scenes (in the long-press screen)' },
+    { key: 'scenes', type: 'entity-list', label: 'Scenes (in the long-press screen)',
+      labelKey: 'widget.entityGroup.scenes' },
   ],
 
   render(ctx) {

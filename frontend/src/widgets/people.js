@@ -182,14 +182,17 @@ function buildPerson(entityId, ctx) {
 export default {
   type: 'people',
   displayName: 'People',
+  displayNameKey: 'widget.people.name',
   category: 'system',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 3, h: 2 },
 
   configSchema: [
-    { key: 'entity_ids', type: 'entity-list', label: 'People', required: true },
-    { key: 'name', type: 'text', label: 'Title', default: 'Family' },
+    { key: 'entity_ids', type: 'entity-list', label: 'People',
+      labelKey: 'widget.people.name', required: true },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Family' },
     { key: 'home_only', type: 'boolean', label: 'Only show people who are home',
+      labelKey: 'widget.people.homeOnly',
       default: false },
   ],
 

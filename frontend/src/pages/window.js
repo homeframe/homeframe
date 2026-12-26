@@ -105,7 +105,7 @@ import { installMeals } from './window-meals.js';
 import { installMenu } from './window-menu.js';
 import { installOpen } from './window-open.js';
 import { installFocus } from './window-focus.js';
-import { installPhone } from './window-phone.js';
+import { installPhone } from './window-phone-lazy.js';
 import { installPocket } from './window-pocket.js';
 import { installPhoto } from './window-photo-menu.js';
 import { installPlaying } from './window-playing.js';
@@ -545,6 +545,7 @@ function createWindowFace(ctx) {
 const windowWidget = {
   type: 'window',
   displayName: 'Window',
+  displayNameKey: 'widget.window.name',
   category: 'system',
   description: 'The panel at rest: the time, the day, and big tiles for this room over the house photos.',
   defaultSize: { w: 24, h: 14 },

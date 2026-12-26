@@ -78,14 +78,16 @@ function alertRow(alert, live) {
 export default {
   type: 'alerts',
   displayName: 'Alerts',
+  displayNameKey: 'widget.alerts.name',
   category: 'system',
   defaultSize: { w: 8, h: 4 },
   minSize: { w: 4, h: 2 },
 
   configSchema: [
-    { key: 'name', type: 'text', label: 'Title', default: 'Alerts' },
-    { key: 'max', type: 'number', label: 'How many to show', default: 6 },
-    { key: 'quiet_text', type: 'text', label: 'When nothing is wrong', default: 'All clear' },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Alerts' },
+    { key: 'max', type: 'number', label: 'How many to show', labelKey: 'widget.field.howMany', default: 6 },
+    { key: 'quiet_text', type: 'text', label: 'When nothing is wrong',
+      labelKey: 'widget.alerts.quietText', default: 'All clear' },
   ],
 
   render(ctx) {

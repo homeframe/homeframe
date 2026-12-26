@@ -65,13 +65,15 @@ function stat(label) {
 export default {
   type: 'energy',
   displayName: 'Energy',
+  displayNameKey: 'widget.energy.name',
   category: 'system',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 3, h: 2 },
 
   configSchema: [
-    { key: 'name', type: 'text', label: 'Title', default: 'Energy' },
-    { key: 'show_cost', type: 'boolean', label: 'Show cost', default: true },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Energy' },
+    { key: 'show_cost', type: 'boolean', label: 'Show cost',
+      labelKey: 'widget.energy.showCost', default: true },
   ],
 
   render(ctx) {

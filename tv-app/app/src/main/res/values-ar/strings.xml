@@ -464,6 +464,7 @@
     <string name="mm_mute">كتم</string>
     <string name="mm_unavailable">غير متاح</string>
     <string name="mm_room_playing">"يعمل  ·  موافق للإزالة"</string>
+    <string name="mm_room_cannot_join">"تعذر الانضمام  ·  أعد تشغيل المكبر"</string>
     <string name="mm_room_not_in">"غير منضمة  ·  موافق للإضافة"</string>
     <string name="mm_room_tv_sound">"  ·  صوت التلفزيون"</string>
     <string name="mm_this_tv">"  (هذا التلفزيون)"</string>
@@ -553,6 +554,13 @@
     <string name="info_sunrise">الشروق %1$s</string>
     <string name="info_sunrise_tomorrow">الشروق غدًا %1$s</string>
     <string name="info_sunset">الغروب %1$s</string>
+    <!-- Sports on the home screen's info card (#311, Sports.kt) -->
+    <string name="sports_vs">%1$s ضد %2$s</string>
+    <string name="sports_at">%1$s خارج أرضه ضد %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · النتيجة النهائية %2$s</string>
+    <string name="sports_final_plain">%1$s · انتهت المباراة</string>
+    <string name="sports_tbd">الموعد لم يُحدد</string>
     <string name="info_tomorrow">"غدًا %1$s° / %2$s°  %3$s"</string>
     <string name="info_tomorrow_rain">"غدًا %1$s° / %2$s°  %3$s، احتمال المطر %4$d%%"</string>
     <string name="info_rain_around">مطر محتمل نحو %1$s</string>
@@ -582,6 +590,7 @@
     </string-array>
     <!-- Live TV (Tunarr, #310) -->
     <string name="settings_live_tv">صف البث المباشر</string>
+    <string name="settings_sports">الرياضة على الشاشة الرئيسية</string>
     <string name="live_row">بث مباشر</string>
     <string name="live_next">التالي %1$s · %2$s</string>
     <string name="live_season_episode">م%1$s · ح%2$s</string>
@@ -589,6 +598,24 @@
     <string name="live_nothing">لا شيء يُعرض</string>
     <string name="live_break">استراحة</string>
     <string name="live_tuning">جارٍ الضبط…</string>
-    <string name="live_keys">أعلى وأسفل لتغيير القناة · رجوع للعودة إلى الرئيسية</string>
+    <string name="live_no_sound">صوت هذه القناة غير مدعوم على هذا التلفاز</string>
+    <string name="live_keys">أعلى وأسفل لتغيير القناة · القائمة تفتح الدليل · رجوع للعودة إلى الرئيسية</string>
     <string name="live_demo">لا يوجد Tunarr في المنزل التجريبي، لذا لا يُعرض شيء هنا.</string>
+    <!-- Pages row (#309), screensaver faces (#312), row order (#310) -->
+    <string name="pages_empty">لا شيء في هذه الصفحة يمكن للتلفاز تشغيله</string>
+    <string name="settings_saver_face">واجهة شاشة التوقف</string>
+    <string name="saver_face_profile">حسب شاشة التوقف</string>
+    <string name="saver_face_photos">الصور</string>
+    <string name="saver_face_classic">الوقت والتاريخ</string>
+    <string name="saver_face_big">وقت كبير</string>
+    <string name="saver_face_analog">عقارب</string>
+    <string name="saver_face_word">بالكلمات (بالإنجليزية)</string>
+    <string name="saver_face_flip">ساعة قلّابة</string>
+    <string name="saver_face_night">ليلي: خافت ودافئ</string>
+    <string name="settings_home_rows">ترتيب الصفوف</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">التطبيقات</string>
+    <string name="live_guide">الدليل</string>
+    <string name="live_group_antenna">الهوائي</string>
+    <string name="live_group_home">قنوات المنزل</string>
 </resources>

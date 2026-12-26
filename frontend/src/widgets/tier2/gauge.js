@@ -9,15 +9,16 @@ import { createTile, updateTile } from '../base.js';
 export const gaugeWidget = {
   type: 'gauge',
   displayName: 'Gauge',
+  displayNameKey: 'widget.gauge.name',
   category: 'entity',
   defaultSize: { w: 3, h: 3 },
   minSize: { w: 2, h: 2 },
   supportedDomains: ['sensor', 'number', 'input_number'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Sensor', required: true },
-    { key: 'name', type: 'text', label: 'Name override' },
-    { key: 'min', type: 'number', label: 'Minimum', default: 0 },
-    { key: 'max', type: 'number', label: 'Maximum', default: 100 },
+    { key: 'entity_id', type: 'entity', label: 'Sensor', labelKey: 'widget.sensor.name', required: true },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
+    { key: 'min', type: 'number', label: 'Minimum', labelKey: 'widget.gauge.min', default: 0 },
+    { key: 'max', type: 'number', label: 'Maximum', labelKey: 'widget.gauge.max', default: 100 },
   ],
   render(ctx) {
     const arc = svg('path', { class: 'hd-gauge__value', fill: 'none' });

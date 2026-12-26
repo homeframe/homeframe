@@ -26,6 +26,7 @@ from .scoped_voice import (
     ScopedVoiceUnavailable,
     async_recognize,
     heard_from,
+    said_in,
     satellite_area,
 )
 from .services import person_for_user
@@ -104,12 +105,16 @@ class ScopedVoiceAgent(conversation.ConversationEntity):
             self.hass, user_input.context.user_id if user_input.context else None)
         if person:
             out["person"] = person
+        if language := str(user_input.language or "").strip():
+            # The answer comes back in the language it was asked in (#241).
+            out["language"] = language
         return out
 
     async def _handle(self, user_input: conversation.ConversationInput) -> str | None:
         """None to hand on; else what to say (refused, or not understood)."""
         client = self._entry.runtime_data.client
         where = self._where(user_input)
+        language = user_input.language
         song = QUEUE_SONG.match(user_input.text.strip())
         if song:
             try:
@@ -117,27 +122,27 @@ class ScopedVoiceAgent(conversation.ConversationEntity):
                     {"song": song.group("song"),
                      **{k: v for k, v in where.items() if k != "person"}})
             except HomeframeError:
-                return NO_CHECK
-            return str(answer.get("speech") or NO_CHECK)
+                return said_in(NO_CHECK, language)
+            return str(answer.get("speech") or said_in(NO_CHECK, language))
         if MESSAGE_START.match(user_input.text.strip()):
             # "Tell Sam dinner's ready" (#70): Homeframe takes it apart and holds
             # it to this screen's profile; not a message ("tell me a joke") goes on.
             try:
                 answer = await client.voice_message({"text": user_input.text, **where})
             except HomeframeError:
-                return NO_CHECK
+                return said_in(NO_CHECK, language)
             if answer.get("handled"):
-                return str(answer.get("speech") or NO_CHECK)
+                return str(answer.get("speech") or said_in(NO_CHECK, language))
         try:
             results = await async_recognize(self.hass, user_input)
         except ScopedVoiceUnavailable:
             _LOGGER.warning("The scoped voice agent can't recognize requests on this "
                             "Home Assistant; nothing is run")
-            return NO_CHECK
+            return said_in(NO_CHECK, language)
         area = satellite_area(self.hass, user_input.satellite_id, user_input.device_id)
         heard = heard_from(self.hass, results, area)
         if not heard:
-            return NOT_UNDERSTOOD
+            return said_in(NOT_UNDERSTOOD, language)
         # Usually one reading; when Home Assistant gives more (2026.12), each one
         # it might act on must be allowed.
         for reading in heard:
@@ -148,9 +153,9 @@ class ScopedVoiceAgent(conversation.ConversationEntity):
                 })
             except HomeframeError as err:
                 _LOGGER.warning("Homeframe did not answer the scoped voice check: %s", err)
-                return NO_CHECK
+                return said_in(NO_CHECK, language)
             if verdict.get("allow") is not True:
-                return str(verdict.get("speech") or NO_CHECK)
+                return str(verdict.get("speech") or said_in(NO_CHECK, language))
         return None
 
 

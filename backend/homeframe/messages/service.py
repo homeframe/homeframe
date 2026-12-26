@@ -41,6 +41,7 @@ from homeframe.messages.model import (
     MessageSettings,
 )
 from homeframe.storage.json_store import JsonCollection, RecordNotFound, StorageError
+from homeframe.voice.action_words import Said
 
 log = get_logger(__name__)
 
@@ -207,7 +208,8 @@ class MessageService:
         said = wanted.strip().removeprefix("person.").replace("_", " ") or "(nobody)"
         raise Invalid(
             f"There is nobody called {said} here. "
-            "Pick a person from Rooms & people."
+            "Pick a person from Rooms & people.",
+            said=Said("message.noPerson", name=said),
         )
 
     def find_room(self, wanted: str) -> tuple[str, str]:
@@ -215,7 +217,9 @@ class MessageService:
         for room_id, name in self.rooms().items():
             if key in (room_id.casefold(), name.casefold()):
                 return room_id, name
-        raise Invalid(f"There is no room called {wanted.strip() or '(no room)'} here.")
+        name = wanted.strip() or "(no room)"
+        raise Invalid(f"There is no room called {name} here.",
+                      said=Said("message.noRoom", name=name))
 
     def send(
         self,
@@ -255,16 +259,20 @@ class MessageService:
                 raise Invalid(
                     f"{to_name} has no phone with Homeframe. Pair the Homeframe app as "
                     f"{to_name}'s own, sign in on their phone, or set their phone "
-                    "notifications under People; or send it where they are."
+                    "notifications under People; or send it where they are.",
+                    said=Said("message.noPhone", name=to_name),
                 )
         else:
             if deliver in ("phone", "both"):
                 raise Invalid(
-                    "A message to a room shows on its screens: send it to a person for their phone."
+                    "A message to a room shows on its screens: send it to a person for "
+                    "their phone.",
+                    said=Said("message.phoneRoom"),
                 )
             to_kind, (to, to_name) = "room", self.find_room(room or "")
             if not self._room_has_screens(to):
-                raise Invalid(f"{to_name} has no screens to show a message on.")
+                raise Invalid(f"{to_name} has no screens to show a message on.",
+                              said=Said("message.noScreens", name=to_name))
         chosen = self.check_screens(screens or [], room=to if to_kind == "room" else None)
         if chosen and deliver == "phone":
             raise Invalid("A message for their phone only shows on no screens: choose both, "

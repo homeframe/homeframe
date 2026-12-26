@@ -31,13 +31,14 @@ import { formatLocale, isRtl } from '../core/i18n.js';
 export const headerWidget = {
   type: 'header',
   displayName: 'Header',
+  displayNameKey: 'widget.header.name',
   category: 'system',
   defaultSize: { w: 12, h: 1 },
   minSize: { w: 2, h: 1 },
   configSchema: [
-    { key: 'text', type: 'text', label: 'Heading', default: 'Section' },
-    { key: 'subtitle', type: 'text', label: 'Subtitle' },
-    { key: 'align', type: 'select', label: 'Alignment', default: 'left',
+    { key: 'text', type: 'text', label: 'Heading', labelKey: 'widget.header.text', default: 'Section' },
+    { key: 'subtitle', type: 'text', label: 'Subtitle', labelKey: 'widget.header.subtitle' },
+    { key: 'align', type: 'select', label: 'Alignment', labelKey: 'widget.header.align', default: 'left',
       options: ['left', 'center', 'right'] },
   ],
   render(ctx) {
@@ -63,11 +64,13 @@ export const headerWidget = {
 export const dividerWidget = {
   type: 'divider',
   displayName: 'Divider',
+  displayNameKey: 'widget.divider.name',
   category: 'system',
   defaultSize: { w: 12, h: 1 },
   minSize: { w: 1, h: 1 },
   configSchema: [
-    { key: 'orientation', type: 'select', label: 'Orientation', default: 'horizontal',
+    { key: 'orientation', type: 'select', label: 'Orientation',
+      labelKey: 'widget.divider.orientation', default: 'horizontal',
       options: ['horizontal', 'vertical'] },
   ],
   render(ctx) {
@@ -85,6 +88,7 @@ export const dividerWidget = {
 export const spacerWidget = {
   type: 'spacer',
   displayName: 'Spacer',
+  displayNameKey: 'widget.spacer.name',
   category: 'system',
   defaultSize: { w: 2, h: 1 },
   minSize: { w: 1, h: 1 },
@@ -100,11 +104,13 @@ export const spacerWidget = {
 export const textWidget = {
   type: 'markdown',
   displayName: 'Text / Markdown',
+  displayNameKey: 'widget.markdown.name',
   category: 'system',
   defaultSize: { w: 6, h: 3 },
   minSize: { w: 2, h: 1 },
   configSchema: [
-    { key: 'content', type: 'text', label: 'Content (markdown)', multiline: true, default: '' },
+    { key: 'content', type: 'text', label: 'Content (markdown)',
+      labelKey: 'widget.markdown.content', multiline: true, default: '' },
   ],
   render(ctx) {
     const root = el('div', { class: 'hd-markdown' });
@@ -123,13 +129,17 @@ export const textWidget = {
 export const clockWidget = {
   type: 'clock',
   displayName: 'Clock',
+  displayNameKey: 'widget.clock.name',
   category: 'system',
   defaultSize: { w: 4, h: 2 },
   minSize: { w: 2, h: 1 },
   configSchema: [
-    { key: 'show_seconds', type: 'boolean', label: 'Show seconds', default: false },
-    { key: 'show_date', type: 'boolean', label: 'Show date', default: true },
-    { key: 'hour12', type: 'boolean', label: '12-hour clock', default: true },
+    { key: 'show_seconds', type: 'boolean', label: 'Show seconds',
+      labelKey: 'widget.clock.showSeconds', default: false },
+    { key: 'show_date', type: 'boolean', label: 'Show date',
+      labelKey: 'widget.clock.showDate', default: true },
+    { key: 'hour12', type: 'boolean', label: '12-hour clock',
+      labelKey: 'widget.clock.hour12', default: true },
   ],
   render(ctx) {
     const time = el('div', { class: 'hd-clock__time' });
@@ -203,16 +213,17 @@ export const clockWidget = {
 export const imageWidget = {
   type: 'image',
   displayName: 'Image',
+  displayNameKey: 'widget.image.name',
   category: 'system',
   defaultSize: { w: 6, h: 4 },
   minSize: { w: 1, h: 1 },
   configSchema: [
-    { key: 'url', type: 'text', label: 'Image URL' },
-    { key: 'entity_id', type: 'entity', label: 'Or an image entity',
+    { key: 'url', type: 'text', label: 'Image URL', labelKey: 'widget.image.url' },
+    { key: 'entity_id', type: 'entity', label: 'Or an image entity', labelKey: 'widget.image.entityId',
       domains: ['image', 'camera', 'person'] },
-    { key: 'fit', type: 'select', label: 'Fit', default: 'cover',
+    { key: 'fit', type: 'select', label: 'Fit', labelKey: 'widget.image.fit', default: 'cover',
       options: ['cover', 'contain', 'fill'] },
-    { key: 'alt', type: 'text', label: 'Alt text' },
+    { key: 'alt', type: 'text', label: 'Alt text', labelKey: 'widget.image.alt' },
   ],
   render(ctx) {
     const root = el('div', { class: 'hd-image' });
@@ -259,12 +270,14 @@ export const imageWidget = {
 export const groupWidget = {
   type: 'group',
   displayName: 'Group',
+  displayNameKey: 'widget.group.name',
   category: 'system',
   defaultSize: { w: 8, h: 4 },
   minSize: { w: 2, h: 2 },
   configSchema: [
-    { key: 'title', type: 'text', label: 'Title' },
-    { key: 'collapsible', type: 'boolean', label: 'Collapsible', default: false },
+    { key: 'title', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'collapsible', type: 'boolean', label: 'Collapsible',
+      labelKey: 'widget.group.collapsible', default: false },
   ],
   render(ctx) {
     // `hd-groupbox`, not `hd-group`: the entity-group widget's body already
@@ -295,13 +308,16 @@ export const groupWidget = {
 export const iframeWidget = {
   type: 'iframe',
   displayName: 'iFrame',
+  displayNameKey: 'widget.iframe.name',
   category: 'system',
   defaultSize: { w: 8, h: 6 },
   minSize: { w: 2, h: 2 },
   configSchema: [
-    { key: 'url', type: 'text', label: 'URL', required: true },
-    { key: 'title', type: 'text', label: 'Accessible title', default: 'Embedded content' },
+    { key: 'url', type: 'text', label: 'URL', labelKey: 'widget.iframe.url', required: true },
+    { key: 'title', type: 'text', label: 'Accessible title',
+      labelKey: 'widget.iframe.title', default: 'Embedded content' },
     { key: 'keyboard', type: 'boolean', label: 'Offer the on-screen keyboard',
+      labelKey: 'widget.iframe.keyboard',
       default: true },
   ],
   render(ctx) {
@@ -445,13 +461,15 @@ function buildIframeKeyboard(root, ctx) {
 export const navigationWidget = {
   type: 'navigation',
   displayName: 'Navigation',
+  displayNameKey: 'widget.navigation.name',
   category: 'system',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   configSchema: [
-    { key: 'label', type: 'text', label: 'Label', default: 'Go' },
-    { key: 'target', type: 'text', label: 'Dashboard or page id', required: true },
-    { key: 'icon', type: 'icon', label: 'Icon' },
+    { key: 'label', type: 'text', label: 'Label', labelKey: 'widget.field.label', default: 'Go' },
+    { key: 'target', type: 'text', label: 'Dashboard or page id',
+      labelKey: 'widget.navigation.target', required: true },
+    { key: 'icon', type: 'icon', label: 'Icon', labelKey: 'widget.field.icon' },
   ],
   render(ctx) {
     const label = el('span', { class: 'hd-nav__label', attrs: { ...NAME } });
@@ -573,11 +591,12 @@ function revealCurrentTab(root) {
 export const tabsWidget = {
   type: 'tabs',
   displayName: 'Page tabs',
+  displayNameKey: 'widget.tabs.name',
   category: 'system',
   defaultSize: { w: 12, h: 1 },
   minSize: { w: 3, h: 1 },
   configSchema: [
-    { key: 'style', type: 'select', label: 'Style', default: 'pills',
+    { key: 'style', type: 'select', label: 'Style', labelKey: 'widget.field.style', default: 'pills',
       options: ['pills', 'underline'] },
   ],
   render(ctx) {

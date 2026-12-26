@@ -240,7 +240,7 @@ async def play(
 
     access = music_access(getattr(ctx, "permissions", None), user, "music_add", "play")
     if access["level"] != "full":
-        return await _guest_play(ctx, access, payload, targets)
+        return await _guest_play(ctx, access, payload, targets, user)
     try:
         if len(targets) == 1:
             await ctx.music.play(
@@ -275,18 +275,19 @@ def _queues_changed(ctx: AppContext, queue_ids: list[str]) -> None:
 
 
 async def _guest_play(ctx: AppContext, access: dict, payload: PlayRequest,
-                      targets: list[str]) -> dict:
+                      targets: list[str], by: object = None) -> dict:
     """A "queue only" add from the music sheet (#67): one song to the end of
     the queue of one speaker that is already playing (or next, where the
     screen allows it). Choosing where music plays is the hosts'."""
     from homeframe.api.music_mode import guest_refused
     from homeframe.music.guest import GuestRefused, check_enqueue
     from homeframe.music.mode_link import music_mode_of
+    from homeframe.voice.action_words import Said
 
     try:
         check_enqueue(payload.enqueue, play_next=bool(access.get("play_next")))
         if len(targets) != 1 or payload.radio_mode:
-            raise GuestRefused("Guests can add songs to a room that is already playing",
+            raise GuestRefused(Said("guestRefused.playingRoom"),
                                code="not_permitted", status=403)
         player_id = targets[0]
         players = await ctx.music.command("players/all") or []
@@ -294,8 +295,7 @@ async def _guest_play(ctx: AppContext, access: dict, payload: PlayRequest,
                        if isinstance(p, dict) and p.get("player_id") == player_id), None)
         state = (player or {}).get("playback_state") or (player or {}).get("state")
         if state not in ("playing", "paused"):
-            raise GuestRefused("Nothing is playing there. Ask your host to start the music.",
-                               code="not_active")
+            raise GuestRefused(Said("guestRefused.nothingThere"), code="not_active")
         guests = music_mode_of(ctx).guests
         added = await guests.add(
             ctx.music, player_id, payload.uri, payload.enqueue,
@@ -303,7 +303,7 @@ async def _guest_play(ctx: AppContext, access: dict, payload: PlayRequest,
             lambda: ctx.music.play(payload.uri, player_id, enqueue=payload.enqueue,
                                    radio_mode=False))
     except GuestRefused as exc:
-        raise guest_refused(exc) from exc
+        raise guest_refused(exc, ctx, by) from exc
     except MusicError as exc:
         raise _fail(exc) from exc
     _queues_changed(ctx, [player_id])

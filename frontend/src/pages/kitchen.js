@@ -28,6 +28,7 @@ export const kitchen = lazyPart('kitchen', () => import('./kitchen-pages.js')
 export const RECIPES_WIDGET = {
   type: 'recipes',
   displayName: 'Recipes',
+  displayNameKey: 'widget.recipes.name',
   category: 'system',
   description: 'Search and read the house recipe book. Fills the page when it is alone on one.',
   defaultSize: { w: 24, h: 14 },
@@ -38,6 +39,7 @@ export const RECIPES_WIDGET = {
 export const MEALS_WIDGET = {
   type: 'meals',
   displayName: 'Meals',
+  displayNameKey: 'widget.meals.name',
   category: 'system',
   description: "The week's meal plan from Mealie: tonight's dinner, plan a day, send the ingredients to the shopping list.",
   defaultSize: { w: 24, h: 14 },

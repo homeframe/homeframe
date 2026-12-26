@@ -99,6 +99,10 @@ def house(**over) -> SimpleNamespace:
         _tunarr=SimpleNamespace(config=SimpleNamespace(is_configured=False, url=lambda: "",
                                                        get=lambda: None),
                                 error="", read_at=0.0),
+        # The HDHomeRun's reader (hdhomerun/service.py `hdhomerun_of`), with no address.
+        _hdhomerun=SimpleNamespace(config=SimpleNamespace(is_configured=False, url=lambda: "",
+                                                          get=lambda: None),
+                                   error="", read_at=0.0),
         local=None,
     )
     for key, value in over.items():

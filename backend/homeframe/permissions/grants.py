@@ -38,6 +38,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from homeframe.permissions.model import FORBIDDEN_KINDS, KINDS
+from homeframe.voice.action_words import Said
 
 GRANTS_RECORD_ID = "permission_grants"
 #: A grant reaches this far ahead at most.
@@ -176,25 +177,22 @@ def validate_new(
     """The checks before a grant is kept; raises GrantRefused. Returns the
     grant with `sensitive` set from what it names (never from the request)."""
     if grant.until <= now:
-        raise GrantRefused("That time has already passed")
+        raise GrantRefused(Said("grantRefused.passed"))
     sensitive = [entity for entity in grant.entities if is_sensitive(entity)]
     limit = SENSITIVE_MAX if sensitive else GRANT_MAX
     if grant.until - now > limit:
         days = limit.days
         raise GrantRefused(
-            f"A grant can last at most {days} days" if not sensitive else
-            f"Access to a lock, the alarm or a garage door can last at most {days} days")
+            Said("grantRefused.max", days=days) if not sensitive else
+            Said("grantRefused.maxSensitive", days=days))
     if sensitive:
         if profile == "kid":
-            raise GrantRefused("A Kid profile never gets locks, the alarm, garage doors, gates "
-                               "or doors, not even for a while", code="hard_rule")
+            raise GrantRefused(Said("grantRefused.kid"), code="hard_rule")
         if grant.to == "visitors" or grant.to.startswith("tv:"):
-            raise GrantRefused("Locks, the alarm, garage doors, gates and doors can be given only "
-                               "to a person or a wall screen, not to a TV or the visitors",
-                               code="hard_rule")
+            raise GrantRefused(Said("grantRefused.toWho"), code="hard_rule")
         wanted = confirm_token(grant, secret)
         if not confirm or not hmac.compare_digest(str(confirm), wanted):
-            raise GrantRefused("Confirm access to a lock, the alarm or a garage door",
+            raise GrantRefused(Said("grantRefused.confirm"),
                                code="confirm", confirm=wanted, sensitive=sensitive)
     return grant.model_copy(update={"sensitive": bool(sensitive)})
 

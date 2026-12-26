@@ -21,7 +21,7 @@ import { createLayer, layerOf } from '../core/layer.js';
 import { decodeWithin, preloadPicture } from '../core/picture-bg.js';
 import { getSurfaceManager, LAYER } from '../core/surface-manager.js';
 import { chip, confirmChip, note, overlayFrame } from './window-parts.js';
-import { cameraSheet } from './window-sheets.js';
+import { cameraSheet } from './window-camera-sheet.js';
 
 /** The longest a sent photo's card waits for the picture to decode. */
 const PHOTO_WAIT_MS = 3000;

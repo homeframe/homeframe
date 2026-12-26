@@ -10,6 +10,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
+from homeframe.tunarr import sound
 from homeframe.tunarr.client import TunarrClient
 from homeframe.tunarr.service import tunarr_of
 from homeframe.tv import server, tv_api
@@ -41,17 +42,25 @@ def connect(client: AdminClient):
     return client.put("/api/tunarr/config", json={"base_url": "tunarr.test:8000"})
 
 
+@pytest.fixture
+def ffmpeg(monkeypatch):
+    """This server can convert sound, whatever the test machine has installed."""
+    monkeypatch.setattr(sound, "available", lambda: True)
+
+
 def test_off_until_connected(admin_client: AdminClient, fake) -> None:
-    assert admin_client.get("/api/tunarr/config").json() == {
-        "configured": False, "base_url": "", "version": ""}
+    current = admin_client.get("/api/tunarr/config").json()
+    current.pop("sound_available")
+    assert current == {"configured": False, "base_url": "", "version": "", "convert_sound": True}
     assert admin_client.get("/api/tunarr/channels").json()["channels"] == []
 
 
 def test_connecting_asks_tunarr_for_its_version(admin_client: AdminClient, fake) -> None:
     saved = connect(admin_client)
     assert saved.status_code == 200, saved.text
-    assert saved.json() == {"configured": True, "base_url": "http://tunarr.test:8000",
-                            "version": "2026.12.1", "channels": 4}
+    assert {k: v for k, v in saved.json().items() if k != "sound_available"} == {
+        "configured": True, "base_url": "http://tunarr.test:8000", "version": "2026.12.1",
+        "convert_sound": True, "channels": 4}
     assert fake.asked[0] == "/api/version"
 
 
@@ -96,15 +105,108 @@ def _tv(tv_id: str = "den", token: str = "tv-secret") -> dict[str, str]:
     return {"x-device-token": token}
 
 
-def test_a_tv_gets_the_channels_with_their_streams(admin_client: AdminClient, fake) -> None:
+def test_a_tv_gets_the_channels_with_their_streams(
+    admin_client: AdminClient, fake, ffmpeg
+) -> None:
+    """Sound conversion is on by default: each channel plays through this server."""
     connect(admin_client)
     headers = _tv()
     tv = TestClient(server.create_tv_app())
     assert tv.get("/api/tv/live").status_code == 401
     body = tv.get("/api/tv/live", headers=headers).json()
     first = body["channels"][0]
-    assert first["stream"] == f"http://tunarr.test:8000/stream/channels/{first['id']}.m3u8"
+    assert first["stream"] == (
+        f"http://testserver/api/tv/live/sound/{first['id']}.m3u8?t=tv-secret")
     assert first["next"]["subtitle"] == "Lost and Found"
+    tunarr = next(g for g in body["groups"] if g["id"] == "tunarr")
+    assert tunarr["channels"][0]["stream"] == first["stream"]
+    grid = tv.get("/api/tv/live/guide", headers=headers).json()
+    assert grid["channels"][0]["stream"] == first["stream"]
+
+
+def test_turned_off_a_tv_plays_straight_from_tunarr(
+    admin_client: AdminClient, fake, ffmpeg
+) -> None:
+    connect(admin_client)
+    off = admin_client.put("/api/tunarr/options", json={"convert_sound": False})
+    assert off.status_code == 200 and off.json()["convert_sound"] is False
+    # connecting again keeps the choice
+    connect(admin_client)
+    assert admin_client.get("/api/tunarr/config").json()["convert_sound"] is False
+    headers = _tv()
+    tv = TestClient(server.create_tv_app(), follow_redirects=False)
+    first = tv.get("/api/tv/live", headers=headers).json()["channels"][0]
+    assert first["stream"] == f"http://tunarr.test:8000/stream/channels/{first['id']}.m3u8"
+    # a TV that read the channels before it was turned off is sent to Tunarr
+    stale = tv.get(f"/api/tv/live/sound/{first['id']}.m3u8?t=tv-secret")
+    assert stale.status_code == 307 and stale.headers["location"] == first["stream"]
+
+
+def test_without_ffmpeg_a_tv_plays_straight_from_tunarr(
+    admin_client: AdminClient, fake, monkeypatch
+) -> None:
+    monkeypatch.setattr(sound, "available", lambda: False)
+    connect(admin_client)
+    assert admin_client.get("/api/tunarr/config").json()["sound_available"] is False
+    tv = TestClient(server.create_tv_app())
+    first = tv.get("/api/tv/live", headers=_tv()).json()["channels"][0]
+    assert first["stream"].startswith("http://tunarr.test:8000/stream/channels/")
+
+
+def test_options_need_tunarr_and_an_admin(admin_client: AdminClient, fake) -> None:
+    assert admin_client.put("/api/tunarr/options", json={"convert_sound": False}).status_code == 404
+    with without_session(admin_client) as anon:
+        assert anon.put("/api/tunarr/options", json={"convert_sound": False}).status_code in (
+            401, 403)
+
+
+def test_the_playlist_points_every_program_back_here(
+    admin_client: AdminClient, fake, ffmpeg
+) -> None:
+    connect(admin_client)
+    headers = _tv()
+    tv = TestClient(server.create_tv_app())
+    channel = tv.get("/api/tv/live", headers=headers).json()["channels"][0]["id"]
+    assert tv.get(f"/api/tv/live/sound/{channel}.m3u8").status_code == 401
+    assert tv.get("/api/tv/live/sound/nope.m3u8?t=tv-secret").status_code == 404
+    got = tv.get(f"/api/tv/live/sound/{channel}.m3u8?t=tv-secret")
+    assert got.status_code == 200
+    assert got.headers["content-type"].startswith("application/vnd.apple.mpegurl")
+    lines = got.text.splitlines()
+    assert lines[:6] == ["#EXTM3U", "#EXT-X-VERSION:3", "#EXT-X-TARGETDURATION:10",
+                         "#EXT-X-MEDIA-SEQUENCE:3", "#EXT-X-DISCONTINUITY", "#EXTINF:1631.368"]
+    src = f"%2Fstream.ts%3Fchannel%3D{channel}%26index%3D3%26mode%3Dhls_direct"
+    assert lines[6] == f"/api/tv/live/sound/{channel}/segment.ts?src={src}&t=tv-secret"
+    assert "tunarr.test" not in got.text
+    assert f"/stream/channels/{channel}.m3u8" in fake.asked
+
+
+def test_a_segment_is_converted_or_sent_to_tunarr_when_full(
+    admin_client: AdminClient, fake, ffmpeg, monkeypatch
+) -> None:
+    connect(admin_client)
+    headers = _tv()
+    tv = TestClient(server.create_tv_app(), follow_redirects=False)
+    channel = tv.get("/api/tv/live", headers=headers).json()["channels"][0]["id"]
+    segment = f"/api/tv/live/sound/{channel}/segment.ts"
+    src = f"/stream.ts?channel={channel}&index=3&mode=hls_direct"
+    assert tv.get(segment, params={"src": src}).status_code == 401
+    for bad in ("http://elsewhere.test/x.ts", "//elsewhere.test/x.ts", "", "stream.ts"):
+        assert tv.get(segment, params={"src": bad, "t": "tv-secret"}).status_code == 400, bad
+    opened: list[str] = []
+
+    class Full:
+        async def open(self, source, *, channel=""):
+            opened.append(source)
+            raise sound.ConversionsFull
+
+    monkeypatch.setattr(sound, "CONVERTER", Full())
+    full = tv.get(segment, params={"src": src, "t": "tv-secret"})
+    # every slot taken: Tunarr's own segment, sound as it is, rather than nothing
+    assert full.status_code == 307
+    assert full.headers["location"] == f"http://tunarr.test:8000{src}"
+    # ffmpeg is only ever pointed at Tunarr's own address
+    assert opened == [f"http://tunarr.test:8000{src}"]
 
 
 class FakeLink:

@@ -161,8 +161,11 @@
    view sits over everything; after the window and its sheets. */
 @import './css/pages/alarms.css';
 /* The window on a phone: a page that scrolls, and its mini player; after the
-   window and the alarms it restyles, before music mode that opens over it. */
-@import './css/pages/phone.css';
+   window and the alarms it restyles, before music mode that opens over it.
+   Linked by the phone face's code when a phone mounts one (#321); the page
+   held still under a sheet stays here, where it was. */
+/* on demand: @import './css/pages/phone.css'; */
+@import './css/board/scroll-lock.css';
 /* Music mode: the house's one queue, full screen, over everything it opens
    from (the face, the dock, the window menu). */
 @import './css/pages/music-mode.css';

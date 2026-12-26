@@ -1,5 +1,6 @@
 """What a room screen asks for once a minute: the date, the weather line, the
-alert of the moment, and whether it is night.
+alert of the moment, whether it is night, and the household's game of the
+moment where the room's board has a Sports tile (#316, eink/sports.py).
 
 All of it comes from where the e-ink displays get theirs (eink/data.py
 `gather`): the room's board for the weather, the alert watcher for the room's
@@ -38,7 +39,7 @@ log = get_logger(__name__)
 
 # A house that has not said when it sleeps (no sleep entity): these hours.
 NIGHT_START, NIGHT_END = time(23, 0), time(6, 0)
-MAX_WEATHER, MAX_ALERT, MAX_DATE = 48, 96, 40
+MAX_WEATHER, MAX_ALERT, MAX_DATE, MAX_SPORTS = 48, 96, 40, 48
 
 
 def screen_locale(ctx, screen: EspScreen) -> str:
@@ -138,6 +139,9 @@ async def state_for(ctx, screen: EspScreen, now: datetime | None = None) -> dict
         # An alert whose words the screen cannot draw still shows as an alert.
         out["alert"] = sent(live[0].title, MAX_ALERT, locale) or word(locale, "esp_alert")
         out["critical"] = live[0].severity == "critical"
+    if gathered.sports:
+        game = gathered.sports[0]
+        out["sports"] = sent(f"{game.label} {game.value}".strip(), MAX_SPORTS, locale)
     if gathered.presence.asleep is not None:
         out["night"] = bool(gathered.presence.asleep)
     return out

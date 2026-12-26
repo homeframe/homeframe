@@ -6,7 +6,7 @@
  * the bytes they save. A feature that is only ever opened by a person (music
  * mode's screen, the kitchen's recipe book and meal plan, the generic detail
  * screen, the calendar and its event editor, the music page, the media center,
- * the bedside's and the menu's rarer sheets), only once a camera goes live (its
+ * the bedside's and the menu's rarer sheets, a task's details), only once a camera goes live (its
  * player), or only once a screen rests (the ambient and photo faces), is the
  * exception: it is a dynamic `import()` of its own chunk, so
  * the start-up bundle does not carry it. Its styles can stay out the same way
@@ -30,9 +30,12 @@ const parts = [];
  *
  * @param {string} name for the log
  * @param {() => Promise<object>} load the dynamic `import()`
+ * @param {object} [options]
+ * @param {boolean} [options.first] fetched ahead before the others: a part a
+ *   tap on almost any board reaches (one thing's sheet, #321)
  * @returns {{ name: string, readonly loaded: object | null, load: () => Promise<object> }}
  */
-export function lazyPart(name, load) {
+export function lazyPart(name, load, { first = false } = {}) {
   let module = null;
   let pending = null;
   const part = {
@@ -52,7 +55,8 @@ export function lazyPart(name, load) {
       return pending;
     },
   };
-  parts.push(part);
+  if (first) parts.unshift(part);
+  else parts.push(part);
   return part;
 }
 

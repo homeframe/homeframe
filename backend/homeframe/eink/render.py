@@ -656,7 +656,7 @@ def _events(c: Canvas, face: Face, x: int, y: int, w: int, bottom: int, s: float
 
 def _house(c: Canvas, face: Face, x: int, y: int, w: int, bottom: int, s: float) -> None:
     heading_y = y
-    y += _heading(c, say("home"), x, y, s)
+    y += _heading(c, face.list_name or say("home"), x, y, s)
     if face.page is not None and face.page[1] > 1:
         # Which page of the list this is, on the heading's line: "2/3".
         c.text((x + w, heading_y), f"{face.page[0] + 1}/{face.page[1]}",
@@ -948,21 +948,39 @@ def render_paged(face: Face, spec: Spec, theme: Style | None = None, *,
     """The face with its house list a page at a time (eink/pages.py): page
     `page` of however many the list needs here, and that count. A list that
     fits, a strip (it shows one line) or a face with no room for the list is
-    one page, drawn as `render` draws it. A page past the last is the first."""
+    one page, drawn as `render` draws it. A page past the last is the first.
+
+    A board with named pages (#305, `face.named`) has a list per page, each
+    under its own name, and each a page at a time when it is long: the pages
+    are its named pages' in turn, the first (home) first."""
+    named = [n for n in face.named if n.states] or face.named
+    lists = [(n.name, n.states) for n in named] if named else [(None, face.states)]
+    # How many lines fit, measured on the longest list: one drawn in full says
+    # nothing about the room left after it.
+    longest = max((states for _, states in lists), key=len)
     rows: list[int] = []
     token = _HOUSE_ROWS.set(rows)
     try:
-        image = render(face, spec, theme, large_text=large_text)
+        image = render(replace(face, states=longest), spec, theme, large_text=large_text)
     finally:
         _HOUSE_ROWS.reset(token)
     fits = max(rows, default=0)
-    if spec.layout == "strip" or fits == 0 or len(face.states) <= fits:
-        return image, 1
-    count = math.ceil(len(face.states) / fits)
-    page = page if 0 <= page < count else 0
-    paged = replace(face, states=face.states[page * fits:(page + 1) * fits],
-                    page=(page, count))
-    return render(paged, spec, theme, large_text=large_text), count
+    if spec.layout == "strip" or fits == 0:
+        lists = lists[:1]
+        fits = max(fits, len(lists[0][1]), 1)
+    pages = [
+        (name, states[at:at + fits])
+        for name, states in lists
+        for at in range(0, max(len(states), 1), fits)
+    ]
+    if len(pages) == 1 and lists[0][0] is None:
+        if longest is face.states:
+            return image, 1
+        return render(face, spec, theme, large_text=large_text), 1
+    page = page if 0 <= page < len(pages) else 0
+    name, states = pages[page]
+    paged = replace(face, states=states, page=(page, len(pages)), list_name=name)
+    return render(paged, spec, theme, large_text=large_text), len(pages)
 
 
 def render_pairing(code: str, spec: Spec, *, hint: str = "") -> Image.Image:

@@ -42,6 +42,9 @@ class AppHouseTest(unittest.TestCase):
         # the living room's own, as a new TV there gets them (backend tv/defaults.py)
         self.assertTrue(all(e.startswith("light.living_room") for e in config["room_lights"]))
         self.assertEqual(config["ha_transport"], "proxy")
+        # The Pages row (#309): two pages at least, each of entities the house has.
+        self.assertGreaterEqual(len(config["pages"]), 2)
+        self.assertTrue(all(t["entity"] in self.house["states"] for p in config["pages"] for t in p["tiles"]))
 
     def test_pictures_and_art_are_all_there(self):
         for name in self.house["pictures"]:

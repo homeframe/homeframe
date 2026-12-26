@@ -532,6 +532,7 @@
     <string name="mm_mute">Stumm</string>
     <string name="mm_unavailable">Nicht verfügbar</string>
     <string name="mm_room_playing">"Läuft  ·  OK zum Entfernen"</string>
+    <string name="mm_room_cannot_join">"Kann nicht beitreten  ·  Lautsprecher neu starten"</string>
     <string name="mm_room_not_in">"Nicht dabei  ·  OK zum Hinzufügen"</string>
     <string name="mm_room_tv_sound">"  ·  TV-Ton"</string>
     <string name="mm_this_tv">"  (dieser TV)"</string>
@@ -654,4 +655,28 @@
     <string name="live_tuning">Wird eingeschaltet…</string>
     <string name="live_keys">Hoch und runter wechselt den Sender · Zurück geht zum Start</string>
     <string name="live_demo">Das Demo-Haus hat kein Tunarr, darum läuft hier nichts.</string>
+    <string name="sports_vs">%1$s gegen %2$s</string>
+    <string name="sports_at">%1$s bei %2$s</string>
+    <string name="sports_score">%1$s–%2$s</string>
+    <string name="sports_final">%1$s · Endstand, %2$s</string>
+    <string name="sports_final_plain">%1$s · Endstand</string>
+    <string name="sports_tbd">Zeit offen</string>
+    <string name="settings_sports">Sport auf dem Startbildschirm</string>
+    <string name="live_no_sound">Der Ton dieses Senders wird auf diesem Fernseher nicht unterstützt</string>
+    <string name="pages_empty">Auf dieser Seite gibt es nichts, was der Fernseher schalten kann</string>
+    <string name="settings_saver_face">Bildschirmschoner</string>
+    <string name="saver_face_profile">Wie sein Bildschirmschoner</string>
+    <string name="saver_face_photos">Fotos</string>
+    <string name="saver_face_classic">Uhrzeit und Datum</string>
+    <string name="saver_face_big">Große Uhr</string>
+    <string name="saver_face_analog">Analog</string>
+    <string name="saver_face_word">In Worten (Englisch)</string>
+    <string name="saver_face_flip">Klappzahlenuhr</string>
+    <string name="saver_face_night">Nacht: gedimmt und warm</string>
+    <string name="settings_home_rows">Reihenfolge der Reihen</string>
+    <string name="rows_plex">Plex</string>
+    <string name="rows_apps">Apps</string>
+    <string name="live_guide">Programm</string>
+    <string name="live_group_antenna">Antenne</string>
+    <string name="live_group_home">Eigene Sender</string>
 </resources>

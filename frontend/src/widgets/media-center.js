@@ -58,25 +58,27 @@ import { withBase } from '../core/base.js';
  * pattern — indistinguishable from a card whose status simply had not
  * loaded. */
 const STATUS_LABELS = {
-  available: 'On Plex',
-  partial: 'Some seasons',
-  requested: 'Requested',
-  not_requested: 'Not requested',
+  available: 'mediaCenter.status.available',
+  partial: 'mediaCenter.status.partial',
+  requested: 'mediaCenter.status.requested',
+  not_requested: 'mediaCenter.status.notRequested',
 };
+/** A status's words, or none. */
+const statusWords = (status) => (STATUS_LABELS[status] ? t(STATUS_LABELS[status]) : '');
 
 /** How a chain step reads on the card's progress line. */
 const STEP_LABELS = {
-  check: 'TV',
-  power: 'Power',
-  app: 'Plex app',
-  wait: 'Plex',
-  play: 'Play',
+  check: 'mediaCenter.step.check',
+  power: 'mediaCenter.step.power',
+  app: 'mediaCenter.step.app',
+  wait: 'mediaCenter.step.wait',
+  play: 'mediaCenter.step.play',
 };
 
 /** "Power ✓ · Plex app ✓ · Plex ✕" — the step log as one compact line. */
 export function stepTrail(steps) {
   return (Array.isArray(steps) ? steps : [])
-    .map((step) => `${STEP_LABELS[step.step] ?? step.step} ${step.ok ? '✓' : '✕'}`)
+    .map((step) => `${STEP_LABELS[step.step] ? t(STEP_LABELS[step.step]) : step.step} ${step.ok ? '✓' : '✕'}`)
     .join(' · ');
 }
 
@@ -93,15 +95,16 @@ export function stepTrail(steps) {
 export const CHAIN_FLOW = ['check', 'power', 'app', 'wait', 'play'];
 /** Through a Homeframe TV's own app (backend media/watch.py, tv_id targets). */
 export const TV_CHAIN_FLOW = ['check', 'find', 'power', 'wake', 'wait', 'play', 'started'];
+/** Each rung's words, by catalog id (said with t() when drawn). */
 export const CHAIN_LABELS = {
-  find: 'Finding it in Plex',
-  wake: 'Waking the TV',
-  started: 'Checking it started',
-  check: 'Checking the TV',
-  power: 'TV + Shield waking',
-  app: 'Plex launching',
-  wait: 'Waiting for the Plex client',
-  play: 'Playing',
+  find: 'mediaCenter.chain.find',
+  wake: 'mediaCenter.chain.wake',
+  started: 'mediaCenter.chain.started',
+  check: 'mediaCenter.chain.check',
+  power: 'mediaCenter.chain.power',
+  app: 'mediaCenter.chain.app',
+  wait: 'mediaCenter.chain.wait',
+  play: 'mediaCenter.chain.play',
 };
 
 /**
@@ -135,7 +138,7 @@ export function chainModel(steps, { running = false, title = '' } = {}) {
   for (const name of flow) {
     const report = byStep.get(name);
     const label =
-      name === 'play' && title ? `Playing ${isolate(title)}` : CHAIN_LABELS[name] ?? name;
+      name === 'play' && title ? t('mediaCenter.chain.playTitle', { title: isolate(title) }) : CHAIN_LABELS[name] ? t(CHAIN_LABELS[name]) : name;
     if (report) {
       rungs.push({
         step: name,
@@ -241,8 +244,8 @@ const mediaCenterWidget = {
       class: ['hd-input', 'hd-mc__input'],
       attrs: {
         type: 'search',
-        placeholder: 'Search movies & TV…',
-        'aria-label': 'Search movies and TV',
+        placeholder: t('mediaCenter.search.placeholder'),
+        'aria-label': t('mediaCenter.search.label'),
         autocomplete: 'off',
       },
     });
@@ -263,7 +266,7 @@ const mediaCenterWidget = {
       },
     });
 
-    const title = el('div', { class: 'hd-mc__title', text: ctx.config?.name || 'Media', attrs: { ...NAME } });
+    const title = el('div', { class: 'hd-mc__title', text: ctx.config?.name || t('mediaCenter.title'), attrs: { ...NAME } });
 
     // The visible door into MUSIC search (§01) — the field above searches
     // Overseerr for video, and on a house without Overseerr it hides, which
@@ -273,7 +276,7 @@ const mediaCenterWidget = {
     const musicButton = el('button', {
       class: ['hd-btn', 'hd-mc__music'],
       attrs: { type: 'button' },
-      children: [iconEl(ICONS.music, { size: 18 }), el('span', { text: 'Find music' })],
+      children: [iconEl(ICONS.music, { size: 18 }), el('span', { text: t('mediaCenter.findMusic') })],
       on: {
         click: (event) => {
           event.stopPropagation();
@@ -302,7 +305,7 @@ const mediaCenterWidget = {
       children: [title, searchForm, musicButton],
     });
 
-    const resultsLabel = el('div', { class: 'hd-mc__label', text: 'Results' });
+    const resultsLabel = el('div', { class: 'hd-mc__label', text: t('mediaCenter.results') });
     const resultsRail = el('div', { class: 'hd-mc__rail' });
     const resultsHost = el('section', {
       class: 'hd-mc__section',
@@ -314,14 +317,14 @@ const mediaCenterWidget = {
     const recentHost = el('section', {
       class: 'hd-mc__section',
       attrs: { hidden: '' },
-      children: [el('div', { class: 'hd-mc__label', text: 'New on Plex' }), recentRail],
+      children: [el('div', { class: 'hd-mc__label', text: t('mediaCenter.newOnPlex') }), recentRail],
     });
 
     const browseList = el('div', { class: 'hd-mc__list' });
-    const crumbTitle = el('span', { class: 'hd-mc__crumb', text: 'On Plex', attrs: { ...NAME } });
+    const crumbTitle = el('span', { class: 'hd-mc__crumb', text: t('mediaCenter.onPlex'), attrs: { ...NAME } });
     const backButton = el('button', {
       class: 'hd-mc__back',
-      attrs: { type: 'button', 'aria-label': 'Back', hidden: '' },
+      attrs: { type: 'button', 'aria-label': t('mediaCenter.back'), hidden: '' },
       children: [iconEl(ICONS.chevronUp, { size: 20 })],
       on: {
         click: (event) => {
@@ -358,7 +361,7 @@ const mediaCenterWidget = {
       onShown: (shown) => { favoritesHost.hidden = !shown; },
     });
     favoritesHost.append(
-      el('div', { class: 'hd-mc__label', text: 'Favorites' }), favorites.root,
+      el('div', { class: 'hd-mc__label', text: t('mediaCenter.favorites') }), favorites.root,
     );
     const refreshFavorites = () => {
       const now = live();
@@ -421,7 +424,7 @@ const mediaCenterWidget = {
       const chip = el('span', {
         class: 'hd-mc__chip',
         attrs: { 'data-status': item.status },
-        text: STATUS_LABELS[item.status] ?? '',
+        text: statusWords(item.status),
       });
       if (!STATUS_LABELS[item.status]) chip.hidden = true;
 
@@ -430,7 +433,7 @@ const mediaCenterWidget = {
         el('div', { class: 'hd-mc__card-title', text: item.title, attrs: { ...NAME } }),
         el('div', {
           class: 'hd-mc__card-year',
-          text: [item.year, item.media_type === 'tv' ? 'Series' : null]
+          text: [item.year, item.media_type === 'tv' ? t('mediaCenter.series') : null]
             .filter(Boolean).join(' · '),
         }),
         chip,
@@ -444,7 +447,7 @@ const mediaCenterWidget = {
         const done = el('button', {
           class: ['hd-mc__request', 'hd-mc__request--queued'],
           attrs: { type: 'button', disabled: 'disabled' },
-          text: 'Queued',
+          text: t('mediaCenter.queued'),
         });
         done.disabled = true;
         return done;
@@ -454,7 +457,7 @@ const mediaCenterWidget = {
         const button = el('button', {
           class: 'hd-mc__request',
           attrs: { type: 'button' },
-          text: 'Request',
+          text: t('mediaCenter.request'),
         });
         button.addEventListener('pointerdown', (event) => event.stopPropagation());
         button.addEventListener('click', async (event) => {
@@ -464,28 +467,28 @@ const mediaCenterWidget = {
           // showing "Requested" would be a lie that costs somebody their
           // film night.
           button.disabled = true;
-          button.textContent = 'Queued';
+          button.textContent = t('mediaCenter.queued');
           button.classList.add('hd-mc__request--queued');
           chip.hidden = false;
           chip.dataset.status = 'requested';
-          chip.textContent = STATUS_LABELS.requested;
+          chip.textContent = statusWords('requested');
           try {
             await live().api?.mediaRequest?.(item.media_type, item.tmdb_id);
-            notify(`Requested ${item.title}`, 'info');
+            notify(t('mediaCenter.requested', { title: item.title }), 'info');
           } catch (error) {
             if ((error?.status === 409 || String(error?.message ?? '').startsWith('409'))) {
               // Someone beat us to it; "Requested" is the truth after all.
-              notify(`${item.title} was already requested`, 'info');
+              notify(t('mediaCenter.alreadyRequested', { title: item.title }), 'info');
               return;
             }
             button.disabled = false;
-            button.textContent = 'Request';
+            button.textContent = t('mediaCenter.request');
             button.classList.remove('hd-mc__request--queued');
             chip.dataset.status = item.status;
-            chip.textContent = STATUS_LABELS[item.status] ?? '';
+            chip.textContent = statusWords(item.status);
             // A Kid or Guest screen is refused (#103): the server's reason in the
             // screen's words ("Ask an adult", core/access.js), said calmly.
-            notify(error?.message ?? 'Request failed',
+            notify(error?.message ?? t('mediaCenter.requestFailed'),
               error?.code === 'not_permitted' ? 'info' : 'error');
           }
         });
@@ -596,19 +599,19 @@ const mediaCenterWidget = {
         // woke but Plex never appeared" is actionable, an apology is not.
         renderChain(chain, chainModel(steps, { running: false, title: item.title }));
         if (body?.ok) {
-          notify(`Playing ${isolate(item.title)} on ${isolate(target.name)}`, 'info');
+          notify(t('mediaCenter.playingOn', { title: isolate(item.title), target: isolate(target.name) }), 'info');
         } else {
           progress.dataset.tone = 'error';
-          progress.textContent = 'Could not start playback';
+          progress.textContent = t('mediaCenter.playFailed');
         }
       } catch (error) {
         renderChain(chain, []);
         if ((error?.status === 409 || String(error?.message ?? '').startsWith('409'))) {
           // The server refused because a chain is already running for that
           // room — someone else's press is mid-flight. Not a rollback.
-          progress.textContent = `Already starting something on ${isolate(target.name)}`;
+          progress.textContent = t('mediaCenter.busy', { target: isolate(target.name) });
         } else {
-          notify(error?.message ?? 'Could not start playback', 'error');
+          notify(error?.message ?? t('mediaCenter.playFailed'), 'error');
         }
       } finally {
         clearInterval(poll);
@@ -626,19 +629,19 @@ const mediaCenterWidget = {
       const query = String(raw ?? '').trim();
       if (!query) return;
       const seq = ++searchSeq;
-      status.textContent = 'Searching…';
+      status.textContent = t('mediaCenter.searching');
       try {
         const body = await live().api?.mediaSearch?.(query);
         if (seq !== searchSeq) return;
         const results = body?.results ?? [];
         resultsRail.replaceChildren(...results.map((item) => card(item)));
         resultsHost.hidden = results.length === 0;
-        status.textContent = results.length ? '' : `Nothing found for “${isolate(query)}”`;
+        status.textContent = results.length ? '' : t('mediaCenter.nothingFound', { query: isolate(query) });
       } catch (error) {
         if (seq !== searchSeq) return;
         resultsHost.hidden = true;
         status.textContent = '';
-        notify(error?.message ?? 'Search failed', 'error');
+        notify(error?.message ?? t('mediaCenter.searchFailed'), 'error');
       }
     }
 
@@ -682,7 +685,7 @@ const mediaCenterWidget = {
         if (body && body.available === false) {
           searchForm.hidden = true;
           status.textContent = ctx.mode === 'edit'
-            ? 'Overseerr is not configured — Settings → Connections.'
+            ? t('mediaCenter.noOverseerr')
             : '';
         }
       })
@@ -698,7 +701,7 @@ const mediaCenterWidget = {
       if (!entityId) return;
       browseHost.hidden = false;
       browseList.replaceChildren(
-        el('div', { class: 'hd-mc__hint', text: 'Loading…' }),
+        el('div', { class: 'hd-mc__hint', text: t('mediaCenter.loading') }),
       );
       try {
         const body = await live().api?.mediaBrowse?.(
@@ -707,7 +710,7 @@ const mediaCenterWidget = {
         renderBrowse(body ?? { children: [] });
       } catch {
         browseList.replaceChildren(
-          el('div', { class: 'hd-mc__hint', text: 'Could not browse the library.' }),
+          el('div', { class: 'hd-mc__hint', text: t('mediaCenter.browseFailed') }),
         );
       }
     }
@@ -715,7 +718,7 @@ const mediaCenterWidget = {
     function renderBrowse(body) {
       crumbTitle.textContent = crumbs.length
         ? body.title || crumbs[crumbs.length - 1].title
-        : body.title || 'On Plex';
+        : body.title || t('mediaCenter.onPlex');
       backButton.hidden = crumbs.length === 0;
 
       const rows = (body.children ?? []).map((child) => {
@@ -749,7 +752,7 @@ const mediaCenterWidget = {
         return row;
       });
       browseList.replaceChildren(
-        ...(rows.length ? rows : [el('div', { class: 'hd-mc__hint', text: 'Nothing here.' })]),
+        ...(rows.length ? rows : [el('div', { class: 'hd-mc__hint', text: t('mediaCenter.empty') })]),
       );
     }
 
@@ -829,7 +832,7 @@ const mediaCenterWidget = {
         ? now.config.cast_targets.filter((id) => typeof id === 'string' && id)
         : [];
       if (!targets.length) {
-        notify('No “play on” targets configured for this card', 'error');
+        notify(t('mediaCenter.noTargets'), 'error');
         return;
       }
       openSheet(t('watch.where', { title: item.title }), targets.map((entityId) => ({
@@ -846,9 +849,9 @@ const mediaCenterWidget = {
                 media_content_type: item.media_content_type,
               },
             });
-            notify(`Playing ${isolate(item.title)} on ${isolate(targetName(now.states, entityId))}`, 'info');
+            notify(t('mediaCenter.playingOn', { title: isolate(item.title), target: isolate(targetName(now.states, entityId)) }), 'info');
           } catch (error) {
-            notify(error?.message ?? 'Could not start playback', 'error');
+            notify(error?.message ?? t('mediaCenter.playFailed'), 'error');
           }
         },
       })));

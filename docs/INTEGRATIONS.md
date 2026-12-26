@@ -20,6 +20,7 @@ what works, then what is not set up yet.
 | Frigate | Settings → Connections → Frigate |
 | Seerr (or Overseerr) | Settings → Connections → Seerr |
 | Mealie | Settings → Connections → Mealie |
+| HDHomeRun (antenna channels) | Settings → Connections → HDHomeRun |
 | Tunarr (live TV channels) | Settings → Connections → Tunarr |
 | Google Calendar, Microsoft 365 calendar | Settings → Calendars & weather (by signing in) |
 | Calendar links (iCal links and CalDAV) | Settings → Calendars & weather |
@@ -72,6 +73,8 @@ Homeframe already keeps:
   went.
 - Mealie: nothing is kept, so it says **Not checked yet** until you press
   **Test**.
+- HDHomeRun: how the last reading of its channels went (Homeframe reads the
+  tuner about every 15 minutes). **Test** asks the tuner for its discover.json.
 - Tunarr: how the last reading of its channels and guide went (Homeframe
   reads it about once a minute for the TVs and tiles). **Test** asks Tunarr
   for its version.

@@ -186,6 +186,7 @@ export function createMockMusicServer({
       commit();
       return ok();
     }),
+    musicModeListen: () => answer(() => ok()),
     musicModeRooms: ({ add = [], remove = [] } = {}) => answer(() => {
       for (const room of session.rooms) {
         if (add.includes(room.id) && room.available) room.in = true;

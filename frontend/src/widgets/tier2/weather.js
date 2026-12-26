@@ -17,23 +17,29 @@ const REFRESH_MS = 15 * 60 * 1000;
 export const weatherWidget = {
   type: 'weather',
   displayName: 'Weather',
+  displayNameKey: 'widget.weather.name',
   category: 'entity',
   defaultSize: { w: 6, h: 5 },
   minSize: { w: 3, h: 3 },
   supportedDomains: ['weather'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Weather', required: true, domains: ['weather'] },
+    { key: 'entity_id', type: 'entity', label: 'Weather',
+      labelKey: 'widget.weather.name', required: true, domains: ['weather'] },
     // Not a title: the header takes the weather entity's own place. This is
     // the label over the *second* reading, so a board says which room the
     // indoor sensor is in.
-    { key: 'name', type: 'text', label: 'Room (labels the inside reading)' },
-    { key: 'forecast', type: 'select', label: 'Forecast', default: 'daily',
+    { key: 'name', type: 'text', label: 'Room (labels the inside reading)',
+      labelKey: 'widget.weather.nameLabel' },
+    { key: 'forecast', type: 'select', label: 'Forecast',
+      labelKey: 'widget.weather.forecast', default: 'daily',
       options: ['daily', 'hourly', 'none'] },
-    { key: 'periods', type: 'number', label: 'Periods shown', default: 5, min: 1, max: 12 },
+    { key: 'periods', type: 'number', label: 'Periods shown',
+      labelKey: 'widget.weather.periods', default: 5, min: 1, max: 12 },
     // A room thermometer beside the sky — "61° outside · 73° inside" is the
     // comparison a person at a desk actually makes, and it frees the board
     // from spending a whole card on a single indoor number.
-    { key: 'inside_entity', type: 'entity', label: 'Inside temperature' },
+    { key: 'inside_entity', type: 'entity', label: 'Inside temperature',
+      labelKey: 'widget.weather.insideEntity' },
   ],
 
   render(ctx) {

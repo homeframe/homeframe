@@ -20,7 +20,7 @@ Other boards are not offered until their wiring can be confirmed.
 
 ## After you change something
 
-The buttons are written into the configuration. After you change the screen's room, or the room's lights, scenes or theme, download the configuration again from the screen's row and install it again from ESPHome. The date, the weather and alerts need nothing: the screen asks for them every minute.
+The buttons are written into the configuration. After you change the screen's room, or the room's lights, scenes or theme, download the configuration again from the screen's row and install it again from ESPHome. The date, the weather and alerts need nothing: the screen asks for them every minute. If the room's board has a **Sports** tile, the screen also shows a line for your teams' game of the moment under the weather (see [Sports scores](sports.md)); adding or removing the tile needs the configuration again too.
 
 ## Common problems
 

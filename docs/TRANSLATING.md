@@ -11,6 +11,8 @@ Homeframe is written in US English, and speaks British English too. Its screens 
 | TV app | `tv-app/app/src/main/res/values/strings.xml` | Android string resources |
 | Tablet app | `tv-app/tablet/src/main/res/values/strings.xml` | Android string resources |
 | E-ink faces, and the basic view for old iPads (`basic_*`, [BASIC-FACE.md](BASIC-FACE.md)) | `backend/homeframe/eink/words.py` (`WORDS`, per language) | plain strings with `{placeholders}` |
+| Widget names and their settings' labels (built-in widgets) | `frontend/src/i18n/en/screens.json` (`widget.*`; the media center's `mediaCenter.widget.*`, `mediaCenter.field.*`) | the widget keeps its English (`displayName`, `label`) and names the id beside it (`displayNameKey`, `labelKey`); `widgetWords()` in `widgets/contract.js` says it in the screen's language |
+| Voice answers (household actions and grants by voice) | `backend/homeframe/voice/action_words.py` (`WORDS`, per language: copy the `en` table under the new tag) | plain strings with `{placeholders}`; `{name!c}` starts the sentence with a capital |
 
 A language is a sibling folder (`frontend/src/i18n/de/screens.json`) or an Android `values-de/strings.xml`. The folder's name is the locale (`ar`, `de`, `pt-BR`). Nothing registers it by hand: `frontend/src/core/i18n.js` finds every `i18n/<locale>/screens.json` when the bundle is built (`import.meta.glob`), and the admin finds every `i18n/<locale>/admin.json` the same way (`admin/components/Shell.tsx`). Each is its own small file in the build, fetched only by a screen or an admin that says that language, so a wall carries English and the one language it speaks, never all of them. A screen paints in English until the file arrives, then redraws.
 

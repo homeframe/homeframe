@@ -42,6 +42,7 @@ from typing import Any
 from homeframe.core.logging import get_logger
 from homeframe.permissions.policy import Refusal
 from homeframe.permissions.voice import VoicePolicy, VoiceVerdict, check_voice, refusal_speech
+from homeframe.voice.action_words import Said, ordinal_said, said_of
 
 log = get_logger(__name__)
 
@@ -454,7 +455,7 @@ class ScopedVoice:
         song = str(body.get("song") or "").strip()[:200]
         panel_id = self._panel_for(body)
         if not song:
-            return {"ok": False, "speech": "Which song?"}
+            return {"ok": False, "speech": Said("song.which")}
         permissions = self._permissions()
         caller = f"panel:{panel_id}" if panel_id else None
         policy = self.policy(panel_id) if panel_id else None
@@ -489,40 +490,42 @@ async def _add_song(ctx: Any, room: str | None, song: str, access: dict[str, Any
     from homeframe.music.mode_link import music_mode_of
 
     if room is None:
-        return {"ok": False, "speech": "I don't know which room this is."}
+        return {"ok": False, "speech": Said("song.noRoom")}
     try:
         player = next((r.player_id for r in music_mode_of(ctx).rooms() if r.id == room), None)
         if player is None:
-            return {"ok": False, "speech": "There's no music in this room."}
+            return {"ok": False, "speech": Said("song.noMusic")}
         players = await ctx.music.command("players/all") or []
         found = next((p for p in players
                       if isinstance(p, dict) and p.get("player_id") == player), None)
         state = (found or {}).get("playback_state") or (found or {}).get("state")
         if state not in ("playing", "paused"):
-            return {"ok": False, "speech": "Nothing is playing here. Start the music first."}
+            return {"ok": False, "speech": Said("song.notPlaying")}
         results = await ctx.music.search(song, limit=1, kinds=["tracks"])
         tracks = (results.get("results") or {}).get("tracks") or []
         if not tracks:
-            return {"ok": False, "speech": f"I couldn't find {song}."}
+            return {"ok": False, "speech": Said("song.notFound", song=song)}
         track = tracks[0]
         uri = str(track.get("uri") or "")
-        said = str(track.get("name") or song)
+        said: str = str(track.get("name") or song)
         if track.get("artist"):
-            said = f"{said} by {track['artist']}"
+            said = Said("song.by", name=said, artist=str(track["artist"]))
         if access.get("level") == "queue":
             added = await music_mode_of(ctx).guests.add(
                 ctx.music, player, uri, "add", str(access.get("who") or "A guest"),
                 int(access.get("limit") or 3),
                 lambda: ctx.music.play(uri, player, enqueue="add", radio_mode=False))
-            line = f" It's {added['in_line']}." if added.get("in_line") else ""
-            return {"ok": True, "speech": f"Added {said}.{line}"}
+            if added.get("position"):
+                place = Said("song.inLine", ordinal=ordinal_said(int(added["position"])))
+                return {"ok": True, "speech": Said("song.addedInLine", song=said, place=place)}
+            return {"ok": True, "speech": Said("song.added", song=said)}
         await ctx.music.play(uri, player, enqueue="add", radio_mode=False)
-        return {"ok": True, "speech": f"Added {said} to the queue."}
+        return {"ok": True, "speech": Said("song.queued", song=said)}
     except GuestRefused as exc:
-        return {"ok": False, "speech": str(exc)}
+        return {"ok": False, "speech": said_of(exc)}
     except MusicError:
         log.warning("scoped_voice_queue_failed", room=room)
-        return {"ok": False, "speech": "I couldn't reach the music right now."}
+        return {"ok": False, "speech": Said("song.unreachable")}
 
 
 def _person_record(ctx: Any, who: str) -> Any:

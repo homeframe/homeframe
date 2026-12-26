@@ -5,6 +5,7 @@ import type { DiscoveredHa, HaTestResult } from '../../api';
 import { StatusLine, useAction } from '../action';
 import { Section } from '../Shell';
 import { Button, ChipButton, Field, Input } from '../ui/ad';
+import { t } from '../../../src/core/i18n.js';
 import { ActionRow, StateChip, forget, usePending, type ConnectionState } from './shared';
 
 // --- Home Assistant --------------------------------------------------------
@@ -17,27 +18,27 @@ import { ActionRow, StateChip, forget, usePending, type ConnectionState } from '
 export function haProblem(result: Pick<HaTestResult, 'reason'>): string {
   switch (result.reason) {
     case 'invalid_url':
-      return 'That address does not look right. It should look like http://homeassistant.local:8123.';
+      return t('admin.homeAssistant.problem.invalidUrl');
     case 'not_ha':
-      return 'Something answered at that address, but it is not Home Assistant. Check the address and the port (usually 8123).';
+      return t('admin.homeAssistant.problem.notHa');
     case 'unreachable':
-      return 'Could not reach Home Assistant at that address. Check it is switched on, and that the address and port are right.';
+      return t('admin.homeAssistant.problem.unreachable');
     case 'timeout':
-      return 'Home Assistant did not answer in time. Check the address, and that this server can reach it on your network.';
+      return t('admin.homeAssistant.problem.timeout');
     case 'ssl':
-      return 'The secure (https) connection failed. Try the http:// address instead, or check Home Assistant’s certificate.';
+      return t('admin.homeAssistant.problem.ssl');
     case 'auth':
-      return 'Home Assistant turned the token down. Make a new long-lived access token and paste all of it.';
+      return t('admin.homeAssistant.problem.auth');
     default:
-      return 'Could not connect to Home Assistant. Check the address and the token, then test again.';
+      return t('admin.homeAssistant.problem.other');
   }
 }
 
 /** "Home Assistant 2026.8.1 — 14 areas, 2 people": what a passing test found. */
 export function haFound(result: HaTestResult): string {
   const counts = [
-    result.areas === undefined ? null : `${result.areas} area${result.areas === 1 ? '' : 's'}`,
-    result.people === undefined ? null : `${result.people} ${result.people === 1 ? 'person' : 'people'}`,
+    result.areas === undefined ? null : t('admin.homeAssistant.found.areas', { count: result.areas }),
+    result.people === undefined ? null : t('admin.homeAssistant.found.people', { count: result.people }),
   ].filter(Boolean);
   return `Home Assistant ${result.ha_version ?? ''}`.trim() + (counts.length ? `, ${counts.join(', ')}` : '');
 }
@@ -46,10 +47,10 @@ export function haFound(result: HaTestResult): string {
 export function signInOutcome(code: string): { tone: 'ok' | 'error'; message: string } | null {
   switch (code) {
     case '': return null;
-    case 'signed-in': return { tone: 'ok', message: 'Signed in with Home Assistant. Connected.' };
-    case 'expired': return { tone: 'error', message: 'That sign-in took too long or was already used. Sign in again.' };
-    case 'refused': return { tone: 'error', message: 'Home Assistant did not finish the sign-in. Try again, or use a long-lived token instead.' };
-    case 'not_admin': return { tone: 'error', message: 'That Home Assistant user is not an administrator. Sign in as one, or use an administrator’s token.' };
+    case 'signed-in': return { tone: 'ok', message: t('admin.homeAssistant.signIn.done') };
+    case 'expired': return { tone: 'error', message: t('admin.homeAssistant.signIn.expired') };
+    case 'refused': return { tone: 'error', message: t('admin.homeAssistant.signIn.refused') };
+    case 'not_admin': return { tone: 'error', message: t('admin.homeAssistant.signIn.notAdmin') };
     default: return { tone: 'error', message: haProblem({ reason: code as HaTestResult['reason'] }) };
   }
 }
@@ -116,19 +117,19 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
   // Supervisor's connection is up, which is what the server already knows.
   const testAddon = () =>
     track('test', () =>
-      run('Testing…', async () => {
+      run(t('admin.homeAssistant.testing'), async () => {
         const info = await api.haStatus();
         setConnected(info.connected);
         setVersion(info.ha_version ?? null);
         if (!info.connected) {
-          throw new Error('Home Assistant is not answering right now. It may be restarting; test again in a minute.');
+          throw new Error(t('admin.homeAssistant.notAnswering'));
         }
-        return `Connected to Home Assistant ${info.ha_version ?? ''}`.trim() + '.';
+        return t('admin.homeAssistant.connectedTo', { name: `Home Assistant ${info.ha_version ?? ''}`.trim() });
       }));
 
   const discover = () =>
     track('discover', () =>
-      run('Looking for Home Assistant…', async () => {
+      run(t('admin.homeAssistant.looking'), async () => {
         const { instances } = await api.discoverHa();
         setFound(instances);
         if (instances.length === 1 && instances[0]?.base_url) {
@@ -137,58 +138,58 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
         // An empty result is the everyday case behind a Docker bridge, and the
         // address field is right there — so it is a fact, not a failure.
         return instances.length
-          ? `Found ${instances.length} instance${instances.length > 1 ? 's' : ''}.`
-          : 'Nothing answered on the network. Type the address instead.';
+          ? t('admin.homeAssistant.foundInstances', { count: instances.length })
+          : t('admin.homeAssistant.nothingAnswered');
       }));
 
   // Sign in with Home Assistant (the default, §15.1): the browser goes to Home
   // Assistant's own sign-in page and comes back here with the outcome.
   const signIn = () =>
     track('signin', () =>
-      run('Opening Home Assistant’s sign-in…', async () => {
+      run(t('admin.homeAssistant.opening'), async () => {
         const { authorize_url: to } = await api.startHaSignIn(baseUrl, back);
         window.location.assign(to);
-        return 'Opening Home Assistant’s sign-in…';
+        return t('admin.homeAssistant.opening');
       }));
 
   const test = () =>
     track('test', () =>
-      run('Testing…', async () => {
+      run(t('admin.homeAssistant.testing'), async () => {
         const result = await api.testHa(baseUrl, token);
         if (!result.ok) throw new Error(haProblem(result));
         setTested({ baseUrl, token });
-        return `Connected to ${haFound(result)}. Save to keep it.`;
+        return t('admin.homeAssistant.connectedSave', { found: haFound(result) });
       }));
 
   const save = () =>
     track('save', () =>
-      run('Saving…', async () => {
+      run(t('admin.homeAssistant.saving'), async () => {
         const result = await api.saveHa(baseUrl, token);
-        if (!result.ok) throw new Error('Saved, but the connection failed');
+        if (!result.ok) throw new Error(t('admin.homeAssistant.savedFailed'));
         setToken('');
         setTested(null);
         setConfigured({ base_url: baseUrl });
         setConnected(true);
         setVersion(result.ha_version ?? null);
         onSaved?.();
-        return `Connected and saved. Home Assistant ${result.ha_version}.`;
+        return t('admin.homeAssistant.savedConnected', { version: result.ha_version });
       }));
 
   const forgetHa = () =>
     track('forget', () =>
-      run('Forgetting…', async () => {
+      run(t('admin.homeAssistant.forgetting'), async () => {
         const done = await forget(
           'Home Assistant',
-          'The address and token are removed. Screens stop showing live data until Home Assistant is connected again.',
+          t('admin.homeAssistant.forgetBody'),
           () => api.forgetHa(),
         );
-        if (!done) return 'Nothing changed.';
+        if (!done) return t('admin.homeAssistant.nothingChanged');
         setConfigured(null);
         setConnected(false);
         setVersion(null);
         setToken('');
         setTested(null);
-        return 'Forgotten. Nothing is stored for Home Assistant.';
+        return t('admin.homeAssistant.forgotten');
       }));
 
   const canTest = Boolean(baseUrl && token);
@@ -200,13 +201,13 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
       <Section
         id="connection-ha"
         title="Home Assistant"
-        hint="Homeframe shows and controls what Home Assistant knows."
+        hint={t('admin.homeAssistant.hint')}
         actions={<StateChip state={state} detail={version ? `Home Assistant ${version}` : null} />}
       >
-        <p className="m-0">Connected through the Home Assistant add-on — nothing to set up.</p>
+        <p className="m-0">{t('admin.homeAssistant.viaAddon')}</p>
         <ActionRow>
           <Button onClick={testAddon} disabled={pending !== null} state={pending === 'test' ? 'loading' : 'idle'}>
-            {pending === 'test' ? 'Testing…' : 'Test'}
+            {pending === 'test' ? t('admin.homeAssistant.testing') : t('admin.homeAssistant.test')}
           </Button>
         </ActionRow>
         <StatusLine status={status} />
@@ -218,10 +219,10 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
     <Section
       id="connection-ha"
       title="Home Assistant"
-      hint="Homeframe shows and controls what Home Assistant knows."
+      hint={t('admin.homeAssistant.hint')}
       actions={<StateChip state={state} detail={version ? `Home Assistant ${version}` : null} />}
     >
-      <Field label="Address" hint="Type it, or ask the network with Find it." className="max-w-[32rem]">
+      <Field label={t('admin.homeAssistant.address')} hint={t('admin.homeAssistant.addressHint')} className="max-w-[32rem]">
         <Input
           value={baseUrl}
           placeholder="http://homeassistant.local:8123"
@@ -230,7 +231,7 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
         />
       </Field>
       {found && found.length > 0 && (
-        <div className="hda-chips" aria-label="Instances found on the network">
+        <div className="hda-chips" aria-label={t('admin.homeAssistant.instances')}>
           {found.map((instance) => (
             <ChipButton
               key={`${instance.name}-${instance.base_url}`}
@@ -249,7 +250,7 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
 
       <ActionRow>
         <Button onClick={discover} disabled={pending !== null} state={pending === 'discover' ? 'loading' : 'idle'}>
-          {pending === 'discover' ? 'Looking…' : 'Find it'}
+          {pending === 'discover' ? t('admin.homeAssistant.looks') : t('admin.homeAssistant.find')}
         </Button>
         {!useToken ? (
           <Button
@@ -258,30 +259,30 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
             disabled={!baseUrl || pending !== null}
             state={pending === 'signin' ? 'loading' : 'idle'}
           >
-            {pending === 'signin' ? 'Opening…' : viaOAuth ? 'Sign in again' : 'Sign in with Home Assistant'}
+            {pending === 'signin' ? t('admin.homeAssistant.opens') : viaOAuth ? t('admin.homeAssistant.signInAgain') : t('admin.homeAssistant.signIn')}
           </Button>
         ) : null}
         {configured ? (
           <Button variant="danger" onClick={forgetHa} disabled={pending !== null} state={pending === 'forget' ? 'loading' : 'idle'}>
-            {pending === 'forget' ? 'Forgetting…' : 'Forget'}
+            {pending === 'forget' ? t('admin.homeAssistant.forgetting') : t('admin.homeAssistant.forget')}
           </Button>
         ) : null}
       </ActionRow>
-      {viaOAuth && configured ? <p className="m-0 text-sm text-ink-2">Signed in with Home Assistant. Homeframe renews the sign-in on its own.</p> : null}
+      {viaOAuth && configured ? <p className="m-0 text-sm text-ink-2">{t('admin.homeAssistant.oauthNote')}</p> : null}
 
       {/* The fallback (§15.1): a long-lived token, for a Home Assistant this
           browser cannot reach, or a house that already uses one. */}
       <button type="button" className="hda-btn hda-btn--quiet hda-btn--sm justify-self-start" aria-expanded={useToken} onClick={() => setUseToken((open) => !open)}>
-        {useToken ? 'Sign in with Home Assistant instead' : 'Use a long-lived token instead'}
+        {useToken ? t('admin.homeAssistant.signInInstead') : t('admin.homeAssistant.useToken')}
       </button>
       {useToken ? (
         <>
           <Field
-            label="Long-lived access token"
+            label={t('admin.homeAssistant.token')}
             className="max-w-[32rem]"
             hint={configured && !viaOAuth
-              ? 'A token is stored. Type a new one to replace it.'
-              : 'In Home Assistant: your profile → Security → Create token. Paste all of it.'}
+              ? t('admin.homeAssistant.tokenStored')
+              : t('admin.homeAssistant.tokenHow')}
           >
             <Input
               type="password"
@@ -293,16 +294,16 @@ export function HomeAssistant({ onSaved, back = 'settings' }: { onSaved?: () => 
           </Field>
           <ActionRow>
             <Button onClick={test} disabled={!canTest || pending !== null} state={pending === 'test' ? 'loading' : 'idle'}>
-              {pending === 'test' ? 'Testing…' : 'Test'}
+              {pending === 'test' ? t('admin.homeAssistant.testing') : t('admin.homeAssistant.test')}
             </Button>
             <Button
               variant="primary"
               onClick={save}
               disabled={!canSave || pending !== null}
               state={pending === 'save' ? 'loading' : 'idle'}
-              title={canSave ? undefined : 'Test the connection first'}
+              title={canSave ? undefined : t('admin.homeAssistant.testFirst')}
             >
-              {pending === 'save' ? 'Saving…' : 'Save'}
+              {pending === 'save' ? t('admin.homeAssistant.saving') : t('admin.homeAssistant.save')}
             </Button>
           </ActionRow>
         </>

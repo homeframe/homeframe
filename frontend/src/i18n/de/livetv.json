@@ -1,0 +1,14 @@
+{
+  "liveTv.title": "Jetzt im TV",
+  "liveTv.none": "Keine Sender",
+  "liveTv.unit": "{count, plural, one {Sender} other {Sender}}",
+  "liveTv.nothing": "Nichts läuft",
+  "liveTv.break": "Pause",
+  "liveTv.next": "Als Nächstes um {time}: {title}",
+  "liveTv.watchOn": "Auf {tv} ansehen",
+  "liveTv.noTvs": "Noch kein Homeframe-TV, auf dem es laufen könnte.",
+  "liveTv.starting": "Wird auf {tv} gestartet…",
+  "liveTv.started": "{channel} läuft auf {tv}.",
+  "liveTv.failed": "{tv} hat es nicht übernommen. Prüfe, ob der Fernseher an ist.",
+  "liveTv.empty": "Tunarr hat noch keine Sender."
+}

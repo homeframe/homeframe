@@ -15,7 +15,9 @@
  * - talking over the answer stops it at once, decided here on the screen
  *   (barge-in.js, the same for every backend): playback stops, the server is
  *   told `stop` and the provider stops talking; the provider's own
- *   `interrupt`, when it hears it first, does the same;
+ *   `interrupt`, when it hears it first, does the same. The `stop` says how
+ *   much of the answer this speaker played (`played_ms`), so the provider's
+ *   history holds only what the person heard (#325);
  * - the edge light and the pill are the satellite's (`homeframe-voice`
  *   events, voice-indicator.js): Listening… while it listens, the answer's
  *   words while it speaks;
@@ -32,10 +34,14 @@
  *   is no secure context, so it has no `getUserMedia`. The app's satellite
  *   hands its own microphone's sound in (`window.__hfMic`, `hostMic` below;
  *   tablet voice/RealtimeHandOver.kt, ios-app Voice/RealtimeHandOver.swift).
- *   That sound has no echo cancellation, so while an answer plays it is held
- *   back, the last few chunks kept: talking over the answer, decided here as
- *   always, sends them after the `stop`, and the provider never hears its own
- *   answer as someone talking.
+ *   The app says whether that sound is echo-cancelled (`aec`).
+ *
+ * - The provider never hears the answer itself (#328, mic-gate.js): while it
+ *   sounds, and for a short tail after, the microphone's sound is held on
+ *   the screen. With echo cancellation the person can still talk over it,
+ *   decided here; without (or with the screen's Talk over answers off), the
+ *   screen waits for its answer to finish. Follow-up listening starts when
+ *   the answer finished on this speaker, not when the server says it ended.
  *
  * The provider's key never reaches the screen: the page talks to Homeframe,
  * which talks to the provider. When the server refuses the session (no key,
@@ -45,8 +51,9 @@
  */
 
 import { wsUrl } from '../core/base.js';
-import { createBargeIn, FOLLOW_UP_MS } from './barge-in.js';
+import { FOLLOW_UP_MS } from './barge-in.js';
 import { fromPcm16, openMic } from './intercom-audio.js';
+import { createMicGate, DUPLEX_TAIL_MS, HALF_TAIL_MS } from './mic-gate.js';
 
 export const REALTIME_EVENT = 'homeframe-realtime';
 const VOICE_EVENT = 'homeframe-voice';
@@ -63,15 +70,12 @@ const EARLY_CHUNKS = 64;
  */
 export const END_GRACE_MS = 1200;
 
-/** Held while an answer plays, from a microphone without echo cancellation: about a third of a second. */
-export const HELD_CHUNKS = 6;
-
 /**
  * The app's microphone (`mic: 'host'`): the app calls `window.__hfMic` with a
  * list of base64 chunks of 16 kHz mono PCM16 and hears 1 while it listens.
  * Once closed it is gone, and the app hears that the conversation ended.
  */
-export function hostMic(win, onChunk) {
+export function hostMic(win, onChunk, detail = {}) {
   const take = (list) => {
     for (const text of Array.isArray(list) ? list : []) {
       const raw = win.atob(String(text));
@@ -86,7 +90,7 @@ export function hostMic(win, onChunk) {
   };
   win.__hfMic = take;
   return Promise.resolve({
-    echoCancelled: false,
+    echoCancelled: detail?.aec === true,
     close() { if (win.__hfMic === take) win.__hfMic = null; },
   });
 }
@@ -96,7 +100,7 @@ export function asksBack(text) {
   return /[?？؟]\s*$/.test(String(text || ''));
 }
 
-export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUIET_MS } = {}) {
+export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUIET_MS, clock = () => Date.now() } = {}) {
   let live = null;
 
   function say(state, text = '') {
@@ -115,8 +119,14 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     const session = {
       socket, speaker, ended: false, opened: false, playing: new Set(), playAt: 0,
       early: [], quiet: null, said: '', microphone: null, followUp: 'always', ending: null,
-      held: [],
+      clips: [], answerOver: false,
+      talkOver: 'auto', echoCancelled: detail?.mic === 'host' ? detail?.aec === true : true, gate: null,
     };
+    // The screen's choice (the server's `hello`) and its microphone's echo cancellation.
+    const regate = () => {
+      session.gate = createMicGate({ choice: session.talkOver, echoCancelled: session.echoCancelled, clock });
+    };
+    regate();
     live = session;
     win.__hfRealtime = session;
     say('listening');
@@ -166,6 +176,9 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
       node.connect(speaker.destination);
       const now = speaker.currentTime;
       if (session.playAt < now) session.playAt = now + 0.05;
+      // The first sound of the next answer: the count of what was heard starts again.
+      if (session.answerOver) { session.clips = []; session.answerOver = false; }
+      session.clips.push({ at: session.playAt, duration: clip.duration });
       node.start(session.playAt);
       session.playAt += clip.duration;
       session.playing.add(node);
@@ -178,15 +191,29 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     // pause long enough to be the start of the next answer.
     let dropping = false;
     let droppedAt = 0;
+    // The speaker's own delay: the answer is still coming out after the page played it.
+    const lag = () => Number(speaker.outputLatency || speaker.baseLatency || 0);
+    // How much of this answer came out of the speaker, in ms: the provider's
+    // history is cut to it (OpenAI, `conversation.item.truncate`, #325).
+    const playedMs = () => {
+      const heardTo = speaker.currentTime - lag();
+      let seconds = 0;
+      for (const clip of session.clips) seconds += Math.min(clip.duration, Math.max(0, heardTo - clip.at));
+      return Math.round(seconds * 1000);
+    };
+    // The answer stops; the server hears how much of it was played.
     const talkedOver = () => {
+      const played = playedMs();
+      session.answerOver = true;
       dropping = true;
       droppedAt = Date.now();
       stopPlaying();
       session.said = '';
       say('listening');
+      if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'stop', played_ms: played }));
     };
-    const barge = createBargeIn();
-    const answering = () => session.playing.size > 0 || speaker.currentTime < session.playAt;
+    const answering = () => session.playing.size > 0 || speaker.currentTime < session.playAt + lag();
+    const tailMs = () => (session.gate.mode === 'half' ? HALF_TAIL_MS : DUPLEX_TAIL_MS);
 
     socket.onopen = () => {
       session.opened = true;
@@ -211,6 +238,8 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
       try { message = JSON.parse(event.data); } catch { return; }
       if (message?.type === 'hello') {
         session.followUp = message.follow_up === 'always' ? 'always' : 'asked';
+        const choice = ['on', 'off'].includes(message.talk_over) ? message.talk_over : 'auto';
+        if (choice !== session.talkOver) { session.talkOver = choice; regate(); }
       } else if (message?.type === 'interrupt') {
         if (answering()) talkedOver();
       } else if (message?.type === 'said') {
@@ -218,7 +247,9 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
         if (session.playing.size) say('replying', session.said);
       } else if (message?.type === 'done') {
         dropping = false;
-        const left = Math.max(0, session.playAt - speaker.currentTime);
+        session.answerOver = true;
+        // Until the answer finished on this speaker, and its echo with it.
+        const left = Math.max(0, session.playAt + lag() - speaker.currentTime) + tailMs() / 1000;
         const over = session.followUp === 'asked' && session.spoke && !asksBack(session.said);
         session.spoke = false;
         if (over) {
@@ -246,30 +277,28 @@ export function createRealtimeVoice({ win = window, mic = openMic, quietMs = QUI
     try {
       session.microphone = await listen(win, (chunk) => {
         if (session.ended) return;
-        const over = answering();
-        const heard = barge.hear(chunk, over);
-        if (heard === 'barge-in') {
+        const heard = session.gate.hear(chunk, answering());
+        if (heard.barge) {
+          // Talked over: the answer stops now; what was said goes up once
+          // the gate is sure it was the person (mic-gate.js).
           talkedOver();
-          if (socket.readyState === 1) socket.send(JSON.stringify({ type: 'stop' }));
-          // What was held back while the answer played starts the new turn.
-          if (socket.readyState === 1) for (const held of session.held) socket.send(held.buffer);
-          session.held = [];
-        } else if (over && session.microphone?.echoCancelled === false) {
-          // The answer itself is in this sound: not for the provider.
-          session.held.push(chunk);
-          if (session.held.length > HELD_CHUNKS) session.held.shift();
-          return;
         }
-        session.held = [];
-        if (heard && session.opened) {
+        if (heard.speech && session.opened) {
           quietAgain();
           // The person, not the answer's echo: the conversation goes on.
-          if (!answering()) stillTalking();
+          stillTalking();
         }
-        if (session.opened && socket.readyState === 1) socket.send(chunk.buffer);
-        else if (session.early.length < EARLY_CHUNKS) session.early.push(chunk);
-      });
+        for (const sound of heard.send) {
+          if (session.opened && socket.readyState === 1) socket.send(sound.buffer);
+          else if (session.early.length < EARLY_CHUNKS) session.early.push(sound);
+        }
+      }, detail);
       if (session.ended) session.microphone.close();
+      else if (typeof session.microphone?.echoCancelled === 'boolean'
+        && session.microphone.echoCancelled !== session.echoCancelled) {
+        session.echoCancelled = session.microphone.echoCancelled;
+        regate();
+      }
     } catch {
       // No microphone in this page: the satellite's own goes to Home Assistant.
       const handBack = () => {

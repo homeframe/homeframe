@@ -56,15 +56,18 @@ export function belongsToRoom(entityIds, registry, areaId) {
 export default {
   type: 'rooms',
   displayName: 'Room rail',
+  displayNameKey: 'widget.rooms.name',
   category: 'system',
   defaultSize: { w: 24, h: 1 },
   minSize: { w: 4, h: 1 },
 
   configSchema: [
-    { key: 'all_label', type: 'text', label: 'Label for everything', default: 'All' },
+    { key: 'all_label', type: 'text', label: 'Label for everything',
+      labelKey: 'widget.rooms.allLabel', default: 'All' },
     // An explicit list wins where a house's areas are messier than its rooms —
     // "Unnamed Room" is a real area on this instance.
-    { key: 'area_ids', type: 'entity-list', label: 'Only these rooms (optional)', default: [] },
+    { key: 'area_ids', type: 'entity-list', label: 'Only these rooms (optional)',
+      labelKey: 'widget.rooms.areaIds', default: [] },
   ],
 
   render(ctx) {

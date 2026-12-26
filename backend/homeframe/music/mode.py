@@ -77,7 +77,7 @@ RECONCILE_EVERY = 30.0
 # A grouping change settles in the speakers before it is checked (seconds).
 RECONCILE_SETTLE = 3.0
 # A repair that did not take is tried again after these (seconds), then the last.
-REPAIR_BACKOFF = (10.0, 30.0, 60.0, 120.0, 300.0)
+REPAIR_BACKOFF = (30.0, 60.0, 120.0, 300.0, 600.0)
 # The session commands kept for the admin's log (GET /api/music/mode/log).
 COMMAND_LOG_SIZE = 200
 # A silent stream (see `_stream_stall`): how long a suspect has to last before
@@ -145,6 +145,7 @@ class HouseLink(Protocol):
     async def speaker_join(self, leader: str, members: list[str]) -> str | None: ...
     async def speaker_unjoin(self, player_id: str) -> str | None: ...
     def speaker_members(self, player_id: str) -> list[str] | None: ...
+    def speaker_plays_tv(self, player_id: str) -> bool: ...
     async def watch_speakers(self, player_ids: list[str], on_change: Any) -> None: ...
     async def unwatch_speakers(self) -> None: ...
 
@@ -259,6 +260,9 @@ class MusicMode:
         self._runner: asyncio.Task | None = None
         self._ticker: asyncio.Task | None = None
         self._tasks: set[asyncio.Task] = set()
+        # "Listen with <room>": a speaker joined to a home theater's TV sound, outside
+        # any session: member room id -> {"with", "problem", "fails", "task"}.
+        self._listen: dict[str, dict[str, Any]] = {}
         self._tv_opening: asyncio.Task | None = None
         self._tv_closing: asyncio.Task | None = None
         self._soundbar_watch = SOUNDBAR_WATCH
@@ -299,6 +303,10 @@ class MusicMode:
         # The reconciler: when it last looked, and each repair's failures and next try.
         self._last_reconcile: float | None = None
         self._repairs: dict[str, dict[str, float]] = {}
+        # Rooms whose join the speaker itself refused: player -> "join_failed", or
+        # "join_unseen" (a Sonos UPnP 501: it cannot see the other speakers). The room
+        # stays chosen, so it rejoins once it can, but it is not playing and says why.
+        self._join_problems: dict[str, str] = {}
         # The silent-stream watch: the current suspect, the restart in flight,
         # when the last restart was and how many each track has had.
         self._suspect: dict[str, Any] | None = None
@@ -735,11 +743,16 @@ class MusicMode:
                 playing = session_playing and room.player_id in grouped
             else:
                 playing = inside and their_state == "playing"
+            problem = self._join_problems.get(room.player_id) if inside else None
+            if problem:
+                playing = False
             rooms.append({
                 "id": room.id, "name": room.name, "in": inside,
                 "available": self._available(room), "audio": room.audio, "tv": room.tv,
                 "volume": volume, "muted": bool(player.get("volume_muted")),
                 "playing": playing,
+                # Why a chosen room is not playing ("join_failed", "join_unseen"), or None.
+                "problem": problem,
             })
             if inside and isinstance(volume, int | float):
                 levels.append(int(volume))
@@ -772,6 +785,7 @@ class MusicMode:
             "repeat": str((queue or {}).get("repeat_mode") or "off"),
             "started_at": self._started_at if self._active else None,
             "consistency": self.consistency(membership),
+            "listen_with": self._listen_view(),
             # "Follow me": None while the household switch is off (music/follow.py).
             "follow": self.follow.view(),
             # A wall screen's sound as a source: None while the household
@@ -781,6 +795,118 @@ class MusicMode:
             # The server's clock as this was sent: screens draw the position on it.
             "now": round(now, 3),
         }
+
+    # --- listening with a room's TV sound -----------------------------------------
+
+    def _plays_tv(self, room: RoomSetting) -> bool:
+        reader = getattr(self._link, "speaker_plays_tv", None)
+        if reader is None or room.audio != "speaker":
+            return False
+        try:
+            return bool(reader(room.player_id))
+        except Exception:  # noqa: BLE001 - no reading: no offer
+            return False
+
+    def _listen_view(self) -> dict[str, Any]:
+        """`offers`: the rooms whose TV sound another speaker can join (a Sonos
+        home theater on its TV input; no session running: a session's group is
+        its own). `listening`: the speakers that joined one, or are trying to."""
+        offers = []
+        if not self._active:
+            offers = [{"room": r.id, "name": r.name} for r in self.rooms()
+                      if self._available(r) and self._plays_tv(r)]
+        listening = []
+        for member_id, entry in self._listen.items():
+            member, source = self._room_or_none(member_id), self._room_or_none(entry["with"])
+            if member is None or source is None:
+                continue
+            if not entry["problem"]:
+                reader = getattr(self._link, "speaker_members", None)
+                seen = None
+                if reader is not None:
+                    with contextlib.suppress(Exception):
+                        seen = reader(source.player_id)
+                if seen and member.player_id not in seen:
+                    continue  # it left (the movie ended): nothing to show
+            listening.append({"room": member_id, "with": entry["with"],
+                              "problem": entry["problem"]})
+        return {"offers": offers, "listening": listening}
+
+    def _room_or_none(self, room_id: str) -> RoomSetting | None:
+        return next((r for r in self.rooms() if r.id == room_id), None)
+
+    async def listen_with(self, room_id: str, source_id: str) -> dict[str, Any]:
+        """Join `room_id`'s speaker to `source_id`'s TV sound (a home theater is
+        the group's leader; leaving never touches it). A failed join is kept,
+        shown as failing, and retried with `REPAIR_BACKOFF`."""
+        await self._ensure_rooms()
+        member, source = self._room(room_id), self._room(source_id)
+        if self._active:
+            raise ModeError("Stop the music first: its speakers are grouped for it",
+                            code="session_active", status=409)
+        if member.audio != "speaker" or member.id == source.id or not self._available(member):
+            raise ModeError("That room cannot listen along", code="cannot_listen", status=409)
+        if not self._plays_tv(source):
+            raise ModeError(f"{source.name} is not playing its TV", code="not_playing_tv",
+                            status=409)
+        old = self._listen.pop(member.id, None)
+        if old and old.get("task"):
+            old["task"].cancel()
+        self._listen[member.id] = {"with": source.id, "problem": None, "fails": 0, "task": None}
+        await self._listen_join(member.id)
+        await self.push(force=True)
+        return self.state()
+
+    async def stop_listening(self, room_id: str) -> dict[str, Any]:
+        """Take the speaker out of the group; the home theater plays on."""
+        entry = self._listen.pop(room_id, None)
+        if entry is None:
+            return self.state()
+        if entry.get("task"):
+            entry["task"].cancel()
+        member = self._room(room_id)
+        problem = await self._link.speaker_unjoin(member.player_id)
+        if problem is not None:
+            log.info("music_mode_listen_unjoin_failed", room=room_id, error=problem)
+        await self.push(force=True)
+        return self.state()
+
+    async def _listen_join(self, member_id: str) -> None:
+        entry = self._listen.get(member_id)
+        member = self._room_or_none(member_id)
+        source = self._room_or_none(entry["with"]) if entry else None
+        if entry is None or member is None or source is None:
+            return
+        problem = await self._link.speaker_join(source.player_id, [member.player_id])
+        if problem is None:
+            entry.update(problem=None, fails=0)
+            log.info("music_mode_listen_joined", room=member_id, source=source.id)
+            return
+        code = "join_unseen" if "UPnP error code 501" in problem else "join_failed"
+        entry["problem"] = code
+        step = REPAIR_BACKOFF[min(entry["fails"], len(REPAIR_BACKOFF) - 1)]
+        entry["fails"] += 1
+        log.warning("music_mode_listen_failed", room=member_id, source=source.id, error=problem,
+                    reason=code, attempt=entry["fails"], retry_in=step)
+        task = None
+        with contextlib.suppress(RuntimeError):
+            task = asyncio.get_running_loop().create_task(self._listen_retry(member_id, step))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+        entry["task"] = task
+
+    async def _listen_retry(self, member_id: str, wait: float) -> None:
+        await asyncio.sleep(wait)
+        entry = self._listen.get(member_id)
+        source = self._room_or_none(entry["with"]) if entry else None
+        if entry is None or source is None or self._active:
+            return
+        if not self._plays_tv(source):
+            self._listen.pop(member_id, None)  # the movie is over: nothing to join
+        else:
+            await self._listen_join(member_id)
+        self._mark()
+        await self.push(force=True)
 
     def _screen_sound(self) -> dict[str, Any] | None:
         try:
@@ -1363,9 +1489,21 @@ class MusicMode:
             for member in missing:
                 self._native[member] = leader
             self._save()
+            for member in missing:
+                self._join_problems.pop(member, None)
             log.info("music_mode_grouped_natively", leader=leader, members=missing)
         else:
-            log.warning("music_mode_group_failed", leader=leader, members=missing, error=problem)
+            # A Sonos that lost sight of its household answers UPnP 501 "Action Failed".
+            code = "join_unseen" if "UPnP error code 501" in problem else "join_failed"
+            fresh = [m for m in missing if self._join_problems.get(m) != code]
+            for member in missing:
+                self._join_problems[member] = code
+            attempts = max((int((self._repairs.get(m) or {}).get("fails", 0)) for m in missing),
+                           default=0)
+            # Once, then once per backoff step (the reconciler only asks when one is due).
+            (log.warning if fresh else log.info)(
+                "music_mode_group_failed", leader=leader, members=missing, error=problem,
+                reason=code, attempt=attempts + 1)
         return problem
 
     # --- the reconciler -----------------------------------------------------------
@@ -1417,14 +1555,19 @@ class MusicMode:
             for player in list(self._repairs):
                 if player not in m["missing"] and player not in m["extra"]:
                     self._repairs.pop(player, None)
+            for player in list(self._join_problems):
+                if player not in m["missing"]:
+                    self._join_problems.pop(player, None)
             if not (m["missing"] or m["extra"] or m["foreign"]):
                 return self.consistency(m)
-            log.warning("music_mode_drift", reason=reason, source=m["source"],
-                        missing=self._room_ids(m["missing"]), extra=self._room_ids(m["extra"]),
-                        foreign=m["foreign"])
             leader = self._leader
             joining = [p for p in m["missing"] if self._due(p, now)]
             leaving = [p for p in m["extra"] if self._due(p, now)]
+            # A drift every check sees but nothing is due to repair is not news again.
+            (log.warning if joining or leaving or m["foreign"] else log.debug)(
+                "music_mode_drift", reason=reason, source=m["source"],
+                missing=self._room_ids(m["missing"]), extra=self._room_ids(m["extra"]),
+                foreign=m["foreign"])
             if joining and leader:
                 await self._soft("players/cmd/group_many",
                                  {"target_player": leader, "child_player_ids": joining})
@@ -1558,6 +1701,8 @@ class MusicMode:
                 # woken twice, one removal left it in), 2026-11-27.
                 if room.id in self._rooms_in or not self._available(room):
                     continue
+                self._repairs.pop(room.player_id, None)
+                self._join_problems.pop(room.player_id, None)
                 await self._snapshot(room)
                 quiet = (join_levels or {}).get(room.id)
                 if quiet is not None:

@@ -21,7 +21,14 @@ fun decodeBundle(raw: String): Bundle? = runCatching { json.decodeFromString<Bun
     val albums: List<String> = listOf("bundled"), val interval_seconds: Int = 20, val effect: String = "crossfade_pan",
     val timeout_minutes: Int = 10, val show_weather: Boolean = true, val show_next_event: Boolean = true,
     val memories: Boolean = false,
+    /** The screensaver profile's clock face (#312), "" for photos (ClockFaces). */
+    val clock_face: String = "",
+    /** The house's time zone for the clock faces; "" the TV's own. */
+    val time_zone: String = "",
 )
+/** One of the room board's named pages (#309): its name and the tiles a TV shows on it. */
+@Serializable data class BoardTile(val entity: String = "", val label: String = "")
+@Serializable data class BoardPage(val name: String = "", val tiles: List<BoardTile> = emptyList())
 /**
  * The photo rules a TV's slideshow follows (#240): [no_repeats] (no picture again until each has had its turn),
  * [ordered] (the list's order is the server's: start at the top), [whole] (the kids' drawings, shown uncropped).
@@ -64,6 +71,14 @@ data class TvConfig(
     val coming_soon: Boolean = false,
     /** The Live TV row: Tunarr's channels, now and next (LiveTvUi.kt); shown only once Tunarr has some. */
     val live_tv: Boolean = true,
+    /** A followed team's game in the home screen's info card (Sports.kt); this TV can hide it. */
+    val show_sports: Boolean = true,
+    /** Its own screensaver (#312): "" its screensaver's, "photos", or a clock face (ClockFaces). */
+    val clock_face: String = "",
+    /** The home screen's rows, top first (#310): "plex", "live_tv", "apps" (HomeRows). */
+    val home_rows: List<String> = listOf("plex", "live_tv", "apps"),
+    /** The room board's named pages (#309), none for a board of one page (PagesRow). */
+    val pages: List<BoardPage> = emptyList(),
     val color_keys: Map<String, String> = emptyMap(),
     val notes: Boolean = true,
     /** The morning brief's rotating notes ("{pets}" names the pets); empty = the app's own (Morning.NOTES). */

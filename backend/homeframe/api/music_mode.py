@@ -44,6 +44,12 @@ class RoomsBody(BaseModel):
     remove: list[str] = Field(default_factory=list, max_length=64)
 
 
+class ListenBody(BaseModel):
+    room: str = Field(max_length=200)
+    # The room whose TV sound to join; None: stop listening along.
+    source: str | None = Field(default=None, max_length=200)
+
+
 class TransportBody(BaseModel):
     action: Literal["play", "pause", "toggle", "next", "previous", "seek"]
     position: float | None = Field(default=None, ge=0)
@@ -163,29 +169,63 @@ def music_access(permissions: Any, principal: Any, category: str, what: str) -> 
     return permissions.music_access(caller)
 
 
-def guest_refused(exc: Any) -> HTTPException:
-    return HTTPException(exc.status, {"error": str(exc), "code": exc.code,
+def caller_locales(principal: Any) -> tuple[str | None, str | None]:
+    """The person's own language and the screen's, as `house_locale` takes
+    them (`person`, `screen`): a person's account carries the first, a wall
+    or a TV the second. None for what the caller has not chosen."""
+    if isinstance(principal, dict):
+        return None, principal.get("locale") or None
+    kind = type(principal).__name__
+    locale = getattr(principal, "locale", None) or None
+    if kind == "User":
+        return locale, None
+    if kind == "Panel":
+        return None, locale
+    return None, None
+
+
+def guest_refused(exc: Any, ctx: Any = None, by: Any = None) -> HTTPException:
+    """The guest queue's refusal for the glass: said in the language of the
+    screen (or person) that asked, as a voice answer is
+    (voice/action_words.py `request_language`), else the house's; English
+    where it can't be told."""
+    from homeframe.voice.action_words import in_language, said_of
+
+    language = ""
+    if ctx is not None:
+        try:
+            from homeframe.core.locale import house_locale
+            from homeframe.voice.action_words import language_of
+
+            person, screen = caller_locales(by)
+            language = language_of(house_locale(ctx.appearance.get(),
+                                                person=person, screen=screen))
+        except Exception:  # noqa: BLE001 - a refusal is never lost for want of a language
+            language = ""
+    said = in_language(said_of(exc), language)
+    return HTTPException(exc.status, {"error": said, "code": exc.code,
                                       **({"reason": "guest_music"} if exc.code == "not_permitted"
                                          else {})})
 
 
 async def guest_add(mode: MusicMode, access: dict[str, Any], uri: str, enqueue: str,
-                    play) -> dict[str, Any]:
+                    play, ctx: Any = None, by: Any = None) -> dict[str, Any]:
     """A "queue only" sender's add to the session's queue (#67): the end of
     it (or next, where allowed), a song at a time, within the room's limit."""
     from homeframe.music.guest import GuestRefused, check_enqueue
+    from homeframe.voice.action_words import Said
 
     try:
         check_enqueue(enqueue, play_next=bool(access.get("play_next")))
         mode.need_active()
         queue_id = mode.queue_id
         if not queue_id:
-            raise GuestRefused("Music is not playing right now", code="not_active")
+            raise GuestRefused(Said("guestRefused.notActive"), code="not_active")
         added = await mode.guests.add(mode.music, queue_id, uri, enqueue,
                                       str(access.get("who") or "A guest"),
                                       int(access.get("limit") or 3), play)
     except GuestRefused as exc:
-        raise guest_refused(exc) from exc
+        raise guest_refused(exc, ctx, by) from exc
     added.pop("result", None)
     await mode.refresh_queue()
     return {**mode.state(),
@@ -226,6 +266,14 @@ def _session_routes(router: APIRouter, service: Callable[..., MusicMode],
         return await checked(request, mode, by, "rooms", body.model_dump(),
                              lambda: mode.change_rooms(add=body.add, remove=body.remove))
 
+    @router.post("/listen")
+    async def listen(body: ListenBody, request: Request, mode: MusicMode = Depends(service),
+                     by: Any = Depends(principal)) -> dict:
+        return await checked(
+            request, mode, by, "listen", body.model_dump(),
+            lambda: (mode.listen_with(body.room, body.source) if body.source
+                     else mode.stop_listening(body.room)))
+
     @router.post("/transport")
     async def transport(body: TransportBody, request: Request,
                         mode: MusicMode = Depends(service), by: Any = Depends(principal)) -> dict:
@@ -265,7 +313,8 @@ def _session_routes(router: APIRouter, service: Callable[..., MusicMode],
             return await _command(mode, by, "play", args, mode.play(body.uri, body.enqueue))
         # "Queue only" (#67): checked and counted, then the same play.
         return await _command(mode, by, "guest_add", args, guest_add(
-            mode, access, body.uri, body.enqueue, lambda: mode.play(body.uri, body.enqueue)))
+            mode, access, body.uri, body.enqueue, lambda: mode.play(body.uri, body.enqueue),
+            get_context(request), by))
 
     @router.post("/queue")
     async def queue(body: QueueBody, request: Request, mode: MusicMode = Depends(service),

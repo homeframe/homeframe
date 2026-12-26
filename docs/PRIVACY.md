@@ -44,6 +44,16 @@ played recently are kept on your server for the Watch page's row (an id, a
 title and a channel name; dropped after 30 days, cleared at once from the
 Watch page or the admin), and Homeframe never downloads or keeps a video.
 
+Another is the **HDHomeRun guide**, on once you connect an HDHomeRun tuner and
+turned off with one switch under Settings → Connections → HDHomeRun
+(docs/help/hdhomerun.md). About every 15 minutes your server asks SiliconDust,
+the tuner's maker, for what is on the tuner's channels, with the tuner's own
+guide key, as SiliconDust's own app does. SiliconDust sees your server's
+internet address and the tuner the key belongs to. The key is read from the
+tuner each time and never kept. **Find on the network** on the same card asks
+SiliconDust which tuners have reported from your internet address, and only
+when you press it.
+
 ## Community gallery (server, optional)
 
 Off until you turn on **Community gallery** under Features. While it is on,

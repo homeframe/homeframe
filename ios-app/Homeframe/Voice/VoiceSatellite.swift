@@ -24,6 +24,9 @@ protocol VoiceMicrophone: AnyObject {
     /// False when it would not open (no permission, no input on this device).
     func start(onPcm: @escaping @Sendable (Data) -> Void) -> Bool
     func stop()
+    /// Open, and its sound is echo-cancelled (iOS's voice processing): the
+    /// speaker's own sound is taken out of it (realtime voice's `aec`, #325).
+    var echoCancelled: Bool { get }
 }
 
 enum VoiceSound {
@@ -534,15 +537,20 @@ final class VoiceSatellite: ObservableObject {
                 guard let self, let made else { return }
                 self.handOverEnded(made, took: took)
             },
-            now: now)
+            now: now,
+            aec: { [weak self] in
+                guard let self else { return false }
+                return self.micRunning && self.microphone.echoCancelled
+            })
         made = talk
         handOver = talk
         handOverOpen = false
         handedOverAt = now()
         onWake()
-        talk.begin()
-        // Tap to talk has no microphone at rest: it opens for the conversation.
+        // Tap to talk has no microphone at rest: it opens for the conversation,
+        // before the page is told whether its sound is echo-cancelled.
         syncMicrophone()
+        talk.begin()
         // As for Home Assistant: the microphone is the conversation's after the sound.
         if wakeSound {
             speaker.chime(.wake) { [weak self] in if self?.handOver === talk { self?.handOverOpen = true } }

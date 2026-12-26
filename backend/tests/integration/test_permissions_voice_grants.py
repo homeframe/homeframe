@@ -184,6 +184,18 @@ def test_a_grown_up_gives_a_guest_the_lists_for_an_hour(app, admin_client, house
     assert live(app) == []
 
 
+def test_a_grant_is_said_back_in_the_language_it_was_asked_in(app, admin_client, house,
+                                                              guest_mia) -> None:
+    """The success sentence, its length and its time, in German (#241)."""
+    heard(guest_mia, "alex")
+    answer = grant(admin_client, house, access="the lists", duration="90 minutes",
+                   language="de-DE", **SATELLITE)
+    assert answer["ok"] is True, answer
+    assert answer["speech"].startswith(
+        "Okay, Mia darf 1 Stunde und 30 Minuten lang die Listen ändern, bis "), answer
+    assert answer["speech"].endswith(("Uhr vormittags.", "Uhr nachmittags.")), answer
+
+
 @pytest.mark.parametrize(("duration", "minutes"), [
     ("30 minutes", 30), ("half an hour", 30), ("an hour and a half", 90),
     ("two hours", 2 * 60), ("a day", 24 * 60), ("90 minutes", 90)])

@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ getTunarr: vi.fn(), saveTunarr: vi.fn(), forgetTunarr: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getTunarr: vi.fn(), saveTunarr: vi.fn(), forgetTunarr: vi.fn(), tunarrOptions: vi.fn() }));
 vi.mock('../../api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../api')>();
   return { ...real, api: { ...real.api, ...mocks } };
@@ -43,5 +43,29 @@ describe('Tunarr', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Disconnect' }));
     expect(await screen.findByText(/Disconnected/)).toBeTruthy();
     expect(mocks.forgetTunarr).toHaveBeenCalled();
+  });
+
+  it('converts channel sound by default, and can turn it off', async () => {
+    mocks.getTunarr.mockResolvedValue({ configured: true, base_url: 'http://tunarr.example:8000', version: '2026.12.1', convert_sound: true, sound_available: true });
+    mocks.tunarrOptions.mockResolvedValue({ configured: true, base_url: 'http://tunarr.example:8000', version: '2026.12.1', convert_sound: false, sound_available: true });
+    render(<Tunarr />);
+    const box = await screen.findByLabelText('Convert channel sound so every TV can play it');
+    expect((box as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(box);
+    expect(await screen.findByText(/Saved\. The TVs use it within a minute\./)).toBeTruthy();
+    expect(mocks.tunarrOptions).toHaveBeenCalledWith({ convert_sound: false });
+    expect((screen.getByLabelText('Convert channel sound so every TV can play it') as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('says when this server has no ffmpeg to convert with', async () => {
+    mocks.getTunarr.mockResolvedValue({ configured: true, base_url: 'http://tunarr.example:8000', version: '2026.12.1', convert_sound: true, sound_available: false });
+    render(<Tunarr />);
+    expect(await screen.findByText(/This server has no ffmpeg/)).toBeTruthy();
+  });
+
+  it('shows no sound option until Tunarr is connected', async () => {
+    render(<Tunarr />);
+    await screen.findByLabelText(/Address/);
+    expect(screen.queryByLabelText('Convert channel sound so every TV can play it')).toBeNull();
   });
 });

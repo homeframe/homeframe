@@ -17,15 +17,25 @@ import { useAction, StatusLine } from './action';
 import { Section } from './Shell';
 import { Button, Chip, Empty, Field, Input, Note, RowForm, Select } from './ui/ad';
 
-/** "Sun, Dec 27, 10:00 AM" in the admin's language; the day alone when the hour is not set. */
-function when(start: string, timeKnown: boolean): string {
+/**
+ * "Sun, Dec 27, 10:00 AM" in the admin's language, on the house's clock (`zone`,
+ * the server's: a game at 1 PM in New York is 10 AM at home, wherever the admin
+ * is opened from); the day alone when the hour is not set.
+ */
+export function when(start: string, timeKnown: boolean, zone: string | null = null): string {
   const date = new Date(start);
   const day: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
-  return date.toLocaleString(formatLocale(), timeKnown ? { ...day, hour: 'numeric', minute: '2-digit' } : day);
+  const options = timeKnown ? { ...day, hour: 'numeric' as const, minute: '2-digit' as const } : day;
+  try {
+    return date.toLocaleString(formatLocale(), { ...options, timeZone: zone || undefined });
+  } catch {
+    // A zone this browser doesn't know: its own clock.
+    return date.toLocaleString(formatLocale(), options);
+  }
 }
 
-/** The line under a team: what its tile says now, in the admin's words. */
-export function nowWords(team: FollowedTeam): string {
+/** The line under a team: what its tile says now, in the admin's words, on the house's clock. */
+export function nowWords(team: FollowedTeam, zone: string | null = null): string {
   if (team.error && !team.game && !team.next) return t('admin.sports.now.error', { error: team.error });
   const game = team.game;
   const score = game?.score ? `${game.score.team}–${game.score.opponent}` : '—';
@@ -34,13 +44,13 @@ export function nowWords(team: FollowedTeam): string {
   if (team.show === 'next' && game) {
     const other = game.opponent.short || game.opponent.name;
     const against = t(game.home ? 'admin.sports.vs' : 'admin.sports.at', { team: other });
-    const at = when(game.start, game.time_known);
+    const at = when(game.start, game.time_known, zone);
     return t('admin.sports.now.next', {
       when: game.network ? t('admin.sports.on', { when: at, network: game.network }) : at,
       against,
     });
   }
-  if (team.next) return t('admin.sports.now.later', { when: when(team.next.start, team.next.time_known) });
+  if (team.next) return t('admin.sports.now.later', { when: when(team.next.start, team.next.time_known, zone) });
   return t('admin.sports.now.none');
 }
 
@@ -52,6 +62,17 @@ export function matching(teams: ListedTeam[], query: string): ListedTeam[] {
     const said = `${team.name} ${team.short} ${team.abbr}`.toLocaleLowerCase();
     return words.every((word) => said.includes(word));
   });
+}
+
+/**
+ * What the list shows before a search: a college league's AP Top 25 (#316;
+ * the server puts them first, by rank) rather than every school, a few
+ * hundred; any other league, or a search, every team that matches.
+ */
+export function shortlist(teams: ListedTeam[], query: string): { teams: ListedTeam[]; top: boolean } {
+  const found = matching(teams, query);
+  const ranked = query.trim() ? [] : found.filter((team) => team.rank);
+  return ranked.length ? { teams: ranked, top: true } : { teams: found, top: false };
 }
 
 export function Sports() {
@@ -87,7 +108,7 @@ export function Sports() {
     );
     return () => { gone = true; };
   }, [adding, league]);
-  const found = useMemo(() => matching(listed?.teams ?? [], query), [listed, query]);
+  const { teams: found, top } = useMemo(() => shortlist(listed?.teams ?? [], query), [listed, query]);
   if (followed === null) return null;
 
   const leagueName = leagues.find((entry) => entry.id === league)?.name ?? '';
@@ -112,7 +133,7 @@ export function Sports() {
                 <span className="hda-rowitem__meta">
                   {leagues.find((entry) => entry.id === team.league)?.name ?? ''} · {team.source === 'teamtracker' ? t('admin.sports.source.teamtracker') : t('admin.sports.source.espn')}
                 </span>
-                <span className="hda-rowitem__meta" data-sports-now={team.show}>{nowWords(team)}</span>
+                <span className="hda-rowitem__meta" data-sports-now={team.show}>{nowWords(team, followed.zone ?? null)}</span>
               </span>
               <span className="hda-rowitem__actions">
                 <Button variant="quiet" aria-label={t('admin.sports.remove.name', { name: team.name })} onClick={() => unfollow(team)}>
@@ -141,25 +162,29 @@ export function Sports() {
           ) : listed.error ? (
             <Note tone="alert">{t('admin.sports.results.error')}</Note>
           ) : found.length ? (
-            <ul className="hda-rows" aria-label={t('admin.sports.results', { league: leagueName })}>
-              {found.map((team) => (
-                <li key={team.id} className="hda-rowitem">
-                  <span className="hda-rowitem__lead">
-                    <strong dir="auto">{team.name}</strong>
-                    {team.from_home_assistant ? <Chip tone="ok">{t('admin.sports.inHa')}</Chip> : null}
-                  </span>
-                  <span className="hda-rowitem__actions">
-                    {isFollowed(team) ? (
-                      <span className="hda-dim">{t('admin.sports.following')}</span>
-                    ) : (
-                      <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
-                        {t('admin.sports.follow')}
-                      </Button>
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              {top ? <p className="hda-dim">{t('admin.sports.results.top')}</p> : null}
+              <ul className="hda-rows" aria-label={t('admin.sports.results', { league: leagueName })}>
+                {found.map((team) => (
+                  <li key={team.id} className="hda-rowitem">
+                    <span className="hda-rowitem__lead">
+                      <strong dir="auto">{team.name}</strong>
+                      {team.rank ? <Chip>{t('admin.sports.rank', { rank: team.rank })}</Chip> : null}
+                      {team.from_home_assistant ? <Chip tone="ok">{t('admin.sports.inHa')}</Chip> : null}
+                    </span>
+                    <span className="hda-rowitem__actions">
+                      {isFollowed(team) ? (
+                        <span className="hda-dim">{t('admin.sports.following')}</span>
+                      ) : (
+                        <Button variant="quiet" aria-label={t('admin.sports.follow.name', { name: team.name })} onClick={() => follow(team)}>
+                          {t('admin.sports.follow')}
+                        </Button>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
           ) : (
             <p className="hda-dim" role="status">{t('admin.sports.results.none', { league: leagueName, query })}</p>
           )}

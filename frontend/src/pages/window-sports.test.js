@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setFeaturesOff } from '../core/features.js';
 import { dayWords, ordered, sportsValue } from './window-sports.js';
+import { noTvWords, watchSheet } from './window-sports-watch.js';
 import { installTiles, tileValue } from './window-tiles.js';
 
 // The Sports tile (#306): what it says from the server's answer
@@ -42,6 +43,11 @@ describe('what the Sports tile says', () => {
     });
     const tbd = { ...PATRIOTS, game: { ...PATRIOTS.game, time_known: false, network: null } };
     expect(sportsValue(view(tbd), 0, NOW).unit).toBe(' time TBD');
+  });
+
+  it('on an antenna channel: the network and its channel (#314)', () => {
+    const on = { ...PATRIOTS, game: { ...PATRIOTS.game, antenna: { id: 'antenna:7.1', number: '7.1', name: 'KCCC' } } };
+    expect(plain(sportsValue(view(on), 0, NOW).unit)).toBe(' 10:00 AM · CBS 7.1');
   });
 
   it('while it is on: the score and the clock, lit and marked live', () => {
@@ -193,6 +199,102 @@ describe('the Sports tile on a board', () => {
     setFeaturesOff(['sports']);
     const w = face([{ kind: 'sports', label: 'Sports' }], { games: vi.fn() });
     expect(w.roomTiles).toEqual([]);
+    w.stopPower();
+  });
+});
+
+// "Watch on <TV>" (#311): the server says which TV apps carry the game and
+// which of them each TV has (backend/homeframe/sports/watch.py); the sheet
+// offers those, opens one, and otherwise says which app would carry it.
+const LIVE_ON_CBS = { ...PATRIOTS, show: 'live', watch: { services: ['Paramount+', 'YouTube TV'] }, game: { ...PATRIOTS.game, state: 'in', score: { team: '7', opponent: '3' }, status: '8:12 - 2nd' } };
+const OFFERS = {
+  key: 'nfl-17', on: true, network: 'CBS', services: ['Paramount+', 'YouTube TV'], missing: [],
+  tvs: [
+    { tv: 'den', name: 'Den', online: true, apps: [{ package: 'com.cbs.ott', service: 'paramount', name: 'Paramount+' }] },
+    { tv: 'office', name: 'Office', online: true, apps: [{ package: 'com.google.android.youtube.tvunplugged', service: 'youtube_tv', name: 'YouTube TV' }] },
+  ],
+};
+const flush = async () => { for (let i = 0; i < 5; i += 1) await new Promise((done) => setTimeout(done, 0)); };
+const texts = (nodes) => [...nodes].map((n) => n.textContent);
+
+describe('Watch on a TV, from the Sports tile', () => {
+  it('a game on or about to start is marked for the press; a later one is not', () => {
+    expect(sportsValue(view(LIVE_ON_CBS), 0, NOW).watch).toBe(true);
+    expect(sportsValue(view(PATRIOTS), 0, NOW).watch).toBeUndefined();
+    const soon = { ...PATRIOTS, watch: { services: ['Paramount+'] } };
+    expect(sportsValue(view(soon), 0, NOW).watch).toBe(true);
+  });
+
+  it('a playoff game says its round', () => {
+    const wild = { ...PATRIOTS, game: { ...PATRIOTS.game, round: 'Wild Card' } };
+    const v = sportsValue(view(wild), 0, NOW);
+    expect([v.label, plain(v.unit)]).toEqual(['Wild Card · Patriots at NYJ', ' 10:00 AM · CBS']);
+  });
+
+  it('offers each TV’s apps that carry the game, and a press opens that one', async () => {
+    const io = { offers: vi.fn(async () => OFFERS), watch: vi.fn(async () => ({ ok: true })) };
+    const built = watchSheet({}, view(LIVE_ON_CBS), 0, { io });
+    const root = document.createElement('div');
+    root.append(...built.sections);
+    expect(built.title).toBe('Patriots at NYJ');
+    expect(root.querySelector('.hd-sports-watch__now').textContent).toBe('7–38:12 - 2nd');
+    built.start();
+    await flush();
+    expect(io.offers).toHaveBeenCalledWith('nfl-17');
+    const buttons = root.querySelectorAll('.hd-sports-watch__apps button');
+    expect(texts(buttons)).toEqual(['Paramount+ on Den', 'YouTube TV on Office']);
+    expect(buttons[0].classList.contains('is-solid')).toBe(true);
+    buttons[1].click();
+    await flush();
+    expect(io.watch).toHaveBeenCalledWith({ team: 'nfl-17', tv: 'office', package: 'com.google.android.youtube.tvunplugged' });
+    expect(root.textContent).toContain('YouTube TV is opening on Office.');
+    // It never says the game will be on: only that the app opens.
+    expect(root.textContent).toContain('Find the game there.');
+    built.destroy();
+  });
+
+  it('with no TV that has one: which app would carry it, or that none here does', async () => {
+    expect(noTvWords({ missing: ['Paramount+', 'YouTube TV', 'Fubo'] })).toBe('No TV here has Paramount+, YouTube TV, or Fubo, the apps that carry this game.');
+    expect(noTvWords({ missing: [], network: 'KONG' })).toBe('On KONG. No TV app here carries it.');
+    expect(noTvWords({ missing: [] })).toBe('Where it’s on isn’t known yet.');
+    const io = { offers: vi.fn(async () => ({ ...OFFERS, tvs: [], missing: ['Paramount+'] })), watch: vi.fn() };
+    const built = watchSheet({}, view(LIVE_ON_CBS), 0, { io });
+    const root = document.createElement('div');
+    root.append(...built.sections);
+    built.start();
+    await flush();
+    expect(root.querySelectorAll('.hd-sports-watch__apps button')).toHaveLength(0);
+    expect(root.textContent).toContain('No TV here has Paramount+');
+  });
+
+  it('a failed open says so, and Next team is there with more than one team', async () => {
+    const io = { offers: vi.fn(async () => OFFERS), watch: vi.fn(async () => { throw new Error('The TV didn’t answer. Is it on the network?'); }) };
+    const onNext = vi.fn();
+    const built = watchSheet({}, view(LIVE_ON_CBS, SOUND), 0, { io, onNext });
+    const root = document.createElement('div');
+    root.append(...built.sections);
+    built.start();
+    await flush();
+    root.querySelector('.hd-sports-watch__apps button').click();
+    await flush();
+    expect(root.textContent).toContain('The TV didn’t answer.');
+    const next = [...root.querySelectorAll('button')].find((b) => b.textContent === 'Next team');
+    next.click();
+    expect(onNext).toHaveBeenCalled();
+  });
+
+  it('on a board, a press on a game that is on opens the sheet instead of the next team', async () => {
+    const io = { games: vi.fn(async () => ({ teams: [LIVE_ON_CBS, SOUND], live: true, ask_again: 30 })) };
+    const w = face([{ kind: 'sports', label: 'Sports' }], io);
+    w.openBuilt = vi.fn();
+    await settle();
+    w.paintTiles(w.live.states);
+    const [t] = w.roomTiles;
+    t.node.click();
+    await vi.waitFor(() => expect(w.openBuilt).toHaveBeenCalledTimes(1));
+    expect(w.openBuilt.mock.calls[0][0].title).toBe('Patriots at NYJ');
+    w.paintTiles(w.live.states);
+    expect(t.label.textContent).toBe('Patriots at NYJ');
     w.stopPower();
   });
 });

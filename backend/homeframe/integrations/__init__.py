@@ -17,6 +17,7 @@ from homeframe.integrations.connections import (
 )
 from homeframe.integrations.services import (
     Frigate,
+    Hdhomerun,
     HomeAssistant,
     Immich,
     Integration,
@@ -44,6 +45,7 @@ ALL: tuple[Integration, ...] = (
     Frigate(),
     Seerr(),
     Mealie(),
+    Hdhomerun(),
     Tunarr(),
     GoogleCalendar(),
     MicrosoftCalendar(),

@@ -20,12 +20,42 @@ import { motionProfile } from '../core/motion.js';
 import { createProgressDriver } from '../core/progress.js';
 import { createSlider } from '../core/slider.js';
 import { followedName, getMusicMode, musicModeLabel, onMusicMode, roomsIn } from '../core/music-mode.js';
-import { createMusicModeController } from './music-mode/controller.js';
 import { matchRooms } from './music-mode/match.js';
 import { musicModePress, openMusicMode } from './music-mode/index.js';
 import { dockTimeline } from '../runtime/nowplaying.js';
 import { chip, chips, closeButton, label } from './window-parts.js';
 import { setBackground } from '../core/picture-bg.js';
+import { lazyPart } from '../core/lazy.js';
+
+/* Music mode's verbs (music-mode/controller.js): only a press on a speaker
+ * sheet's Everywhere, Join or Leave, or a room's volume in a session uses them
+ * here, so they load on demand (NFR-2, #321), fetched ahead after the first
+ * paint like the other parts. */
+export const controllerPart = lazyPart('music mode verbs', () => import('./music-mode/controller.js'));
+
+/** The verbs the speaker sheet uses: at once once the code is in, else as soon as it lands. */
+export function laterMusicModeController(options) {
+  let made = null;
+  const run = (verb, args) => {
+    const loaded = controllerPart.loaded;
+    if (made || loaded) {
+      made ??= loaded.createMusicModeController(options);
+      return made[verb](...args);
+    }
+    return controllerPart.load().then((module) => {
+      made ??= module.createMusicModeController(options);
+      return made[verb](...args);
+    }, (error) => {
+      console.error('homeframe: music mode could not be loaded', error);
+      return null;
+    });
+  };
+  return {
+    start: (...args) => run('start', args),
+    setRoom: (...args) => run('setRoom', args),
+    setVolume: (...args) => run('setVolume', args),
+  };
+}
 
 /** Can this music move between rooms: is it Music Assistant's own queue? */
 export function shareable(state) {
@@ -107,7 +137,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
    * leave through it: a speaker unjoined behind its back stayed "in" the
    * session, and was never given its volume or its TV back. */
   const canMode = typeof live.api?.musicModeRooms === 'function';
-  const controller = canMode ? createMusicModeController({ api: live.api, notify: live.notify ?? (() => {}) }) : null;
+  const controller = canMode ? laterMusicModeController({ api: live.api, notify: live.notify ?? (() => {}) }) : null;
 
   // Without artwork the square holds a note, not an empty gray box (2026-10-28).
   const art = el('div', { class: 'hd-win__np-art', children: [iconEl(ICONS.music)] });
@@ -120,7 +150,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
    * layout each time), and read Home Assistant's clock while music mode's
    * screen read the session's (2026-11-26). */
   const progressDriver = createProgressDriver({ fill: progress, smooth: motionProfile().transforms });
-  const playPause = chip('', () => source && call('media_player', 'media_play_pause', source), { iconName: 'pause', label: 'Play or pause' });
+  const playPause = chip('', () => source && call('media_player', 'media_play_pause', source), { iconName: 'pause', label: t('window.media.playPause') });
   const transport = el('div', {
     class: 'hd-win__np-transport',
     children: [
@@ -136,7 +166,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
   const away = el('div', {
     class: 'hd-win__np-away',
     children: [
-      chip('Play here', () => source && live.callService?.('music_assistant', 'transfer_queue', {
+      chip(t('window.media.playHere'), () => source && live.callService?.('music_assistant', 'transfer_queue', {
         target: { entity_id: here }, serviceData: { source_player: source, auto_play: true },
       }), { solid: true }),
       chip('Join', () => source && call('media_player', 'join', source, { group_members: [here] })),
@@ -148,18 +178,18 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
   // Choosing something to play: the library and search (pages/music.js) for this
   // room. The window had only what was already playing: "On the desk how do I
   // search music to play?" (2026-10-28).
-  const find = onFind ? chip('Find music', () => onFind(here), { iconName: 'search', solid: true }) : null;
+  const find = onFind ? chip(t('window.media.findMusic'), () => onFind(here), { iconName: 'search', solid: true }) : null;
   // And something to watch: Plex search, play on a TV, Overseerr requests — the
   // old tablet board's "Watch something" page (widgets/media-center.js), which
   // the window had left behind (2026-10-29).
-  const watch = onWatch ? chip('Watch something', () => onWatch(), { iconName: 'mediaPlayer' }) : null;
+  const watch = onWatch ? chip(t('window.media.watch'), () => onWatch(), { iconName: 'mediaPlayer' }) : null;
   // The way into music mode from a speaker: the running session as it stands,
   // or the start view with this room picked (opened from the kitchen's
   // "Kitchen speaker" tile there was none, 2026-11-26).
   const modeRequest = () => [live, {
     preferRooms: [roomName(live.states?.[here], here), friendlyName(live.states?.[here], {}, here)],
   }];
-  const mode = canMode ? chip('Music mode', () => openMusicMode(...modeRequest()), { iconName: 'music' }) : null;
+  const mode = canMode ? chip(t('window.media.musicMode'), () => openMusicMode(...modeRequest()), { iconName: 'music' }) : null;
   if (mode) {
     mode.classList.add('hd-win__np-mode');
     // Built ahead while the finger is still on it (./music-mode/intent.js).
@@ -178,7 +208,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
         }
         if (source) call('media_player', 'join', source, { group_members: speakers.filter((id) => id !== source) });
       }),
-      chip('Pause all', () => {
+      chip(t('window.media.pauseAll'), () => {
         const playing = speakers.filter((id) => playerPhase(live.states?.[id]) === 'playing');
         if (playing.length) call('media_player', 'media_pause', playing);
       }),
@@ -235,7 +265,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
   function roomRow(id) {
     const name = el('b');
     const status = el('span');
-    const play = chip('', () => call('media_player', 'media_play_pause', id), { iconName: 'play', label: 'Play or pause' });
+    const play = chip('', () => call('media_player', 'media_play_pause', id), { iconName: 'play', label: t('window.media.playPause') });
     play.classList.add('is-round');
     const volume = createSlider({
       value: 0,
@@ -278,7 +308,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
       if (mode) {
         const followed = followedName(session);
         const text = followed ? t('music.follow.chip', { name: followed })
-          : session.active ? musicModeLabel(session) : 'Music mode';
+          : session.active ? musicModeLabel(session) : t('window.media.musicMode');
         if (modeText && modeText.textContent !== text) modeText.textContent = text;
         mode.setAttribute('aria-pressed', String(session.active));
       }
@@ -297,11 +327,11 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
       // Drawn only: each room's name isolated from the " · " between them.
       const rooms = (members.length ? members : source ? [source] : []).map((id) => isolate(roomName(states?.[id], id)));
       const sessionNames = roomsIn(session).map((room) => isolate(room.name));
-      setText(where, hereRoom?.in && sessionNames.length ? `Music mode · ${sessionNames.join(' · ')}`
+      setText(where, hereRoom?.in && sessionNames.length ? t('window.media.musicModeIn', { rooms: sessionNames.join(' · ') })
         : !source ? isolate(roomName(states?.[here], here))
         : source === here || members.includes(here) ? rooms.join(' · ')
-        : `Playing in ${rooms.join(' · ')}`);
-      setText(title, a.media_title ?? (source ? '' : 'Nothing playing'));
+        : t('window.media.playingIn', { rooms: rooms.join(' · ') }));
+      setText(title, a.media_title ?? (source ? '' : t('window.media.nothing')));
       setText(who, [a.media_artist, a.media_album_name].filter(Boolean).map(isolate).join(' · '));
       // Where the track is now: music mode's clock when this is the session's
       // track, else Home Assistant's report carried by its timestamp.
@@ -332,7 +362,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
         const st = states?.[id];
         const phase = playerPhase(st);
         const sessionRoom = controller ? sessionRoomFor(st, id, session) : null;
-        const c = sessionRoom?.in ? { text: 'Music mode', on: true } : chipState(id, source, states);
+        const c = sessionRoom?.in ? { text: t('window.media.musicMode'), on: true } : chipState(id, source, states);
         setText(row.name, `${isolate(roomName(st, id))}${id === here ? ' · here' : ''}`);
         const active = phase === 'playing' || phase === 'paused';
         // A soundbar on its TV input reports "playing" with the TV off: it reads as
@@ -419,7 +449,7 @@ export function createRemote(live, room, volumeEntity, wanted = null) {
   const nav = chips([
     chip('Back', () => press('back')),
     chip('Home', () => press('home')),
-    chip('', () => press('playpause'), { iconName: 'play', label: 'Play or pause' }),
+    chip('', () => press('playpause'), { iconName: 'play', label: t('window.media.playPause') }),
   ], 'hd-win__tv-nav');
   const root = el('section', {
     class: 'hd-win__tv',
@@ -427,10 +457,10 @@ export function createRemote(live, room, volumeEntity, wanted = null) {
   });
   let last = null;
   const paint = () => {
-    status.textContent = !last ? 'Not reachable'
+    status.textContent = !last ? t('window.media.unreachable')
       : !last.online || last.asleep ? 'Off'
-      : last.screensaver ? 'Showing photos'
-      : last.home ? 'Home screen'
+      : last.screensaver ? t('window.media.photos')
+      : last.home ? t('window.media.home')
       : last.foreground_label || 'On';
     // The board's own pick, in its order, when it names them: the TV lists
     // every package it has, utilities included.
@@ -479,7 +509,7 @@ export function mediaStage(live, media, speakers, { onClose, onFind = null, onWa
   const music = createMusic(live, media.entity, speakers, { onFind, onWatch });
   const remote = media.tv_room ? createRemote(live, media.tv_room, media.tv_volume, media.tv_apps) : null;
   const backdrop = el('div', { class: 'hd-win__stage-art' });
-  const close = closeButton(() => onClose?.(), 'Back to the room');
+  const close = closeButton(() => onClose?.(), t('window.media.back'));
   const root = el('div', {
     class: ['hd-win__stage', remote ? 'has-tv' : null],
     children: [backdrop, close, music.root, ...(remote ? [remote.root] : [])],

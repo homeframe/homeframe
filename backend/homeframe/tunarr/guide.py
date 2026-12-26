@@ -106,6 +106,14 @@ def channel_list(channels: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(out, key=lambda c: (c["number"] is None, c["number"] or 0, c["name"].casefold()))
 
 
+def icon_of(channel: dict[str, Any]) -> str:
+    """The channel's own icon as Tunarr keeps it (`icon.path`: an address, or a
+    path on Tunarr), "" when the channel has none."""
+    icon = channel.get("icon")
+    path = icon.get("path") if isinstance(icon, dict) else None
+    return path.strip() if isinstance(path, str) else ""
+
+
 def soonest_change(lineups: dict[str, list[dict[str, Any]]], now_ms: float) -> float | None:
     """When the first program on now ends, on any channel (epoch ms)."""
     ends = [

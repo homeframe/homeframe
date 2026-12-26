@@ -1,8 +1,8 @@
 // A task's due date, priority and parent set from the list's sheet (#239).
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { draftOf, hasDetails, parentChoices, patchFor, shiftDay, shiftTime, taskFields } from './todo-details.js';
-import { todoListFace } from './todo.js';
+import { taskDetailsPart, todoListFace } from './todo.js';
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -58,7 +58,31 @@ describe('what a list can keep', () => {
   });
 });
 
+// The editor is code of its own (#309): the first open waits for it, the
+// button busy meanwhile; a panel has it by then (core/lazy.js prefetchParts).
+describe('the details editor, loaded on demand', () => {
+  it('opens once its code is in, the button busy until then', async () => {
+    expect(taskDetailsPart.loaded).toBeNull();
+    const built = todoListFace({
+      config: { entity_id: 'todo.homeframe_chores' },
+      state: { entity_id: 'todo.homeframe_chores', state: '1', attributes: { friendly_name: 'Chores', ...todoist } },
+      api: { getTodoItems: vi.fn(() => Promise.resolve([{ uid: 'a', summary: 'Pack', status: 'needs_action' }])), addTodoItem: vi.fn(), updateTodoItem: vi.fn() },
+    });
+    await flush();
+    const button = built.root.querySelector('.hd-todo__details');
+    button.click();
+    expect(button.getAttribute('aria-busy')).toBe('true');
+    expect(built.root.querySelector('.hd-todo__list').hidden).toBe(false);
+    await taskDetailsPart.load();
+    await flush();
+    expect(button.hasAttribute('aria-busy')).toBe(false);
+    expect(built.root.querySelector('.hd-todo__list').hidden).toBe(true);
+    expect(built.root.querySelector('.hd-todo__task').textContent).toBe('Pack');
+  });
+});
+
 describe('the details on the wall', () => {
+  beforeAll(() => taskDetailsPart.load());
   const items = [
     { uid: 'a', summary: 'Pack', status: 'needs_action' },
     { uid: 'b', summary: 'Book the vet', status: 'needs_action', priority: 'low' },

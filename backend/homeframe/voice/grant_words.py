@@ -167,12 +167,14 @@ def _amount(words: str) -> float | None:
 
 
 def said_duration(delta: timedelta) -> str:
-    """"1 hour", "30 minutes", "1 hour and 30 minutes"."""
+    """"1 hour", "30 minutes", "1 hour and 30 minutes": a `Said`
+    (voice/action_words.py), so a grant's answer says it in its language."""
+    from homeframe.voice.action_words import Said
+
     minutes = round(delta.total_seconds() / 60)
     hours, minutes = divmod(minutes, 60)
-    parts = []
-    if hours:
-        parts.append(f"{hours} hour" + ("" if hours == 1 else "s"))
-    if minutes or not hours:
-        parts.append(f"{minutes} minute" + ("" if minutes == 1 else "s"))
-    return " and ".join(parts)
+    said_hours = Said("duration.hour" if hours == 1 else "duration.hours", count=hours)
+    said_minutes = Said("duration.minute" if minutes == 1 else "duration.minutes", count=minutes)
+    if hours and minutes:
+        return Said("duration.both", hours=said_hours, minutes=said_minutes)
+    return said_hours if hours else said_minutes

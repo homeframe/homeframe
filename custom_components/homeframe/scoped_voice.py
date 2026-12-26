@@ -62,6 +62,35 @@ OPTION_PREFERRED = "preferred"
 #: What the person hears when nothing could be checked.
 NOT_UNDERSTOOD = "Sorry, I didn't understand that."
 NO_CHECK = "I can't check that right now."
+#: The same two, in the request's language (a bare language tag). These come
+#: from the integration when Homeframe can't be asked, so they can't come from
+#: its catalogs. A language not here is said in English. Machine-drafted,
+#: waiting for native review (docs/TRANSLATING.md).
+_WORDS: dict[str, dict[str, str]] = {
+    "de": {
+        NOT_UNDERSTOOD: "Entschuldigung, das habe ich nicht verstanden.",
+        NO_CHECK: "Ich kann das gerade nicht prüfen.",
+    },
+    "ar": {
+        NOT_UNDERSTOOD: "عذرًا، لم أفهم ذلك.",
+        NO_CHECK: "لا أستطيع التحقق من ذلك الآن.",
+    },
+    "ja": {
+        NOT_UNDERSTOOD: "すみません、よくわかりませんでした。",
+        NO_CHECK: "今は確認できません。",
+    },
+    "zh": {
+        NOT_UNDERSTOOD: "抱歉,我没听懂。",
+        NO_CHECK: "我现在无法确认。",
+    },
+}
+
+
+def said_in(words: str, language: str | None) -> str:
+    """`NOT_UNDERSTOOD` or `NO_CHECK` in `language` ("de", "ar-EG"); English
+    for any other language."""
+    tag = str(language or "").strip().replace("_", "-").split("-")[0].casefold()
+    return _WORDS.get(tag, {}).get(words, words)
 #: Intents whose slots name no entity (a timer's "name" is the timer's own).
 NO_TARGETS: frozenset[str] = frozenset({
     "HassStartTimer", "HassCancelTimer", "HassCancelAllTimers", "HassIncreaseTimer",

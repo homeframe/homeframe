@@ -20,7 +20,7 @@ import { eventFrames } from './events.js';
 import { hear, read, tell, write } from './shared.js';
 import { deviceLocales, t } from '../../src/core/i18n.js';
 import { createMeals } from './meals.js';
-import { liveChannels, liveWatch, withLiveTile } from './live.js';
+import { liveChannels, liveTvChannels, liveWatch, withLiveTile } from './live.js';
 import { forecastInUs, imperial, metricSetPoints, statesInUs } from './units.js';
 
 export const READ_ONLY = 'This demo runs in your browser, so changes like this one are switched off. '
@@ -800,6 +800,8 @@ export function createServer({ capture, base = '', device = 'wall', clock = () =
     // Live TV (live.js): the demo house's made-up channels, on the visitor's clock.
     ['GET', /^\/api\/tunarr\/channels$/, () => json(liveChannels(clock()))],
     ['POST', /^\/api\/tunarr\/watch$/, (u, b) => liveWatch(b, clock())],
+    ['GET', /^\/api\/live-tv\/channels$/, () => json(liveTvChannels(clock()))],
+    ['POST', /^\/api\/live-tv\/watch$/, (u, b) => liveWatch(b, clock())],
     ['GET', /^\/api\/provision\/found$/, () => json(copy(FOUND))],
     ['GET', /^\/api\/ha\/calendar$/, (u) => {
       const asked = (u.searchParams.get('entity_ids') ?? '').split(',').filter(Boolean);

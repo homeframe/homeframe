@@ -64,5 +64,20 @@
   "tileMenu.icon.wifi": "WLAN",
   "tileMenu.icon.phone": "Handy",
   "tileMenu.icon.airplane": "Reisen",
-  "car.cable.in": "Eingesteckt"
+  "car.cable.in": "Eingesteckt",
+  "speakerTalk.loading": "Lautsprecher werden gesucht…",
+  "speakerTalk.hint": "Zum Sprechen gedrückt halten, bis zu {seconds} Sekunden. Lass los, und es wird auf den gewählten Lautsprechern abgespielt. Danach wird es gelöscht.",
+  "speakerTalk.hold": "Zum Sprechen halten",
+  "speakerTalk.listening": "Ich höre zu… zum Senden loslassen",
+  "speakerTalk.pick": "Wähle einen Lautsprecher zum Sprechen.",
+  "speakerTalk.ready": "Halte die Taste und sprich auf {names}.",
+  "speakerTalk.recording": "Du sprichst auf {names}…",
+  "speakerTalk.inRoom": "{name}, {room}",
+  "speakerTalk.tooShort": "Halte die Taste gedrückt, während du sprichst.",
+  "speakerTalk.sending": "Wird gesendet…",
+  "speakerTalk.played": "Läuft auf {names}.",
+  "speakerTalk.failed": "Das ist nicht bei den Lautsprechern angekommen. Versuch es noch einmal.",
+  "speakerTalk.noMic": "Dieser Bildschirm kann sein Mikrofon nicht nutzen.",
+  "speakerTalk.noAddress": "Die Lautsprecher erreichen Homeframe noch nicht. Bitte einen Erwachsenen, die Adresse unter Einstellungen, Netzwerk einzutragen.",
+  "speakerTalk.none": "Es gibt keine Lautsprecher zum Sprechen."
 }

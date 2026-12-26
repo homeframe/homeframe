@@ -19,14 +19,16 @@ from homeframe.permissions.voice import VoicePolicy
 from homeframe.voice.realtime.catalog import PROVIDERS, REALTIME_IDS, mode_of
 from homeframe.voice.realtime.gate import SENSITIVE_SPEECH, Speaker, decide
 from homeframe.voice.realtime.providers import (
+    TRUNCATE_EVENT,
     GeminiLive,
     OpenAIRealtime,
     ProviderError,
     make_provider,
     resample,
 )
+from homeframe.voice.realtime.session import RealtimeSession, played_of
 from homeframe.voice.realtime.settings import RealtimeSettings
-from homeframe.voice.realtime.tools import TOOLS, find, intent_of, service_for
+from homeframe.voice.realtime.tools import TOOLS, find, instructions_for, intent_of, service_for
 
 HOUSE = {
     "light.kitchen": Fact("light", "kitchen", None, "Kitchen light"),
@@ -195,6 +197,17 @@ def test_settings_are_off_and_never_allow_sensitive_by_default() -> None:
     assert RealtimeSettings(provider="gemini").chosen_voice() == "Puck"
 
 
+def test_instructions_keep_device_answers_short() -> None:
+    """One short confirmation and no question back after switching something
+    (#328): a question keeps the screen listening."""
+    said = instructions_for("Bedside", "bedroom")
+    assert "Bedside in the bedroom" in said
+    assert '"Lights on."' in said
+    assert "no follow-up question" in said
+    assert "turn on the lights in the bedroom" in said
+    assert "turn on the lights in this room" in instructions_for("Hall", None)
+
+
 # --- providers ------------------------------------------------------------------------------
 
 
@@ -248,3 +261,127 @@ def test_gemini_events() -> None:
         {"id": "g1", "name": "control_device", "args": {"entity_id": "light.kitchen",
                                                         "action": "turn_on"}}]}})[0]
     assert (call.kind, call.call_id, call.name) == ("tool_call", "g1", "control_device")
+
+
+# --- talked over: OpenAI's history cut to what was heard (#325) ----------------------------
+
+
+class Wire:
+    """A provider's socket that writes down what it was sent."""
+
+    def __init__(self) -> None:
+        self.sent: list[dict] = []
+
+    async def send(self, raw: str) -> None:
+        self.sent.append(json.loads(raw))
+
+
+def wired(provider):
+    provider._ws = Wire()
+    return provider._ws
+
+
+def spoke(provider, item: str, ms: int, index: int = 0) -> None:
+    """`ms` of the answer's 24 kHz audio, from `item`."""
+    audio = base64.b64encode(b"\x00\x00" * (24 * ms)).decode()
+    provider._handle({"type": "response.output_audio.delta", "item_id": item,
+                      "content_index": index, "delta": audio})
+
+
+def truncates(wire: Wire) -> list[tuple[str, int, int]]:
+    return [(m["item_id"], m["content_index"], m["audio_end_ms"]) for m in wire.sent
+            if m["type"] == "conversation.item.truncate"]
+
+
+async def test_openai_is_cut_to_what_the_screen_played() -> None:
+    provider = OpenAIRealtime("k", "m")
+    wire = wired(provider)
+    provider._handle({"type": "response.created"})
+    for _ in range(4):
+        spoke(provider, "item_a", 250)
+    await provider.interrupt(played_ms=620.7)
+    assert [m["type"] for m in wire.sent] == ["response.cancel", "conversation.item.truncate"]
+    assert truncates(wire) == [("item_a", 0, 620)]
+    assert wire.sent[1]["event_id"].startswith(TRUNCATE_EVENT)
+
+
+async def test_an_answer_of_two_items_is_cut_in_the_one_it_stopped_in() -> None:
+    # "Let me check…", the tool call, then the answer: two audio items.
+    provider = OpenAIRealtime("k", "m")
+    wire = wired(provider)
+    spoke(provider, "item_a", 400)
+    spoke(provider, "item_b", 1000)
+    spoke(provider, "item_c", 300)
+    await provider.interrupt(played_ms=900)
+    assert truncates(wire) == [("item_b", 0, 500), ("item_c", 0, 0)]
+
+
+async def test_heard_whole_nothing_is_cut_and_the_providers_own_stop_cuts_nothing() -> None:
+    provider = OpenAIRealtime("k", "m")
+    wire = wired(provider)
+    spoke(provider, "item_a", 300)
+    # The provider heard the person first (server VAD): stopped, not cut; the
+    # screen's word with what it played comes after, even after response.done.
+    await provider.interrupt()
+    assert truncates(wire) == []
+    provider._handle({"type": "response.done", "response": {"status": "cancelled"}})
+    await provider.interrupt(played_ms=120)
+    assert truncates(wire) == [("item_a", 0, 120)]
+    # Its late pieces count for nothing; once cut, it is not cut again.
+    spoke(provider, "item_a", 100)
+    await provider.interrupt(played_ms=50)
+    assert len(truncates(wire)) == 1
+    # Played to the end: nothing to cut.
+    spoke(provider, "item_b", 200)
+    await provider.interrupt(played_ms=5000)
+    assert len(truncates(wire)) == 1
+
+
+async def test_the_next_answer_starts_the_count_again() -> None:
+    provider = OpenAIRealtime("k", "m")
+    wire = wired(provider)
+    spoke(provider, "item_a", 300)
+    provider._handle({"type": "response.done", "response": {}})
+    spoke(provider, "item_b", 300)
+    await provider.interrupt(played_ms=100)
+    assert truncates(wire) == [("item_b", 0, 100)]
+
+
+def test_a_cut_that_did_not_take_is_not_the_conversations_error() -> None:
+    provider = OpenAIRealtime("k", "m")
+    failed = provider._handle({"type": "error", "error": {
+        "message": "audio_end_ms is too long", "event_id": f"{TRUNCATE_EVENT}1"}})
+    assert failed == []
+
+
+async def test_gemini_has_no_cut() -> None:
+    # Gemini Live keeps only what it sent before it was interrupted; it has no
+    # way to cut its history further, so nothing is sent.
+    provider = GeminiLive("k", "m")
+    wire = wired(provider)
+    await provider.interrupt(played_ms=500)
+    assert wire.sent == []
+
+
+@pytest.mark.parametrize(("value", "wanted"), [
+    (640, 640.0), (12.5, 12.5), (0, 0.0), (None, None), ("640", None), (True, None),
+    (-1, None), (float("nan"), None), (10_000_000, None),
+])
+def test_what_a_screen_says_it_played(value, wanted) -> None:
+    assert played_of(value) == wanted
+
+
+async def test_the_screens_stop_hands_on_what_it_played() -> None:
+    class Provider:
+        def __init__(self) -> None:
+            self.stops: list = []
+
+        async def interrupt(self, played_ms=None) -> None:
+            self.stops.append(played_ms)
+
+    provider = Provider()
+    session = RealtimeSession(object(), type("Panel", (), {"id": "p1"})(), provider,
+                              RealtimeSettings())
+    assert await session.take(json.dumps({"type": "stop", "played_ms": 640}))
+    assert await session.take(json.dumps({"type": "stop"}))
+    assert provider.stops == [640.0, None]

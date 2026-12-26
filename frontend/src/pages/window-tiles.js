@@ -21,7 +21,7 @@ import { groupOf, playerPhase } from '../core/playing.js';
 import { extras, glyph, idOf, isTvTile, snapshotFor } from './window-common.js';
 import { roomName, shareable } from './window-media.js';
 import { roomReadingOf, stateWords } from './window-parts.js';
-import { clockText, remainingSeconds, setPointText } from './window-sheets.js';
+import { clockText, remainingSeconds, setPointText } from './window-sheet-values.js';
 import { onHaAway } from '../core/health.js';
 import { awayReason, awayWords, houseGate, tileNeedsHouse } from './window-away.js';
 import { customTile } from './window-custom.js';

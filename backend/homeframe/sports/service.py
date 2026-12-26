@@ -35,7 +35,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeframe.core.logging import get_logger
-from homeframe.sports import espn, leagues, teamtracker
+from homeframe.sports import espn, leagues, teamtracker, watch
 
 log = get_logger(__name__)
 
@@ -132,6 +132,7 @@ class _State:
     schedules: dict[str, _Read] = field(default_factory=dict)  # team key
     boards: dict[str, _Read] = field(default_factory=dict)  # league id
     catalog: dict[str, _Read] = field(default_factory=dict)  # league id
+    rankings: dict[str, _Read] = field(default_factory=dict)  # league id (college)
     ha: _Read = field(default_factory=_Read)
 
 
@@ -157,7 +158,9 @@ class SportsService:
         #: Finals the scoreboard showed before the schedule did, by team and game.
         self._finals: dict[str, dict[str, dict[str, Any]]] = {}
         #: How many reads went out, by kind: for the tests and the admin.
-        self.reads: dict[str, int] = {"schedule": 0, "scoreboard": 0, "teams": 0, "ha": 0}
+        self.reads: dict[str, int] = {
+            "schedule": 0, "fixtures": 0, "scoreboard": 0, "teams": 0, "rankings": 0, "ha": 0,
+        }
 
     # --- the household's teams ---------------------------------------------------
 
@@ -271,22 +274,30 @@ class SportsService:
 
     async def catalog(self, league_id: str) -> dict[str, Any]:
         """The league's teams for the picker: ESPN's list, and the teams a
-        TeamTracker sensor in Home Assistant follows (`from_home_assistant`)."""
+        TeamTracker sensor in Home Assistant follows (`from_home_assistant`).
+        A college league's top 25 (`rank`) come first, by rank (#316)."""
         league = leagues.get(league_id)
         if league is None:
             raise ValueError("Pick a league from the list.")
         read = self._s.catalog.setdefault(league_id, _Read())
+        polls = self._s.rankings.setdefault(league_id, _Read())
         async with self._lock:
             await self._read(read, espn.teams_url(league), "teams", TEAMS_SECONDS)
+            if league.college:
+                # The polls come out weekly; a day old is this week's.
+                await self._read(polls, espn.rankings_url(league), "rankings", TEAMS_SECONDS)
             sensors = await self._sensors(live=False)
         listed = {t["id"]: dict(t) for t in espn.teams(read.body or {})}
+        for team_id, rank in espn.ranks(polls.body or {}).items():
+            if team_id in listed:
+                listed[team_id]["rank"] = rank
         for sensor in sensors:
             sport, path, team_id = teamtracker.team_key(sensor.get("attributes") or {})
             if (sport, path) != (league.sport, league.path) or not team_id:
                 continue
             entry = listed.setdefault(team_id, teamtracker.team_of(sensor))
             entry["from_home_assistant"] = True
-        teams = sorted(listed.values(), key=lambda t: t["name"].lower())
+        teams = sorted(listed.values(), key=lambda t: (t.get("rank") or 99, t["name"].lower()))
         return {"teams": teams, "error": read.error if not read.body else None}
 
     def _hot(self, games: list[dict[str, Any]], now: datetime) -> bool:
@@ -299,19 +310,45 @@ class SportsService:
                 return True
         return False
 
+    async def _schedule(
+        self, team: Team, league: leagues.League, ttl: float
+    ) -> list[dict[str, Any]]:
+        """The team's games from its schedule, and from the next part of the
+        season too once the schedule's own part has none still to come (espn.py
+        `follow_on`: the regular season after the preseason, the postseason
+        after the regular season). The next part's schedule is its own cached
+        read, read no more often than the first."""
+        schedule = self._s.schedules.setdefault(team.key, _Read())
+        await self._read(schedule, espn.schedule_url(league, team.team_id), "schedule", ttl)
+        body = schedule.body or {}
+        games = espn.games(body, team.team_id)
+        then = espn.follow_on(body, league, games) if schedule.body is not None else None
+        if then is not None:
+            more = self._s.schedules.setdefault(f"{team.key}#{then}", _Read())
+            url = espn.schedule_url(league, team.team_id, then)
+            await self._read(more, url, "schedule", ttl)
+            seen = {g["id"] for g in games if g["id"]}
+            games += [g for g in espn.games(more.body or {}, team.team_id) if g["id"] not in seen]
+        if league.sport == "soccer":
+            # A soccer schedule has the games played; the ones to come are its fixtures.
+            fixtures = self._s.schedules.setdefault(f"{team.key}#fixtures", _Read())
+            await self._read(fixtures, espn.fixtures_url(league, team.team_id), "fixtures", ttl)
+            seen = {g["id"] for g in games if g["id"]}
+            games += [
+                g for g in espn.games(fixtures.body or {}, team.team_id) if g["id"] not in seen
+            ]
+        return self._with_finals(team, sorted(games, key=lambda g: g["start"]))
+
     async def _espn_games(
         self, team: Team, now: datetime
     ) -> tuple[list[dict[str, Any]], str | None]:
         league = leagues.get(team.league)
         assert league is not None
-        schedule = self._s.schedules.setdefault(team.key, _Read())
-        url = espn.schedule_url(league, team.team_id)
-        await self._read(schedule, url, "schedule", SCHEDULE_SECONDS)
-        games = self._with_finals(team, espn.games(schedule.body or {}, team.team_id))
+        games = await self._schedule(team, league, SCHEDULE_SECONDS)
         if self._hot(games, now):
             # While a game is on, the schedule is read every few minutes too: a
             # game the scoreboard has moved past still ends in the schedule.
-            await self._read(schedule, url, "schedule", HOT_SCHEDULE_SECONDS)
+            await self._schedule(team, league, HOT_SCHEDULE_SECONDS)
             board = self._s.boards.setdefault(team.league, _Read())
             await self._read(board, espn.scoreboard_url(league), "scoreboard", LIVE_SECONDS)
             live = {g["id"]: g for g in espn.games(board.body or {}, team.team_id) if g["id"]}
@@ -320,8 +357,9 @@ class SportsService:
             self._finals.setdefault(team.key, {}).update(
                 {k: g for k, g in live.items() if g["state"] == "post"}
             )
-            games = self._with_finals(team, espn.games(schedule.body or {}, team.team_id))
-            games = [live.get(g["id"], g) if g["state"] != "post" else g for g in games]
+            games = await self._schedule(team, league, HOT_SCHEDULE_SECONDS)
+            games = [_newer(g, live.get(g["id"])) if g["state"] != "post" else g for g in games]
+        schedule = self._s.schedules[team.key]
         return games, schedule.error if schedule.body is None else None
 
     def _with_finals(self, team: Team, games: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -352,14 +390,40 @@ class SportsService:
                 else:
                     games, error = await self._espn_games(team, now)
                     source = "espn"
-                out.append({**team.public(), "source": source, "error": error, **pick(games, now)})
+                shown = pick(games, now)
+                out.append(
+                    {
+                        **team.public(),
+                        "source": source,
+                        "error": error,
+                        **shown,
+                        # "Watch on <TV>" (watch.py): the apps that carry the game while it is on.
+                        "watch": watch.summary(shown["game"], now),
+                    }
+                )
         self._last = out
         live = any(t["show"] == "live" for t in out)
         return {"teams": out, "live": live, "ask_again": LIVE_SECONDS if live else HA_SECONDS}
 
+    def now(self) -> datetime:
+        """The service's clock (the tests set it)."""
+        return self._now()
+
+    async def team_view(self, key: str) -> dict[str, Any] | None:
+        """One team as `view` gives it, or None when it is not followed."""
+        return next((t for t in (await self.view())["teams"] if t["key"] == key), None)
+
 
 def _at(iso: str) -> datetime:
     return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def _newer(schedule: dict[str, Any], board: dict[str, Any] | None) -> dict[str, Any]:
+    """The scoreboard's game over the schedule's, keeping what only the schedule
+    says (a postseason game's round: a scoreboard's week has a number only)."""
+    if board is None:
+        return schedule
+    return {**board, "round": board.get("round") or schedule.get("round")}
 
 
 def _next_of(g: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -370,6 +434,9 @@ def _next_of(g: dict[str, Any] | None) -> dict[str, Any] | None:
         "time_known": g["time_known"],
         "home": g["home"],
         "opponent": g["opponent"],
+        "stage": g.get("stage"),
+        "round": g.get("round"),
+        "network": g.get("network"),
     }
 
 

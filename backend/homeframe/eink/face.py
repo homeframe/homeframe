@@ -51,6 +51,15 @@ class State:
 
 
 @dataclass(frozen=True)
+class NamedList:
+    """One of the board's named pages (#305) as an e-ink face lists it: its
+    name over the house list, and the lines of its tiles (eink/pages.py)."""
+
+    name: str
+    states: list[State] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
 class OkWake:
     """The room's ok-to-wake clock (#136, rules/okwake.py) while it has its say."""
 
@@ -96,6 +105,12 @@ class Face:
     # Which page of the house list this is, and of how many (eink/pages.py):
     # "2/3" on the list's heading. None: the list is one page.
     page: tuple[int, int] | None = None
+    # The board's named pages (#305), when it has two or more: the house list
+    # of each, the first (`states` too) the home page. A picture shows one at a
+    # time (eink/render.py `render_paged`), its name over the list.
+    named: list[NamedList] = field(default_factory=list)
+    # The name over the house list ("Home" unless a named page says).
+    list_name: str | None = None
 
 
 def note_of_the_day(notes: Sequence[str], override: str | None, day: date) -> str | None:

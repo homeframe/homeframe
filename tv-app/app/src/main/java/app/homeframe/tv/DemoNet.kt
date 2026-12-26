@@ -50,6 +50,7 @@ object DemoNet : Interceptor {
             path.startsWith("/api/tv/plex/feed/") -> house.plexFeed(path.removePrefix("/api/tv/plex/feed/"))?.let { json(it) } ?: NOT_HERE
             // the Live TV row (LiveTv.kt): the demo house's made-up channels
             path == "/api/tv/live" -> json(house.liveTv())
+            path.startsWith("/api/tv/live/guide") -> json(house.liveGuide())
             path.startsWith("/plex/image/") -> {
                 val (key, kind) = path.removePrefix("/plex/image/").split('/').let { it[0] to it.getOrElse(1) { "poster" } }
                 val art = house.plexArt(key) ?: return NOT_HERE

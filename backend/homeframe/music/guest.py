@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.voice.action_words import Said
 
 log = get_logger(__name__)
 
@@ -67,8 +68,7 @@ def check_enqueue(enqueue: str, *, play_next: bool) -> None:
     if enqueue == "next" and play_next:
         return
     raise GuestRefused(
-        "Guests can add songs to the end of the queue" if enqueue == "next"
-        else "Guests can add songs to the queue, not play them now",
+        Said("guestRefused.endOnly") if enqueue == "next" else Said("guestRefused.notNow"),
         code="not_permitted", status=403,
     )
 
@@ -147,14 +147,14 @@ class GuestQueue:
         itself) and find where the song landed: `{position, in_line}` (1 is
         next, "3rd in line")."""
         if not is_track(uri):
-            raise GuestRefused("Guests can add songs one at a time", code="guest_tracks_only",
+            raise GuestRefused(Said("guestRefused.single"), code="guest_tracks_only",
                                status=422)
         async with self._lock:
             waiting = await self.waiting(music, queue_id)
             if len(waiting) >= limit:
                 raise GuestRefused(
-                    f"The queue already has {limit} {'song' if limit == 1 else 'songs'} "
-                    "from guests. Add another once one has played.",
+                    Said("guestRefused.limitOne" if limit == 1 else "guestRefused.limitMany",
+                         count=limit),
                     code="guest_limit", status=429)
             result = await play()
             added = Added(queue_id=queue_id, uri=uri, who=who)

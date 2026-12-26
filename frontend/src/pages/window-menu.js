@@ -25,10 +25,9 @@ import { getJson } from '../runtime/api.js';
 import { canOpenAppSettings, openAppSettings } from '../core/app-bridge.js';
 import { callDinner } from './window-dinner.js';
 import { hasWifiCard } from '../core/wifi-card.js';
-import { hasVolume, volumeSheet } from './window-volume.js';
 import { extras, glyph, idOf, idsOf, snapshotFor } from './window-common.js';
 import { dayWeatherLine } from './window-day.js';
-import { calendarPart, peopleSection, weatherSheet } from './window-house.js';
+import { calendarPart, houseSheetsPart } from './window-house.js';
 import { lazyPart } from '../core/lazy.js';
 import { awayReason, awayWords, houseGate } from './window-away.js';
 import { chip } from './window-parts.js';
@@ -39,6 +38,14 @@ export const intercomSheetPart = lazyPart('intercom sheet', () => import('./wind
 /* A wall screen's own Volume sheet (window-sound.js): only a Pi or PC screen
  * with a speaker or a microphone of its own ever opens it. */
 export const wallSoundPart = lazyPart('wall sound sheet', () => import('./window-sound.js'));
+/* The tablet's Volume sheet (window-volume.js): opened by a person from the
+ * menu or the bedside's button, on a screen with a volume; on demand (#321). */
+export const volumePart = lazyPart('volume sheet', () => import('./window-volume.js'));
+
+/** Whether a `GET …/android/volume` answer is a tablet's (a Pi's is a 409). */
+export function hasVolume(reply) {
+  return Boolean(reply && (Number.isFinite(reply.percent) || reply.levels));
+}
 /* The Timers and Wi-Fi sheets (window-menu-sheets.js): opened by a person from
  * the menu, on few screens and seldom; fetched ahead in idle time like the rest. */
 export const menuSheetsPart = lazyPart('menu sheets', () => import('./window-menu-sheets.js')
@@ -304,9 +311,9 @@ export function installMenu(w) {
   const copies = new Map();
 
   function openPeople(back = null) {
-    withCar(() => showPeople(back));
+    withPart(houseSheetsPart, ({ peopleSection }) => withCar(() => showPeople(peopleSection, back)));
   }
-  function showPeople(back) {
+  function showPeople(peopleSection, back) {
     const people = housePeople();
     // Their phones' batteries, as the old Away page's gauges had them.
     const phones = new Map((config.people?.phones ?? []).map((p) => [p.person, p.entity]));
@@ -486,8 +493,8 @@ export function installMenu(w) {
   const hasWallSound = () => Boolean(wallSound && (wallSound.speaker || wallSound.microphone));
   const openWifi = () => withMenuSheets(({ wifiSheet }) => w.openBuilt(wifiSheet(w), { back: openHouse, route: 'wifi' }));
 
-  const openVolume = () => w.openBuilt(
-    volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }), { back: openHouse, route: 'volume' });
+  const openVolume = () => withPart(volumePart, ({ volumeSheet }) => w.openBuilt(
+    volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }), { back: openHouse, route: 'volume' }));
 
   /** What the house menu offers now, in order: `[label, icon, open, key]`. */
   function houseEntries() {
@@ -616,8 +623,8 @@ export function installMenu(w) {
   }
 
   const forecastNow = () => ({ daily: w.daily, hourly: w.hourly });
-  const openWeather = () => w.openBuilt(weatherSheet(houseWeather(), forecastNow, dayWeatherLine, openForecastDay),
-    { back: openHouse, route: 'weather' });
+  const openWeather = () => withPart(houseSheetsPart, ({ weatherSheet }) => w.openBuilt(
+    weatherSheet(houseWeather(), forecastNow, dayWeatherLine, openForecastDay), { back: openHouse, route: 'weather' }));
   /** One day of the forecast (#307): its hours, rain and wind; Back is the weather. */
   const openForecastDay = (day) => extras.load().then((m) => m.openDay(w, day, forecastNow, houseWeather(), openWeather), console.error);
 

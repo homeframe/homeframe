@@ -58,29 +58,29 @@ const SWATCH_CURRENT = 'border-accent shadow-[0_0_0_1px_var(--color-accent)]';
  */
 
 const SOLIDS: { value: string; name: string }[] = [
-  { value: '#0b0d12', name: 'Ink' },
-  { value: '#12151c', name: 'Slate' },
-  { value: '#151318', name: 'Aubergine' },
-  { value: '#101613', name: 'Pine' },
-  { value: '#1a1512', name: 'Umber' },
-  { value: '#f6f7f9', name: 'Paper' },
-  { value: '#eceef2', name: 'Fog' },
-  { value: '#f3efe9', name: 'Linen' },
+  { value: '#0b0d12', name: 'admin.appearance.solid.ink' },
+  { value: '#12151c', name: 'admin.appearance.solid.slate' },
+  { value: '#151318', name: 'admin.appearance.solid.aubergine' },
+  { value: '#101613', name: 'admin.appearance.solid.pine' },
+  { value: '#1a1512', name: 'admin.appearance.solid.umber' },
+  { value: '#f6f7f9', name: 'admin.appearance.solid.paper' },
+  { value: '#eceef2', name: 'admin.appearance.solid.fog' },
+  { value: '#f3efe9', name: 'admin.appearance.solid.linen' },
 ];
 
 const GRADIENTS: { value: string; name: string }[] = [
-  { value: 'linear-gradient(160deg, #10131b 0%, #1c2333 100%)', name: 'Dusk' },
-  { value: 'linear-gradient(160deg, #131018 0%, #2a1f33 100%)', name: 'Violet' },
-  { value: 'linear-gradient(160deg, #0d1512 0%, #162b24 100%)', name: 'Forest' },
-  { value: 'linear-gradient(160deg, #17110d 0%, #33221a 100%)', name: 'Ember' },
-  { value: 'radial-gradient(120% 90% at 20% 0%, #1b2433 0%, #0b0d12 70%)', name: 'Halo' },
-  { value: 'linear-gradient(160deg, #f7f8fa 0%, #e4e8ef 100%)', name: 'Overcast' },
+  { value: 'linear-gradient(160deg, #10131b 0%, #1c2333 100%)', name: 'admin.appearance.style.dusk' },
+  { value: 'linear-gradient(160deg, #131018 0%, #2a1f33 100%)', name: 'admin.appearance.style.violet' },
+  { value: 'linear-gradient(160deg, #0d1512 0%, #162b24 100%)', name: 'admin.appearance.style.forest' },
+  { value: 'linear-gradient(160deg, #17110d 0%, #33221a 100%)', name: 'admin.appearance.style.ember' },
+  { value: 'radial-gradient(120% 90% at 20% 0%, #1b2433 0%, #0b0d12 70%)', name: 'admin.appearance.style.halo' },
+  { value: 'linear-gradient(160deg, #f7f8fa 0%, #e4e8ef 100%)', name: 'admin.appearance.style.overcast' },
 ];
 
 const NIGHT_MODES: { value: NightMode; label: string; hint: string }[] = [
-  { value: 'auto', label: 'Follow the sun', hint: 'Night from dusk until dawn, as the house sees it' },
-  { value: 'day', label: 'Always day', hint: 'Never dims — a bright kitchen, or a desk used in the evening' },
-  { value: 'night', label: 'Always night', hint: 'Always dim — a bedroom, or a hallway with no windows' },
+  { value: 'auto', label: 'admin.appearance.night.auto', hint: 'admin.appearance.night.autoHint' },
+  { value: 'day', label: 'admin.appearance.night.day', hint: 'admin.appearance.night.dayHint' },
+  { value: 'night', label: 'admin.appearance.night.night', hint: 'admin.appearance.night.nightHint' },
 ];
 
 const EMPTY: Background = { kind: 'solid', value: '', blur: 0, dim: 0 };
@@ -101,12 +101,12 @@ const EMPTY: Background = { kind: 'solid', value: '', blur: 0, dim: 0 };
  * was dead behind this checkbox not existing.
  */
 const PHASE_CHOICES: { value: Phase; label: string; hint: string }[] = [
-  { value: 'day', label: 'Day', hint: 'Full contrast, full content' },
-  { value: 'evening', label: 'Evening', hint: 'Warmer and dimmer, but everything still there' },
+  { value: 'day', label: 'admin.appearance.phase.day', hint: 'admin.appearance.phase.dayHint' },
+  { value: 'evening', label: 'admin.appearance.phase.evening', hint: 'admin.appearance.phase.eveningHint' },
   {
     value: 'night',
-    label: 'Night',
-    hint: 'A different screen: a big soft clock and the two or three things you press at 2am',
+    label: 'admin.appearance.phase.night',
+    hint: 'admin.appearance.phase.nightHint',
   },
 ];
 
@@ -138,11 +138,11 @@ function Phases({
   return (
     <Section
       className="hda-section--pane"
-      title="Which screens this board has"
+      title={t('admin.appearance.phases.title')}
       hint={
         current.length === 1
-          ? 'Pinned — this board always looks like this, whatever the hour.'
-          : 'The clock, the panel’s asleep hours and the room’s light sensor pick among these — never one you have turned off.'
+          ? t('admin.appearance.phases.pinned')
+          : t('admin.appearance.phases.pick')
       }
     >
       <ul className={CHOICES}>
@@ -155,8 +155,8 @@ function Phases({
                 onChange={() => toggle(choice.value)}
                 label={
                   <>
-                    <b>{choice.label}</b>
-                    <span className="font-normal text-ink-2"> — {choice.hint}</span>
+                    <b>{t(choice.label)}</b>
+                    <span className="font-normal text-ink-2"> — {t(choice.hint)}</span>
                   </>
                 }
               />
@@ -166,8 +166,7 @@ function Phases({
       </ul>
       {current.includes('night') ? null : (
         <p className="m-0 text-xs text-ink-2">
-          Without Night, cards marked “night only” never appear and the night face is never
-          shown on this board.
+          {t('admin.appearance.phases.noNight')}
         </p>
       )}
     </Section>
@@ -202,8 +201,8 @@ function NightButtons({
   return (
     <Section
       className="hda-section--pane"
-      title="The night face"
-      hint="At 2am this board becomes a soft clock and these buttons. Nothing else — the day inventory is exactly what nobody wants at 2am."
+      title={t('admin.appearance.nightFace.title')}
+      hint={t('admin.appearance.nightFace.hint')}
     >
       {buttons.length > 0 && (
         <ul className="m-0 grid list-none gap-sm p-0">
@@ -213,17 +212,17 @@ function NightButtons({
             // remounted because the row above it changed.
             // eslint-disable-next-line react/no-array-index-key
             <li key={index} className="grid gap-xs border-b border-rule pb-sm">
-              <Field label="Label">
+              <Field label={t('admin.appearance.nightFace.label')}>
                 <Input
                   type="text"
                   maxLength={24}
                   value={button.label}
-                  placeholder="Lamp"
+                  placeholder={t('admin.appearance.nightFace.placeholder')}
                   onChange={(event) => patch(index, { label: event.target.value })}
                 />
               </Field>
               <EntityPicker
-                label="Does what"
+                label={t('admin.appearance.nightFace.doesWhat')}
                 value={button.entity_id || null}
                 onChange={(entityId) => patch(index, { entity_id: entityId ?? '' })}
                 allowClear
@@ -234,7 +233,7 @@ function NightButtons({
                 className="justify-self-end"
                 onClick={() => onChange(buttons.filter((_, i) => i !== index))}
               >
-                Remove
+                {t('admin.appearance.nightFace.remove')}
               </Button>
             </li>
           ))}
@@ -246,12 +245,12 @@ function NightButtons({
             size="sm"
             onClick={() => onChange([...buttons, { label: '', entity_id: '', action: {} }])}
           >
-            Add a night button
+            {t('admin.appearance.nightFace.add')}
           </Button>
         </div>
       ) : (
         <p className="m-0 text-xs text-ink-2">
-          Four is the limit — a fifth button in the dark is one nobody finds.
+          {t('admin.appearance.nightFace.limit')}
         </p>
       )}
     </Section>
@@ -278,13 +277,13 @@ function ChromeBand({
   return (
     <Section
       className="hda-section--pane"
-      title="The top band"
-      hint={chrome.enabled !== false ? 'Scene chips ride in the band — one touch from rest, costing the board no rows.' : undefined}
+      title={t('admin.appearance.band.title')}
+      hint={chrome.enabled !== false ? t('admin.appearance.band.hint') : undefined}
     >
       <Check
         checked={chrome.enabled !== false}
         onChange={(event) => onChange({ ...chrome, enabled: event.target.checked })}
-        label="Show the clock and exception strip on every page"
+        label={t('admin.appearance.band.show')}
       />
 
       {chrome.enabled !== false ? (
@@ -295,7 +294,7 @@ function ChromeBand({
                 // eslint-disable-next-line react/no-array-index-key
                 <li key={index} className="grid gap-xs border-b border-rule pb-sm">
                   <EntityPicker
-                    label="Scene"
+                    label={t('admin.appearance.band.scene')}
                     value={entityId || null}
                     onChange={(next) =>
                       onChange({
@@ -313,7 +312,7 @@ function ChromeBand({
                       onChange({ ...chrome, scenes: scenes.filter((_, i) => i !== index) })
                     }
                   >
-                    Remove
+                    {t('admin.appearance.band.remove')}
                   </Button>
                 </li>
               ))}
@@ -325,7 +324,7 @@ function ChromeBand({
                 size="sm"
                 onClick={() => onChange({ ...chrome, scenes: [...scenes, ''] })}
               >
-                Add a scene chip
+                {t('admin.appearance.band.add')}
               </Button>
             </div>
           ) : null}
@@ -352,11 +351,11 @@ function RoomSettings({
   onChange: (patch: Partial<Dashboard>) => void;
 }) {
   return (
-    <Section className="hda-section--pane" title="This room">
+    <Section className="hda-section--pane" title={t('admin.appearance.room.title')}>
       <Check
         checked={dashboard.dock_enabled !== false}
         onChange={(event) => onChange({ dock_enabled: event.target.checked })}
-        label="Show the now-playing bar"
+        label={t('admin.appearance.room.nowPlaying')}
       />
 
       {dashboard.dock_enabled !== false ? (
@@ -365,11 +364,10 @@ function RoomSettings({
           onChange={(event) => onChange({ dock_while_paused: event.target.checked })}
           label={
             <>
-              Keep it up while a speaker is merely paused
+              {t('admin.appearance.room.keepPaused')}
               <span className="font-normal text-ink-2">
                 {' '}
-                — a kitchen panel that paused to answer the door wants it there to press play; a
-                desk does not want a bar held up by something paused yesterday
+                {t('admin.appearance.room.keepPausedHint')}
               </span>
             </>
           }
@@ -381,11 +379,10 @@ function RoomSettings({
         onChange={(event) => onChange({ calendar_edits: event.target.checked })}
         label={
           <>
-            Can add and edit events here
+            {t('admin.appearance.room.calendarEdits')}
             <span className="font-normal text-ink-2">
               {' '}
-              — the walls showing this board may add, change and delete events on its calendars,
-              where Home Assistant lets them be changed. Phones signed in to an account always can.
+              {t('admin.appearance.room.calendarEditsHint')}
             </span>
           </>
         }
@@ -402,16 +399,14 @@ function RoomSettings({
       </div>
 
       <EntityPicker
-        label="This room’s light sensor (optional)"
+        label={t('admin.appearance.room.lightSensor')}
         value={dashboard.ambient_light_entity || null}
         onChange={(entityId) => onChange({ ambient_light_entity: entityId })}
         domains={['sensor']}
         allowClear
       />
       <p className="m-0 text-xs text-ink-2">
-        A bright room keeps the light palette after sunset, because a dark palette under lit
-        lamps is glare. It can only hold the board in day — never push it into evening while
-        the clock says day.
+        {t('admin.appearance.room.lightSensorHint')}
       </p>
     </Section>
   );
@@ -455,10 +450,10 @@ function Swatches({
               // would be a picker that lies about what it picks.
               style={{ background: option.value }}
               aria-pressed={current}
-              title={option.name}
+              title={t(option.name)}
               onClick={() => onPick({ kind, value: option.value })}
             >
-              <span className="relative justify-self-stretch truncate bg-[color-mix(in_srgb,var(--color-paper-2)_82%,transparent)] px-2xs py-0.5 text-center text-(length:--text-cap) font-semibold text-ink">{option.name}</span>
+              <span className="relative justify-self-stretch truncate bg-[color-mix(in_srgb,var(--color-paper-2)_82%,transparent)] px-2xs py-0.5 text-center text-(length:--text-cap) font-semibold text-ink">{t(option.name)}</span>
             </button>
           </li>
         );
@@ -469,16 +464,16 @@ function Swatches({
 
 /** How often the photo changes, in minutes: '' follows the screensaver, 0 never. */
 export const ROTATE_CHOICES: [string, string][] = [
-  ['', 'As often as the screensaver changes photos'],
-  ['5', 'Every 5 minutes'],
-  ['10', 'Every 10 minutes'],
-  ['15', 'Every 15 minutes'],
-  ['30', 'Every 30 minutes'],
-  ['60', 'Every hour'],
-  ['120', 'Every 2 hours'],
-  ['240', 'Every 4 hours'],
-  ['1440', 'Once a day'],
-  ['0', 'Never: keep one photo'],
+  ['', 'admin.appearance.rotate.screensaver'],
+  ['5', 'admin.appearance.rotate.m5'],
+  ['10', 'admin.appearance.rotate.m10'],
+  ['15', 'admin.appearance.rotate.m15'],
+  ['30', 'admin.appearance.rotate.m30'],
+  ['60', 'admin.appearance.rotate.h1'],
+  ['120', 'admin.appearance.rotate.h2'],
+  ['240', 'admin.appearance.rotate.h4'],
+  ['1440', 'admin.appearance.rotate.daily'],
+  ['0', 'admin.appearance.rotate.never'],
 ];
 
 /** The board shows each screen's screensaver photos: one photo list for every
@@ -492,12 +487,11 @@ function Photos({ background, onPick }: { background: Background; onPick: (patch
   // A pace set some other way (the API) still shows as itself.
   const choices = ROTATE_CHOICES.some(([value]) => value === rotateValue)
     ? ROTATE_CHOICES
-    : [...ROTATE_CHOICES, [rotateValue, `Every ${rotateValue} minutes`] as [string, string]];
+    : [...ROTATE_CHOICES, [rotateValue, t('admin.appearance.rotate.minutes', { minutes: rotateValue })] as [string, string]];
   return (
     <div className="hda-stack">
       <p className="m-0 text-xs text-ink-2">
-        Each screen shows the photos of the screensaver it uses, behind the board and when it rests.
-        Photos are kept in Design → Pictures; which albums a screen shows is set in Design → Screensavers.
+        {t('admin.appearance.photos.intro')}
       </p>
       <div>
         <button
@@ -506,17 +500,17 @@ function Photos({ background, onPick }: { background: Background; onPick: (patch
           aria-pressed={current}
           onClick={() => onPick({ kind: 'album', value: 'screensaver' })}
         >
-          {current ? 'Showing the screensaver photos' : 'Use the screensaver photos'}
+          {current ? t('admin.appearance.photos.showing') : t('admin.appearance.photos.use')}
         </button>
       </div>
       {current ? (
-        <Field label="Change the photo" htmlFor={rotateId} hint="Behind the board, and on its resting photo">
+        <Field label={t('admin.appearance.photos.change')} htmlFor={rotateId} hint={t('admin.appearance.photos.changeHint')}>
           <Select
             id={rotateId}
             value={rotateValue}
             onChange={(event) => onPick({ rotate_minutes: event.target.value === '' ? null : Number(event.target.value) })}
           >
-            {choices.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {choices.map(([value, label]) => <option key={value} value={value}>{label.startsWith('admin.appearance.') ? t(label) : label}</option>)}
           </Select>
         </Field>
       ) : null}
@@ -544,10 +538,10 @@ export function Editor({
         {background.dim > 0 ? (
           <span className="absolute inset-0 bg-ink" style={{ opacity: background.dim / 100 }} />
         ) : null}
-        <span className="relative rounded-(--radius-chip) border border-rule bg-paper-2 px-sm py-xs text-xs font-semibold text-ink">Kitchen lights</span>
+        <span className="relative rounded-(--radius-chip) border border-rule bg-paper-2 px-sm py-xs text-xs font-semibold text-ink">{t('admin.appearance.editor.sample')}</span>
       </div>
 
-      <div className="hda-segmented" role="group" aria-label="Background kind">
+      <div className="hda-segmented" role="group" aria-label={t('admin.appearance.editor.kind')}>
         {(['solid', 'gradient', 'album'] as const).map((option) => (
           <button
             key={option}
@@ -555,7 +549,7 @@ export function Editor({
             aria-pressed={tab === option}
             onClick={() => setTab(option)}
           >
-            {option === 'solid' ? 'Color' : option === 'gradient' ? 'Style' : 'Photos'}
+            {option === 'solid' ? t('admin.appearance.editor.color') : option === 'gradient' ? t('admin.appearance.editor.style') : t('admin.appearance.editor.photos')}
           </button>
         ))}
       </div>
@@ -570,11 +564,11 @@ export function Editor({
 
       <div className="grid gap-xs">
         <Field
-          label="Blur"
+          label={t('admin.appearance.editor.blur')}
           htmlFor={blurId}
           // Blur exists so a photograph can sit behind text and still let the
           // text be read. It is a legibility control, not an effect.
-          hint="Lets the cards stay readable over a busy picture"
+          hint={t('admin.appearance.editor.blurHint')}
         >
           <input
             id={blurId}
@@ -586,7 +580,7 @@ export function Editor({
             onChange={(event) => patch({ blur: Number(event.target.value) })}
           />
         </Field>
-        <Field label="Dim" htmlFor={dimId} hint="Darkens it behind the cards">
+        <Field label={t('admin.appearance.editor.dim')} htmlFor={dimId} hint={t('admin.appearance.editor.dimHint')}>
           <input
             id={dimId}
             className="my-2xs w-full cursor-pointer accent-accent focus-visible:rounded-(--radius-pill) focus-visible:[box-shadow:var(--ring-offset)] focus-visible:outline-none"
@@ -602,7 +596,7 @@ export function Editor({
       {background.value ? (
         <div>
           <Button size="sm" variant="quiet" onClick={() => onChange({ ...EMPTY })}>
-            Clear background
+            {t('admin.appearance.editor.clear')}
           </Button>
         </div>
       ) : null}
@@ -641,19 +635,19 @@ function AlertChoice({
   return (
     <Section
       className="hda-section--pane"
-      title="Alerts"
+      title={t('admin.appearance.alerts.title')}
       hint={
         ambient.alerts !== false
           ? chosen.length === 0
-            ? 'Showing every alert. Tick some to narrow it — the bedroom might want only the garage and the front door.'
-            : `Showing ${chosen.length} of ${rules.length}.`
+            ? t('admin.appearance.alerts.hintAll')
+            : t('admin.appearance.alerts.hintSome', { count: chosen.length, total: rules.length })
           : undefined
       }
     >
       <Check
         checked={ambient.alerts !== false}
         onChange={(event) => onChange({ ...ambient, alerts: event.target.checked })}
-        label="Show alerts on this dashboard"
+        label={t('admin.appearance.alerts.show')}
       />
 
       {ambient.alerts !== false ? (
@@ -671,13 +665,13 @@ function AlertChoice({
               read): still shown, so it can be unticked. */}
           {chosen.filter((id) => !rules.some((rule) => rule.id === id)).map((id) => (
             <li key={id}>
-              <Check checked onChange={() => toggle(id)} label={`${id} (not found)`} />
+              <Check checked onChange={() => toggle(id)} label={t('admin.appearance.alerts.notFound', { id })} />
             </li>
           ))}
           {rulesError ? (
             <li className="m-0 text-xs text-alert">{t('admin.appearance.rulesFailed', { error: rulesError })}</li>
           ) : rules.length === 0 ? (
-            <li className="m-0 text-xs text-ink-2">No alerts configured yet.</li>
+            <li className="m-0 text-xs text-ink-2">{t('admin.appearance.alerts.none')}</li>
           ) : null}
         </ul>
       ) : null}
@@ -709,18 +703,18 @@ export function Appearance({
     <div className="hda-pane grid min-w-0 content-start p-md">
       <header className="flex items-start justify-between gap-sm pb-md [&_.hda-h2]:text-md">
         <div>
-          <h2 className="hda-h2">Appearance</h2>
-          <p className="mt-3xs mb-0 text-xs text-ink-2">How this board looks, and when it decides it is night.</p>
+          <h2 className="hda-h2">{t('admin.appearance.head.title')}</h2>
+          <p className="mt-3xs mb-0 text-xs text-ink-2">{t('admin.appearance.head.hint')}</p>
         </div>
         {onClose ? (
           <Button size="sm" onClick={onClose}>
-            Done
+            {t('admin.appearance.head.done')}
           </Button>
         ) : null}
       </header>
 
-      <Section className="hda-section--pane" title="Day and night">
-        <ul className={CHOICES} role="radiogroup" aria-label="Day and night">
+      <Section className="hda-section--pane" title={t('admin.appearance.dayNight.title')}>
+        <ul className={CHOICES} role="radiogroup" aria-label={t('admin.appearance.dayNight.title')}>
           {NIGHT_MODES.map((mode) => {
             const current = (dashboard.night_mode ?? 'auto') === mode.value;
             return (
@@ -733,8 +727,8 @@ export function Appearance({
                     onChange={() => onChange({ night_mode: mode.value })}
                   />
                   <span>
-                    <b>{mode.label}</b>
-                    <span className="font-normal text-ink-2"> — {mode.hint}</span>
+                    <b>{t(mode.label)}</b>
+                    <span className="font-normal text-ink-2"> — {t(mode.hint)}</span>
                   </span>
                 </label>
               </li>
@@ -776,14 +770,14 @@ export function Appearance({
           non-layout facts are edited — same save, same publish. */}
       <PresenceRules dashboard={dashboard} onChange={onChange} />
 
-      <Section className="hda-section--pane" title="Background">
+      <Section className="hda-section--pane" title={t('admin.appearance.background.title')}>
         <Editor
           background={background}
           onChange={(next) => onChange({ background: { ...next, night_variant: night } })}
         />
       </Section>
 
-      <Section className="hda-section--pane" title="After dark">
+      <Section className="hda-section--pane" title={t('admin.appearance.afterDark.title')}>
         <Check
           checked={night !== null}
           onChange={(event) =>
@@ -799,7 +793,7 @@ export function Appearance({
               },
             })
           }
-          label="Use a different background after dark"
+          label={t('admin.appearance.afterDark.use')}
         />
 
         {night ? (

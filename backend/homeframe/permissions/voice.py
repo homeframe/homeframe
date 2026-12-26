@@ -43,11 +43,13 @@ from datetime import datetime
 
 from homeframe.permissions.model import VOICE_DOMAINS, Hours
 from homeframe.permissions.policy import Facts, in_hours, is_sensitive
+from homeframe.voice.action_words import Said
 
-#: What a refused request hears, by profile.
+#: What a refused request hears, by profile: a `Said` (voice/action_words.py),
+#: English here, said in the request's language where it leaves Homeframe.
 SPEECH: dict[str, str] = {
-    "kid": "That needs a grown-up.",
-    "guest": "That's not available on this screen.",
+    "kid": Said("refusal.kid"),
+    "guest": Said("refusal.guest"),
 }
 DEFAULT_SPEECH = SPEECH["guest"]
 

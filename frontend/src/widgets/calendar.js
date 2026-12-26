@@ -79,17 +79,22 @@ const HEX = /^#[0-9a-f]{6}$/i;
 export default {
   type: 'calendar',
   displayName: 'Calendar',
+  displayNameKey: 'widget.calendar.name',
   category: 'entity',
   defaultSize: { w: 8, h: 8 },
   minSize: { w: 4, h: 4 },
   supportedDomains: ['calendar'],
 
   configSchema: [
-    { key: 'entities', type: 'entity-list', label: 'Calendars', required: true,
+    { key: 'entities', type: 'entity-list', label: 'Calendars',
+      labelKey: 'widget.calendar.entities', required: true,
       domains: ['calendar'] },
-    { key: 'view', type: 'select', label: 'View', default: 'agenda', options: VIEWS },
-    { key: 'days', type: 'number', label: 'Days ahead (agenda)', default: 7, min: 1, max: 60 },
-    { key: 'people_days', type: 'number', label: t('calendar.config.peopleDays'), default: 2, min: 1, max: 7 },
+    { key: 'view', type: 'select', label: 'View',
+      labelKey: 'widget.calendar.view', default: 'agenda', options: VIEWS },
+    { key: 'days', type: 'number', label: 'Days ahead (agenda)',
+      labelKey: 'widget.calendar.days', default: 7, min: 1, max: 60 },
+    { key: 'people_days', type: 'number', label: 'Days side by side',
+      labelKey: 'calendar.config.peopleDays', default: 2, min: 1, max: 7 },
     /* Off by default: the artifact's calendar card has no view switcher.
      *
      * Agenda / Day / Week / Month is four buttons and a whole row of a card
@@ -98,8 +103,9 @@ export default {
      * live behind the hold, where there is room for them and where nobody is
      * paying for them at a glance. The key survives for a board that wants
      * them on the face anyway. */
-    { key: 'show_view_switcher', type: 'boolean', label: 'View switcher on the face', default: false },
-    { key: 'name', type: 'text', label: 'Title' },
+    { key: 'show_view_switcher', type: 'boolean', label: 'View switcher on the face',
+      labelKey: 'widget.calendar.showViewSwitcher', default: false },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
   ],
 
   render(ctx) {

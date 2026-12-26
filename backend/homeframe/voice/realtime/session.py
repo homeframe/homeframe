@@ -8,7 +8,9 @@ stays on the server, and so does the decision about what may be done.
 What crosses the screen's socket (api/voice_realtime.py):
 
 - screen -> server: binary frames of 16 kHz mono PCM16; text `{"type": "end"}`
-  (the microphone closed), `{"type": "stop"}` (a tap on the pill: stop talking),
+  (the microphone closed), `{"type": "stop", "played_ms"}` (talked over, or a tap on the
+  pill: stop talking; `played_ms` of the answer were heard, for OpenAI's
+  history, providers.py `interrupt`),
   `{"type": "bye"}` (the conversation is over), `{"type": "handback"}` (the page
   has no microphone: Home Assistant's pipeline takes the request).
 - server -> screen: binary frames of 24 kHz mono PCM16 (the answer);
@@ -30,6 +32,7 @@ from typing import Any
 
 from homeframe.core.logging import get_logger
 from homeframe.permissions.voice import VoiceVerdict
+from homeframe.voice.action_words import Said, in_language, language_of
 from homeframe.voice.realtime.gate import Decision, Speaker, decide
 from homeframe.voice.realtime.providers import Event, RealtimeProvider
 from homeframe.voice.realtime.settings import RealtimeSettings
@@ -48,6 +51,19 @@ log = get_logger(__name__)
 MAX_SESSION_S = 300.0
 
 Send = Callable[[bytes | dict[str, Any]], Awaitable[None]]
+
+
+#: More than any answer: what a screen says it played beyond this is not believed.
+MAX_PLAYED_MS = MAX_SESSION_S * 1000
+
+
+def played_of(value: Any) -> float | None:
+    """The screen's `played_ms`: a number of milliseconds, or nothing."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if not 0 <= value <= MAX_PLAYED_MS:
+        return None
+    return float(value)
 
 
 def setup_for(panel: Any, settings: RealtimeSettings) -> dict[str, Any]:
@@ -107,10 +123,27 @@ class RealtimeSession:
 
     # --- tool calls ------------------------------------------------------------------
 
+    def _language(self) -> str:
+        """The language the screen speaks (its own, else the house's)."""
+        try:
+            from homeframe.core.locale import house_locale
+
+            return language_of(house_locale(self._ctx.appearance.get(),
+                                            screen=getattr(self._panel, "locale", None)))
+        except Exception:  # noqa: BLE001 - an answer is never lost for want of a language
+            return ""
+
     async def on_tool_call(self, event: Event) -> dict[str, Any]:
+        """What a tool call answers; its `speech` said in the screen's language."""
+        answer = await self._tool_call(event)
+        if answer.get("speech"):
+            answer["speech"] = in_language(answer["speech"], self._language())
+        return answer
+
+    async def _tool_call(self, event: Event) -> dict[str, Any]:
         name, args = event.name, event.args
         if name not in TOOL_NAMES:
-            return {"ok": False, "speech": "I can't do that here."}
+            return {"ok": False, "speech": Said("realtime.cannot")}
         if name == "find_devices":
             return {"ok": True, "devices": self._find(str(args.get("query") or ""))}
         intent, targets = intent_of(name, args)
@@ -144,7 +177,7 @@ class RealtimeSession:
         states = getattr(self._ctx, "states", None)
         state = states.get(entity_id) if states is not None else None
         if not state:
-            return {"ok": False, "speech": "I can't find that."}
+            return {"ok": False, "speech": Said("realtime.notFound")}
         attributes = state.get("attributes") or {}
         return {"ok": True, "state": state.get("state"),
                 "name": attributes.get("friendly_name") or entity_id,
@@ -153,7 +186,7 @@ class RealtimeSession:
     async def _control(self, entity_id: str, action: str, brightness: Any) -> dict[str, Any]:
         found = service_for(entity_id, action)
         if found is None:
-            return {"ok": False, "speech": "That can't be done to it."}
+            return {"ok": False, "speech": Said("realtime.cantDoIt")}
         domain, service = found
         data: dict[str, Any] = {}
         if domain == "light" and service == "turn_on" and isinstance(brightness, int):
@@ -163,8 +196,8 @@ class RealtimeSession:
                                           target={"entity_id": [entity_id]},
                                           caller=self.caller)
         except Exception as exc:  # noqa: BLE001 - said, not raised: the model tells the person
-            words = getattr(exc, "words", None) or "That didn't work."
-            return {"ok": False, "speech": str(words)[:200]}
+            words = getattr(exc, "words", None) or Said("realtime.failed")
+            return {"ok": False, "speech": words if isinstance(words, Said) else str(words)[:200]}
         return {"ok": True, "done": f"{domain}.{service}"}
 
     def _write_down(self, decision: Decision, intent: str) -> None:
@@ -227,7 +260,7 @@ class RealtimeSession:
         if kind == "end":
             await self.provider.end_audio()
         elif kind == "stop":
-            await self.provider.interrupt()
+            await self.provider.interrupt(played_ms=played_of(control.get("played_ms")))
         elif kind == "bye":
             return False
         elif kind == "handback":

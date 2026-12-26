@@ -13,7 +13,10 @@ can stop playing it at once.
 - `send_audio(pcm)`: 16-bit mono PCM at `INPUT_RATE` (16 kHz), as a screen's
   microphone gives it; resampled here when the provider wants another rate.
 - `send_text(text)`: a typed turn (the admin's Test button).
-- `tool_result(call_id, name, result)`, `interrupt()`, `close()`.
+- `tool_result(call_id, name, result)`, `interrupt(played_ms)`, `close()`.
+  `played_ms` is how much of the answer the screen played before it was
+  talked over, when the screen says: OpenAI's history is cut to it
+  (`conversation.item.truncate`), so the model knows what the person heard.
 - `events()`: what comes back, as `Event`s; audio is 16-bit mono PCM at
   `OUTPUT_RATE` (24 kHz) for both.
 
@@ -33,6 +36,9 @@ from typing import Any, Literal
 
 INPUT_RATE = 16000
 OUTPUT_RATE = 24000
+
+#: The `event_id` of a `conversation.item.truncate` sent here: its error is not the conversation's.
+TRUNCATE_EVENT = "hf-truncate-"
 
 EventKind = Literal["audio", "transcript_out", "transcript_in", "tool_call",
                     "speech_started", "turn_done", "usage", "error"]
@@ -172,8 +178,9 @@ class RealtimeProvider:
     async def tool_result(self, call_id: str, name: str, result: dict[str, Any]) -> None:
         raise NotImplementedError
 
-    async def interrupt(self) -> None:
-        """Stop the answer being spoken (the person talked over it)."""
+    async def interrupt(self, played_ms: float | None = None) -> None:
+        """Stop the answer being spoken (the person talked over it);
+        `played_ms` of it were heard, when the screen says."""
 
     def _handle(self, message: dict[str, Any]) -> list[Event]:
         raise NotImplementedError
@@ -191,6 +198,15 @@ class OpenAIRealtime(RealtimeProvider):
         super().__init__(*args, **kwargs)
         self._active = False
         self._pending = False
+        # The answer's audio as it came, [item id, content index, ms], for
+        # cutting it to what the screen played (`interrupt`). Kept after the
+        # answer ends (the screen's word may come after the provider's
+        # `response.done`) until the next answer's audio starts it again.
+        self._heard: list[list[Any]] = []
+        self._over = False
+        # Items already cut: their late pieces are not counted again.
+        self._cut: set[str] = set()
+        self._truncates = 0
 
     async def open(self, *, instructions: str, tools: tuple[dict[str, Any], ...],
                    voice: str) -> None:
@@ -238,9 +254,42 @@ class OpenAIRealtime(RealtimeProvider):
         else:
             await self._respond()
 
-    async def interrupt(self) -> None:
+    async def interrupt(self, played_ms: float | None = None) -> None:
         if self._active:
             await self._send({"type": "response.cancel"})
+        if played_ms is None or not self._heard:
+            return
+        # What the screen played stays in the conversation, the rest is cut:
+        # the item it stopped in, at that point; any after it, to nothing.
+        left = max(0.0, float(played_ms))
+        for item, index, ms in self._heard:
+            if left >= ms:
+                left -= ms
+                continue
+            self._truncates += 1
+            await self._send({"type": "conversation.item.truncate",
+                              "event_id": f"{TRUNCATE_EVENT}{self._truncates}",
+                              "item_id": item, "content_index": index,
+                              "audio_end_ms": int(left)})
+            left = 0.0
+        self._cut.update(item for item, _index, _ms in self._heard)
+        self._heard = []
+        self._over = True
+
+    def _count(self, message: dict[str, Any], pcm: bytes) -> None:
+        """The answer's audio, by item, as it came (24 kHz PCM16: 48 bytes a ms)."""
+        item = str(message.get("item_id") or "")
+        if not item or item in self._cut:
+            return
+        if self._over:
+            self._heard = []
+            self._over = False
+        index = message.get("content_index") or 0
+        ms = len(pcm) / (2 * self.provider_out / 1000)
+        if self._heard and self._heard[-1][0] == item and self._heard[-1][1] == index:
+            self._heard[-1][2] += ms
+        else:
+            self._heard.append([item, index, ms])
 
     async def _respond(self) -> None:
         self._active = True
@@ -250,6 +299,7 @@ class OpenAIRealtime(RealtimeProvider):
         kind = message.get("type") or ""
         if kind in ("response.output_audio.delta", "response.audio.delta"):
             pcm = base64.b64decode(message.get("delta") or "")
+            self._count(message, pcm)
             return [Event("audio", audio=resample(pcm, self.provider_out, OUTPUT_RATE))]
         if kind in ("response.output_audio_transcript.done", "response.audio_transcript.done"):
             return [Event("transcript_out", text=str(message.get("transcript") or ""))]
@@ -276,11 +326,16 @@ class OpenAIRealtime(RealtimeProvider):
                 self._pending = False
                 asyncio.get_running_loop().create_task(self._respond())
             else:
+                self._over = True
                 out.append(Event("turn_done", text=str(response.get("status") or "")))
             return out
         if kind == "error":
             error = message.get("error") or {}
             if error.get("code") == "response_cancel_not_active":
+                return []
+            if str(error.get("event_id") or "").startswith(TRUNCATE_EVENT):
+                # A cut that did not take: the history keeps a little more
+                # than was heard; the conversation goes on.
                 return []
             return [Event("error", text=_cut(error.get("message") or error.get("code")))]
         return []

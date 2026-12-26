@@ -11,14 +11,15 @@ import { describePresence } from '../people.js';
 export const mapWidget = {
   type: 'map',
   displayName: 'Map',
+  displayNameKey: 'widget.map.name',
   category: 'entity',
   defaultSize: { w: 6, h: 5 },
   minSize: { w: 3, h: 3 },
   supportedDomains: ['person', 'device_tracker', 'zone'],
   configSchema: [
-    { key: 'entities', type: 'entity-list', label: 'People / trackers',
+    { key: 'entities', type: 'entity-list', label: 'People / trackers', labelKey: 'widget.map.entities',
       domains: ['person', 'device_tracker'] },
-    { key: 'name', type: 'text', label: 'Title', default: 'Who is home' },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title', default: 'Who is home' },
   ],
   render(ctx) {
     const list = el('ul', { class: 'hd-map__list' });

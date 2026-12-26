@@ -70,17 +70,17 @@ function clock(at: number): string {
 // --- now ---------------------------------------------------------------------
 
 function NowCard({ person, now, rooms }: { person: WhereNow['people'][number]; now: number; rooms: Map<string, string> }) {
-  const name = (room: string | null) => (room ? rooms.get(room) ?? (room === 'away' ? 'Away' : room) : '—');
+  const name = (room: string | null) => (room ? rooms.get(room) ?? (room === 'away' ? t('admin.where.away') : room) : '—');
   /** A device's room; an area that is no room here, said as such. */
-  const device = (room: string | null) => (room?.startsWith('?') ? `${room.slice(1)} (no room here)` : name(room));
+  const device = (room: string | null) => (room?.startsWith('?') ? t('admin.where.noRoom', { room: room.slice(1) }) : name(room));
   const watch = person.sources.watch;
   const phone = person.sources.phone;
   return (
-    <article className="grid gap-2xs" aria-label={`Where ${isolate(person.name)} is`}>
+    <article className="grid gap-2xs" aria-label={t('admin.where.ariaWhere', { name: isolate(person.name) })}>
       <div className="flex flex-wrap items-baseline gap-sm">
         <h3 className="m-0" dir="auto">{person.name}</h3>
         <strong className="text-lg" dir="auto">{person.room_name}</strong>
-        <Chip tone={CONFIDENCE_TONE[person.confidence]}>{person.confidence}</Chip>
+        <Chip tone={CONFIDENCE_TONE[person.confidence]}>{t(`admin.where.confidence.${person.confidence}`)}</Chip>
         {person.since ? <span className="hda-dim hda-small">{t('admin.where.for', { time: ago(now - person.since) })}</span> : null}
       </div>
       <p className="m-0">{person.reason}</p>
@@ -88,7 +88,7 @@ function NowCard({ person, now, rooms }: { person: WhereNow['people'][number]; n
         {watch ? <>{t('admin.where.watch', { room: device(watch.room) })}{' '}</> : null}
         {phone ? <>{t('admin.where.phone', { room: device(phone.room) })}{' '}</> : null}
         {person.face ? <>{t('admin.where.face', { camera: person.face.camera, age: ago(person.face.age) })}{' '}</> : null}
-        Home Assistant: <Id>{person.sensor}</Id>
+        {t('admin.where.ha')} <Id>{person.sensor}</Id>
       </p>
     </article>
   );
@@ -143,8 +143,8 @@ export function Lane({ label, points, start, end, name, colour, strong = false }
 function Timeline({ now, timeline }: { now: WhereNow; timeline: WhereTimeline }) {
   const rooms = useMemo(() => new Map(now.rooms.map((room) => [room.id, room.name])), [now.rooms]);
   const roomName = (value: string) =>
-    value === 'away' ? 'Away' : value.startsWith('?') ? `${value.slice(1)} (no room here)` : rooms.get(value) ?? value;
-  const onOff = (value: string) => (value === 'on' ? 'someone there' : 'no one');
+    value === 'away' ? t('admin.where.away') : value.startsWith('?') ? t('admin.where.noRoom', { room: value.slice(1) }) : rooms.get(value) ?? value;
+  const onOff = (value: string) => (value === 'on' ? t('admin.where.someone') : t('admin.where.noOne'));
   const onColour = (value: string) => (value === 'on' ? 'var(--color-accent)' : 'transparent');
   const lane = (key: string) => timeline.lanes[key] ?? [];
   const { start, end } = timeline;
@@ -155,28 +155,28 @@ function Timeline({ now, timeline }: { now: WhereNow; timeline: WhereTimeline })
   return (
     <div className="grid gap-md">
       {now.people.map((person) => (
-        <div key={person.id} className="grid gap-2xs" aria-label={`${isolate(person.name)}'s timeline`}>
+        <div key={person.id} className="grid gap-2xs" aria-label={t('admin.where.timelineOf', { name: isolate(person.name) })}>
           <h4 className="m-0" dir="auto">{person.name}</h4>
-          <Lane label="Decided" strong points={lane(`${person.id}:room`)} start={start} end={end} name={roomName} colour={roomColour} />
-          {person.sources.watch ? <Lane label="Watch" points={lane(`${person.id}:watch`)} start={start} end={end} name={roomName} colour={roomColour} /> : null}
-          {person.sources.phone ? <Lane label="Phone" points={lane(`${person.id}:phone`)} start={start} end={end} name={roomName} colour={roomColour} /> : null}
-          <Lane label="Face" points={lane(`${person.id}:face`)} start={start} end={end} name={roomName} colour={roomColour} />
+          <Lane label={t('admin.where.lane.decided')} strong points={lane(`${person.id}:room`)} start={start} end={end} name={roomName} colour={roomColour} />
+          {person.sources.watch ? <Lane label={t('admin.where.lane.watch')} points={lane(`${person.id}:watch`)} start={start} end={end} name={roomName} colour={roomColour} /> : null}
+          {person.sources.phone ? <Lane label={t('admin.where.lane.phone')} points={lane(`${person.id}:phone`)} start={start} end={end} name={roomName} colour={roomColour} /> : null}
+          <Lane label={t('admin.where.lane.face')} points={lane(`${person.id}:face`)} start={start} end={end} name={roomName} colour={roomColour} />
           {person.sources.sleep ? (
-            <Lane label="Sleep" points={lane(`${person.id}:sleep`)} start={start} end={end}
+            <Lane label={t('admin.where.lane.sleep')} points={lane(`${person.id}:sleep`)} start={start} end={end}
               name={(value) => value.replace('_', ' ')}
               colour={(value) => (['in_bed', 'asleep'].includes(value) ? 'var(--color-accent)' : 'transparent')} />
           ) : null}
-          <Lane label="Home" points={lane(`${person.id}:presence`)} start={start} end={end}
+          <Lane label={t('admin.where.lane.home')} points={lane(`${person.id}:presence`)} start={start} end={end}
             name={(value) => value} colour={(value) => (['on', 'home'].includes(value) ? 'var(--color-ok)' : 'transparent')} />
         </div>
       ))}
-      <div className="grid gap-2xs" aria-label="Rooms' sensors">
-        <h4 className="m-0">Rooms</h4>
+      <div className="grid gap-2xs" aria-label={t('admin.where.roomsSensors')}>
+        <h4 className="m-0">{t('admin.where.rooms')}</h4>
         {now.rooms.filter((room) => room.occupancy.length).map((room) => (
           <Lane key={room.id} label={room.name} points={lane(`room:${room.id}`)} start={start} end={end} name={onOff} colour={onColour} />
         ))}
         {now.transition.entities.length ? (
-          <Lane label="Stairs" points={lane('transition')} start={start} end={end} name={onOff} colour={onColour} />
+          <Lane label={t('admin.where.stairs')} points={lane('transition')} start={start} end={end} name={onOff} colour={onColour} />
         ) : null}
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-[9rem_1fr] gap-x-sm">
@@ -186,7 +186,7 @@ function Timeline({ now, timeline }: { now: WhereNow; timeline: WhereTimeline })
         </div>
       </div>
       {legend.length ? (
-        <div className="flex flex-wrap gap-xs" aria-label="Rooms' colors">
+        <div className="flex flex-wrap gap-xs" aria-label={t('admin.where.roomsColors')}>
           {legend.map((id) => (
             <span key={id} className="hda-small inline-flex items-center gap-2xs">
               <span className="inline-block" style={{ width: 12, height: 12, borderRadius: 3, background: roomColour(id) }} />
@@ -228,42 +228,42 @@ function PersonSetup({ person, rooms, onSaved }: {
   const set = (patch: Partial<PersonWhere>) => setWhere((current) => ({ ...current, ...patch }));
 
   async function save() {
-    setStatus({ tone: 'busy', message: 'Saving…' });
+    setStatus({ tone: 'busy', message: t('admin.where.saving') });
     try {
       const body = { ...where, sleep_states: states.split(/[,\s]+/).filter(Boolean) };
       onSaved(await api.updatePerson(person.id, { entity_id: person.entity_id, where: body }, person.revision));
       setStatus({ tone: 'ok', message: body.watch || body.phone || body.sleep
-        ? `${person.name} is placed from these now.` : `${person.name} is not placed now.` });
+        ? t('admin.where.placed', { name: person.name }) : t('admin.where.notPlaced', { name: person.name }) });
     } catch (error) {
       setStatus({ tone: 'error', message: (error as ApiError).message });
     }
   }
 
   return (
-    <details className="grid gap-xs" aria-label={`${isolate(person.name)}'s devices`}>
+    <details className="grid gap-xs" aria-label={t('admin.where.devicesOf', { name: isolate(person.name) })}>
       <summary>
         <strong dir="auto">{person.name}</strong>{' '}
         <span className="hda-dim hda-small">
-          {person.where?.watch || person.where?.phone || person.where?.sleep ? 'set up' : 'not set up'}
+          {person.where?.watch || person.where?.phone || person.where?.sleep ? t('admin.where.setUp') : t('admin.where.notSetUp')}
         </span>
       </summary>
       <div className="hda-fields hda-fields--pair">
-        <Picked label="Watch's Bluetooth area" hint="Bermuda's area sensor: its state is a room."
+        <Picked label={t('admin.where.watchArea')} hint={t('admin.where.watchAreaHint')}
           value={where.watch} domains={['sensor']} onChange={(watch) => set({ watch })} />
-        <Picked label="Phone's Bluetooth area" hint="Used while the watch has nothing to say."
+        <Picked label={t('admin.where.phoneArea')} hint={t('admin.where.phoneAreaHint')}
           value={where.phone} domains={['sensor']} onChange={(phone) => set({ phone })} />
-        <Picked label="Home or away" hint={`Leave empty to use ${isolate(person.name)}'s own home or away from Home Assistant.`}
+        <Picked label={t('admin.where.homeAway')} hint={t('admin.where.homeAwayHint', { name: isolate(person.name) })}
           value={where.presence} domains={['binary_sensor', 'person', 'device_tracker', 'input_boolean']}
           onChange={(presence) => set({ presence })} />
-        <Picked label="Sleep" hint="While it reads a sleep state, they are in their bedroom."
+        <Picked label={t('admin.where.sleep')} hint={t('admin.where.sleepHint')}
           value={where.sleep} domains={['sensor', 'binary_sensor', 'input_select']}
           onChange={(sleep) => set({ sleep })} />
-        <Field label="Sleep states" hint="Comma separated.">
+        <Field label={t('admin.where.sleepStates')} hint={t('admin.where.sleepStatesHint')}>
           <Input size="sm" value={states} onChange={(event) => setStates(event.target.value)} />
         </Field>
-        <Field label="Bedroom">
+        <Field label={t('admin.where.bedroom')}>
           <Select value={where.bedroom ?? ''} onChange={(event) => set({ bedroom: event.target.value || null })}>
-            <option value="">No bedroom</option>
+            <option value="">{t('admin.where.noBedroom')}</option>
             {rooms.map((room) => <option key={room.id} value={room.id}>{room.name}</option>)}
           </Select>
         </Field>
@@ -276,16 +276,17 @@ function PersonSetup({ person, rooms, onSaved }: {
   );
 }
 
+/** Each timing's label and hint: ids in the catalog (a hint is empty when it has none). */
 const TIMINGS: { key: keyof WhereSettings; label: string; hint: string }[] = [
-  { key: 'dwell_seconds', label: 'Dwell (s)', hint: 'How long the watch must hold a room whose sensors see someone.' },
-  { key: 'dwell_unsensed_seconds', label: 'Dwell, room without sensors (s)', hint: '' },
-  { key: 'floor_dwell_seconds', label: 'Another floor, no evidence (s)', hint: 'Without stairs, an arrival or an emptied room.' },
-  { key: 'transition_seconds', label: 'Stairs count for (s)', hint: 'Around when the watch moved.' },
-  { key: 'face_seconds', label: 'A face counts for (s)', hint: '' },
-  { key: 'arrival_seconds', label: 'Arrival window (s)', hint: '' },
-  { key: 'quiet_seconds', label: 'Quiet before an arrival (s)', hint: '' },
-  { key: 'empty_seconds', label: 'Room left empty (s)', hint: '' },
-  { key: 'override_seconds', label: 'Watch wins anyway after (s)', hint: 'When the room they were in is empty.' },
+  { key: 'dwell_seconds', label: 'admin.where.t.dwell', hint: 'admin.where.t.dwellHint' },
+  { key: 'dwell_unsensed_seconds', label: 'admin.where.t.dwellUnsensed', hint: '' },
+  { key: 'floor_dwell_seconds', label: 'admin.where.t.floor', hint: 'admin.where.t.floorHint' },
+  { key: 'transition_seconds', label: 'admin.where.t.stairs', hint: 'admin.where.t.stairsHint' },
+  { key: 'face_seconds', label: 'admin.where.t.face', hint: '' },
+  { key: 'arrival_seconds', label: 'admin.where.t.arrival', hint: '' },
+  { key: 'quiet_seconds', label: 'admin.where.t.quiet', hint: '' },
+  { key: 'empty_seconds', label: 'admin.where.t.empty', hint: '' },
+  { key: 'override_seconds', label: 'admin.where.t.override', hint: 'admin.where.t.overrideHint' },
 ];
 
 function HouseSetup({ settings, onSaved }: { settings: WhereSettings; onSaved: () => void }) {
@@ -296,7 +297,7 @@ function HouseSetup({ settings, onSaved }: { settings: WhereSettings; onSaved: (
   useEffect(() => setDraft(JSON.parse(saved) as WhereSettings), [saved]);
 
   async function save(next: WhereSettings, message: string) {
-    setStatus({ tone: 'busy', message: 'Saving…' });
+    setStatus({ tone: 'busy', message: t('admin.where.saving') });
     try {
       setDraft(await api.saveWhereSettings(next));
       setStatus({ tone: 'ok', message });
@@ -307,43 +308,43 @@ function HouseSetup({ settings, onSaved }: { settings: WhereSettings; onSaved: (
   }
 
   return (
-    <div className="grid gap-sm" aria-label="The house's settings">
+    <div className="grid gap-sm" aria-label={t('admin.where.houseSettings')}>
       <Check
-        label="Tell Home Assistant which room each person is in"
+        label={t('admin.where.publish')}
         checked={draft.publish}
         onChange={(event) => void save({ ...draft, publish: event.target.checked },
-          event.target.checked ? 'Publishing to Home Assistant.' : 'Not publishing to Home Assistant.')}
+          event.target.checked ? t('admin.where.publishing') : t('admin.where.notPublishing'))}
       />
-      <div className="grid gap-xs" aria-label="Stairs sensors">
+      <div className="grid gap-xs" aria-label={t('admin.where.stairsSensors')}>
         <div className="flex flex-wrap gap-xs">
           {draft.transition_sources.map((entityId) => (
             <Chip key={entityId} mono tone="plain">
               {entityId}{' '}
-              <button type="button" aria-label={`Remove ${entityId}`}
+              <button type="button" aria-label={t('admin.where.removeEntity', { entity: entityId })}
                 onClick={() => void save({ ...draft, transition_sources: draft.transition_sources.filter((e) => e !== entityId) },
-                  `${entityId} is no longer a stairs sensor.`)}>×</button>
+                  t('admin.where.noLongerStairs', { entity: entityId }))}>×</button>
             </Chip>
           ))}
         </div>
-        <Picked label="Add a stairs (transition) sensor"
-          hint="Its “on” means somebody is between floors: a stairs camera's person occupancy, a stairs motion sensor."
+        <Picked label={t('admin.where.addStairs')}
+          hint={t('admin.where.addStairsHint')}
           value={null} domains={['binary_sensor']}
           onChange={(entityId) => {
             if (entityId && !draft.transition_sources.includes(entityId)) {
               void save({ ...draft, transition_sources: [...draft.transition_sources, entityId] },
-                `${entityId} is a stairs sensor.`);
+                t('admin.where.isStairs', { entity: entityId }));
             }
           }} />
       </div>
       <details>
-        <summary>Timings</summary>
+        <summary>{t('admin.where.timings')}</summary>
         <div className="hda-fields hda-fields--pair">
-          <Field label="Face score at least" hint="Frigate's running score on a face update.">
+          <Field label={t('admin.where.faceScore')} hint={t('admin.where.faceScoreHint')}>
             <Input size="sm" type="number" min={0.5} max={1} step={0.01} value={draft.face_min_score}
               onChange={(event) => setDraft({ ...draft, face_min_score: Number(event.target.value) })} />
           </Field>
           {TIMINGS.map(({ key, label, hint }) => (
-            <Field key={key} label={label} hint={hint || undefined}>
+            <Field key={key} label={t(label)} hint={hint ? t(hint) : undefined}>
               <Input size="sm" type="number" min={0} value={Number(draft[key])}
                 onChange={(event) => setDraft({ ...draft, [key]: Number(event.target.value) })} />
             </Field>
@@ -353,7 +354,7 @@ function HouseSetup({ settings, onSaved }: { settings: WhereSettings; onSaved: (
               onChange={(event) => setDraft({ ...draft, presence_dwell_seconds: Number(event.target.value) })} />
           </Field>
         </div>
-        <Button size="tiny" variant="primary" onClick={() => void save(draft, 'Timings saved.')}>Save timings</Button>
+        <Button size="tiny" variant="primary" onClick={() => void save(draft, t('admin.where.timingsSaved'))}>{t('admin.where.saveTimings')}</Button>
       </details>
       <Status status={status} />
     </div>
@@ -407,27 +408,27 @@ export function Where() {
     <>
       <Section
         id="where"
-        title="Where is everyone"
-        hint="Which room each person is in: their watch (or phone) proposes a room, the room's own sensors confirm someone is there, a recognized face or bedtime settles it outright, and a move to another floor wants somebody on the stairs."
+        title={t('admin.where.title')}
+        hint={t('admin.where.hint')}
       >
-        {now === null && !error ? <p className="hda-empty" data-nothing-to-do="">Loading…</p> : null}
+        {now === null && !error ? <p className="hda-empty" data-nothing-to-do="">{t('admin.where.loading')}</p> : null}
         {now !== null && now.people.length === 0 ? (
           people.length > 0 ? (
             <EmptyState
-              title="Nobody is placed yet"
-              action={<Button variant="primary" onClick={() => document.getElementById('where-setup')?.scrollIntoView?.({ block: 'start' })}>Set up a person's devices</Button>}
+              title={t('admin.where.nobody')}
+              action={<Button variant="primary" onClick={() => document.getElementById('where-setup')?.scrollIntoView?.({ block: 'start' })}>{t('admin.where.setUpDevices')}</Button>}
             >
-              Give a person their watch's or phone's Bluetooth area sensor below and they are placed.
+              {t('admin.where.giveArea')}
             </EmptyState>
           ) : (
-            <Empty nothingToDo>Nobody is placed yet. People come from Home Assistant, and none are set up there.</Empty>
+            <Empty nothingToDo>{t('admin.where.nobodyNoPeople')}</Empty>
           )
         ) : null}
         {now?.people.map((person) => (
           <NowCard key={person.id} person={person} now={now.now} rooms={roomNames} />
         ))}
         {now && !now.publishing && now.people.length ? (
-          <p className="hda-dim hda-small m-0">Not published to Home Assistant: MQTT is not connected, or publishing is off below.</p>
+          <p className="hda-dim hda-small m-0">{t('admin.where.notPublished')}</p>
         ) : null}
         <Status status={error} />
       </Section>
@@ -435,21 +436,21 @@ export function Where() {
       {now && now.people.length ? (
         <Section
           id="where-timeline"
-          title="Why"
-          hint="The decided room against every source it was decided from. Hover or tap a stretch for what it said and when."
-          actions={<Segmented label="How far back" value={hours} onChange={setHours}
+          title={t('admin.where.why')}
+          hint={t('admin.where.whyHint')}
+          actions={<Segmented label={t('admin.where.howFar')} value={hours} onChange={setHours}
             options={HOURS.map((value) => ({ value, label: `${value} h` }))} />}
         >
-          {timeline ? <Timeline now={now} timeline={timeline} /> : <p className="hda-empty" data-nothing-to-do="">Loading…</p>}
+          {timeline ? <Timeline now={now} timeline={timeline} /> : <p className="hda-empty" data-nothing-to-do="">{t('admin.where.loading')}</p>}
         </Section>
       ) : null}
 
       <Section
         id="where-setup"
-        title="Set up"
-        hint="Each person's devices, and the house's stairs and timings. A room's floor and the cameras that see into it are set on Rooms."
+        title={t('admin.where.setupTitle')}
+        hint={t('admin.where.setupHint')}
       >
-        {people.length === 0 ? <Empty nothingToDo>No people from Home Assistant yet.</Empty> : null}
+        {people.length === 0 ? <Empty nothingToDo>{t('admin.where.noPeople')}</Empty> : null}
         {people.map((person) => (
           <PersonSetup key={person.id} person={person} rooms={rooms}
             onSaved={(next) => {

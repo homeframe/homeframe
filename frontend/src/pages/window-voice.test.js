@@ -5,10 +5,16 @@
  * open the face's own sheets, "close that" closes the open one, and with
  * nothing open it is nothing at all.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { requestClose, requestOpen } from '../runtime/open-request.js';
+import { houseSheetsPart } from './window-house.js';
+import { sheetsPart } from './window-open.js';
+
+// The window's parts that load on demand (core/lazy.js), in as a screen has them
+// by the time anybody taps (prefetchParts): opens here are the same tick (#321).
+beforeAll(() => Promise.all([houseSheetsPart.load(), sheetsPart.load()]));
 
 beforeEach(() => _resetSurfaceManager());
 

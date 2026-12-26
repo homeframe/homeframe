@@ -6,10 +6,14 @@ import { NAME, el, setText } from '../../core/dom.js';
 import { formatTime, friendlyName, isUnavailable } from '../../core/format.js';
 import { formatDate, t } from '../../core/i18n.js';
 import { openKeyboardFor } from '../../core/keyboard.js';
+import { busyUntil, lazyPart } from '../../core/lazy.js';
 import { openControlSheet } from '../../core/sheet.js';
 import { handOn, handedOnWords, shareText } from '../../pages/groceries-share.js';
 import { createTile, updateTile } from '../base.js';
-import { detailsButton, hasDetails, taskDetails, taskFields } from './todo-details.js';
+import { detailsButton, hasDetails, taskFields } from './todo-fields.js';
+
+/** A task's details editor (#239): its own chunk, fetched ahead after the first paint (#309). */
+export const taskDetailsPart = lazyPart('task details', () => import('./todo-details.js'));
 
 /** "3 items" — the compact face's whole answer. A todo entity's state *is*
  *  the count of items still needing action, so the face costs no fetch. */
@@ -22,15 +26,19 @@ export function todoCountText(state) {
 export const todoWidget = {
   type: 'todo',
   displayName: 'To-do list',
+  displayNameKey: 'widget.todo.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['todo'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'List', required: true, domains: ['todo'] },
-    { key: 'name', type: 'text', label: 'Title' },
-    { key: 'allow_add', type: 'boolean', label: 'Allow adding items', default: true },
-    { key: 'hide_completed', type: 'boolean', label: 'Hide completed', default: false },
+    { key: 'entity_id', type: 'entity', label: 'List',
+      labelKey: 'widget.todo.entityId', required: true, domains: ['todo'] },
+    { key: 'name', type: 'text', label: 'Title', labelKey: 'widget.field.title' },
+    { key: 'allow_add', type: 'boolean', label: 'Allow adding items',
+      labelKey: 'widget.todo.allowAdd', default: true },
+    { key: 'hide_completed', type: 'boolean', label: 'Hide completed',
+      labelKey: 'widget.todo.hideCompleted', default: false },
   ],
 
   /* The board face is the artifact's compact tile and nothing more: icon,
@@ -109,7 +117,15 @@ export function todoListFace(ctx) {
   const state = { items: [], aisles: null, loading: true, editing: null };
   // Due date, priority, sub-task (#239): offered only where this list keeps one.
   const fields = taskFields(ctx.state);
-  const openDetails = hasDetails(fields) ? (item) => { state.editing = item; paint(); } : null;
+  const openDetails = hasDetails(fields) ? (item, button = null) => {
+    const open = () => { state.editing = item; paint(); };
+    if (taskDetailsPart.loaded) {
+      open();
+      return;
+    }
+    const loading = taskDetailsPart.load().then(open, (error) => console.error('homeframe: the task details could not be loaded', error));
+    busyUntil(button, loading);
+  } : null;
   const editor = el('div', { class: 'hd-todo__editor' });
   const paint = () => {
     // One task's details, in place of the list, until saved or put away.
@@ -119,7 +135,7 @@ export function todoListFace(ctx) {
     addRow.hidden = Boolean(editing) || ctx.config?.allow_add === false;
     if (toolRow) toolRow.hidden = Boolean(editing);
     if (editing) {
-      editor.replaceChildren(taskDetails({
+      editor.replaceChildren(taskDetailsPart.loaded.taskDetails({
         item: editing,
         items: state.items,
         fields,

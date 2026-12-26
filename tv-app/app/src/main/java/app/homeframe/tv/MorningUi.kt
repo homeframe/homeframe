@@ -139,7 +139,7 @@ fun ClipBackdrop(condition: String) {
     // a looping clip is motion nobody asked for with the device's animations off (ReduceMotion): the drawn, still sky
     if (failed || ReduceMotion.on) WeatherBackdrop(condition) else {
         val player = remember(name) {
-            androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
+            Players.builder(ctx).build().apply {
                 setMediaItem(androidx.media3.common.MediaItem.fromUri("${Prefs.hubUrl}/clip/$name?t=${Prefs.tvToken}"))
                 repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
                 volume = 0f

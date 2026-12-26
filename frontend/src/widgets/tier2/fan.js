@@ -93,13 +93,15 @@ export function fanStepCall(state, direction) {
 export const fanWidget = {
   type: 'fan',
   displayName: 'Fan',
+  displayNameKey: 'widget.fan.name',
   category: 'entity',
   defaultSize: { w: 3, h: 2 },
   minSize: { w: 2, h: 1 },
   supportedDomains: ['fan'],
   configSchema: [
-    { key: 'entity_id', type: 'entity', label: 'Fan', required: true, domains: ['fan'] },
-    { key: 'name', type: 'text', label: 'Name override' },
+    { key: 'entity_id', type: 'entity', label: 'Fan',
+      labelKey: 'widget.fan.name', required: true, domains: ['fan'] },
+    { key: 'name', type: 'text', label: 'Name override', labelKey: 'widget.field.nameOverride' },
   ],
   render(ctx) {
     const live = () => root._ctx ?? ctx;

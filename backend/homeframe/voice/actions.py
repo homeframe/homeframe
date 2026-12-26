@@ -52,7 +52,7 @@ from homeframe.automation import targets as screen_targets
 from homeframe.automation.core import ActionError, Caller
 from homeframe.automation.core import run as run_action
 from homeframe.core.logging import get_logger
-from homeframe.voice.action_words import in_language, language_of
+from homeframe.voice.action_words import Said, in_language, request_language
 
 log = get_logger(__name__)
 
@@ -106,7 +106,7 @@ TV_CLEAR = "go_home"
 #: The most events said aloud; the rest are counted.
 SAID_EVENTS = 5
 
-NOT_NOW = "I couldn't do that right now."
+NOT_NOW = Said("notNow")
 
 _LEAD = re.compile(r"^(?:(?:on|in|to|at|for)\s+)?(?:(?:the|my|our)\s+)?", re.IGNORECASE)
 _ARTICLE = re.compile(r"^(?:the|my|our)\s+", re.IGNORECASE)
@@ -142,33 +142,38 @@ def clock(value: str | None) -> str:
     except ValueError:
         return ""
     hour = moment.hour % 12 or 12
-    half = "AM" if moment.hour < 12 else "PM"
-    return f"{hour} {half}" if moment.minute == 0 else f"{hour}:{moment.minute:02d} {half}"
+    half = "Am" if moment.hour < 12 else "Pm"
+    if moment.minute == 0:
+        return Said(f"clock.hour{half}", hour=hour)
+    return Said(f"clock.minute{half}", hour=hour, minute=f"{moment.minute:02d}")
 
 
 def joined(parts: list[str]) -> str:
+    """"a and b", "a, b, and c": said the request's language's way (action_words.py)."""
     if len(parts) <= 1:
         return "".join(parts)
-    if len(parts) == 2:
-        return f"{parts[0]} and {parts[1]}"
-    return f"{', '.join(parts[:-1])}, and {parts[-1]}"
+    return Said("list.all", items=tuple(parts))
 
 
 def events_speech(events: list[dict[str, Any]], name: str | None) -> str:
     """Today's events as a sentence: a person's ("Sam has ...") or the house's."""
     if not events:
-        return f"{name} has nothing on today." if name else "Nothing is on the calendar today."
-    said = []
+        return Said("events.noneFor", name=name) if name else Said("events.none")
+    said: list[str] = []
     for event in events[:SAID_EVENTS]:
-        when = "all day" if event.get("all_day") else f"at {clock(event.get('start'))}"
-        who = f" for {event['who']}" if event.get("who") else ""
-        said.append(f"{event['title']} {when}{who}")
+        who = event.get("who")
+        if event.get("all_day"):
+            said.append(Said("event.allDayFor" if who else "event.allDay", title=event["title"],
+                             who=who))
+        else:
+            said.append(Said("event.atFor" if who else "event.at", title=event["title"],
+                             time=clock(event.get("start")), who=who))
     more = len(events) - len(said)
     if more > 0:
-        said.append(f"{more} more")
+        said.append(Said("events.more", count=more))
     if name:
-        return f"{name} has {joined(said)} today."
-    return f"Today: {joined(said)}."
+        return Said("events.todayFor", name=name, events=tuple(said))
+    return Said("events.today", events=tuple(said))
 
 
 @dataclass
@@ -215,8 +220,8 @@ def find_screens(ctx: Any, said: str, here: str | None, near: str | None = None,
     mains = {room.id: getattr(room, "main_screen", None) for room in listed}
     text = clean(said, place=True)
     if text in _EVERYWHERE:
-        return Target(panels, tvs, "every screen") if panels or tvs else Target(
-            problem="There are no screens yet.")
+        return Target(panels, tvs, Said("target.every")) if panels or tvs else Target(
+            problem=Said("screens.none"))
 
     def room_named(words: str) -> str | None:
         for room_id, name in rooms.items():
@@ -233,10 +238,11 @@ def find_screens(ctx: Any, said: str, here: str | None, near: str | None = None,
             # screen is a TV, the TV is the screen.
             theirs = []
         if not mine and not theirs:
-            what = "TV" if kind == "tv" else "screen"
-            return Target(problem=f"There's no {what} in the {label}.")
-        word = "TV" if (kind == "tv" or not mine) else "screen"
-        return Target(mine, theirs, f"the {label} {word}")
+            return Target(problem=Said("screens.noTv" if kind == "tv" else "screens.noScreen",
+                                       room=label))
+        word = "tv" if (kind == "tv" or not mine) else "screen"
+        return Target(mine, theirs,
+                      Said("target.room", room=label, kind=Said(f"target.kind.{word}")))
 
     def main_of(room_id: str, kind: str | None = None) -> Target:
         """With no screen said, the room's main screen (#241) when the admin
@@ -252,7 +258,7 @@ def find_screens(ctx: Any, said: str, here: str | None, near: str | None = None,
             for tv in [] if walls_first and found.panels else found.tvs:
                 if f"{screen_targets.TV_SCREEN}{tv['id']}" == main:
                     return Target([], [tv], found.name if not found.panels else
-                                  str(tv.get("name") or "the TV"))
+                                  str(tv.get("name") or "") or Said("target.tv"))
         return found
 
     def named(words: str, kind: str | None) -> Target | None:
@@ -287,17 +293,17 @@ def find_screens(ctx: Any, said: str, here: str | None, near: str | None = None,
             if here is not None and in_room(here, kind).problem is None:
                 return main_of(here, kind)
             if kind == "tv" and len(tvs) == 1:
-                return Target([], tvs, "the TV")
+                return Target([], tvs, Said("target.tv"))
             if here is not None:
                 return in_room(here, kind)
-            return Target(problem="Which TV?" if kind == "tv" else "Which screen?")
+            return Target(problem=Said("which.tv" if kind == "tv" else "which.screen"))
         if (room_id := room_named(base)) is not None:
             return in_room(room_id, kind)
         if (found := named(base, kind)) is not None:
             return found
     if (room_id := room_named(text)) is not None:
         return in_room(room_id, None)  # a room with no screens: say so
-    return Target(problem=f"I couldn't find a screen called {text}.")
+    return Target(problem=Said("screens.notFound", name=text))
 
 
 def main_screen(panels: list[Any], tvs: list[dict[str, Any]]) -> Target:
@@ -308,10 +314,10 @@ def main_screen(panels: list[Any], tvs: list[dict[str, Any]]) -> Target:
     if len(walls) == 1:
         return Target(walls, [], str(walls[0].name))
     if not walls and len(tvs) == 1:
-        return Target([], tvs, "the TV")
+        return Target([], tvs, Said("target.tv"))
     if not walls and not tvs:
-        return Target(problem="There are no screens yet.")
-    return Target(problem="Which screen?")
+        return Target(problem=Said("screens.none"))
+    return Target(problem=Said("which.screen"))
 
 
 class VoiceActions:
@@ -435,7 +441,7 @@ class VoiceActions:
             if target.problem is not None:
                 return [], target.problem
             if not target.tvs:
-                return [], f"{_capital(target.name)} isn't a TV."
+                return [], Said("notTv", target=target.name)
             return target.tvs, None
 
         return await grant_by_voice(self._ctx, body, caller, policy, refuse, find_tv)
@@ -475,7 +481,7 @@ class VoiceActions:
         intent = INTENTS["show_camera"]
         camera, called = self._camera(str(body.get("camera") or ""))
         if not called:
-            return _no("Which camera?")
+            return _no(Said("which.camera"))
         target = self._screens(body, walls_first=True)
         if not str(body.get("screen") or "").strip() and target.panels and target.tvs:
             # "Show the front door camera", said in a room with a wall screen:
@@ -488,7 +494,7 @@ class VoiceActions:
                 cameras=self._cameras_allowed(who, policy) if policy is not None else True):
             return refused
         if camera is None:
-            return _no(f"I couldn't find a camera called {called}.")
+            return _no(Said("camera.notFound", name=called))
         if target.problem:
             return _no(target.problem)
         awake, asleep = _awake(target.tvs)
@@ -507,17 +513,16 @@ class VoiceActions:
         if not reached:
             if asleep:
                 return _no(_off_speech(target, asleep))
-            return _no(f"{_capital(target.name)} isn't connected right now.")
+            return _no(Said("notConnected", target=target.name))
         return {"handled": True, "ok": True, "camera": camera, "screens": reached,
-                "speech": f"Okay, the {called} camera is on {target.name}."}
+                "speech": Said("camera.on", camera=called, target=target.name)}
 
     async def _show(self, body: dict[str, Any], caller: Caller, who: str | None,
                     policy: Any) -> dict[str, Any]:
         intent = INTENTS["show"]
         what = str(body.get("what") or "")
         if what not in VIEWS:
-            return _no("I can show the calendar, the weather, the shopping list, the cameras, "
-                       "the photos or the morning brief.")
+            return _no(Said("show.what"))
         target = self._screens(body)
         if what == "shopping" and (
                 refused := self._refused(body, who, policy, INTENTS["add_to_list"])):
@@ -545,7 +550,7 @@ class VoiceActions:
         if what == "shopping" and shows and self._shopping_empty(
                 [p for p in target.panels if not gaps.get(p.id)]):
             # Nothing to show: said so, and no screen is woken for an empty sheet.
-            return _no("The shopping list is empty.")
+            return _no(Said("shopping.empty"))
         reached: list[str] = []
         able = False
         for panel in target.panels:
@@ -577,13 +582,13 @@ class VoiceActions:
                 sent = await screen_targets.to_tvs(ctx, command, dict(data), ids)
                 reached += [f"{screen_targets.TV_SCREEN}{tv}" for tv in sent]
         if not able:
-            return _no(f"{_capital(target.name)} can't show {VIEWS[what]}.")
+            return _no(Said("show.cant", target=target.name, view=Said(f"view.{what}")))
         if not reached:
             if missing and len(missing) == len(target.panels):
                 return _no(_gap_speech(what, missing, target.name))
             if asleep:
                 return _no(_off_speech(target, asleep))
-            return _no(f"{_capital(target.name)} isn't connected right now.")
+            return _no(Said("notConnected", target=target.name))
         ctx.audit.record(
             actor=caller.actor, action="voice.show", target=what,
             detail={"via": caller.via, "key": caller.token.name, "screens": reached},
@@ -593,10 +598,11 @@ class VoiceActions:
         mornings = [tv for tv in target.tvs if (commands.get(str(tv["id"])) or ("",))[0]
                     == "show_morning"]
         if what == "calendar" and on_tvs_only and mornings:
-            speech = f"Okay, today's calendar is on {target.name}."
+            speech = Said("show.calendarToday", target=target.name)
         else:
-            verb = "are" if what in ("photos", "cameras") else "is"
-            speech = f"Okay, {VIEWS[what]} {verb} on {target.name}."
+            many = what in ("photos", "cameras")
+            speech = Said("show.doneMany" if many else "show.doneOne", view=Said(f"view.{what}"),
+                          target=target.name)
         return {"handled": True, "ok": True, "what": what, "screens": reached, "speech": speech}
 
     async def _clear(self, body: dict[str, Any], caller: Caller, who: str | None,
@@ -639,7 +645,7 @@ class VoiceActions:
             tvs = [f"{screen_targets.TV_SCREEN}{tv}" for tv in sent]
             reached += tvs
         if not reached:
-            return _no(f"{_capital(target.name)} isn't connected right now.")
+            return _no(Said("notConnected", target=target.name))
         if tvs:
             ctx.audit.record(
                 actor=caller.actor, action="voice.clear", target="tv",
@@ -647,24 +653,11 @@ class VoiceActions:
                 request=caller.request, outcome="ok",
             )
         return {"handled": True, "ok": True, "screens": reached,
-                "speech": f"Okay, {target.name} is clear."}
+                "speech": Said("clear.done", target=target.name)}
 
     def _language(self, body: dict[str, Any]) -> str:
-        """The language to answer in: the voice pipeline's, when the
-        integration sent it; else the screen that heard it, else the house's."""
-        said = language_of(body.get("language"))
-        if said:
-            return said
-        try:
-            from homeframe.core.locale import house_locale
-
-            heard = self._heard_by(body)
-            panels = self._ctx.panels.list() if heard else []
-            panel = next((p for p in panels if p.id == heard), None)
-            return language_of(house_locale(self._ctx.appearance.get(),
-                                            screen=getattr(panel, "locale", None)))
-        except Exception:  # noqa: BLE001 - an answer is never lost for want of a language
-            return ""
+        """The language to answer in (action_words.py `request_language`)."""
+        return request_language(self._ctx, body)
 
     def _heard_by(self, body: dict[str, Any]) -> str | None:
         """The wall screen or tablet that heard it, when the satellite is one."""
@@ -769,7 +762,7 @@ class VoiceActions:
 
         item = " ".join(str(body.get("item") or "").split()).strip(" .!?,")
         if not item:
-            return _no("What should I add?")
+            return _no(Said("list.what"))
         wanted = _LIST_WORD.sub("", clean(body.get("list") or "")).strip() or "shopping"
         if refused := self._refused(body, who, policy, INTENTS["add_to_list"]):
             return refused
@@ -792,7 +785,7 @@ class VoiceActions:
             return _no(NOT_NOW)
         name = _LIST_WORD.sub("", str(found["name"])).strip().casefold()
         return {"handled": True, "ok": True, "list": found["id"], "item": item,
-                "speech": f"Added {item} to the {name} list."}
+                "speech": Said("list.added", item=item, name=name)}
 
     async def _whats_on(self, body: dict[str, Any], caller: Caller, who: str | None,
                         policy: Any) -> dict[str, Any]:
@@ -813,7 +806,7 @@ class VoiceActions:
         room = here
         if said in _ME:
             if speaker is None:
-                return _no("I don't know who's asking.")
+                return _no(Said("who.unknown"))
             # `_speaker` found them among the household already.
             person = (speaker, speaker_name or speaker)
         elif said and said not in ("house", "home", "everyone", "family", "us", "we"):
@@ -823,7 +816,7 @@ class VoiceActions:
                 try:
                     room, _name = messages.find_room(said)
                 except ServiceError:
-                    return _no(f"I don't know anyone or any room called {said}.")
+                    return _no(Said("who.noOne", name=said))
         if refused := self._refused(body, who, policy, intent, rooms=[room]):
             return refused
         service = BriefService(ctx)
@@ -843,7 +836,7 @@ class VoiceActions:
                     screen_room=here, viewer=speaker,
                     person_room=None if their_room in (None, "away") else their_room):
                 return {"handled": True, "ok": False, "why": "private",
-                        "speech": f"{name}'s calendar is private."}
+                        "speech": Said("calendar.private", name=name)}
             brief = await service.for_person(entity_id)
             events = _events(brief)
             return {"handled": True, "ok": True, "events": events, "who": name,
@@ -977,24 +970,20 @@ def _awake(tvs: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[s
 
 def _off_speech(target: Target, asleep: list[dict[str, Any]]) -> str:
     if len(asleep) == 1 and not target.panels and len(target.tvs) == 1:
-        return f"{_capital(target.name)} is off."
-    return "The TV is off." if len(asleep) == 1 else "The TVs are off."
+        return Said("off.target", target=target.name)
+    return Said("off.tv" if len(asleep) == 1 else "off.tvs")
 
 
 def _gap_speech(what: str, missing: list[str], name: str) -> str:
     """"The weather isn't set up on the kitchen screen." (#241)"""
-    view = _capital(VIEWS[what])
-    if all(gap == "off" for gap in missing):
-        return f"{view} is turned off on {name}."
-    return f"{view} isn't set up on {name}."
+    view = Said(f"view.{what}")
+    return Said("show.gapOff" if all(gap == "off" for gap in missing) else "show.gapMissing",
+                view=view, target=name)
 
 
 def _no(speech: str) -> dict[str, Any]:
     return {"handled": True, "ok": False, "speech": speech}
 
-
-def _capital(text: str) -> str:
-    return text[:1].upper() + text[1:]
 
 
 def voice_actions_of(ctx: Any) -> VoiceActions:

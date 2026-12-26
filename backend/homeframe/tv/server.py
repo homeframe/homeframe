@@ -57,6 +57,10 @@ def create_tv_app() -> FastAPI:
     from homeframe.api import voice as voice_api
 
     app.include_router(voice_api.tv_router)
+    # Sports on the TV's home screen (#311): today's games of the followed teams.
+    from homeframe.api import sports as sports_api
+
+    app.include_router(sports_api.tv_router)
 
     @app.get("/healthz")
     async def tv_health() -> dict:
@@ -154,6 +158,10 @@ def bind(ctx: Any) -> None:
     from homeframe.tunarr.service import tunarr_of
 
     tv_api.live_tv = tunarr_of(ctx)
+    # Antenna channels from an HDHomeRun (hdhomerun/service.py), the row's first group (#314).
+    from homeframe.hdhomerun.service import hdhomerun_of
+
+    tv_api.antenna = hdhomerun_of(ctx)
     tv_api.plex_rows = getattr(ctx, "plex_rows", None)
     tv_api.panel_display = ctx.house.display
     # Notes reach the walls too (tv/notes.py), from the voice bridge as well.
@@ -166,6 +174,10 @@ def bind(ctx: Any) -> None:
     music_mode_api.tv_service = tv_api.music_mode
     music_mode_api.tv_permissions = getattr(ctx, "permissions", None)
     music_mode_api.tv_data_dir = ctx.settings.data_dir
+    # Sports on the TVs' home screens (#311): the one poller every screen asks.
+    from homeframe.api import sports as sports_api
+
+    sports_api.tv_ctx = ctx
     from homeframe.api import voice as voice_api
     from homeframe.voice.listen import voice_of
 

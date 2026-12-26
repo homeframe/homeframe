@@ -38,6 +38,7 @@ from typing import Any
 
 from homeframe.automation import targets as screen_targets
 from homeframe.core.logging import get_logger
+from homeframe.voice.action_words import Said, said_of
 from homeframe.voice.grant_words import (
     VOICE_GRANT_MAX,
     VOICE_GRANT_MIN,
@@ -53,18 +54,18 @@ INTENT = "HomeframeGrantAccess"
 #: reached the grants (who spoke, what, how long).
 REFUSED = "voice.grant"
 
-NOT_KNOWN = "Only a grown-up I recognize can give access by voice."
-WHAT = ("I can give the lights, the fans, the blinds, the heating, the TV, the music, the "
-        "lists or the calendars by voice.")
-HOW_LONG = "For how long?"
-TOO_LONG = "By voice, access can last up to a day. For longer, use Homeframe's Permissions page."
+NOT_KNOWN = Said("grant.notKnown")
+WHAT = Said("grant.what")
+HOW_LONG = Said("grant.howLong")
+TOO_LONG = Said("grant.tooLong")
 
 
 def clock(moment: datetime) -> str:
-    """"7:45 PM" in the house's own time."""
+    """"7:45 PM" in the house's own time (a `Said`)."""
     local = moment.astimezone()
     hour = local.hour % 12 or 12
-    return f"{hour}:{local.minute:02d} {'AM' if local.hour < 12 else 'PM'}"
+    return Said("clock.minuteAm" if local.hour < 12 else "clock.minutePm",
+                hour=hour, minute=f"{local.minute:02d}")
 
 
 async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
@@ -77,7 +78,7 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
 
     permissions = getattr(ctx, "permissions", None)
     if permissions is None:
-        return _no("Permissions aren't set up.")
+        return _no(Said("grant.notSetUp"))
     # 1. A Kid or Guest voice never grants.
     if held is not None:
         refused = refuse(body, INTENT)
@@ -93,8 +94,7 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
     asked = access(str(body.get("access") or ""))
     if asked.sensitive:
         _write(ctx, caller, "sensitive", text, by=speaker.id)
-        return _no(f"I can't give {asked.sensitive} by voice. An admin can give that in "
-                   "Homeframe's Permissions, with a confirmation.")
+        return _no(Said("grant.sensitive", thing=_sensitive(asked.sensitive)))
     if asked.capability is None:
         return _no(WHAT)
     # 4. How long.
@@ -109,19 +109,19 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
     said_who = " ".join(str(body.get("who") or "").split())
     person = _person_record(ctx, said_who) if said_who else None
     if person is None:
-        return _no(f"I don't know who {said_who} is." if said_who else "Who is it for?")
+        return _no(Said("grant.whoUnknown", who=said_who) if said_who else Said("grant.whoFor"))
     name = str(getattr(person, "display_name", "") or person.id)
     if person.id == speaker.id:
-        return _no("You can already do that.")
+        return _no(Said("grant.already"))
     assignment = permissions.person_assignment(person.id)
     if assignment.profile not in ("kid", "guest"):
-        return _no(f"{name} doesn't need it: only a kid or a guest is given access by voice.")
+        return _no(Said("grant.notNeeded", name=name))
     if assignment.expires is not None and assignment.expires < _now().date():
-        return _no(f"{name}'s stay has ended. An admin can extend it in Homeframe.")
+        return _no(Said("grant.stayEnded", name=name))
     overrides = permissions.get().overrides_of(person.id)
     if overrides.get(asked.capability) == "deny" or (
             asked.capability == "music" and overrides.get("media") == "deny"):
-        return _no(f"An admin set that {name} may never have that, so I can't give it.")
+        return _no(Said("grant.denied", name=name))
     # 6. Where: a TV asked for by name or as "the TV" gets it itself.
     to, place = f"person:{person.id}", None
     if asked.tv is not None:
@@ -132,13 +132,13 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
             # TVs where none is meant: asked, not given to the wrong place.
             return _no(problem)
         if len(tvs) > 1:
-            return _no("Which TV?")
+            return _no(Said("which.tv"))
         if len(tvs) == 1:
             tv = tvs[0]
             to = f"tv:{tv['id']}"
-            place = str(tv.get("name") or "the TV")
+            place = str(tv.get("name") or "") or Said("target.tv")
             if not permissions.policies_for(to):
-                return _no(f"{_capital(place)} isn't limited, so there's nothing to give.")
+                return _no(Said("grant.notLimited", place=place))
     now = _now()
     until = now + length
     try:
@@ -147,19 +147,20 @@ async def grant_by_voice(ctx: Any, body: dict[str, Any], caller: Any, held: Any,
                   note=f"By voice, for {name}"[:120]),
             actor=f"person:{speaker.id}")
     except GrantRefused as refused:
-        return _no(f"{refused}.")
+        return _no(Said("grant.refusedWith", reason=said_of(refused)))
     except ValueError:
-        return _no("I couldn't give that.")
+        return _no(Said("grant.failed"))
     if to.startswith("tv:"):
         await _push_tv(to.removeprefix("tv:"))
     words = permissions.grant_words({"capability": asked.capability})
     log.info("voice_grant", to=to, capability=asked.capability,
              minutes=round(length.total_seconds() / 60))
     if place is not None:
-        speech = (f"Okay, {name} can use {place} for {said_duration(length)}, "
-                  f"until {clock(until)}.")
+        speech = Said("grant.doneUse", name=name, place=place,
+                      duration=said_duration(length), time=clock(until))
     else:
-        speech = f"Okay, {name} can {words} for {said_duration(length)}, until {clock(until)}."
+        speech = Said("grant.doneCan", name=name, words=words,
+                      duration=said_duration(length), time=clock(until))
     return {"handled": True, "ok": True, "grant": grant.id, "to": to,
             "until": until.isoformat(), "speech": speech}
 
@@ -191,6 +192,9 @@ def _no(speech: str) -> dict[str, Any]:
     return {"handled": True, "ok": False, "speech": speech}
 
 
-def _capital(text: str) -> str:
-    return text[:1].upper() + text[1:]
-
+def _sensitive(words: str) -> str:
+    """What is never given by voice (grant_words.py SENSITIVE: "the locks"), as
+    an answer says it in the request's language; anything else as it is."""
+    key = {"the locks": "locks", "the doors": "doors", "the garage": "garage", "the gate": "gate",
+           "the alarm": "alarm", "the cameras": "cameras", "the admin pages": "admin"}.get(words)
+    return Said(f"sensitive.{key}") if key else words

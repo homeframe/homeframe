@@ -3,9 +3,12 @@
     GET /api/version          {"tunarr": "1.2.3", ...}: the connection's proof
     GET /api/channels         every channel (id, number, name, ...)
     GET /api/guide/channels   each channel's programs between two times
+    GET /stream/channels/<id>.m3u8   a channel's playlist, for a TV that plays it
+                              through Homeframe (tunarr/sound.py)
 
-Nothing here writes to Tunarr, and nothing here starts a stream: reading the
-guide costs Tunarr nothing, a channel only transcodes while somebody plays it.
+Nothing here writes to Tunarr. Reading the guide costs Tunarr nothing; a
+channel only works while somebody plays it, and a playlist is only read for a
+TV that is playing it.
 """
 
 from __future__ import annotations
@@ -13,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -37,9 +41,9 @@ class TunarrClient:
         self._base_url = base_url
         self._transport = transport
 
-    async def _get(
+    async def _response(
         self, path: str, params: dict[str, Any] | None = None, base: str | None = None
-    ) -> Any:
+    ) -> httpx.Response:
         url = (base if base is not None else self._base_url()).rstrip("/")
         if not url:
             raise TunarrError("Tunarr is not connected")
@@ -52,6 +56,12 @@ class TunarrClient:
             raise TunarrError("Tunarr is not answering at that address") from exc
         if response.status_code != 200:
             raise TunarrError(f"Tunarr answered {response.status_code}")
+        return response
+
+    async def _get(
+        self, path: str, params: dict[str, Any] | None = None, base: str | None = None
+    ) -> Any:
+        response = await self._response(path, params, base)
         try:
             return response.json()
         except ValueError as exc:
@@ -81,3 +91,11 @@ class TunarrClient:
         if not isinstance(body, dict):
             raise TunarrError("Tunarr's guide was not readable")
         return body
+
+    async def playlist(self, channel_id: str) -> str:
+        """A channel's HLS playlist as Tunarr wrote it (its stream_url)."""
+        response = await self._response(f"/stream/channels/{quote(channel_id, safe='')}.m3u8")
+        text = response.text
+        if not text.lstrip().startswith("#EXTM3U"):
+            raise TunarrError("Tunarr's playlist was not a playlist")
+        return text

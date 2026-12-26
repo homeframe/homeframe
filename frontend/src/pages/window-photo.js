@@ -22,12 +22,13 @@ import { chip, chips, label, row, rowName, switchButton } from './window-parts.j
 /** "On 4 screens", "On 1 screen", or that none could show it. */
 export function resultLine(result) {
   const shown = Number(result?.shown) || 0;
-  const head = shown > 0 ? `On ${shown} ${shown === 1 ? 'screen' : 'screens'}` : 'No screen could show it right now';
+  const head = shown > 0 ? t('photo.send.on', { count: shown }) : t('photo.send.none');
   // Each screen's name isolated from the words around it.
   const held = (result?.held ?? []).filter(Boolean).map(isolate);
   if (!held.length) return head;
-  const names = held.length > 2 ? `${held.slice(0, 2).join(', ')} and ${held.length - 2} more` : held.join(' and ');
-  return `${head}. Not on ${names}: it is night there`;
+  const names = held.length > 2 ? t('photo.send.namesMore', { first: held.slice(0, 2).join(', '), count: held.length - 2 })
+    : held.length === 2 ? t('photo.send.namesTwo', { first: held[0], second: held[1] }) : held[0];
+  return t('photo.send.held', { head, names });
 }
 
 /** The choices, in the order the sheet lists them: everywhere, the rooms, each screen. */
@@ -44,8 +45,8 @@ export function targetChoices(targets) {
 /** What the night rule will do to this choice, said before sending; '' when nothing. */
 export function nightHint(choice) {
   if (!choice?.night) return '';
-  if (choice.group === 'screen') return 'It is night there; it will light up because you picked it.';
-  return 'Screens in their night stay dark. Pick one on its own to show it there anyway.';
+  if (choice.group === 'screen') return t('photo.send.nightScreen');
+  return t('photo.send.nightRoom');
 }
 
 const MB = 1024 * 1024;
@@ -73,11 +74,11 @@ export function photoSheet(api) {
   const input = el('input', {
     class: 'hd-win__photo-input',
     // Any picture; on a phone the picker offers the camera as well as the roll.
-    attrs: { type: 'file', accept: 'image/*', 'aria-label': 'Choose a photo', hidden: '' },
+    attrs: { type: 'file', accept: 'image/*', 'aria-label': t('photo.send.choose'), hidden: '' },
     on: { change: () => pick(input.files?.[0] ?? null) },
   });
   const image = el('img', { class: 'hd-win__photo-preview', attrs: { alt: '', hidden: '' } });
-  const pickButton = chip('Choose a photo', () => input.click(), { iconName: 'camera' });
+  const pickButton = chip(t('photo.send.choose'), () => input.click(), { iconName: 'camera' });
   // Only where the server offers it: a phone on an older server has no library to pick from.
   const canPick = typeof api?.photoPickAlbums === 'function' && typeof api?.showPhoto === 'function';
   const libraryButton = chip(t('photo.library.open'), () => openLibrary());
@@ -89,21 +90,21 @@ export function photoSheet(api) {
     children: [image, chips(canPick ? [pickButton, libraryButton] : [pickButton]), albumRow, libraryNote, grid, input],
   });
 
-  const whereNote = el('p', { class: 'hd-win__photo-note', attrs: { role: 'status' }, text: 'Finding the screens…' });
+  const whereNote = el('p', { class: 'hd-win__photo-note', attrs: { role: 'status' }, text: t('photo.send.finding') });
   const where = el('div', { class: 'hd-win__photo-where' });
   const hint = el('p', { class: 'hd-win__photo-note' });
 
   const caption = el('input', {
     class: ['hd-input', 'hd-win__photo-caption'],
-    attrs: { type: 'text', placeholder: 'Add a caption (optional)', 'aria-label': 'Caption', maxlength: '140', autocomplete: 'off', ...NAME },
+    attrs: { type: 'text', placeholder: t('photo.send.captionHint'), 'aria-label': 'Caption', maxlength: '140', autocomplete: 'off', ...NAME },
   });
-  const keepSwitch = switchButton('Also keep in the family album', () => {
+  const keepSwitch = switchButton(t('photo.send.keep'), () => {
     keep = !keep;
     keepSwitch.classList.toggle('is-on', keep);
     keepSwitch.setAttribute('aria-pressed', String(keep));
   });
   keepSwitch.setAttribute('aria-pressed', 'false');
-  const keepName = rowName('Also keep in the family album');
+  const keepName = rowName(t('photo.send.keep'));
   const keepRow = row([keepName, keepSwitch], ['hd-win__row--solo']);
 
   const bar = el('i');
@@ -132,7 +133,7 @@ export function photoSheet(api) {
     const screens = all.filter((c) => c.group === 'screen');
     where.replaceChildren(
       chips([button(all[0]), ...rooms.map(button)]),
-      ...(screens.length ? [label('One screen'), chips(screens.map(button))] : []),
+      ...(screens.length ? [label(t('photo.send.oneScreen')), chips(screens.map(button))] : []),
     );
     setText(hint, nightHint(all.find((c) => c.value === chosen)));
   }
@@ -240,12 +241,12 @@ export function photoSheet(api) {
     setText(status, '');
     if (!next) return;
     if (next.type && !next.type.startsWith('image/')) {
-      setStatus('That is not a photo', true);
+      setStatus(t('photo.send.notPhoto'), true);
       return;
     }
     const limit = targets?.max_bytes ?? 25 * MB;
     if (next.size > limit) {
-      setStatus(`That photo is larger than ${Math.round(limit / MB)} MB`, true);
+      setStatus(t('photo.send.tooLarge', { mb: Math.round(limit / MB) }), true);
       return;
     }
     file = next;
@@ -259,7 +260,7 @@ export function photoSheet(api) {
       image.src = preview;
       image.hidden = false;
     }
-    setText(pickButton.querySelector('span'), 'Choose another');
+    setText(pickButton.querySelector('span'), t('photo.send.chooseAnother'));
     paintSend();
   }
 
@@ -311,14 +312,14 @@ export function photoSheet(api) {
         keep: keep ? 'true' : 'false',
       }, (fraction) => {
         setProgress(fraction);
-        setStatus(fraction < 1 ? `Sending… ${Math.round(fraction * 100)}%` : 'Putting it on the screens…');
+        setStatus(fraction < 1 ? `Sending… ${Math.round(fraction * 100)}%` : t('photo.library.showing'));
       });
       setProgress(1);
-      setStatus(resultLine(result) + (result?.kept ? '. Kept in the family album' : ''));
+      setStatus(result?.kept ? t('photo.send.kept', { line: resultLine(result) }) : resultLine(result));
       // Sent: ready for the next one, the choices kept.
       file = null;
       caption.value = '';
-      setText(pickButton.querySelector('span'), 'Send another');
+      setText(pickButton.querySelector('span'), t('photo.send.sendAnother'));
     } catch (error) {
       progress.hidden = true;
       setStatus(failureText(error), true);
@@ -332,28 +333,28 @@ export function photoSheet(api) {
     try {
       targets = await api.photoTargets();
       const family = targets?.family_album;
-      if (family) setText(keepName, `Also keep in ${isolate(family)}`);
+      if (family) setText(keepName, t('photo.send.keepIn', { album: family }));
       if (!(targets?.screens ?? []).length) {
-        setText(whereNote, 'There are no screens to send to yet');
+        setText(whereNote, t('photo.send.noScreens'));
         targets = null;
         return;
       }
       whereNote.remove();
       paintWhere();
     } catch {
-      setText(whereNote, 'Could not reach the house');
+      setText(whereNote, t('photo.library.unreachable'));
     } finally {
       paintSend();
     }
   }
 
   return {
-    title: 'Send a photo',
+    title: t('photo.send.title'),
     icon: 'camera',
     wide: false,
     sections: [
       picker,
-      label('Send to'),
+      label(t('photo.send.to')),
       whereNote,
       where,
       hint,
