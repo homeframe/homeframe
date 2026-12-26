@@ -17,7 +17,8 @@ import { loadPeople, onPeopleLoaded, peopleList } from '../core/people.js';
 import { chip, label, row, rowLevel, rowName, rowOpen, rows } from './window-parts.js';
 import { formatLocale, t } from '../core/i18n.js';
 import { onWake } from '../core/rest.js';
-import { DAY_MS, dayName, eventEditor, midnight } from './window-house.js';
+import { DAY_MS, eventEditor, midnight } from './window-house.js';
+import { dayName } from './window-house-sheets.js';
 
 const startOf = (event) => {
   const raw = event.start?.dateTime ?? event.start?.date ?? event.start;

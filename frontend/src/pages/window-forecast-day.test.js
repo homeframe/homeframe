@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { forecastDaySheet, hoursOf, rainText, windFrom, windText } from './window-forecast-day.js';
-import { weatherSheet } from './window-house.js';
+import { weatherSheet } from './window-house-sheets.js';
 
 /* Tap a day in the forecast for its hours, rain and wind (#307). */
 

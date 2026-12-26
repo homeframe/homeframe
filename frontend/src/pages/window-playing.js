@@ -13,7 +13,7 @@ import { groupOf, playerPhase } from '../core/playing.js';
 import { isResting } from '../core/rest.js';
 import { isTvTile } from './window-common.js';
 import { mediaStage, roomName, shareable, sourceFor } from './window-media.js';
-import { isPhoneFace } from './window-phone.js';
+import { isPhoneFace } from './window-phone-lazy.js';
 import { setBackground } from '../core/picture-bg.js';
 
 /** The Now Playing card (#128), on demand: fetched ahead after the first paint (core/lazy.js). */

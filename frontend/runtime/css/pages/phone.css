@@ -50,12 +50,8 @@
   container-type: normal !important;
   filter: none !important;
 }
-/* While a sheet or a screen is open the page under it holds still; the sheet
-   scrolls itself. The body is pinned where the page was (core/scroll-lock.js:
-   iOS Safari scrolls a document under `overflow: hidden`), and nothing chains
-   or rubber-bands into it. */
-:root.hd-scroll-locked,
-:root.hd-scroll-locked body { overflow: hidden; overscroll-behavior: none; }
+/* The page under an open sheet holds still: board/scroll-lock.css (in the
+   start-up sheet, since any screen's detail screens use it too). */
 
 .hd-win.hd-win--phone {
   height: auto;
@@ -197,6 +193,10 @@ button.hd-ph__line--open::after { content: ''; position: absolute; inset: -.7em 
 .hd-ph__pages { margin-block-end: .6em; }
 .hd-win--phone .hd-ph__tile { min-height: 5.4em; padding: .75em .85em; border-radius: var(--hd-win-r-0_9em); }
 .hd-win--phone .hd-ph__tile .hd-win__tile-value { font-size: calc(1.45em / var(--hd-text-step, 1)); }
+/* A theme's numeric tiles (themes/window.css, data-th-viz) keep their size here
+   too: this sheet loads with the phone face, after that one, so the theme's
+   rule is restated where a tie would otherwise go to the line above (#321). */
+:root[data-th-viz='numeric'] .hd-win--phone .hd-ph__tile .hd-win__tile-value { font-size: calc(2.3em / var(--hd-text-scale, 1)); }
 
 /* Lights left on (away). */
 .hd-ph__lightsrow { border-bottom: 0; gap: .5em; }

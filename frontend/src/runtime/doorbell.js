@@ -30,7 +30,7 @@ import cssUrl from './doorbell.css?url';
 import { el, setText } from '../core/dom.js';
 import { isolate } from '../core/format.js';
 import { formatList, t } from '../core/i18n.js';
-import { cameraSheet } from '../pages/window-sheets.js';
+import { cameraSheet } from '../pages/window-camera-sheet.js';
 import cameraWidget from '../widgets/camera.js';
 import { cameraPlayer } from '../widgets/camera/stream.js';
 import { doorbellWords } from './doorbell-words.js';

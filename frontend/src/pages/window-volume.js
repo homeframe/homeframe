@@ -143,7 +143,5 @@ export function volumeSheet(w, { levels = null, onChange = () => {} } = {}) {
   };
 }
 
-/** Whether a `GET …/android/volume` answer is a tablet's (a Pi's is a 409). */
-export function hasVolume(reply) {
-  return Boolean(reply && (Number.isFinite(reply.percent) || reply.levels));
-}
+// Whether a screen has the sheet at all is asked at start (window-menu.js hasVolume).
+export { hasVolume } from './window-menu.js';

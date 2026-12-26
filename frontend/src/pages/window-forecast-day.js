@@ -12,7 +12,8 @@ import { formatTime } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import '../core/ondemand-words.js';
 import { conditionLabel, weatherIcon } from '../core/weather.js';
-import { dayName, midnight, wxHead, wxSmall } from './window-house.js';
+import { midnight } from './window-house.js';
+import { dayName, wxHead, wxSmall } from './window-house-sheets.js';
 import { hasNumber, row, rowLevel, rowName, rows, section, sheetNote } from './window-parts.js';
 
 const COMPASS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'];

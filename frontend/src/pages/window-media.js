@@ -20,12 +20,42 @@ import { motionProfile } from '../core/motion.js';
 import { createProgressDriver } from '../core/progress.js';
 import { createSlider } from '../core/slider.js';
 import { followedName, getMusicMode, musicModeLabel, onMusicMode, roomsIn } from '../core/music-mode.js';
-import { createMusicModeController } from './music-mode/controller.js';
 import { matchRooms } from './music-mode/match.js';
 import { musicModePress, openMusicMode } from './music-mode/index.js';
 import { dockTimeline } from '../runtime/nowplaying.js';
 import { chip, chips, closeButton, label } from './window-parts.js';
 import { setBackground } from '../core/picture-bg.js';
+import { lazyPart } from '../core/lazy.js';
+
+/* Music mode's verbs (music-mode/controller.js): only a press on a speaker
+ * sheet's Everywhere, Join or Leave, or a room's volume in a session uses them
+ * here, so they load on demand (NFR-2, #321), fetched ahead after the first
+ * paint like the other parts. */
+export const controllerPart = lazyPart('music mode verbs', () => import('./music-mode/controller.js'));
+
+/** The verbs the speaker sheet uses: at once once the code is in, else as soon as it lands. */
+export function laterMusicModeController(options) {
+  let made = null;
+  const run = (verb, args) => {
+    const loaded = controllerPart.loaded;
+    if (made || loaded) {
+      made ??= loaded.createMusicModeController(options);
+      return made[verb](...args);
+    }
+    return controllerPart.load().then((module) => {
+      made ??= module.createMusicModeController(options);
+      return made[verb](...args);
+    }, (error) => {
+      console.error('homeframe: music mode could not be loaded', error);
+      return null;
+    });
+  };
+  return {
+    start: (...args) => run('start', args),
+    setRoom: (...args) => run('setRoom', args),
+    setVolume: (...args) => run('setVolume', args),
+  };
+}
 
 /** Can this music move between rooms: is it Music Assistant's own queue? */
 export function shareable(state) {
@@ -107,7 +137,7 @@ function createMusic(live, here, speakers, { onFind = null, onWatch = null } = {
    * leave through it: a speaker unjoined behind its back stayed "in" the
    * session, and was never given its volume or its TV back. */
   const canMode = typeof live.api?.musicModeRooms === 'function';
-  const controller = canMode ? createMusicModeController({ api: live.api, notify: live.notify ?? (() => {}) }) : null;
+  const controller = canMode ? laterMusicModeController({ api: live.api, notify: live.notify ?? (() => {}) }) : null;
 
   // Without artwork the square holds a note, not an empty gray box (2026-10-28).
   const art = el('div', { class: 'hd-win__np-art', children: [iconEl(ICONS.music)] });

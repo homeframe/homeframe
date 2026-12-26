@@ -30,9 +30,12 @@ const parts = [];
  *
  * @param {string} name for the log
  * @param {() => Promise<object>} load the dynamic `import()`
+ * @param {object} [options]
+ * @param {boolean} [options.first] fetched ahead before the others: a part a
+ *   tap on almost any board reaches (one thing's sheet, #321)
  * @returns {{ name: string, readonly loaded: object | null, load: () => Promise<object> }}
  */
-export function lazyPart(name, load) {
+export function lazyPart(name, load, { first = false } = {}) {
   let module = null;
   let pending = null;
   const part = {
@@ -52,7 +55,8 @@ export function lazyPart(name, load) {
       return pending;
     },
   };
-  parts.push(part);
+  if (first) parts.unshift(part);
+  else parts.push(part);
   return part;
 }
 

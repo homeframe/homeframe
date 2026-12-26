@@ -30,8 +30,7 @@ import {
 import { el, setText } from '../core/dom.js';
 import { formatTime, isolate } from '../core/format.js';
 import { getSleepSound, onSleepSound, setSleepSound } from '../core/sleep-sound.js';
-import { hasVolume, volumeSheet } from './window-volume.js';
-import { wallSoundPart } from './window-menu.js';
+import { hasVolume, volumePart, wallSoundPart } from './window-menu.js';
 import { chip } from './window-parts.js';
 import { formatLocale, t } from '../core/i18n.js';
 import { busyUntil, lazyPart } from '../core/lazy.js';
@@ -134,7 +133,9 @@ export function installBedside(w) {
   let wallSound = null;
   const openVolume = () => {
     if (!wallSound) {
-      w.openBuilt(volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }));
+      const open = ({ volumeSheet }) => w.openBuilt(volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }));
+      if (volumePart.loaded) open(volumePart.loaded);
+      else volumePart.load().then(open, (error) => console.error('homeframe: the volume sheet could not be loaded', error));
       return;
     }
     wallSoundPart.load().then(

@@ -24,8 +24,15 @@ import { mediaSheet, roomName } from './window-media.js';
 import { createKeep, currentTier, keepCap, parking, prebuilds } from './window-keep.js';
 import { createParking, detachOverlay } from './window-park.js';
 import { section as partSection, sheetFrame } from './window-parts.js';
-import { cameraSheet, locksSheet, sheetFor } from './window-sheets.js';
+import { cameraSheet } from './window-camera-sheet.js';
 import { lazyPart } from '../core/lazy.js';
+
+/* One thing's sheet (window-sheets.js: a light, the climate, a fan, a timer, a
+ * TV, the locks, a blind, any entity): opened by a tap, so not in the start-up
+ * bundle (NFR-2, #321); fetched ahead first after the first paint, so a tap
+ * finds it in memory. The camera sheet stays at start (window-camera-sheet.js):
+ * the doorbell and the attention card open it, and they never wait. */
+export const sheetsPart = lazyPart('sheets', () => import('./window-sheets.js'), { first: true });
 
 /* A robot vacuum's controls, the alarm's keypad, the energy and On TV now tiles' sheets
  * (window-device-sheets.js): opened by a tap only, so not in the start-up
@@ -110,7 +117,7 @@ export function installOpen(w) {
 
   function activate(tile) {
     if (tile.kind === 'cover' && w.tileIds(tile).length && w.tileIds(tile).every(w.isDoorCover)) {
-      openBuilt(locksSheet(w.live, w.tileIds(tile), lockouts()), { house: true });
+      withSheets(({ locksSheet }) => openBuilt(locksSheet(w.live, w.tileIds(tile), lockouts()), { house: true }));
       return;
     }
     if (tile.kind === 'light' || tile.kind === 'cover') {
@@ -137,7 +144,7 @@ export function installOpen(w) {
     }
     if (tile.kind === 'lock' && tile.entity) {
       // The Doors sheet's own line: unlocking takes a second tap.
-      openBuilt(locksSheet(w.live, [tile.entity], [], { ask: config.locks?.ask }), { route: `entity:${tile.entity}`, house: true });
+      withSheets(({ locksSheet }) => openBuilt(locksSheet(w.live, [tile.entity], [], { ask: config.locks?.ask }), { route: `entity:${tile.entity}`, house: true }));
       return;
     }
     if (tile.kind === 'appliance' && w.seeAppliance?.(tile)) return;
@@ -190,9 +197,24 @@ export function installOpen(w) {
   }
 
   function openEntity(id, { back = null, room = null, reading = [] } = {}) {
-    const open = (device) => openBuilt(sheetFor(w.live, id, { room, reading, device }), { back, route: `entity:${id}`, house: needsHouse([id]) });
-    if (DEVICE_DOMAINS.has(String(id).split('.')[0])) withDeviceSheets(open);
-    else open(null);
+    withSheets(({ sheetFor }) => {
+      const open = (device) => openBuilt(sheetFor(w.live, id, { room, reading, device }), { back, route: `entity:${id}`, house: needsHouse([id]) });
+      if (DEVICE_DOMAINS.has(String(id).split('.')[0])) withDeviceSheets(open);
+      else open(null);
+    });
+  }
+
+  /** `open(module)` with the sheets' code (window-sheets.js): at once when it is in,
+   *  else once it lands, unless the glass went elsewhere meanwhile. */
+  function withSheets(open) {
+    if (sheetsPart.loaded) {
+      open(sheetsPart.loaded);
+      return;
+    }
+    const at = nav.path();
+    sheetsPart.load().then((loaded) => {
+      if (nav.path() === at) open(loaded);
+    }, (error) => console.error('homeframe: the sheets could not be loaded', error));
   }
 
   /** `open(module)` with the device sheets' code: at once when it is in, else once it
@@ -213,7 +235,8 @@ export function installOpen(w) {
 
   function openLocks() {
     const locks = idsOf(config.locks) ?? Object.keys(w.live.states ?? {}).filter((x) => x.startsWith('lock.'));
-    if (locks.length) openBuilt(locksSheet(w.live, locks, lockouts(), { readOnly: config.locks?.read_only === true, ask: config.locks?.ask }), { route: 'locks', house: true });
+    if (!locks.length) return;
+    withSheets(({ locksSheet }) => openBuilt(locksSheet(w.live, locks, lockouts(), { readOnly: config.locks?.read_only === true, ask: config.locks?.ask }), { route: 'locks', house: true }));
   }
 
   /** One camera's live picture (widgets/camera.js), for a sheet or the attention card. */

@@ -48,9 +48,18 @@ import { leaveByLine } from './window-day.js';
 import { chip, chips, optimistic, row, rowLevel, rowName, rowOpen, rows, lineWords, stateWords, switchButton } from './window-parts.js';
 import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer } from './window-phone-player.js';
-import { locksSheet, setPointText } from './window-sheets.js';
+import { locksSheet } from './window-sheets.js';
+import { setPointText } from './window-sheet-values.js';
 import { paintTileFaces, tileButton, tileValue } from './window-tiles.js';
 import { decide, tileKeys } from '../core/arrange.js';
+import { isPhoneFace } from './window-phone-lazy.js';
+import sheetUrl from './window-phone.css?url';
+import { lazySheet } from '../core/lazy.js';
+
+export { isPhoneFace };
+
+/** The face's stylesheet (window-phone.css), linked once: the face waits for it (window-phone-lazy.js). */
+export const styles = () => lazySheet(sheetUrl);
 import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
 
 export const PHONE_SECTIONS = {
@@ -81,14 +90,6 @@ export function choresFor(view, personId) {
 
 /** A camera picture's refresh while the page is in view (the live picture is a tap away). */
 const CAMERA_REFRESH_MS = 10_000;
-
-/** Is this window on a phone: the board's `phone` key, else the device class the canvas carries. */
-export function isPhoneFace(config = {}, doc = globalThis.document) {
-  if (config.phone === false) return false;
-  if (config.face === 'phone') return true;
-  if (config.face === 'bedside') return false;
-  return doc?.querySelector?.('.hd-canvas')?.dataset?.held === 'phone';
-}
 
 /** The phone layout for a board: its context and its sections, in order. */
 export function phoneLayout(config = {}) {
