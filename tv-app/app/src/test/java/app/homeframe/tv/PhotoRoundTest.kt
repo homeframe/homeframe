@@ -96,6 +96,12 @@ class PhotoRoundTest {
         val any = PhotoRound(pick = { it - 1 })
         assertEquals("u/20", any.next(many, SaverShow(no_repeats = true)))
         assertEquals("u/19", any.ahead(many, "u/20", SaverShow(no_repeats = true)).first())
+        // and only at a couple, as each is a download: a known portrait first, a known landscape never
+        assertEquals(2, any.ahead(many, "u/20", SaverShow(no_repeats = true)).size)
+        val known = mapOf("u/5" to true, "u/19" to false)
+        assertEquals(listOf("u/5", "u/18"), any.ahead(many, "u/20", SaverShow(no_repeats = true)) { known[it] })
+        // in the list's order the next few are the photos coming up; a known landscape among them is passed over
+        assertEquals(listOf("u/2", "u/4", "u/5", "u/6", "u/7"), PhotoRound(pick = { 0 }).run { next(many); ahead(many, "u/1") { it != "u/3" } })
         // one photo alone has nothing beside it
         assertTrue(PhotoRound().run { next(listOf("u/a")); ahead(listOf("u/a"), "u/a") }.isEmpty())
     }

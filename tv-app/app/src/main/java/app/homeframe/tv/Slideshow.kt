@@ -25,8 +25,10 @@ import coil.size.Size
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -59,7 +61,8 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
     private val scope = MainScope()
     /** The change being got ready (its pictures loading), if any. */
     private var change: Job? = null
-    private var waited = 0L
+    /** The shape (width / height) of each photo looked at, so none is fetched again only to learn it. */
+    private val shapes = HashMap<String, Float>()
 
     private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
 
@@ -121,20 +124,11 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         }
     }
 
-    private val next = object : Runnable {
+    private val next: Runnable = object : Runnable {
         override fun run() {
             val refs = Repo.bundle.value.screensaver
             val cfg = Repo.bundle.value.config.screensaver
             val interval = cfg.interval_seconds.coerceAtLeast(5) * 1000L
-            // One change at a time. A slow one is waited for: started over at each turn, on a slow
-            // network with a short interval no photo would ever arrive.
-            if (change?.isActive == true && waited < PATIENCE_MS) {
-                waited += WAIT_MS
-                handler.postDelayed(this, WAIT_MS)
-                return
-            }
-            change?.cancel()
-            waited = 0
             if (cfg.effect == "clock") {
                 a.alpha = 0f; b.alpha = 0f
             } else if (refs.isNotEmpty()) {
@@ -142,16 +136,21 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
                 val ref = round.next(refs, show) ?: refs[0]
                 index++
                 if (show.no_repeats) SeenPhotos.save(context, round.remembered)
-                change = scope.launch { change(ref, refs, show, interval / 2) }
+                // Its time on the screen counts from when it is up, however long it took to load
+                // (one that will not load: from when it was given up).
+                change = scope.launch {
+                    withTimeoutOrNull(PATIENCE_MS) { change(ref, refs, show, interval / 2) }
+                    handler.postDelayed(next, interval)
+                }
             }
             // Burn-in: move the clock to another corner every 5 minutes.
             if (index % (300 / cfg.interval_seconds.coerceAtLeast(5)).coerceAtLeast(1) == 0) moveClock()
-            handler.postDelayed(this, interval)
+            if (change?.isActive != true) handler.postDelayed(this, interval)
         }
     }
 
     /** Get [ref] ready, with a second portrait beside it when there is one, and change to it. One
-     *  that will not load leaves the photo already up. Looking for the second takes [look] ms at most. */
+     *  that will not load leaves the photo already up. The second is given [look] ms at most. */
     private suspend fun change(ref: String, refs: List<String>, show: SaverShow, look: Long) {
         // a child's drawing is shown to its edges, never cropped to the glass
         if (ref in show.whole) {
@@ -164,36 +163,48 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         val screen = PhotoFit.aspect(w, h)
         val small = small(ref) ?: return
         val caption = captionOf(ref)
-        if (PhotoFit.pairs(PhotoFit.aspect(small.width, small.height), screen)) {
-            // one caption stands for both, so only photos it is true of share the screen
-            val near = round.ahead(refs, ref, show).filter { captionOf(it) == caption }
-            val beside = withTimeoutOrNull(look) {
-                near.firstNotNullOfOrNull { r -> small(r)?.takeIf { PhotoFit.pairs(PhotoFit.aspect(it.width, it.height), screen) }?.let { r to it } }
-            }
-            if (beside != null) {
-                val one = place(ref, small, w / 2, h, paired = true) ?: return
-                val two = place(beside.first, beside.second, w / 2, h, paired = true)
-                if (two != null) {
-                    round.shownBeside(beside.first, show)
-                    if (show.no_repeats) SeenPhotos.save(context, round.remembered)
-                    swap(one, two, false, caption)
-                    return
-                }
-            }
+        if (!PhotoFit.pairs(PhotoFit.aspect(small.width, small.height), screen)) {
+            swap(place(ref, small, w, h) ?: return, null, false, caption)
+            return
         }
-        swap(place(ref, small, w, h) ?: return, null, false, caption)
+        // Whole, a portrait is as tall as the screen alone or in half of it, so it loads the
+        // same either way, while the one to go beside it is looked for.
+        coroutineScope {
+            val one = async { place(ref, small, w / 2, h, paired = true) }
+            val two = async { withTimeoutOrNull(look) { partner(ref, refs, show, caption, screen, w / 2, h) } }
+            val first = one.await()
+            if (first == null) { two.cancel(); return@coroutineScope }
+            val beside = two.await()
+            if (beside != null) {
+                round.shownBeside(beside.first, show)
+                if (show.no_repeats) SeenPhotos.save(context, round.remembered)
+            }
+            swap(first, beside?.second, false, caption)
+        }
+    }
+
+    /** The portrait to go beside [ref], loaded for its half, or null when none of the photos looked at is one. */
+    private suspend fun partner(ref: String, refs: List<String>, show: SaverShow, caption: String?, screen: Float?, w: Int, h: Int): Pair<String, SlidePhoto>? {
+        for (r in round.ahead(refs, ref, show) { shapes[it]?.let { shape -> PhotoFit.pairs(shape, screen) } }) {
+            // one caption stands for both, so only photos it is true of share the screen
+            if (captionOf(r) != caption) continue
+            val small = small(r) ?: continue
+            if (!PhotoFit.pairs(PhotoFit.aspect(small.width, small.height), screen)) continue
+            return place(r, small, w, h, paired = true)?.let { r to it }
+        }
+        return null
     }
 
     /** [ref] for a place of [w] x [h]: cropped to fill it, or whole over its blurred copy (PhotoFit). */
-    private suspend fun place(ref: String, small: Bitmap, w: Int, h: Int, paired: Boolean = false): SlidePhoto? {
+    private suspend fun place(ref: String, small: Bitmap, w: Int, h: Int, paired: Boolean = false): SlidePhoto? = coroutineScope {
         val whole = PhotoFit.whole(PhotoFit.aspect(small.width, small.height), PhotoFit.aspect(w, h), paired)
-        val photo = full(ref, Size(w, h), !whole) ?: return null
-        val fill = if (!whole) null else withContext(Dispatchers.Default) {
+        val fill = async(Dispatchers.Default) {
+            if (!whole) return@async null
             val px = IntArray(small.width * small.height)
             small.getPixels(px, 0, small.width, 0, 0, small.width, small.height)
             Bitmap.createBitmap(PhotoFit.soften(px, small.width, small.height), small.width, small.height, Bitmap.Config.ARGB_8888)
         }
-        return SlidePhoto(photo, fill)
+        full(ref, Size(w, h), !whole)?.let { SlidePhoto(it, fill.await()) }
     }
 
     private suspend fun full(ref: String, size: Size?, crop: Boolean): Drawable? =
@@ -201,10 +212,12 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             if (size != null) size(size).scale(if (crop) Scale.FILL else Scale.FIT).precision(Precision.INEXACT)
         }.build()).drawable
 
-    /** A tiny copy of [ref], for its shape and its blurred fill. The file itself is kept (Coil's disk cache). */
+    /** A tiny copy of [ref], for its shape and its blurred fill. The hub's file is fetched once: it
+     *  says it may be kept, so [full] reads it from Coil's disk cache. */
     private suspend fun small(ref: String): Bitmap? =
         (context.imageLoader.execute(ImageRequest.Builder(context).data(imageUrl(ref))
             .size(Dimension(PhotoFit.FILL_WIDTH), Dimension.Undefined).allowHardware(false).build()).drawable as? BitmapDrawable)?.bitmap
+            ?.also { b -> PhotoFit.aspect(b.width, b.height)?.let { shapes[ref] = it } }
 
     /** The caption in this TV's language where the hub sent what it says (#240), else its English line. */
     private fun captionOf(ref: String): String? {
@@ -225,13 +238,14 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
             val w = width.toFloat() * (if (layoutDirection == View.LAYOUT_DIRECTION_RTL) -1 else 1)
             val ease = DecelerateInterpolator(1.5f)
             back.alpha = 1f; back.translationX = w
-            back.animate().translationX(0f).setInterpolator(ease).setDuration(PhotoChange.SLIDE_MS).start()
-            leaving.animate().translationX(-w).setInterpolator(ease).setDuration(PhotoChange.SLIDE_MS)
+            back.animate().translationX(0f).setInterpolator(ease).setDuration(PhotoChange.SLIDE_MS).withLayer().start()
+            leaving.animate().translationX(-w).setInterpolator(ease).setDuration(PhotoChange.SLIDE_MS).withLayer()
                 .withEndAction { leaving.alpha = 0f; leaving.translationX = 0f }.start()
         } else {
             back.translationX = 0f; leaving.translationX = 0f
-            back.animate().alpha(1f).setDuration(PhotoChange.FADE_MS).start()
-            leaving.animate().alpha(0f).setDuration(PhotoChange.FADE_MS).start()
+            // drawn once into a layer for the fade, not again for every frame of it
+            back.animate().alpha(1f).setDuration(PhotoChange.FADE_MS).withLayer().start()
+            leaving.animate().alpha(0f).setDuration(PhotoChange.FADE_MS).withLayer().start()
         }
         front = back
         if (cap != null) { caption.text = cap; caption.animate().alpha(1f).setDuration(1200).start() }
@@ -285,11 +299,16 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         round = PhotoRound(if (Repo.bundle.value.screensaver_show.no_repeats) SeenPhotos.load(context) else emptyList())
         handler.post(tick); handler.post(next)
     }
-    fun stop() { handler.removeCallbacksAndMessages(null); change?.cancel(); waited = 0; clockFace?.stop() }
+    fun stop() { handler.removeCallbacksAndMessages(null); change?.cancel(); clockFace?.stop() }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        stop()
+        scope.cancel()
+    }
 
     private companion object {
-        /** How often a change still loading is looked at again, and how long it is given. */
-        const val WAIT_MS = 1_000L
+        /** How long a photo is given to load before the next is tried. */
         const val PATIENCE_MS = 30_000L
     }
 }

@@ -64,19 +64,25 @@ class PhotoRound(seen: Collection<String> = emptyList(), private val pick: (Int)
     /**
      * The next few photos after [ref] (what [next] just gave) that could share the screen with it:
      * still to be shown this round, no drawing among them (one is shown whole, by itself).
+     * [portrait]: whether a photo is one, where that is known already; one known not to be is left out.
      */
-    fun ahead(refs: List<String>, ref: String, show: SaverShow = SaverShow()): List<String> {
+    fun ahead(refs: List<String>, ref: String, show: SaverShow = SaverShow(), portrait: (String) -> Boolean? = { null }): List<String> {
         val drawn = show.whole.toSet()
         fun free(r: String) = r != ref && r !in drawn
         if (!show.no_repeats) {
             if (at < 0 || refs.isEmpty()) return emptyList()
             return (1 until refs.size).map { refs[(at + it) % refs.size] }.filter { free(it) && it !in early }.distinct().take(LOOKAHEAD)
+                .filter { portrait(it) != false }
         }
         val fresh = refs.filter { it !in seen && free(it) }
-        if (show.ordered || fresh.isEmpty()) return fresh.take(LOOKAHEAD)
-        // no order of the server's: a few of them from anywhere, so it is not always the list's first
-        val from = pick(fresh.size).coerceIn(0, fresh.size - 1)
-        return (fresh.drop(from) + fresh.take(from)).take(LOOKAHEAD)
+        if (show.ordered) return fresh.take(LOOKAHEAD).filter { portrait(it) != false }
+        // No order of the server's: from anywhere, so it is not always the list's first. These are not
+        // the photos shown next, so each looked at is a download of its own: only a couple, and
+        // those known to be portraits first.
+        val open = fresh.filter { portrait(it) != false }
+        if (open.isEmpty()) return open
+        val from = pick(open.size).coerceIn(0, open.size - 1)
+        return (open.drop(from) + open.take(from)).sortedByDescending { portrait(it) == true }.take(COUPLE)
     }
 
     /** [ref] was shown as the second of a pair: it has had its turn. */
@@ -90,6 +96,8 @@ class PhotoRound(seen: Collection<String> = emptyList(), private val pick: (Int)
     companion object {
         /** How far ahead to look for a second portrait, as the walls do (pages/frame-order.js). */
         const val LOOKAHEAD = 6
+        /** How many are looked at where the order is the TV's own, a new shuffle. */
+        const val COUPLE = 2
         /** A drawing comes round again after this many photos (the server spreads them the same, pictures/drawings.py). */
         const val DRAWING_EVERY = 4
     }

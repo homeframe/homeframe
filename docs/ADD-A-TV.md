@@ -119,8 +119,9 @@ whatever is chosen.
 Two portrait photos share a landscape TV, side by side, each shown whole over a
 soft, blurred copy of itself. The second is the next portrait among the few
 photos coming up. One with none near it, and any other photo that would lose
-much of its top and bottom to fill the screen, is shown whole the same way. A child's drawing is always shown alone and
-whole. An older TV app shows one photo at a time, cropped to fill the screen.
+much of its top and bottom to fill the screen, is shown whole the same way. A
+child's drawing is always shown alone and whole. This needs a TV app after
+0.16.6; 0.16.6 and older show one photo at a time, cropped to fill the screen.
 
 ## The calendar and lists pages
 
