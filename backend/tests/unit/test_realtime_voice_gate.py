@@ -26,7 +26,7 @@ from homeframe.voice.realtime.providers import (
     resample,
 )
 from homeframe.voice.realtime.settings import RealtimeSettings
-from homeframe.voice.realtime.tools import TOOLS, find, intent_of, service_for
+from homeframe.voice.realtime.tools import TOOLS, find, instructions_for, intent_of, service_for
 
 HOUSE = {
     "light.kitchen": Fact("light", "kitchen", None, "Kitchen light"),
@@ -193,6 +193,17 @@ def test_settings_are_off_and_never_allow_sensitive_by_default() -> None:
     assert settings.screens == []
     assert settings.chosen_model() == "gpt-realtime-2.1-mini"
     assert RealtimeSettings(provider="gemini").chosen_voice() == "Puck"
+
+
+def test_instructions_keep_device_answers_short() -> None:
+    """One short confirmation and no question back after switching something
+    (#328): a question keeps the screen listening."""
+    said = instructions_for("Bedside", "bedroom")
+    assert "Bedside in the bedroom" in said
+    assert '"Lights on."' in said
+    assert "no follow-up question" in said
+    assert "turn on the lights in the bedroom" in said
+    assert "turn on the lights in this room" in instructions_for("Hall", None)
 
 
 # --- providers ------------------------------------------------------------------------------

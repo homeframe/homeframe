@@ -16,7 +16,7 @@ import { VoiceRealtime } from './VoiceRealtime';
 
 const mocked = voiceRealtimeApi as unknown as Record<'get' | 'save' | 'test', ReturnType<typeof vi.fn>>;
 /** What the nth save sent. */
-const sent = (n: number) => (mocked.save.mock.calls[n] ?? [])[0] as { keys: unknown; allow_sensitive: boolean; enabled: boolean; screens: string[] };
+const sent = (n: number) => (mocked.save.mock.calls[n] ?? [])[0] as { keys: unknown; allow_sensitive: boolean; enabled: boolean; screens: string[]; talk_over?: Record<string, string> };
 
 const PROVIDERS = [
   { id: 'openai', name: 'OpenAI Realtime', mode: 'realtime', via: 'homeframe', models: ['gpt-realtime-2.1-mini', 'gpt-realtime-2.1'], voices: ['marin', 'cedar'], free_tier: false },
@@ -71,6 +71,21 @@ describe('VoiceRealtime', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocked.save).toHaveBeenCalled());
     expect((sent(0) as unknown as { follow_up: string }).follow_up).toBe('always');
+  });
+
+  it('lets each picked screen choose whether its answer can be talked over', async () => {
+    mocked.get.mockResolvedValue({ ...SETTINGS, enabled: true, screens: ['p-1'], screen_choices: WALLS });
+    render(<VoiceRealtime />);
+    const choice = await screen.findByLabelText(/^Talk over Kitchen's answers/);
+    expect((choice as HTMLSelectElement).value).toBe('auto');
+    fireEvent.change(choice, { target: { value: 'off' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocked.save).toHaveBeenCalled());
+    expect(sent(0).talk_over).toEqual({ 'p-1': 'off' });
+    fireEvent.change(choice, { target: { value: 'auto' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocked.save).toHaveBeenCalledTimes(2));
+    expect(sent(1).talk_over).toEqual({});
   });
 
   it('allows locks only when the box is ticked', async () => {

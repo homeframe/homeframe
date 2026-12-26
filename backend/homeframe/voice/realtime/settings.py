@@ -8,6 +8,10 @@
   it asked something back (`asked`, the default), or after every answer
   (`always`). One setting for realtime voice and Home Assistant's pipeline
   on the wall screens (docs/REALTIME-VOICE.md "One way to talk").
+- `talk_over`: per screen, whether the person can talk over the answer:
+  `auto` (the default, not stored: with echo cancellation yes, else the
+  screen waits for its answer to finish), `on` or `off` (runtime
+  mic-gate.js, #328).
 - `sensitive`: an adult's explicit permission for the realtime assistant to
   reach a lock, the garage or the alarm. None (the default) means never;
   even with it, only a voice the house recognizes as a grown-up's gets it
@@ -49,11 +53,16 @@ class RealtimeSettings(BaseModel):
     voice: str = Field(default="", max_length=40, pattern=r"^[A-Za-z0-9_-]*$")
     screens: list[str] = Field(default_factory=list, max_length=SCREENS_MAX)
     follow_up: Literal["asked", "always"] = "asked"
+    talk_over: dict[str, Literal["on", "off"]] = Field(default_factory=dict,
+                                                       max_length=SCREENS_MAX)
     sensitive: SensitiveGrant | None = None
 
     def chosen_model(self) -> str:
         found = catalog_provider(self.provider)
         return self.model or (found.models[0] if found and found.models else "")
+
+    def talk_over_for(self, screen_id: str) -> str:
+        return self.talk_over.get(screen_id, "auto")
 
     def chosen_voice(self) -> str:
         found = catalog_provider(self.provider)

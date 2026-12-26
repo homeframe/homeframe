@@ -45,6 +45,8 @@ class SettingsBody(BaseModel):
     voice: str = Field(default="", max_length=40)
     screens: list[str] = Field(default_factory=list, max_length=64)
     follow_up: str = Field(default="asked", pattern=r"^(asked|always)$")
+    #: Per screen: auto (left out), on or off.
+    talk_over: dict[str, str] = Field(default_factory=dict, max_length=64)
     #: An adult's explicit yes to locks, the garage and the alarm.
     allow_sensitive: bool = False
     #: None keeps the stored key; "" forgets it.
@@ -121,6 +123,8 @@ def put_settings(
         chosen = RealtimeSettings(enabled=body.enabled, provider=body.provider,  # type: ignore[arg-type]
                                   model=body.model.strip(), voice=body.voice.strip(),
                                   screens=screens, follow_up=body.follow_up,  # type: ignore[arg-type]
+                                  talk_over={k: v for k, v in body.talk_over.items()  # type: ignore[misc]
+                                             if k in known and v in ("on", "off")},
                                   sensitive=sensitive)
     except ValueError as exc:
         raise Invalid("That model or voice name is not one we can use.") from exc
@@ -282,7 +286,9 @@ async def _session(websocket: WebSocket, ctx: AppContext, panel: Any, talk: Any,
     log.info("realtime_voice_started", panel=panel.id, provider=settings.provider, warm=ready)
     # The house's follow-up setting, the same the wall's agent has for Home
     # Assistant's pipeline (runtime/realtime-voice.js).
-    await websocket.send_text(json.dumps({"type": "hello", "follow_up": settings.follow_up}))
+    # And whether the person may talk over the answer here (mic-gate.js).
+    await websocket.send_text(json.dumps({"type": "hello", "follow_up": settings.follow_up,
+                                          "talk_over": settings.talk_over_for(panel.id)}))
 
     async def send(item: bytes | dict[str, Any]) -> None:
         if isinstance(item, bytes):

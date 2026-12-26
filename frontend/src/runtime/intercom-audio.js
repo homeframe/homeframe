@@ -68,8 +68,11 @@ export async function openMic(win, onChunk) {
   tap.onaudioprocess = (event) => onChunk(toPcm16(event.inputBuffer.getChannelData(0)));
   source.connect(tap);
   tap.connect(audio.destination);
+  // What the browser actually did: realtime voice listens over its answer only with it (mic-gate.js).
+  const settings = stream.getAudioTracks?.()[0]?.getSettings?.() ?? {};
   return {
     audio,
+    echoCancelled: settings.echoCancellation !== false,
     close() {
       tap.disconnect();
       source.disconnect();

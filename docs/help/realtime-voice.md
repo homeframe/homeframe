@@ -51,7 +51,8 @@ The key stays encrypted on your Homeframe server. Screens never get it, it's nev
 **Screens.** Under **Screens**, tick **Use realtime voice on the screens picked below** and pick the screens that should use it, then **Save**. The list has wall screens (a Pi or a PC with Homeframe's screen software) and tablets and phones with the Homeframe app (Android, iPhone and iPad). A tablet in Fully Kiosk or another kiosk app isn't on it and keeps Home Assistant's voice pipeline. On a picked screen:
 
 - Say the wake word as always. The edge light shows **Listening…**, and you talk to the AI; its answer plays on the screen's speaker.
-- Talk over the answer to interrupt it. It stops and listens.
+- Talk over the answer to interrupt it. It stops and listens. Each picked screen has **Talk over answers**: **Automatic** (the default) lets you on a screen whose microphone filters out its own speaker, and otherwise the screen waits for its answer to finish, so it never hears itself and answers itself. **Off** always waits.
+- Switching something gets a short answer, like "Lights on.", with no question back.
 - Ask something else straight after: it keeps listening as the **Follow-up questions** setting says (above).
 - With OpenAI, each picked screen keeps a connection to OpenAI ready while its screen is on, so a quick request doesn't wait for one. An open connection costs nothing; OpenAI bills only what is said and heard. Gemini closes a connection that hears nothing for two minutes and its free tier counts every connection, so with Gemini the screen connects when you say the wake word (about half a second, while you talk).
 
@@ -62,7 +63,7 @@ A screen needs its voice assistant on (the screen's **Microphone, speaker and ca
 - It works while the app is open on the screen. With the app in the background, Home Assistant's voice pipeline answers.
 - With OpenAI it keeps a connection ready while the app is open and its screen is on, as a wall screen does. With Gemini, or right after the app comes back to the front, it connects when you say the wake word, so the first answer can take a moment longer.
 - On iPhone and iPad, tapping the microphone button talks to the AI too, the same as the wake word. Tap it again to end the conversation.
-- The app's microphone doesn't filter out the screen's own speaker, so while the answer plays the screen listens only for you talking over it. Speak up a little to interrupt.
+- On Android, the app uses the device's echo canceller during the conversation when it has one, so you can talk over the answer; speak up a little. Without one, and on iPhone and iPad for now, the screen waits for its answer to finish before it listens again.
 - An older app keeps Home Assistant's voice pipeline until it's updated.
 - The **Screens** list shows what each app says: nothing when it's using realtime voice, "while the app is in the background" when Home Assistant answers for now, and "Needs the latest Homeframe app" when the app hasn't said.
 

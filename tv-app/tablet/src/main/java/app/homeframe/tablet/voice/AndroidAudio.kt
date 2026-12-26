@@ -11,7 +11,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
-import android.media.MediaRecorder
+import android.media.audiofx.AcousticEchoCanceler
+import android.media.audiofx.AudioEffect
+import android.media.audiofx.NoiseSuppressor
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.MediaItem
@@ -27,9 +29,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.nio.ByteBuffer
 
-/** The tablet's microphone for speech: 16 kHz mono, Android's voice-recognition tuning. */
+/**
+ * The tablet's microphone for speech: 16 kHz mono. For the wake word, Android's
+ * voice-recognition tuning; during a realtime conversation ([conversation], #328),
+ * voice-communication capture with the platform's echo canceller and noise suppressor,
+ * so the answer the tablet plays is taken out of what the page hears. The switch is
+ * made on the reading thread, between two reads.
+ */
 class AudioRecordMicrophone(
-    private val audioSource: Int = MediaRecorder.AudioSource.VOICE_RECOGNITION,
     private val sampleRateInHz: Int = 16_000,
 ) : Microphone {
     private val channelConfig = AudioFormat.CHANNEL_IN_MONO
@@ -37,19 +44,37 @@ class AudioRecordMicrophone(
     private val bufferSize = AudioRecord.getMinBufferSize(sampleRateInHz, channelConfig, audioFormat)
     private val buffer = ByteBuffer.allocateDirect(bufferSize)
     private var audioRecord: AudioRecord? = null
+    private var openedFor = false
+    private var effects: List<AudioEffect> = emptyList()
 
     @SuppressLint("MissingPermission") // granted over adb at install; checked by the satellite before it starts
-    override fun start() {
-        audioRecord = AudioRecord(audioSource, sampleRateInHz, channelConfig, audioFormat, bufferSize * 2).apply {
+    override fun start() = open(conversation)
+
+    @SuppressLint("MissingPermission")
+    private fun open(talking: Boolean) {
+        openedFor = talking
+        audioRecord = AudioRecord(MicCapture.source(talking), sampleRateInHz, channelConfig, audioFormat, bufferSize * 2).apply {
             if (state != AudioRecord.STATE_INITIALIZED) {
                 release()
                 error("the microphone would not open")
             }
+            if (talking) effects = echoEffects(audioSessionId)
             startRecording()
         }
     }
 
     override fun read(): ByteBuffer {
+        if (audioRecord != null && conversation != openedFor) {
+            val talking = conversation
+            stop()
+            runCatching { open(talking) }.onFailure {
+                // No echo-canceled capture here: the wake word's, and the page is told no AEC.
+                VLog.w("echo-canceled capture would not open", it)
+                echoCancelled = false
+                open(false)
+                openedFor = talking
+            }
+        }
         val record = audioRecord ?: error("microphone not started")
         val read = record.read(buffer, bufferSize)
         check(read >= 0) { "microphone read failed ($read)" }
@@ -60,6 +85,8 @@ class AudioRecordMicrophone(
     }
 
     override fun stop() {
+        effects.forEach { runCatching { it.release() } }
+        effects = emptyList()
         audioRecord?.let {
             runCatching { it.stop() }
             it.release()
@@ -68,6 +95,23 @@ class AudioRecordMicrophone(
     }
 
     override fun close() = stop()
+
+    companion object {
+        /** A realtime conversation has the microphone: echo-canceled capture, at the next read. */
+        @Volatile var conversation = false
+
+        /** Whether this device has the echo canceller the conversation's capture uses. */
+        @Volatile var echoCancelled = AcousticEchoCanceler.isAvailable()
+
+        private fun echoEffects(session: Int): List<AudioEffect> = buildList {
+            if (AcousticEchoCanceler.isAvailable()) {
+                AcousticEchoCanceler.create(session)?.also { it.enabled = true; add(it) }
+            }
+            if (NoiseSuppressor.isAvailable()) {
+                NoiseSuppressor.create(session)?.also { it.enabled = true; add(it) }
+            }
+        }
+    }
 }
 
 private const val HTTP_TIMEOUT_MS = 30_000
