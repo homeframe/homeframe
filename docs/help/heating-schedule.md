@@ -15,7 +15,7 @@ Turning the feature off under **Features** stops every schedule at once, and the
 
 ## Change it on a screen or phone
 
-Hold the thermostat's tile (or tap it on a phone) to open its screen. **Schedule** is under the temperature controls:
+Open the thermostat from its tile, on a wall screen or on a phone. **Schedule** is under the temperature and the mode:
 
 - **Weekdays** and **Weekend**, or each day of the week once **Each day** is picked.
 - Each change is a time and a temperature, with big − and + buttons: the time moves 30 minutes a press, the temperature one degree (half a degree in Celsius). Up to six changes a day.
