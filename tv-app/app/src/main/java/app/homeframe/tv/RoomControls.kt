@@ -57,7 +57,15 @@ object RoomControls {
     fun wants(ctx: Context, keyName: String): Boolean =
         RoomControlsLogic.opens(Repo.bundle.value.config.room_controls, keyName, OverlayAccess.granted(ctx))
 
-    fun toggle(ctx: Context) = main.post { if (view != null) close(ctx) else show(ctx) }
+    /**
+     * Opened from the app's own context, never the key service's: a window added through an
+     * accessibility service's context goes with that service, so the panel vanished whenever the
+     * service was rebound (KeyKeeper, a screen reader turned on, uiautomator on the emulator).
+     */
+    fun toggle(ctx: Context) {
+        val app = ctx.applicationContext
+        main.post { if (view != null) close(app) else show(app) }
+    }
 
     /** Any key in the panel: it stays open a while longer. */
     private fun touched() { main.removeCallbacks(closeLater); main.postDelayed(closeLater, IDLE_MS) }
