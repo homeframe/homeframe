@@ -514,7 +514,6 @@ const GAME_MODE_OFF: TvGameMode = {
   enabled: false, consoles: [], lights: [], brightness: 20, input: '', input_option: '', hold_alerts: true,
 };
 
-/** "Robin is playing Astro Bot on the PS5" (#342), as the walls say it. */
 // --- room controls over any app (#398) ------------------------------------------------
 
 /** Off, with the key a new TV's config has (backend tv/config.py BASE). */
@@ -574,6 +573,7 @@ export function RoomControlsSection({ value, state, sleepKeys, onChange }: { val
   );
 }
 
+/** "Robin is playing Astro Bot on the PS5" (#342), as the walls say it. */
 export function playingWords(row: PlayingRow): string {
   const values = { console: isolate(row.name), game: isolate(row.game), person: isolate(row.person_name) };
   if (row.person_name && row.game) return t('admin.gameMode.playing.line', values);
