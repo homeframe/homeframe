@@ -225,6 +225,21 @@ class HelloMixin:
             log.debug("hello_wifi_unknown", panel=self._panel_id)
             return False
 
+    def _guest_stay(self) -> list:
+        """The rooms this screen shows the "Guest staying" switch for (#410,
+        guest_stay/service.py `view_for`): a room's screen its own, a phone
+        every room that offers it. Empty with the feature off."""
+        key = self._panel_id or getattr(self, "_viewer_key", None)
+        if not key:
+            return []
+        from homeframe.guest_stay.service import guest_stays_of
+
+        try:
+            return guest_stays_of(self._ctx).view_for(key)
+        except Exception:  # noqa: BLE001 - no switch is no switch
+            log.exception("hello_guest_stay_unknown", panel=self._panel_id)
+            return []
+
     def _watch(self) -> dict | None:
         """Video on this screen itself (#234): its settings where the hardware
         may and the screen's own switch is on; None everywhere else, and the
@@ -308,6 +323,8 @@ class HelloMixin:
                 **({"access": access} if (access := self._access()) else {}),
                 # The guests' Wi-Fi card is on this screen (#351).
                 **({"wifi": True} if self._wifi() else {}),
+                # A "Guest staying" switch for this room, or a phone's rooms (#410).
+                **({"guest_stay": rooms} if (rooms := self._guest_stay()) else {}),
                 # `resolved_tier` alongside the raw field: the panel needs the
                 # answer, not the `auto` that produced it.
                 #

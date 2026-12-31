@@ -144,6 +144,19 @@ WORDS: dict[str, dict[str, str]] = {
         "internet.resumed": "Okay, {name}'s internet is back on.",
         "internet.resumedOver": ("Okay, {name}'s internet is no longer paused, but their internet "
                                  "time is over for today."),
+        # A room's "Guest staying" switch by voice (#410, voice/guest_stay.py).
+        "guestStay.off": "Guest staying isn't switched on.",
+        "guestStay.which": "Which room is the guest staying in?",
+        "guestStay.notFound": "I couldn't find a room called {room}.",
+        "guestStay.notOffered": "The {room!l} doesn't have Guest staying. An admin can add it.",
+        "guestStay.ownRoom": "This screen can switch Guest staying for its own room only.",
+        "guestStay.tooLong": "A stay can be set for up to 30 days.",
+        "guestStay.failed": "I couldn't do that.",
+        "guestStay.started": ("Okay, guest staying in the {room!l} until {time}. "
+                              "Nothing will turn its lights on by itself."),
+        "guestStay.startedOpen": ("Okay, guest staying in the {room!l} until you turn it off. "
+                                  "Nothing will turn its lights on by itself."),
+        "guestStay.ended": "Okay, guest staying is off in the {room!l}.",
         "duration.hour": "{count} hour",
         "duration.hours": "{count} hours",
         "duration.minute": "{count} minute",

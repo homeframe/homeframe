@@ -25,6 +25,7 @@ import { getJson } from '../runtime/api.js';
 import { canOpenAppSettings, openAppSettings } from '../core/app-bridge.js';
 import { callDinner } from './window-dinner.js';
 import { hasWifiCard } from '../core/wifi-card.js';
+import { getGuestStay } from '../core/guest-stay.js';
 import { featureOn } from '../core/features.js';
 import { getGames, onGames } from '../core/games.js';
 import { extras, glyph, idOf, idsOf, snapshotFor } from './window-common.js';
@@ -64,6 +65,8 @@ export const gamesPart = lazyPart('games', () => import('./games/sheet.js')
   .then(async (module) => { await module.styles(); return module; }));
 /* Push to talk to speakers (window-speaker-talk.js, #313): opened by a grown-up, seldom. */
 const speakerTalkPart = lazyPart('speaker talk', () => import('./window-speaker-talk.js'));
+/* A room's "Guest staying" switch (window-guest-stay.js, #410): opened by a person, seldom. */
+export const guestStayPart = lazyPart('guest stay', () => import('./window-guest-stay.js'));
 /* The car (window-car.js): on few boards, opened by a person. */
 const carCode = lazyPart('car', () => import('./window-car.js'));
 /* A custom link opened full screen (window-link.js, #339): only a press on one fetches it. */
@@ -531,6 +534,10 @@ export function installMenu(w) {
 
   const openWifi = () => withMenuSheets(({ wifiSheet }) => w.openBuilt(wifiSheet(w), { back: openHouse, route: 'wifi' }));
 
+  // This wall's own room, when it offers "Guest staying" (a phone has it in its rooms).
+  const guestStay = () => (w.phone ? null : getGuestStay()[0] ?? null);
+  const openGuestStay = () => withPart(guestStayPart, ({ guestStaySheet }) => w.openBuilt(
+    guestStaySheet(w, guestStay()?.id), { back: openHouse, route: 'guest-stay' }));
   const openVolume = () => withPart(volumePart, ({ volumeSheet }) => w.openBuilt(
     volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }), { back: openHouse, route: 'volume' }));
 
@@ -564,6 +571,7 @@ export function installMenu(w) {
       (getIntercom().canCall || getIntercom().missed?.length) && entry(getIntercom().missed?.length ? t('intercom.menu.missed', { count: getIntercom().missed.length }) : t('intercom.title'), 'phone', openIntercom, 'intercom'),
       mayTalk() && entry(t('speakerTalk.title'), 'speaker', openSpeakerTalk, 'speaker-talk'),
       shown('dinner') && w.live.api?.dinnerReady && housePeople().length > 1 && entry(t('dinner.menu'), 'food', () => callDinner(w), 'dinner'),
+      guestStay() && entry(t(guestStay().on ? 'guestStay.menuOn' : 'guestStay.menu'), 'sleep', openGuestStay, 'guest-stay'),
       volumeNow !== null && entry(t('sound.title'), 'volumeHigh', openVolume, 'volume'),
       volumeNow === null && hasWallSound() && entry(t('sound.title'), 'volumeHigh', openWallSound, 'volume'),
       shown('shopping') && shoppingList() && entry(t('window.menu.shopping'), 'checkboxMarked', openShopping, 'shopping'),
@@ -688,6 +696,7 @@ export function installMenu(w) {
     games: () => gamesHere() && openGames(),
     timers: () => openTimers(),
     inbox: () => inboxWaiting !== null && openInbox(),
+    'guest-stay': () => guestStay() && openGuestStay(),
     climate: () => w.openClimate(),
     rooms: () => openRooms(),
     wifi: () => hasWifiCard() && openWifi(),

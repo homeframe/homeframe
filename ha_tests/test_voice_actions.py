@@ -330,6 +330,31 @@ async def test_a_grown_up_pauses_a_kids_internet(
     assert body["device"] == kitchen and body["text"] == said
 
 
+@pytest.mark.parametrize(("said", "asked"), [
+    ("guest mode on", {"state": "on"}),
+    ("guest mode on in the office", {"state": "on", "room": "office"}),
+    ("turn on guest mode in the spare room", {"state": "on", "room": "spare room"}),
+    ("a guest is staying in the office for two nights",
+     {"state": "on", "room": "office", "duration": "two nights"}),
+    ("guest mode off in the office", {"state": "off", "room": "office"}),
+    ("turn off guest mode", {"state": "off"}),
+    ("the guest has left", {"state": "off"}),
+])
+async def test_guest_staying_in_a_room(
+    hass: HomeAssistant, kitchen: str, aioclient_mock: AiohttpClientMocker,
+    said: str, asked: dict[str, str],
+) -> None:
+    """A room's Guest staying switch (#410, backend voice/guest_stay.py): no
+    room said is the room it was said in, which Homeframe works out."""
+    answer = "Okay, guest staying in the office until 11:00 AM."
+    aioclient_mock.post(f"{API}/voice/action", json={"handled": True, "ok": True,
+                                                     "speech": answer})
+    assert await _say(hass, said, kitchen) == answer
+    [body] = _actions(aioclient_mock)
+    assert _what(body) == {"action": "guest_stay", **asked}
+    assert body["device"] == kitchen and body["text"] == said
+
+
 @pytest.mark.parametrize("said", [
     "close the garage door", "close the blinds", "turn off the tv", "clear the table"])
 async def test_closing_anything_else_is_not_ours(

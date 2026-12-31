@@ -154,6 +154,9 @@ Gate = Callable[[str, str, str, set[str], bool], Any]
 #: screen is written down with who it was (#150, permissions/service.py). It
 #: never gets the PIN itself.
 Witness = Callable[..., Any]
+Hold = Callable[..., Any]
+#: What a call held back entirely for a guest staying over answers (#410).
+HELD_WORDS = "Left off: a guest is staying in that room"
 
 
 class PinRequired(ServiceCallError):
@@ -206,6 +209,11 @@ class ServiceCaller:
         self.gate: Gate | None = None
         # Who used a guarded control from a shared screen (#150), set beside it.
         self.witness: Witness | None = None
+        # A guest staying over (#410, guest_stay/hold.py `hold_call`): what
+        # Homeframe does by itself leaves that room's lights alone. Answers the
+        # call's (service_data, target) with those lights taken out, or None
+        # when nothing is left to call.
+        self.hold: Hold | None = None
 
     def _tell(self, caller: str, domain: str, service: str, service_data: Any, target: Any,
               *, pin_checked: bool, pin_user: str | None, ok: bool) -> None:
@@ -277,6 +285,16 @@ class ServiceCaller:
         target = target or {}
         self._validate(domain, service, service_data, target)
         self.check(caller, domain, service, service_data, target)
+        if self.hold is not None:
+            try:
+                held = self.hold(caller, domain, service, service_data, target)
+            except Exception:  # noqa: BLE001 - a guest's hold never fails a call
+                log.exception("guest_stay_hold_failed", caller=caller)
+                held = (service_data, target)
+            if held is None:
+                log.info("service_call_held", caller=caller, domain=domain, service=service)
+                return ServiceCallResult(ok=False, error=HELD_WORDS, code="guest_staying")
+            service_data, target = held
 
         # The limiter first, so a wrong PIN is a spent attempt: with the order
         # the other way round, a PIN-guarded action could be guessed at without

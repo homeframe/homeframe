@@ -18,6 +18,7 @@ import { api } from '../api';
 import type { ApiError, MomentSettings, MomentsOverview } from '../api';
 import { t } from '../../src/core/i18n.js';
 import { useAction } from './action';
+import { GuestStay } from './GuestStay';
 import { GuestWifi } from './GuestWifi';
 import { Section } from './Shell';
 import { Button, Check, Field, FieldGroup, Input, Note, Select, Status } from './ui/ad';
@@ -364,6 +365,8 @@ export function Moments() {
       {/* The Wi-Fi saves on its own: the overview it sends back must not reset
           what is still unsaved in the form above (#370). */}
       <GuestWifi overview={overview} onSaved={setOverview} />
+      {/* A guest staying over (#410): which rooms offer the switch; its own save. */}
+      <GuestStay />
     </>
   );
 }

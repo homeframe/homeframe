@@ -169,7 +169,7 @@ export type {
   NewGrant, OverrideCapability, OverrideEffect, PermissionPerson, PermissionScreen, PermissionsConfig, PermissionsView, ProfileId,
   ProfileOptions, SceneStatus, SceneWhy, SentenceAutomation, VoiceCategory, VoiceOptions, VoiceTablet, VoiceView,
 } from './api/permissions';
-export type { FoundDoorbell, GuestWifiBody, GuestWifiView, MomentSettings, MomentsOverview, WifiSecurity, WifiWords } from './api/moments';
+export type { FoundDoorbell, GuestStayAdmin, GuestWifiBody, GuestWifiView, MomentSettings, MomentsOverview, WifiSecurity, WifiWords } from './api/moments';
 export type { AirMeasure, AirNotice, AirOverview, AirRole, AirSensor, AirSettings } from './api/air';
 export type { EnergyFound, EnergyNow, EnergyOverview, EnergyRole, EnergySettings } from './api/energy';
 export { ENERGY_ROLES } from './api/energy';

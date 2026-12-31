@@ -170,5 +170,7 @@
   "admin.featureNeed.internet_time.home_assistant": "Die Geräte und Schalter deines Routers kommen über Home Assistant.",
   "admin.featureNeed.internet_time.ha_companion_app": "Installiere die Home-Assistant-App auf dem Handy des Kindes für die Vorwarnung.",
   "admin.featureNeed.custom_links.home_assistant": "Wähle eine Seite aus der Seitenleiste von Home Assistant, statt ihre Adresse einzutippen.",
-  "admin.featureNeed.party_games.home_assistant": "Räume und Lichter kommen aus Home Assistant."
+  "admin.featureNeed.party_games.home_assistant": "Räume und Lichter kommen aus Home Assistant.",
+  "admin.featureNeed.guest_staying.home_assistant": "Die Lichter und ihre Räume kommen aus Home Assistant.",
+  "admin.featureNeed.guest_staying.homeframe_integration": "Füge die Homeframe-Integration zu Home Assistant hinzu, um den Schalter in deinen eigenen Automationen zu nutzen."
 }
