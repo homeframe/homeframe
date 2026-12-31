@@ -329,3 +329,101 @@ def test_a_starter_with_links_stays_a_starter_and_keeps_them(connected: AdminCli
     assert edit.status_code == 200, edit.text
     published = app.state.ctx.dashboards.get_published(board_id)
     assert [link.id for link in published.links] == ["darts", "upkeep", "guests"]
+
+
+# --- a link on the board itself (#398): a tile or a page ---------------------
+
+
+def test_a_link_shows_as_a_tile_or_a_page_and_a_menu_link_is_stored_as_before(
+    admin_client: AdminClient, app
+) -> None:
+    links = [
+        {**LINKS[0], "show": "tile", "refresh": 15},
+        {**LINKS[1], "show": "page"},
+        LINKS[2],
+    ]
+    saved = _save(admin_client, links=links)
+    assert [(one.get("show"), one.get("refresh")) for one in saved["links"]][:2] == [
+        ("tile", 15),
+        ("page", None),
+    ]
+    record = app.state.ctx.dashboards.get_draft("kitchen").to_record()
+    stored = {one["id"]: one for one in record["links"]}
+    assert stored["darts"]["show"] == "tile" and stored["darts"]["refresh"] == 15
+    assert stored["upkeep"]["show"] == "page" and "refresh" not in stored["upkeep"]
+    # Only in the menu: no new field, as a link was stored before #398.
+    assert "show" not in stored["guests"] and "refresh" not in stored["guests"]
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"show": "window"},
+        {"refresh": 7},
+        {"refresh": -5},
+    ],
+)
+def test_a_link_shown_some_other_way_is_refused(admin_client: AdminClient, extra: dict) -> None:
+    body = window_board("kitchen", tiles=TILES)
+    body["links"] = [{**LINKS[0], **extra}]
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 422
+
+
+def test_a_board_frames_at_most_three_links(admin_client: AdminClient) -> None:
+    body = window_board("kitchen", tiles=TILES)
+    body["links"] = [
+        {"id": f"l{n}", "label": f"L{n}", "url": f"https://example.com/{n}", "show": "tile"}
+        for n in range(4)
+    ]
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 422
+    body["links"][3]["show"] = "menu"
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+
+
+def test_the_editor_asks_whether_a_site_may_be_framed(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    asked: list[str] = []
+
+    async def headers_of(url: str):
+        asked.append(url)
+        if "radar" in url:
+            return url, ["default-src 'self'; frame-ancestors 'none'"], []
+        if "nobody" in url:
+            return None
+        return url, [], []
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    body = {"url": "https://radar.example.com/loop", "origin": "http://homeframe.local:8080"}
+    # Off: there is nothing to ask about.
+    assert admin_client.post("/api/links/check", json=body).status_code == 404
+    _switch(admin_client)
+    refused = admin_client.post("/api/links/check", json=body)
+    assert refused.status_code == 200, refused.text
+    assert refused.json() == {"frames": False}
+    shown = admin_client.post(
+        "/api/links/check", json={**body, "url": "https://lunch.example.com/menu"}
+    )
+    assert shown.json() == {"frames": True}
+    unsure = admin_client.post(
+        "/api/links/check", json={**body, "url": "https://nobody.example.com/"}
+    )
+    assert unsure.json() == {"frames": None}
+    # Only an address a link may hold is ever read.
+    for url in (
+        "javascript:alert(1)",
+        "file:///etc/passwd",
+        "https://user:pw@example.com/",
+        "https://example.com/?access_token=x",
+    ):
+        assert admin_client.post("/api/links/check", json={**body, "url": url}).status_code == 422
+    bad_origin = admin_client.post("/api/links/check", json={**body, "origin": "data:x"})
+    assert bad_origin.status_code == 422
+    assert asked == [
+        "https://radar.example.com/loop",
+        "https://lunch.example.com/menu",
+        "https://nobody.example.com/",
+    ]
+    # Admins only: a screen or a visitor may not make the server read an address.
+    with without_session(admin_client) as anon:
+        assert anon.post("/api/links/check", json=body).status_code in (401, 403)

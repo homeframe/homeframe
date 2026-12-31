@@ -71,6 +71,8 @@ def _base_key(tile: Mapping[str, Any]) -> str:
         or (entities[0] if entities else None)
         # A custom tile (#42) is its placement on the board, whatever its label.
         or tile.get("custom")
+        # A web page tile (#398) is its link on the board.
+        or tile.get("link")
         or tile.get("page")
         or tile.get("tv_room")
         or tile.get("label")

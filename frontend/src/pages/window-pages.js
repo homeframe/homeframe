@@ -93,6 +93,7 @@ export function installPages(w) {
       w.paintTiles(w.live.states);
       if (named) setText(said, sections[next].name ?? '');
       w.pageNav?.paint?.(next);
+      w.paintWeb?.();
     } else if (w.page !== 0) goPage(0);
     settle();
   }
@@ -109,6 +110,11 @@ export function installPages(w) {
       if (gone || w.phone) return;
       w.pageNav = installPageNav(w, { sections, nav: w.named?.nav, go: goSection });
     }, () => {});
+  }
+
+  // A link shown as a page of the board (#398): its own part, for such a board only.
+  if (sections.some((section) => section.web)) {
+    import('./window-web.js').then((part) => { if (!gone) part.installWebPages(w, sections); }, () => {});
   }
 
   /* A swipe: sideways more than down, far enough. The tap a swipe ends with
@@ -191,5 +197,6 @@ export function installPages(w) {
     stopRest();
     clearTimeout(back);
     w.pageNav?.stop?.();
+    w.stopWeb?.();
   };
 }

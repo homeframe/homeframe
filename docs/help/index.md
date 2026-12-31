@@ -49,7 +49,7 @@ task at a time, and **Look up** for what you come back to check.
 - [Found on the network](network-discovery.md) · [An address speakers can reach](speaker-address.md) · [Your home network](home-network.md) · [HTTPS and a domain](https-and-domain.md) · [Single sign-on](single-sign-on.md) · [Sign in with your own provider](sign-in-with-your-provider.md)
 
 ### Design boards and tiles
-- [Community gallery](community-gallery.md) · [Custom tiles](custom-tiles.md) · [Custom links](custom-links.md)
+- [Community gallery](community-gallery.md) · [Custom tiles](custom-tiles.md) · [Custom links](custom-links.md) · [Web pages on a board](web-pages.md)
 
 ### Go further
 - [For power users](../POWER-USERS.md) · [The Homeframe integration](homeframe-integration.md) · [Your own scripts](your-own-scripts.md) · [Timers and helpers](home-assistant-helpers.md) · [AI assistants and the automation API](ai-assistants.md)

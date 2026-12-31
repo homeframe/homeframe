@@ -18,6 +18,7 @@ const KIND_FEATURE = {
   sports: 'sports',
   packages: 'packages',
   custom: 'custom_tiles',
+  web: 'custom_links',
   wifi: 'guest_wifi',
 };
 

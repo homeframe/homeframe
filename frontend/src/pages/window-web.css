@@ -1,0 +1,48 @@
+/* A web page on the board itself (#398, pages/window-web.js): a link shown as
+   a tile or as a page of the board. Fetched with its code, only by a board
+   with such a link: the start-up sheet carries none of this (NFR-2). */
+
+.hd-web { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* The calm card under the page until it has loaded, and what it says when it
+   can't be shown or doesn't answer: the board's own words and colors. */
+.hd-web__note {
+  margin: auto; padding: .4em .6em; max-width: 100%;
+  display: flex; flex-direction: column; gap: .4em;
+  color: var(--hd-win-fg-a75); font-size: .8em; line-height: 1.3; text-align: center;
+  overflow-wrap: anywhere;
+}
+.hd-web.is-refused .hd-web__note { color: var(--hd-win-fg-a96); }
+.hd-web__title { font-weight: 600; font-size: 1.15em; }
+.hd-web__why { color: var(--hd-win-fg-a75); }
+.hd-web__address { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; word-break: break-all; }
+
+/* The page itself: unseen until it has loaded, then faded in over the card.
+   A page that sets no background of its own is drawn on white, as in a tab. */
+.hd-web__frame {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; border-radius: inherit; background: #fff; color-scheme: light;
+  opacity: 0; transition: opacity .25s ease-out;
+}
+.hd-web__frame.is-in { opacity: 1; }
+.hd-web__frame:focus-visible { outline: 3px solid var(--hd-win-fg-a80); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .hd-web__frame { transition: none; } }
+
+/* As a tile: the card's body holds the page under the tile's name. */
+.hd-win__tile--web { cursor: default; justify-content: flex-start; }
+.hd-win__tile--web .hd-win__web-body { flex: 1 1 auto; border-radius: calc(var(--hd-win-r-tile, 14px) * .6); overflow: hidden; }
+
+/* As a page of the board: the page fills the glass beside the rail or above
+   the tabs, in place of the glance and the tiles. */
+.hd-win.is-web-page > .hd-win__top,
+.hd-win.is-web-page > .hd-win__tiles,
+.hd-win.is-web-page > .hd-win__pages { display: none; }
+.hd-win > .hd-win__web {
+  flex: 1 1 auto;
+  border: 1px solid var(--hd-win-fg-a18);
+  border-radius: var(--hd-win-r-tile, 14px);
+  background: var(--hd-win-glass-a72);
+  overflow: hidden;
+}
+.hd-win > .hd-win__web[hidden] { display: none; }
+.hd-win > .hd-win__web .hd-web__note { font-size: 1em; max-width: 36em; }

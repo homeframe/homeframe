@@ -14,7 +14,7 @@ vi.mock('../api', () => {
   }
   return {
     ApiError: MockApiError,
-    api: { haPanels: vi.fn(), features: vi.fn(), switchFeature: vi.fn() },
+    api: { haPanels: vi.fn(), linkCheck: vi.fn(), features: vi.fn(), switchFeature: vi.fn() },
   };
 });
 
@@ -163,5 +163,70 @@ describe('Links in the board editor', () => {
     expect(linkId('Darts', ['darts'])).toBe('darts-2');
     expect(linkId('Ünïcödé', [])).toBe('unicode');
     expect(linkId('مرحبا', [])).toBe('link');
+  });
+});
+
+describe('A link on the board itself (#398)', () => {
+  const add = (url: string, show: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Radar' } });
+    fireEvent.change(screen.getByLabelText(/^Address/), { target: { value: url } });
+    fireEvent.change(screen.getByLabelText(/^Where it shows/), { target: { value: show } });
+  };
+
+  it('keeps a tile with how often it loads again, once the site says it may be shown', async () => {
+    mocked.linkCheck!.mockResolvedValue({ frames: true });
+    const spy = vi.fn();
+    render(<Harness spy={spy} />);
+    add('https://radar.example.com/loop', 'tile');
+    fireEvent.change(screen.getByLabelText(/^Load it again/), { target: { value: '15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(mocked.linkCheck).toHaveBeenCalledWith('https://radar.example.com/loop', globalThis.location.origin);
+    expect(last(spy)[0]).toMatchObject({ id: 'radar', show: 'tile', refresh: 15 });
+    expect(within(rows()[0]!).getByText('Tile')).toBeTruthy();
+  });
+
+  it('says plainly when the site refuses to be shown inside another page, and offers the menu', async () => {
+    mocked.linkCheck!.mockResolvedValue({ frames: false });
+    const spy = vi.fn();
+    render(<Harness spy={spy} />);
+    add('https://grafana.example.com/d/house', 'page');
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    const said = await screen.findByRole('alert');
+    expect(said.textContent).toContain("This site doesn't allow being shown inside another page");
+    // Nothing was kept as a page.
+    expect(spy).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it in the menu' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    const [kept] = last(spy);
+    expect(kept).toMatchObject({ id: 'radar', url: 'https://grafana.example.com/d/house' });
+    expect(kept!.show).toBeUndefined();
+    // Only in the menu: the site is not asked again.
+    expect(mocked.linkCheck).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps it when the site can\'t be asked: the screen tries it', async () => {
+    mocked.linkCheck!.mockRejectedValue(new Error('offline'));
+    const spy = vi.fn();
+    render(<Harness spy={spy} />);
+    add('https://lunch.example.com/menu', 'page');
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    await waitFor(() => expect(spy).toHaveBeenCalled());
+    expect(last(spy)[0]).toMatchObject({ show: 'page', refresh: 0 });
+  });
+
+  it('holds a few links as a tile or a page, and never asks about a menu link', () => {
+    const framed = [1, 2, 3].map((n) => ({ ...DARTS, id: `t${n}`, label: `T${n}`, show: 'tile' as const }));
+    const spy = vi.fn();
+    render(<Harness start={framed} spy={spy} />);
+    add('https://example.com/four', 'tile');
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    expect(screen.getByText('A board shows up to 3 links as a tile or a page.')).toBeTruthy();
+    expect(spy).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/^Where it shows/), { target: { value: 'menu' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    expect(spy).toHaveBeenCalled();
+    expect(mocked.linkCheck).not.toHaveBeenCalled();
   });
 });

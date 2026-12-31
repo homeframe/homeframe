@@ -4,6 +4,8 @@ Put your own pages in a board's ⋮ menu: an app in Home Assistant with its own 
 
 Custom links are off until you turn them on.
 
+A link can also show on the board itself, as a tile or as a page of the board: see [Web pages on a board](web-pages.md).
+
 ## Turn it on
 
 Open **Features**, find **Custom links** and turn it on.

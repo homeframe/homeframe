@@ -50,8 +50,13 @@ export function windowTiles(dashboard: Dashboard): Tile[] {
       if (widget.type === 'window') {
         const tiles = (widget.config as { tiles?: unknown } | undefined)?.tiles;
         const own = Array.isArray(tiles) ? (tiles.filter((x) => x && typeof x === 'object') as Tile[]) : [];
-        // The board's custom tiles (#42) follow, as on the screens (src/core/custom-tiles.js).
-        return [...own, ...(dashboard.custom_tiles ?? []).map((placed) => ({ kind: 'custom', custom: placed.id, label: placed.label }))];
+        // The board's custom tiles (#42) follow, as on the screens (src/core/custom-tiles.js),
+        // then its links shown as a tile (#398, src/core/custom-links.js withLinkTiles).
+        return [
+          ...own,
+          ...(dashboard.custom_tiles ?? []).map((placed) => ({ kind: 'custom', custom: placed.id, label: placed.label })),
+          ...(dashboard.links ?? []).filter((link) => link.show === 'tile').map((link) => ({ kind: 'web', link: link.id, label: link.label })),
+        ];
       }
     }
   }
