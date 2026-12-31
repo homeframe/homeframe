@@ -20,7 +20,7 @@ import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
 import { EntityPicker } from './EntityPicker';
 import { Section } from './Shell';
-import { Button, Check, Field, Input, Note, Segmented, Status, Switch, Table } from './ui/ad';
+import { Button, Check, EmptyState, Field, Input, Note, Segmented, Status, Switch, Table } from './ui/ad';
 
 type Feedback = { tone: 'ok' | 'error'; message: string } | null;
 
@@ -83,6 +83,19 @@ export function HeatingSchedule() {
       setSaving(false);
     }
   };
+
+  const addPicker = (
+    <EntityPicker
+      label={t('admin.heatingSchedule.add')}
+      value={null}
+      domains={['climate']}
+      onChange={(entityId) => {
+        if (!entityId) return;
+        setForm((current) => (!current || current.schedules.some((row) => row.entity_id === entityId) ? current
+          : { ...current, schedules: [...current.schedules, { entity_id: entityId, on: true, by_day: false, days: {} }] }));
+      }}
+    />
+  );
 
   return (
     <Section
@@ -147,21 +160,20 @@ export function HeatingSchedule() {
             })}
           </tbody>
         </Table>
-      ) : <p className="hda-empty">{t('admin.heatingSchedule.none')}</p>)}
+      ) : (
+        // None yet: the way forward is the picker itself.
+        <EmptyState title={t('admin.heatingSchedule.none')} action={addPicker}>
+          {t('admin.heatingSchedule.addHint')}
+        </EmptyState>
+      ))}
 
       {form !== null && (
         <>
-          <Field as="div" label={t('admin.heatingSchedule.add')} hint={t('admin.heatingSchedule.addHint')}>
-            <EntityPicker
-              label={t('admin.heatingSchedule.add')}
-              value={null}
-              domains={['climate']}
-              onChange={(entityId) => {
-                if (!entityId || form.schedules.some((row) => row.entity_id === entityId)) return;
-                set({ schedules: [...form.schedules, { entity_id: entityId, on: true, by_day: false, days: {} }] });
-              }}
-            />
-          </Field>
+          {form.schedules.length > 0 && (
+            <Field as="div" label={t('admin.heatingSchedule.add')} hint={t('admin.heatingSchedule.addHint')}>
+              {addPicker}
+            </Field>
+          )}
           <Field as="div" label={t('admin.heatingSchedule.lock')} hint={t('admin.heatingSchedule.lockHint')}>
             <Segmented
               label={t('admin.heatingSchedule.lock')}

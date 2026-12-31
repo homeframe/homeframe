@@ -73,6 +73,9 @@ describe('HeatingSchedule', () => {
     render(<HeatingSchedule />);
     expect(await screen.findByText(/off under Features/)).toBeTruthy();
     expect(screen.getByText('No thermostat has a schedule yet.')).toBeTruthy();
+    // The empty state's way forward is the picker (the admin crawl's empty-state check).
+    const empty = screen.getByText('No thermostat has a schedule yet.').closest('[data-empty-state]') as HTMLElement;
+    expect(empty.querySelector('button.hda-picker__trigger')).toBeTruthy();
     expect(screen.queryByLabelText('Away temperature (°F)')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Set the away temperature' }));
     expect(screen.getByLabelText('Away temperature (°F)')).toBeTruthy();
