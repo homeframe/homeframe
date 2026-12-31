@@ -102,8 +102,9 @@ private fun Panel(onKey: () -> Unit, onClose: () -> Unit) {
             onKey()
             if (e.type == KeyEventType.KeyUp && (e.key == Key.Back || e.key == Key.Escape)) { onClose(); true } else false
         }) {
-        T(room, 26, look.text, FontWeight.Medium)
-        T(stringResource(R.string.rc_subtitle), 17, look.sub, modifier = Modifier.padding(bottom = 10.dp))
+        // the heading and the hint start where the rows' words do (a row: 16 dp in, then the dot's 24)
+        T(room, 26, look.text, FontWeight.Medium, Modifier.padding(start = 40.dp))
+        T(stringResource(R.string.rc_subtitle), 17, look.sub, modifier = Modifier.padding(start = 40.dp, bottom = 10.dp))
         if (rows.isEmpty()) {
             // something to hold focus, so Back still reaches the panel
             ControlRow(stringResource(R.string.rc_nothing), "", look, Modifier.focusRequester(first), maxLines = 3) { onClose() }
@@ -145,7 +146,7 @@ private fun Panel(onKey: () -> Unit, onClose: () -> Unit) {
             }
         }
         T(stringResource(if (rows.any { it.kind == RoomControlsLogic.Kind.VOLUME || it.kind == RoomControlsLogic.Kind.CLIMATE })
-            R.string.rc_hint_levels else R.string.hint_back_close), 14, look.sub, modifier = Modifier.padding(top = 10.dp))
+            R.string.rc_hint_levels else R.string.hint_back_close), 14, look.sub, modifier = Modifier.padding(start = 40.dp, top = 10.dp))
     }
     LaunchedEffect(Unit) { delay(80); runCatching { first.requestFocus() } }
 }
