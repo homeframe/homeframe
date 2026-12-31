@@ -270,6 +270,7 @@ class Handler(BaseHTTPRequestHandler):
         def send(obj: dict) -> None:
             self.connection.sendall(frame(json.dumps(obj).encode()))
 
+        print("ws open", flush=True)
         send(config())
         while (text := read(self.rfile)) is not None:
             msg = json.loads(text)
