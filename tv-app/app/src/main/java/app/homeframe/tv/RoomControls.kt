@@ -126,7 +126,7 @@ private fun Panel(onKey: () -> Unit, onClose: () -> Unit) {
                             on && pct != null -> stringResource(R.string.light_on_percent, pct.toString())
                             on -> stringResource(R.string.light_on)
                             else -> stringResource(R.string.light_off)
-                        }, look, m, lit = on) { ha()?.callService("light.toggle", mapOf("entity_id" to row.id)) }
+                        }, look, m, dot = true, lit = on) { ha()?.callService("light.toggle", mapOf("entity_id" to row.id)) }
                     }
                     RoomControlsLogic.Kind.SCENE -> ControlRow(row.label.ifBlank { row.id.removePrefix("scene:").replace('_', ' ') },
                         stringResource(R.string.rc_scene), look, m) {
@@ -151,16 +151,16 @@ private fun Panel(onKey: () -> Unit, onClose: () -> Unit) {
 }
 
 @Composable
-private fun ControlRow(label: String, value: String, look: Look, modifier: Modifier = Modifier, lit: Boolean = false,
+private fun ControlRow(label: String, value: String, look: Look, modifier: Modifier = Modifier, dot: Boolean = false, lit: Boolean = false,
                        maxLines: Int = 1, onClick: () -> Unit) {
     Surface(onClick = onClick, modifier = modifier.fillMaxWidth().padding(vertical = 2.dp).spokenChoice(label, value),
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = look.ink.copy(alpha = .16f)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f, pressedScale = 1.02f * PRESSED)) {
         Row(Modifier.padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (value.isNotEmpty()) {
-                Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(if (lit) look.lamp else look.ink.copy(alpha = .25f)))
-                Spacer(Modifier.width(14.dp))
+            // every row's words start at the same place; only a light has its dot (on: lamp-lit)
+            Box(Modifier.width(24.dp)) {
+                if (dot) Box(Modifier.size(10.dp).clip(RoundedCornerShape(50)).background(if (lit) look.lamp else look.ink.copy(alpha = .25f)))
             }
             T(label, 21, look.text, modifier = Modifier.weight(1f), maxLines = maxLines)
             if (value.isNotEmpty()) T(value, 18, look.sub)
@@ -185,6 +185,7 @@ private fun LevelRow(label: String, value: String, look: Look, modifier: Modifie
         colors = ClickableSurfaceDefaults.colors(containerColor = Color.Transparent, focusedContainerColor = look.ink.copy(alpha = .16f)),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f, pressedScale = 1.02f)) {
         Row(Modifier.padding(16.dp, 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(24.dp))
             T(label, 21, look.text, modifier = Modifier.weight(1f))
             T(start, 16, look.sub)
             T(value, 20, look.text, FontWeight.Medium, Modifier.padding(horizontal = 12.dp))
