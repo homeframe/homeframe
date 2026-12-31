@@ -55,12 +55,14 @@ fresh() {   # the app again, nothing kept from the step before, on the stand-in 
 # "A show": another app full screen in front. The TV image's Live Channels app; its Settings
 # is a side panel with Home still showing behind it, which isn't another app in front.
 show() { adb shell am start -n com.android.tv/.TvActivity >/dev/null; }
-# Whether a window named NAME of type TYPE shows within 60 s (the listing kept in FILE),
+# Whether a window named NAME of type TYPE is on screen within 60 s (the listing kept in FILE),
 # with a screenshot SHOT the moment it does.
 seen_window() {   # seen_window NAME TYPE FILE SHOT
   i=0; while [ "$i" -lt 60 ]; do
     adb shell dumpsys window windows >"$3" 2>&1
-    grep -A3 "u0 $1}" "$3" | grep -q "ty=$2 " && { shot "$4"; return 0; }
+    awk -v name="u0 $1}" -v type="ty=$2 " '/Window #/ { inside = index($0, name) > 0; typed = 0 }
+      inside && index($0, type) { typed = 1 } inside && typed && /isOnScreen=true/ { found = 1 }
+      END { exit !found }' "$3" && { sleep 1; shot "$4"; return 0; }
     sleep 1; i=$((i + 1))
   done; shot "$4"; return 1
 }
@@ -68,7 +70,7 @@ seen_window() {   # seen_window NAME TYPE FILE SHOT
 # seconds, between two looks; nothing else on the TV puts one up then), with a screenshot.
 seen_toast() {   # seen_toast SHOT
   i=0; while [ "$i" -lt 60 ]; do
-    adb logcat -d | grep -q "u0 Toast}" && { shot "$1"; adb logcat -d | grep -i "toast" >/out/toast-log.txt; return 0; }
+    adb logcat -d | grep -q "u0 Toast}" && { sleep 1; shot "$1"; adb logcat -d | grep -i "toast" >/out/toast-log.txt; return 0; }
     sleep 1; i=$((i + 1))
   done; shot "$1"; return 1
 }
