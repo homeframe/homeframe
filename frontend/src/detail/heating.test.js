@@ -208,6 +208,15 @@ describe('the schedule on the screen', () => {
     await vi.waitFor(() => expect(host.querySelector('.hd-heat__change')).not.toBeNull());
   });
 
+  it('keeps the focus on the step that was pressed when the section is drawn again', async () => {
+    const { host } = await mount(view());
+    press(host, 'Weekdays');
+    const warmer = [...host.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Warmer than 68°');
+    warmer.focus();
+    warmer.click();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Warmer than 69°');
+  });
+
   it('adds and removes a change, at most six a day, and switches to each day', async () => {
     const { host } = await mount(view());
     press(host, 'Weekend');

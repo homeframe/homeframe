@@ -186,6 +186,17 @@ export async function mountHeatingSchedule(host, entityId, { kit, get = getJson,
 
   const body = el('div', { class: 'hd-heat' });
   const section = kit.section(t('heating.title'), [body]);
+  /** A control, marked so the focus finds it again once the section is drawn afresh. */
+  const keyed = (node, key) => {
+    node.dataset.heat = key;
+    return node;
+  };
+  /** An edit: the draft changes, an old "Saved" goes, and the section is drawn again. */
+  const edit = (change) => {
+    change();
+    note = '';
+    paint();
+  };
 
   function paintPlan(plan, editable) {
     if (!plan.length) return [el('p', { class: 'hd-heat__hint', text: t('heating.empty') })];
@@ -198,10 +209,7 @@ export async function mountHeatingSchedule(host, entityId, { kit, get = getJson,
           children: [el('span', { class: 'hd-heat__time', text: time }), el('span', { class: 'hd-heat__temp', text: temp })],
         });
       }
-      const update = (patch) => {
-        plan[index] = { ...change, ...patch };
-        paint();
-      };
+      const update = (patch) => edit(() => { plan[index] = { ...change, ...patch }; });
       return el('div', {
         class: 'hd-heat__change',
         attrs: { role: 'group', 'aria-label': t('heating.changeAt', { time }) },
@@ -209,22 +217,22 @@ export async function mountHeatingSchedule(host, entityId, { kit, get = getJson,
           el('div', {
             class: 'hd-heat__pair',
             children: [
-              kit.step('−', t('heating.earlier', { time }), () => update({ at: stepTime(plan, index, -1) })),
+              keyed(kit.step('−', t('heating.earlier', { time }), () => update({ at: stepTime(plan, index, -1) })), `${index}-earlier`),
               el('span', { class: 'hd-heat__time', text: time }),
-              kit.step('+', t('heating.later', { time }), () => update({ at: stepTime(plan, index, 1) })),
+              keyed(kit.step('+', t('heating.later', { time }), () => update({ at: stepTime(plan, index, 1) })), `${index}-later`),
             ],
           }),
           el('div', {
             class: 'hd-heat__pair',
             children: [
-              kit.step('−', t('heating.cooler', { temp }), () => update({ temp: stepTemp(change.temp, -1, view) })),
+              keyed(kit.step('−', t('heating.cooler', { temp }), () => update({ temp: stepTemp(change.temp, -1, view) })), `${index}-cooler`),
               el('span', { class: 'hd-heat__temp', text: temp }),
-              kit.step('+', t('heating.warmer', { temp }), () => update({ temp: stepTemp(change.temp, 1, view) })),
+              keyed(kit.step('+', t('heating.warmer', { temp }), () => update({ temp: stepTemp(change.temp, 1, view) })), `${index}-warmer`),
             ],
           }),
           el('div', {
             class: 'hd-heat__remove',
-            children: [kit.action(t('heating.remove'), () => { plan.splice(index, 1); paint(); }, false, t('heating.removeAt', { time }))],
+            children: [kit.action(t('heating.remove'), () => edit(() => plan.splice(index, 1)), false, t('heating.removeAt', { time }))],
           }),
         ],
       });
@@ -242,22 +250,24 @@ export async function mountHeatingSchedule(host, entityId, { kit, get = getJson,
       const line = statusLine(view);
       if (line) children.push(el('p', { class: 'hd-heat__status', text: line }));
       if (editable) {
-        children.push(kit.choice(t('heating.onOff'), [[true, t('heating.on')], [false, t('heating.off')]], draft.on, (on) => { draft.on = on; paint(); }));
+        children.push(kit.choice(t('heating.onOff'), [[true, t('heating.on')], [false, t('heating.off')]], draft.on, (on) => edit(() => { draft.on = on; })));
         children.push(kit.choice(t('heating.shape'), [[false, t('heating.shape.pair')], [true, t('heating.shape.each')]], draft.by_day, (byDay) => {
           if (byDay === draft.by_day) return;
-          draft.days = reshape(draft.days, byDay);
-          draft.by_day = byDay;
-          day = todayKey(byDay);
-          paint();
+          edit(() => {
+            draft.days = reshape(draft.days, byDay);
+            draft.by_day = byDay;
+            day = todayKey(byDay);
+          });
         }));
       }
       const keys = draft.by_day ? DAYS : PAIR;
       const label = (key) => (draft.by_day ? dayName(key) : t(`heating.day.${key}`));
-      children.push(kit.choice(t('heating.dayPicker'), keys.map((key) => [key, label(key)]), day, (key) => { day = key; paint(); }));
+      children.push(kit.choice(t('heating.dayPicker'), keys.map((key) => [key, label(key)]), day, (key) => edit(() => { day = key; })));
       const plan = draft.days[day] ?? (draft.days[day] = []);
       children.push(el('div', { class: 'hd-heat__plan', children: paintPlan(plan, editable) }));
       if (editable && plan.length < (view.changes_max ?? 6)) {
-        children.push(el('div', { class: 'hd-heat__row', children: [kit.action(t('heating.add'), () => { plan.push(newChange(plan, view.min + (view.max - view.min) / 2)); paint(); })] }));
+        const add = () => edit(() => plan.push(newChange(plan, view.min + (view.max - view.min) / 2)));
+        children.push(el('div', { class: 'hd-heat__row', children: [keyed(kit.action(t('heating.add'), add), 'add')] }));
       }
       if (!editable) children.push(el('p', { class: 'hd-heat__hint', text: t('heating.readOnly') }));
       if (editable && dirty()) {
@@ -268,15 +278,19 @@ export async function mountHeatingSchedule(host, entityId, { kit, get = getJson,
               const days = Object.fromEntries(Object.entries(draft.days).map(([key, list]) => [key, [...list].sort((a, b) => a.at.localeCompare(b.at))]));
               save({ on: draft.on, by_day: draft.by_day, days });
             }, true),
-            kit.action(t('heating.cancel'), () => { reset(); note = ''; paint(); }),
+            kit.action(t('heating.cancel'), () => edit(reset)),
           ],
         }));
       }
     }
     if (note) children.push(el('p', { class: 'hd-heat__note', attrs: { role: 'status' }, text: note }));
+    // The control under the finger (or the keyboard) keeps the focus when the
+    // section is drawn afresh: the same − or + of the same change.
+    const focused = body.contains(globalThis.document?.activeElement) ? globalThis.document.activeElement.dataset?.heat : null;
     body.replaceChildren(...children);
-    body.toggleAttribute('aria-busy', busy);
+    body.setAttribute('aria-busy', busy ? 'true' : 'false');
     for (const button of body.querySelectorAll('button')) button.disabled = busy;
+    if (focused) body.querySelector(`[data-heat="${focused}"]`)?.focus();
   }
 
   reset();
