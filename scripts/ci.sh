@@ -385,6 +385,12 @@ else
   MODE=local
   VOL_SUFFIX=""
   mkdir -p "$STATE/runs" "$STATE/logs"
+  # Each run keeps its logs and screenshots (often 20+ MB); left alone they filled the
+  # build host's disk. Keep a week, the deployed sha's logs whatever their age.
+  KEEP_DAYS="${CI_LOG_KEEP_DAYS:-7}"
+  DEPLOYED_LOGS="$(cat "$STATE/deployed-sha" 2>/dev/null)"
+  find "$STATE/logs" -mindepth 1 -maxdepth 1 -type d -mtime +"$KEEP_DAYS" ! -name "${DEPLOYED_LOGS:-none}" \
+    -exec rm -rf {} + 2>/dev/null || true
 
   SHA="$(git rev-parse HEAD)"
   SHORT="$(git rev-parse --short HEAD)"

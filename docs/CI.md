@@ -127,7 +127,8 @@ the sha, base, changed files, chosen sets, each step's status and time (`ok`
 or `flaky`: it ran green here; `reused`: from which tree, which run and when;
 `fail`; `skipped`, with why), the overall result, and `green_for_sha`. Each
 step's full log is in `logs/<sha>/`, with the run's report (`report.txt`,
-`report.json`). A run with uncommitted changes is recorded, but it is never
+`report.json`). Log folders older than a week are removed at the start of a
+run, except the deployed sha's (`CI_LOG_KEEP_DAYS`, default 7). A run with uncommitted changes is recorded, but it is never
 green for the sha, because the tests didn't run on that commit's tree.
 
 **In parallel.** The backend and agent suites run under pytest-xdist

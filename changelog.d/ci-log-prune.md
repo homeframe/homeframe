@@ -1,0 +1,1 @@
+- **CI keeps a week of logs:** a run now removes log folders older than seven days, so the build host's disk no longer fills up with old screenshots.
