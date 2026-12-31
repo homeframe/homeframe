@@ -800,4 +800,11 @@
         <item quantity="other">%1$d schauen zu</item>
     </plurals>
     <string name="settings_twitch_live">Twitch: Reihe „Jetzt live“</string>
+    <!-- Room controls over any app (#398, RoomControls.kt) -->
+    <string name="rc_subtitle">Raumsteuerung</string>
+    <string name="rc_nothing">Hier gibt es noch nichts zu steuern. Wähle die Lichter, den Lautsprecher oder das Thermostat dieses Raums in der Verwaltung.</string>
+    <string name="rc_scene">Szene</string>
+    <string name="rc_volume">%1$s Lautstärke</string>
+    <string name="rc_percent">%1$s %%</string>
+    <string name="rc_hint_levels">"◀ ▶  ändern  ·  Zurück  schließen"</string>
 </resources>

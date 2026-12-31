@@ -201,6 +201,9 @@ class HubClient(private val ctx: Context, private val scope: CoroutineScope) {
             // page says what this TV leaves out (#91).
             put("fire_os", FireOs.isFireOs(ctx))
             put("overlay", FireOs.overlay(ctx))
+            // whether the remote's key service is bound: room controls over other apps (#398) and
+            // the sleep keys need it, and the admin says so when it is not
+            put("key_service", KeyKeeper.connected)
             put("home_visible", Repo.homeVisible.value)
             put("screensaver_active", Repo.screensaverActive.value)
             // On the morning screen: the hub holds an update back and judges the morning by it.

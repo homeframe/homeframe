@@ -106,6 +106,8 @@ data class TvConfig(
     val calendar_styles: Map<String, CalStyle> = emptyMap(),
     /** Remote buttons (KEYCODE_ names) that open the sleep-timer menu over any app. */
     val sleep_keys: List<String> = emptyList(),
+    /** Room controls over any app (#398, RoomControls.kt): off unless the admin turns them on. */
+    val room_controls: RoomControlsConfig = RoomControlsConfig(),
     /** This room's Music Assistant player ("bring the music here"); empty if none. */
     val music_player: String = "",
     /**
@@ -162,6 +164,9 @@ data class TvConfig(
     /** Which of the house's entities the info lines, briefs and buttons read (see [HouseEntities]). */
     val entities: HouseEntities = HouseEntities(),
 )
+
+/** Room controls over any app (#398): on or off, and the remote key (a KEYCODE_ name) that opens them. */
+@Serializable data class RoomControlsConfig(val enabled: Boolean = false, val key: String = "KEYCODE_BOOKMARK")
 
 /** A workday leave-by line: the time [sensor], shown when [works_today] is on and [person] is home. */
 @Serializable data class LeaveBy(val sensor: String = "", val works_today: String = "", val person: String = "", val name: String = "")

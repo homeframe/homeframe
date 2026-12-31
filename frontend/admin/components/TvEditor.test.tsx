@@ -37,7 +37,7 @@ vi.mock('../tvhub', async (importOriginal) => {
 });
 vi.mock('./ui/confirm', () => ({ confirmDialog: mocks.confirmDialog }));
 
-import { TvEditor, configPatch } from './TvEditor';
+import { TvEditor, configPatch, roomControlsStatus } from './TvEditor';
 
 const CONFIG: TvConfig = {
   layout: 'frame',
@@ -166,6 +166,35 @@ describe('the TV editor', () => {
     fireEvent.click(bar.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(mocks.saveConfig).toHaveBeenCalledTimes(1));
     expect(mocks.saveConfig).toHaveBeenCalledWith('office', { weather_alerts: true, wake_for_weather: true });
+  });
+
+  it('leaves room controls off, then turns them on with a key and says what the TV lacks (#398)', async () => {
+    mocks.getTv.mockResolvedValue({ ...TV, state: { overlay: false, key_service: true } });
+    mocks.saveConfig.mockImplementation(async (_id: string, patch: Partial<TvConfig>) => ({
+      ok: true, pushed: true, config: { ...CONFIG, ...patch },
+    }));
+    render(<TvEditor id="office" tab="buttons" onBack={() => {}} />);
+    const box = (await screen.findByLabelText('Open room controls with a remote key')) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    const section = within(sectionTitled('Room controls over other apps'));
+    expect(section.queryByLabelText('Key')).toBeNull();
+    fireEvent.click(box);
+    // Without "Display over other apps" the admin says what to allow on the TV.
+    expect(section.getByText(/Special app access → Display over other apps/)).toBeTruthy();
+    fireEvent.change(section.getByLabelText('Key'), { target: { value: 'KEYCODE_PROG_GREEN' } });
+    fireEvent.click(within(savebar()).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.saveConfig).toHaveBeenCalledTimes(1));
+    expect(mocks.saveConfig).toHaveBeenCalledWith('office', { room_controls: { enabled: true, key: 'KEYCODE_PROG_GREEN' } });
+  });
+
+  it('reads what stands between a TV and its room controls (#398)', () => {
+    expect(roomControlsStatus({ overlay: true, key_service: true })).toEqual({ key: 'ready', warn: false });
+    expect(roomControlsStatus({ overlay: false, key_service: true }).key).toBe('overlay');
+    expect(roomControlsStatus({ overlay: true, key_service: false }).key).toBe('keyService');
+    expect(roomControlsStatus({ distribution: 'amazon', overlay: false }).key).toBe('amazon');
+    // an app older than the feature says neither
+    expect(roomControlsStatus({ overlay: true }).key).toBe('unknown');
+    expect(roomControlsStatus(undefined).key).toBe('unknown');
   });
 
   it('sets the language on this TV, or gives it back to the house (#95)', async () => {

@@ -24,7 +24,7 @@ import { ArrowLeft } from 'lucide-react';
 import { allowanceApi } from '../api/allowance';
 import { passDraft, useUnsavedGuard } from '../hooks/useUnsavedGuard';
 import { screenOf, screenWord, statusLine, useHouseStatus } from '../lib/houseStatus';
-import { ROW_ORDERS, rowOrderName, rowOrderOf, tvHub, type AdbAction, type HaEntityLite, type TvAlbum, type TvConfig, type TvEntities, type TvGameMode, type TvInfo, type TvLeaveBy, type NotifyTarget, type OtherInputTry, type TvOtherInput, type TvVehicle } from '../tvhub';
+import { ROW_ORDERS, rowOrderName, rowOrderOf, tvHub, type AdbAction, type HaEntityLite, type TvAlbum, type TvConfig, type TvEntities, type TvGameMode, type TvInfo, type TvLeaveBy, type NotifyTarget, type OtherInputTry, type TvOtherInput, type TvRoomControls, type TvState, type TvVehicle } from '../tvhub';
 import { playingApi, type PlayingRow, type TvPlaying } from '../api/playing';
 import { isOn, useFeatures } from './features/useFeatures';
 import { confirmDialog } from './ui/confirm';
@@ -515,6 +515,65 @@ const GAME_MODE_OFF: TvGameMode = {
 };
 
 /** "Robin is playing Astro Bot on the PS5" (#342), as the walls say it. */
+// --- room controls over any app (#398) ------------------------------------------------
+
+/** Off, with the key a new TV's config has (backend tv/config.py BASE). */
+export const ROOM_CONTROLS_OFF: TvRoomControls = { enabled: false, key: 'KEYCODE_BOOKMARK' };
+/** Keys many TV remotes send that the apps underneath seldom need; each one's name is admin.tv.roomControls.keyName.<key>. */
+export const ROOM_CONTROL_KEYS = ['KEYCODE_BOOKMARK', 'KEYCODE_PROG_RED', 'KEYCODE_PROG_GREEN', 'KEYCODE_PROG_YELLOW', 'KEYCODE_PROG_BLUE', 'KEYCODE_F1', 'KEYCODE_F2'] as const;
+
+/**
+ * What stands between this TV and its room controls, as it last said (its hello):
+ * the words' key under admin.tv.roomControls, and whether it is a warning.
+ * An Amazon Appstore install has no "Display over other apps" at all; a TV that
+ * has not said (`overlay` missing) runs an app older than the feature.
+ */
+export function roomControlsStatus(state: TvState | undefined): { key: string; warn: boolean } {
+  const s = state ?? {};
+  if (s.distribution === 'amazon') return { key: 'amazon', warn: true };
+  if (typeof s.overlay !== 'boolean' || typeof s.key_service !== 'boolean') return { key: 'unknown', warn: true };
+  if (!s.overlay) return { key: 'overlay', warn: true };
+  if (!s.key_service) return { key: 'keyService', warn: true };
+  return { key: 'ready', warn: false };
+}
+
+export function RoomControlsSection({ value, state, sleepKeys, onChange }: { value: TvRoomControls | undefined; state: TvState | undefined; sleepKeys: string[]; onChange: (next: TvRoomControls) => void }) {
+  const current: TvRoomControls = { ...ROOM_CONTROLS_OFF, ...(value ?? {}) };
+  const listed = (ROOM_CONTROL_KEYS as readonly string[]).includes(current.key);
+  const [own, setOwn] = useState(!listed);
+  const status = roomControlsStatus(state);
+  return (
+    <Section title={t('admin.tv.roomControls.title')} hint={t('admin.tv.roomControls.hint')}>
+      <Check label={t('admin.tv.roomControls.enabled')} checked={current.enabled} onChange={(event) => onChange({ ...current, enabled: event.target.checked })} />
+      {current.enabled ? (
+        <>
+          <Field label={t('admin.tv.roomControls.key')} hint={t('admin.tv.roomControls.keyHint')}>
+            <Select
+              value={own ? '' : current.key}
+              onChange={(event) => {
+                const next = event.target.value;
+                setOwn(next === '');
+                if (next) onChange({ ...current, key: next });
+              }}
+            >
+              {ROOM_CONTROL_KEYS.map((key) => <option key={key} value={key}>{t(`admin.tv.roomControls.keyName.${key}`)}</option>)}
+              <option value="">{t('admin.tv.roomControls.keyOwn')}</option>
+            </Select>
+          </Field>
+          {own ? (
+            <Field label={t('admin.tv.roomControls.keyOwnLabel')} hint={t('admin.tv.roomControls.keyOwnHint')}>
+              <Input mono className="max-w-80" value={current.key} placeholder="KEYCODE_F3" onChange={(event) => onChange({ ...current, key: event.target.value.trim().toUpperCase() })} />
+            </Field>
+          ) : null}
+          {sleepKeys.includes(current.key) ? <Note tone="alert">{t('admin.tv.roomControls.sleepClash')}</Note> : null}
+          <Note tone={status.warn ? 'alert' : 'ok'}>{t(`admin.tv.roomControls.status.${status.key}`)}</Note>
+          <Note>{t('admin.tv.roomControls.what')}</Note>
+        </>
+      ) : null}
+    </Section>
+  );
+}
+
 export function playingWords(row: PlayingRow): string {
   const values = { console: isolate(row.name), game: isolate(row.game), person: isolate(row.person_name) };
   if (row.person_name && row.game) return t('admin.gameMode.playing.line', values);
@@ -1411,6 +1470,8 @@ export function TvEditor({ id, onBack, tab }: {
                 </Select>
               </Field>
             </Section>
+
+            <RoomControlsSection value={cfg.room_controls} state={tv?.state} sleepKeys={cfg.sleep_keys ?? []} onChange={(next) => set('room_controls', next)} />
 
             <OtherInputSection tvId={id} value={cfg.other_input} entities={entities} onChange={(next) => set('other_input', next)} />
 

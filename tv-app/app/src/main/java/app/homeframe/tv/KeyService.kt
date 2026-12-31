@@ -7,7 +7,8 @@ import android.view.accessibility.AccessibilityEvent
 /**
  * Remote volume buttons, in any app: while this room's music speaker is playing, they set the
  * speaker's volume (and show it); otherwise they're left alone for the TV. Enabled over adb at
- * install (an accessibility service is the only way to see keys meant for other apps).
+ * install (an accessibility service is the only way to see keys meant for other apps). The sleep
+ * keys and the room-controls key (#398) open their panels over any app the same way.
  */
 class KeyService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -30,6 +31,12 @@ class KeyService : AccessibilityService() {
             android.util.Log.i("HFKeys", "key ${KeyEvent.keyCodeToString(event.keyCode)} dev=${event.device?.name} src=${event.source}")
             // somebody is using the remote: a chip arriving now waits before it takes it (AlertOverlay)
             AlertOverlay.lastRemoteKeyAt = System.currentTimeMillis()
+        }
+        // Room controls over any app (#398): their key, only once the admin turned them on and
+        // only where the TV may draw over other apps; otherwise the key goes on to the app
+        if (RoomControls.wants(this, KeyEvent.keyCodeToString(event.keyCode))) {
+            if (event.action == KeyEvent.ACTION_UP) RoomControls.toggle(this)
+            return true
         }
         if (KeyEvent.keyCodeToString(event.keyCode) in Repo.bundle.value.config.sleep_keys) {
             if (event.action == KeyEvent.ACTION_UP) SleepMenu.toggle(this)

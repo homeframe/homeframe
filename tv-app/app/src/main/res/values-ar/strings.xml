@@ -766,4 +766,11 @@
         <item quantity="other">%1$d مشاهد</item>
     </plurals>
     <string name="settings_twitch_live">Twitch: صف «مباشر الآن»</string>
+    <!-- Room controls over any app (#398, RoomControls.kt) -->
+    <string name="rc_subtitle">التحكم في الغرفة</string>
+    <string name="rc_nothing">لا يوجد ما يمكن التحكم فيه هنا بعد. اختر أضواء هذه الغرفة أو مكبّر الصوت أو منظّم الحرارة في لوحة الإدارة.</string>
+    <string name="rc_scene">مشهد</string>
+    <string name="rc_volume">مستوى صوت %1$s</string>
+    <string name="rc_percent">%1$s%%</string>
+    <string name="rc_hint_levels">"◀ ▶  تغيير  ·  رجوع  إغلاق"</string>
 </resources>

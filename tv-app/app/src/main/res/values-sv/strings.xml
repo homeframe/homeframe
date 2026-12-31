@@ -802,4 +802,11 @@
         <item quantity="one">%1$d dag sedan</item>
         <item quantity="other">%1$d dagar sedan</item>
     </plurals>
+    <!-- Room controls over any app (#398, RoomControls.kt) -->
+    <string name="rc_subtitle">Rumskontroller</string>
+    <string name="rc_nothing">Inget att styra här än. Välj rummets lampor, högtalare eller termostat i administrationen.</string>
+    <string name="rc_scene">Scen</string>
+    <string name="rc_volume">%1$s volym</string>
+    <string name="rc_percent">%1$s %%</string>
+    <string name="rc_hint_levels">"◀ ▶  ändra  ·  Tillbaka  stäng"</string>
 </resources>

@@ -7,6 +7,7 @@ WebSocket and caches it, so a TV keeps its layout with the hub down.
 from __future__ import annotations
 
 import copy
+import re
 from typing import Any
 
 from homeframe.core.errors import Invalid
@@ -144,6 +145,10 @@ BASE: dict[str, Any] = {
     # (`home_rows_for`); a row it leaves out keeps its place after them.
     "color_keys": {"red": "show_cameras"},
     "notes": True,
+    # Room controls over any app (#398): a remote key opens a small panel of this
+    # room's lights, scenes, speaker volume and thermostat over whatever plays.
+    # Off unless the TV's editor turns it on; needs "Display over other apps".
+    "room_controls": {"enabled": False, "key": "KEYCODE_BOOKMARK"},
     # The morning brief's and the night board's rotating line, one picked a day
     # ("{pets}" becomes the house's pet names). Empty: the app's own neutral lines.
     "morning_notes": [],
@@ -284,6 +289,8 @@ def merge(cfg: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     for key in WEATHER_SWITCHES:
         if key in patch and not isinstance(patch[key], bool):
             raise Invalid(f"{key} must be true or false")
+    if "room_controls" in patch:
+        out["room_controls"] = clean_room_controls(patch["room_controls"])
     if "other_input" in patch:
         # Alerts while another input is on (#340): None takes the setting away.
         from homeframe.tv import other_input
@@ -308,6 +315,25 @@ def merge(cfg: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
         except (TypeError, ValueError) as exc:
             raise Invalid(str(exc)) from exc
     return out
+
+
+#: A remote key Android names (KEYCODE_BOOKMARK, KEYCODE_PROG_RED, KEYCODE_F1, ...).
+KEY_NAME = re.compile(r"KEYCODE_[A-Z0-9_]{1,40}")
+
+
+def clean_room_controls(value: Any) -> dict[str, Any]:
+    """Room controls over any app (#398): on or off, and the remote key that opens them."""
+    if value is None:
+        return copy.deepcopy(BASE["room_controls"])
+    if not isinstance(value, dict):
+        raise Invalid("room_controls must be an object")
+    enabled = value.get("enabled", False)
+    if not isinstance(enabled, bool):
+        raise Invalid("room_controls.enabled must be true or false")
+    key = value.get("key", BASE["room_controls"]["key"])
+    if not isinstance(key, str) or not KEY_NAME.fullmatch(key.strip()):
+        raise Invalid("room_controls.key must be a remote key name such as KEYCODE_BOOKMARK")
+    return {"enabled": enabled, "key": key.strip()}
 
 
 # The official weather alert switches (BASE): on or off, nothing else.
