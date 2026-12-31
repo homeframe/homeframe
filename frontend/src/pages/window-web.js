@@ -246,9 +246,15 @@ export function installWebPages(w, sections) {
     views.push(webView(w, section.web, box, { seen: () => w.section === index, full: true }));
     return box;
   });
+  /* The board's big clock, its tiles and their dots stand aside while a web page
+   * is shown; the band's pills and menu stay. Set on the nodes themselves: a
+   * theme's layout (runtime/css/themes/window.css) says how each is drawn, and
+   * a page shown is none of them. */
+  const aside = () => [root.querySelector(':scope > .hd-win__top .hd-win__glance'), tilesNode, root.querySelector(':scope > .hd-win__pages')];
   const paint = () => {
     const on = Boolean(sections[w.section]?.web);
     root.classList.toggle('is-web-page', on);
+    for (const node of aside()) if (node) node.style.display = on ? 'none' : '';
     boxes.forEach((box, index) => { if (box) box.hidden = index !== w.section; });
     for (const view of views) view.sync();
   };
@@ -257,6 +263,7 @@ export function installWebPages(w, sections) {
   w.stopWeb = () => {
     for (const view of views) view.destroy();
     for (const box of boxes) box?.remove();
+    for (const node of aside()) if (node) node.style.display = '';
     root.classList.remove('is-web-page');
     w.paintWeb = null;
   };

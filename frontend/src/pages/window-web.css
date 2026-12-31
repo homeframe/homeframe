@@ -34,17 +34,19 @@
 .hd-win__tile--web { cursor: default; justify-content: flex-start; }
 .hd-win__tile--web .hd-win__web-body { flex: 1 1 auto; border-radius: calc(var(--hd-win-r-tile, 14px) * .6); overflow: hidden; }
 
-/* As a page of the board: the page fills the glass beside the rail or above
-   the tabs, in place of the glance and the tiles. */
-.hd-win.is-web-page > .hd-win__top,
-.hd-win.is-web-page > .hd-win__tiles,
-.hd-win.is-web-page > .hd-win__pages { display: none; }
+/* As a page of the board: the page fills the glass under the band's pills and
+   menu, beside the rail or above the tabs, where the clock and the tiles were
+   (window-web.js sets those aside). In a theme's grid (runtime/css/themes/
+   window.css) it takes the tiles' row across every column, the tabs under it. */
+.hd-win.is-web-page > .hd-win__top { justify-content: flex-end; }
 .hd-win > .hd-win__web {
-  flex: 1 1 auto;
+  flex: 1 1 auto; min-height: 0;
+  grid-column: 1 / -1; grid-row: 2;
   border: 1px solid var(--hd-win-fg-a18);
   border-radius: var(--hd-win-r-tile, 14px);
   background: var(--hd-win-glass-a72);
   overflow: hidden;
 }
+.hd-win.is-web-page > .hd-win__nav--tabs { grid-column: 1 / -1; grid-row: 3; }
 .hd-win > .hd-win__web[hidden] { display: none; }
 .hd-win > .hd-win__web .hd-web__note { font-size: 1em; max-width: 36em; }

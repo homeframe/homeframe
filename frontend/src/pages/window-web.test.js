@@ -144,8 +144,13 @@ describe('a web page on the board', () => {
 
   it('as a page of the board, fills the glass in place of the tiles while it is the page shown', async () => {
     const root = document.createElement('div');
+    const top = document.createElement('div');
+    top.className = 'hd-win__top';
+    const glance = document.createElement('div');
+    glance.className = 'hd-win__glance';
+    top.append(glance);
     const tilesNode = document.createElement('div');
-    root.append(tilesNode);
+    root.append(top, tilesNode);
     document.body.append(root);
     const w = { ...board(true), root, tilesNode, section: 0 };
     const sections = [{ name: 'Home', pages: [[]] }, { name: 'Radar', web: LINK, pages: [[]] }];
@@ -162,9 +167,12 @@ describe('a web page on the board', () => {
     expect(root.classList.contains('is-web-page')).toBe(true);
     expect(box.getAttribute('aria-label')).toBe('Radar');
     expect(box.querySelector('iframe')).not.toBeNull();
+    // The clock and the tiles stand aside; the band (its pills and menu) stays.
+    expect([glance.style.display, tilesNode.style.display, top.style.display]).toEqual(['none', 'none', '']);
     w.section = 0;
     w.paintWeb();
     expect(box.querySelector('iframe')).toBeNull();
+    expect([glance.style.display, tilesNode.style.display]).toEqual(['', '']);
     w.stopWeb();
     expect(root.querySelector('.hd-win__web')).toBeNull();
   });
