@@ -30,6 +30,16 @@ const meta = document.createElement('meta');
 meta.name = 'hf-base';
 meta.content = root;
 document.head.prepend(meta);
+// A phone's board says so in its page, as the server's does (backend
+// api/runtime.py `phone_boot`, #327): its face is asked for at once. The demo
+// house has no app layouts, so the phone page it is.
+if (device === 'phone' && !document.getElementById('hd-config')) {
+  const config = document.createElement('script');
+  config.type = 'application/json';
+  config.id = 'hd-config';
+  config.textContent = JSON.stringify({ phone: { app: null } });
+  document.head.append(config);
+}
 // Signed in already: the demo's admin (the admin page) or a family member's
 // screen (a board). A kiosk's caches are its own: start clean each load.
 try {

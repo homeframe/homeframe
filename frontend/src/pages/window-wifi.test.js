@@ -32,7 +32,7 @@ describe("the guests' Wi-Fi card", () => {
     const wifi = vi.fn(async () => ({ wifi: { ssid: 'Guest', security: 'WPA', words: false, qr: 'WIFI:T:WPA;S:Guest;P:welcome-in;;' } }));
     const sheet = wifiSheet({ live: { api: { wifi } } });
     sheet.start();
-    for (let i = 0; i < 20 && !sheet.sections[0].querySelector('svg'); i += 1) await flush();
+    await vi.waitFor(() => expect(sheet.sections[0].querySelector('svg')).not.toBeNull(), { timeout: 5000 });
     const root = sheet.sections[0];
     expect(root.querySelector('svg.hd-wifi__code')).not.toBeNull();
     expect(root.querySelector('.hd-wifi__password')).toBeNull();
@@ -53,7 +53,7 @@ describe("the guests' Wi-Fi card", () => {
     const wifi = vi.fn(async () => ({ wifi: { ssid: 'Guest', password: 'welcome-in', security: 'WPA', qr: 'WIFI:T:WPA;S:Guest;P:welcome-in;;' } }));
     const sheet = wifiSheet({ live: { api: { wifi } } });
     sheet.start();
-    for (let i = 0; i < 20 && !sheet.sections[0].querySelector('svg'); i += 1) await flush();
+    await vi.waitFor(() => expect(sheet.sections[0].querySelector('svg')).not.toBeNull(), { timeout: 5000 });
     const root = sheet.sections[0];
     expect(root.querySelector('.hd-wifi__name').textContent).toBe('Guest');
     expect(root.querySelector('.hd-wifi__password').textContent).toBe('welcome-in');
@@ -64,7 +64,7 @@ describe("the guests' Wi-Fi card", () => {
     const wifi = vi.fn(async () => ({ wifi: { ssid: 'Guest', password: 'welcome-in', security: 'WPA', hidden: true, qr: 'WIFI:T:WPA;S:Guest;P:welcome-in;H:true;;' } }));
     const sheet = wifiSheet({ live: { api: { wifi } } });
     sheet.start();
-    for (let i = 0; i < 20 && !sheet.sections[0].querySelector('svg'); i += 1) await flush();
+    await vi.waitFor(() => expect(sheet.sections[0].querySelector('svg')).not.toBeNull(), { timeout: 5000 });
     expect(sheet.sections[0].textContent).toContain('The network is hidden');
   });
 

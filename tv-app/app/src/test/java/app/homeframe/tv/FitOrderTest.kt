@@ -27,4 +27,9 @@ class FitOrderTest {
 
     @Test fun unboundedKeepsAll() =
         assertEquals(setOf(0, 1), FitOrder.keep(listOf(10, 20), listOf(1, 0), max = Constraints.Infinity, gap = 12))
+
+    // #399: a chip held to the column's room that is still taller hangs from its slot's top
+    @Test fun aTooTallChildHangsFromItsTop() = assertEquals(90, FitOrder.topAligned(measured = 480, slot = 300))
+
+    @Test fun aChildThatFitsIsNotMoved() = assertEquals(0, FitOrder.topAligned(measured = 300, slot = 300))
 }

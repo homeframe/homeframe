@@ -17,6 +17,8 @@ Android TV's emulator check (scripts/tv-kid-time-emulator.sh) uses it too: it
 also counts the TV's `used` reports, as the server does.
     python3 tools/tv-standin.py 18531 catchup # no TV time; guest Wi-Fi, the air
                                               # line, named pages, Jellyfin, Twitch
+    python3 tools/tv-standin.py 18531 games   # Games (#355): a ticket, a pass and a
+                                              # game socket that plays trivia and a drawing
 
 Then pair the simulator with it once:
     xcrun simctl launch booted app.homeframe.ios -hf.debug.server http://127.0.0.1:18531
@@ -28,6 +30,7 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import math
 import struct
 import sys
 import threading
@@ -76,6 +79,7 @@ def block() -> dict:
 
 
 CATCHUP = SCENARIO == "catchup"
+GAMES = SCENARIO == "games"
 # What the server's catch-up features send (#376), shaped as backend tv/tv_api.py does.
 CATCHUP_CONFIG = {
     "info_panel": ["air"],
@@ -129,6 +133,9 @@ def png(rgb: tuple[int, int, int], width: int = 40, height: int = 60) -> bytes:
 
 
 def config() -> dict:
+    if GAMES:
+        return {"type": "config", "tv": {"id": "standin-tv", "room": "den", "name": "Den TV"},
+                "config": {}, "access": {}, "games": True}
     if CATCHUP:
         return {"type": "config", "tv": {"id": "standin-tv", "room": "den", "name": "Den TV"},
                 "config": CATCHUP_CONFIG, "access": {}, "wifi": True,
@@ -138,6 +145,87 @@ def config() -> dict:
     return {"type": "config", "tv": {"id": "standin-tv", "room": "den", "name": "Den TV"},
             "config": {}, "access": {}, "kid_time": block(),
             **({"language": {"locale": LANGUAGE}} if LANGUAGE else {})}
+
+
+# --- Games (#355), shaped as backend games/sessions.py sends a screen its states ---------
+
+GAME_CATALOG = [
+    {"id": "quiz", "offered": True, "options": {"subject": ["both", "math", "spelling"], "count": [10, 5, 15],
+                                                "level": [2, 1, 3, 4]}},
+    {"id": "trivia", "offered": True, "options": {"mix": ["both", "house", "general"], "ages": ["family", "kids"],
+                                                  "count": [8, 5, 12]}},
+    {"id": "sketch", "offered": True, "options": {"words": ["family", "kids"], "answers": ["type", "pick"],
+                                                  "seconds": [80, 60, 100], "rounds": [1, 2, 3]}},
+    {"id": "photos", "offered": False, "why": "no_photos", "options": {"count": [8, 5, 12]}},
+]
+GAME_PLAYERS = [
+    {"id": "p1", "name": "Robin", "guest": False, "kid": True, "colour": "#3b82f6", "here": True, "score": 0},
+    {"id": "p2", "name": "Sam", "guest": False, "kid": True, "colour": "#e5484d", "here": True, "score": 0},
+    {"id": "p3", "name": "Ann", "guest": True, "kid": False, "colour": "#30a46c", "here": False, "score": 0},
+]
+
+
+def ink(points: list[tuple[float, float]]) -> str:
+    alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+    out = ""
+    for x, y in points:
+        gx, gy = min(4095, round(x * 4096)), min(3071, round(y * 3072))
+        out += "".join(alphabet[n] for n in (gx >> 6, gx & 63, gy >> 6, gy & 63))
+    return out
+
+
+HOUSE = [(0.3, 0.75), (0.3, 0.45), (0.5, 0.25), (0.7, 0.45), (0.7, 0.75), (0.3, 0.75)]
+SUN = [(0.82 + 0.07 * math.cos(a / 8 * 6.283), 0.2 + 0.09 * math.sin(a / 8 * 6.283))
+       for a in range(9)]
+
+
+class Game:
+    """One screen's game: step `n` of the scripted play."""
+
+    def __init__(self) -> None:
+        self.game = None
+        self.step = 0
+
+    def message(self) -> dict:
+        if self.game is None:
+            return {"type": "idle", "games": GAME_CATALOG}
+        players = [dict(p) for p in GAME_PLAYERS]
+        phase = "lobby" if self.step == 0 else ("results" if self.step >= 3 else "playing")
+        if phase == "results":
+            for p, score in zip(players, (120, 340, 80)):
+                p["score"] = score
+        session = {"id": "g1", "game": self.game, "phase": phase, "code": "AC3DE", "join": "joinsecret",
+                   "options": {}, "players": players, "paid": {"p2": {"points": 3}} if phase == "results" else {},
+                   "error": None}
+        view = None
+        if phase == "playing" and self.game == "sketch":
+            reveal = self.step == 2
+            view = {"phase": "reveal" if reveal else "draw", "drawer": "p1", "n": 1, "of": 3, "left": 42,
+                    "answers": "type", "word": "house" if reveal else None,
+                    "lines": [[1, 1, ink(HOUSE)], [5, 2, ink(SUN)], [2, 0, ink([(0.45, 0.75), (0.45, 0.6), (0.55, 0.6),
+                                                                                  (0.55, 0.75)])]],
+                    "pattern": list("house") if reveal else ["_", "o", "_", "_", "_"],
+                    "right": {"p2": 150}, "drawer_gained": 60}
+        elif phase == "playing":
+            reveal = self.step == 2
+            q = {"n": 3, "of": 8, "kind": "lightsIn", "params": {"room": "Kitchen"}, "options": [2, 4, 6, 9],
+                 "months": False, "left": 0 if reveal else 12}
+            if reveal:
+                q["answer"] = 1
+            view = {"phase": "reveal" if reveal else "question", "q": q, "answered": ["p1"],
+                    "gained": {"p1": 100} if reveal else {}, "empty": False}
+        return {"type": "state", "role": "screen", "session": session, "view": view}
+
+    def take(self, msg: dict) -> None:
+        kind = msg.get("type")
+        if kind == "open":
+            self.game, self.step = msg.get("game") or "trivia", 0
+        elif kind == "start":
+            self.step = 1
+        elif kind == "next":
+            self.step += 1
+        elif kind == "end":
+            self.game = None
 
 
 def find(person: str) -> dict | None:
@@ -226,8 +314,13 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self) -> None:
-        self.rfile.read(int(self.headers.get("Content-Length") or 0))
-        if self.path == "/api/pair/start":
+        body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if self.path == "/api/games/screens" and GAMES:
+            ticket = json.loads(body or b"{}").get("ticket")
+            print("games pass", ticket, "key" if self.headers.get("x-device-token") else "no key", flush=True)
+            self._json({"token": "pass-1"} if ticket == "t1" else {"detail": {"code": "ticket"}},
+                       200 if ticket == "t1" else 401)
+        elif self.path == "/api/pair/start":
             self._json({"pair_id": "p1", "secret": "s1", "code": "123456", "expires_in": 600})
         elif self.path == "/api/pair/wait":
             self._json({"status": "paired", "tv_id": "standin-tv", "room": "den",
@@ -243,6 +336,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:
+        if self.path == "/api/games/ws" and GAMES:
+            self._game_socket()
+            return
         if self.path != "/api/tv/ws":
             print("GET", self.path, "key" if self.headers.get("x-device-token") == "standin-key" else "no key",
                   flush=True)
@@ -259,6 +355,35 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json({}, 404)
             return
+        send = self._upgrade()
+
+        print("ws open", flush=True)
+        send(config())
+        while (text := read(self.rfile, self.connection.sendall)) is not None:
+            msg = json.loads(text)
+            if msg.get("type") == "tv_game":
+                print("tv_game", flush=True)
+                send({"type": "tv_answer", "id": msg.get("id"), "ok": GAMES,
+                      **({"url": f"http://127.0.0.1:{PORT}/games/screen?ticket=t1"} if GAMES
+                         else {"error": "Games are off"})})
+            else:
+                self._tv(msg, send)
+
+    def _game_socket(self) -> None:
+        send = self._upgrade()
+        hello = json.loads(read(self.rfile) or "{}")
+        print("games hello", json.dumps(hello), flush=True)
+        if hello.get("screen") != "pass-1":
+            return
+        game = Game()
+        send(game.message())
+        while (text := read(self.rfile)) is not None:
+            msg = json.loads(text)
+            print("games", json.dumps(msg), flush=True)
+            game.take(msg)
+            send(game.message())
+
+    def _upgrade(self):
         # The WebSocket handshake's own hash, not a secret.
         digest = hashlib.sha1(
             (self.headers["Sec-WebSocket-Key"] + WS_GUID).encode(), usedforsecurity=False).digest()
@@ -273,25 +398,24 @@ class Handler(BaseHTTPRequestHandler):
         def send(obj: dict) -> None:
             self.connection.sendall(frame(json.dumps(obj).encode()))
 
-        print("ws open", flush=True)
-        send(config())
-        while (text := read(self.rfile, self.connection.sendall)) is not None:
-            msg = json.loads(text)
-            if msg.get("type") == "get_config":
-                send(config())
-            elif msg.get("type") == "ha_subscribe":
-                held = {k: v for k, v in STATES.items() if k in (msg.get("entity_ids") or [])}
-                send({"type": "ha_states", "a": held})
-            elif msg.get("type") == "tv_wifi":
-                print("tv_wifi", flush=True)
-                send({"type": "tv_answer", "id": msg.get("id"), "ok": CATCHUP,
-                      **({"wifi": WIFI} if CATCHUP else {"error": "not here"})})
-            elif msg.get("type") == "kid_time":
-                print("kid_time", json.dumps(msg), flush=True)
-                code = answer(msg)
-                send({"type": "kid_time_result", "op": msg.get("op"), "ok": not code,
-                      **({"code": code} if code else {})})
-                send({"type": "kid_time", **block()})
+        return send
+
+    def _tv(self, msg: dict, send) -> None:
+        if msg.get("type") == "get_config":
+            send(config())
+        elif msg.get("type") == "ha_subscribe":
+            held = {k: v for k, v in STATES.items() if k in (msg.get("entity_ids") or [])}
+            send({"type": "ha_states", "a": held})
+        elif msg.get("type") == "tv_wifi":
+            print("tv_wifi", flush=True)
+            send({"type": "tv_answer", "id": msg.get("id"), "ok": CATCHUP,
+                  **({"wifi": WIFI} if CATCHUP else {"error": "not here"})})
+        elif msg.get("type") == "kid_time":
+            print("kid_time", json.dumps(msg), flush=True)
+            code = answer(msg)
+            send({"type": "kid_time_result", "op": msg.get("op"), "ok": not code,
+                  **({"code": code} if code else {})})
+            send({"type": "kid_time", **block()})
 
 
 if __name__ == "__main__":

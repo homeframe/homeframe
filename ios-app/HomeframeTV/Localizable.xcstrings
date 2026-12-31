@@ -901,6 +901,1992 @@
         }
       }
     },
+    "games.again" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.again.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "العب مرة أخرى"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Play again"
+          }
+        }
+      }
+    },
+    "games.away" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.away.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الهاتف نائم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phone asleep"
+          }
+        }
+      }
+    },
+    "games.back" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.back.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لعبة أخرى"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other game"
+          }
+        }
+      }
+    },
+    "games.connecting" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.connecting.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "جارٍ الاتصال…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting…"
+          }
+        }
+      }
+    },
+    "games.end" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.end.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أنهِ اللعبة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "End the game"
+          }
+        }
+      }
+    },
+    "games.error.bad_options" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.bad_options.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اختر من الخيارات المعروضة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick from the choices shown."
+          }
+        }
+      }
+    },
+    "games.error.failed" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.failed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لم تستجب الألعاب. حاول بعد قليل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games didn't answer. Try again in a moment."
+          }
+        }
+      }
+    },
+    "games.error.members_only" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.members_only.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أسئلة المنزل للعائلة. يمكن للضيوف لعب اختبار الأطفال."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Household trivia is for the family. Guests can play the Kids' quiz."
+          }
+        }
+      }
+    },
+    "games.error.no_photos" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.no_photos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "صور هذه الشاشة ليس فيها تواريخ كافية للأسئلة. تستخدم ذكريات الصور صور Immich بتاريخ التقاطها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This screen's photos don't have enough dates to ask about. Photo flashback uses Immich photos with the date they were taken."
+          }
+        }
+      }
+    },
+    "games.error.no_places" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.no_places.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هذه الصور لا تذكر أين التُقطت. اسأل عن السنة بدلًا من ذلك."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These photos don't say where they were taken. Ask about the year instead."
+          }
+        }
+      }
+    },
+    "games.error.no_players" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.no_players.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يجب أن ينضم أحد أولًا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone has to join first."
+          }
+        }
+      }
+    },
+    "games.error.no_questions" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.no_questions.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لا يوجد ما يكفي عن هذا المنزل لنسأل عنه بعد. أضف غرفًا أو مهام أو أعياد ميلاد."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There isn't enough about this house to ask yet. Add rooms, chores or birthdays."
+          }
+        }
+      }
+    },
+    "games.error.not_here" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.not_here.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هذه اللعبة غير متاحة على هذه الشاشة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That game isn't offered on this screen."
+          }
+        }
+      }
+    },
+    "games.error.too_few" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.too_few.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تحتاج هذه اللعبة إلى لاعبَين على الأقل."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This game needs at least two players."
+          }
+        }
+      }
+    },
+    "games.error.unknown_game" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.error.unknown_game.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هذه اللعبة غير موجودة هنا."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That game isn't here."
+          }
+        }
+      }
+    },
+    "games.failed" : {
+      "comment" : "Games: the server named no game screen, or the ticket was refused.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تعذّر فتح الألعاب. حاول مرة أخرى بعد لحظة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games couldn't open. Try again in a moment."
+          }
+        }
+      }
+    },
+    "games.finish" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.finish.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أنهِ الآن"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish now"
+          }
+        }
+      }
+    },
+    "games.guest" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.guest.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ضيف"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guest"
+          }
+        }
+      }
+    },
+    "games.join.code" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.join.code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أو افتح {address} واكتب {code}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Or open {address} and type {code}"
+          }
+        }
+      }
+    },
+    "games.join.qr" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.join.qr.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "رمز الانضمام"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Join code"
+          }
+        }
+      }
+    },
+    "games.join.scan" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.join.scan.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "امسح بكاميرا الهاتف للانضمام"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scan with a phone's camera to join"
+          }
+        }
+      }
+    },
+    "games.level" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.level.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "المستوى {level}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level {level}"
+          }
+        }
+      }
+    },
+    "games.lost" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.lost.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "انقطع الاتصال. نحاول مجددًا…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lost the connection. Trying again…"
+          }
+        }
+      }
+    },
+    "games.next" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.next.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "التالي"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next"
+          }
+        }
+      }
+    },
+    "games.notHere" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.notHere.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ليست على شاشة الضيوف"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not on a guest screen"
+          }
+        }
+      }
+    },
+    "games.open" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.open.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "افتح اللعبة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the game"
+          }
+        }
+      }
+    },
+    "games.opening" : {
+      "comment" : "Games: while the server is asked for the game screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "جارٍ فتح الألعاب…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opening games…"
+          }
+        }
+      }
+    },
+    "games.paidMinutes" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.paidMinutes.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld دقائق تلفاز"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld دقيقة تلفاز"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} دقيقة تلفاز واحدة"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld دقيقة تلفاز"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} دقيقتي تلفاز"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} earned %lld minute of TV"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} earned %lld minutes of TV"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.paidPoints" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.paidPoints.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld نقاط مهام"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld نقطة مهام"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} نقطة مهام واحدة"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} %lld نقطة مهام"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ربح {name} نقطتي مهام"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} earned %lld chore point"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "{name} earned %lld chore points"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.photos.about" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.photos.about.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "في أي سنة كان ذلك، وأين؟ أسئلة عن الصور التي تعرضها هذه الشاشة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What year was it, and where? Questions about the photos this screen shows."
+          }
+        }
+      }
+    },
+    "games.photos.name" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.photos.name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ذكريات الصور"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Photo flashback"
+          }
+        }
+      }
+    },
+    "games.photos.photo" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.photos.photo.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الصورة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo"
+          }
+        }
+      }
+    },
+    "games.photos.q.place" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.photos.q.place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أين التُقطت هذه الصورة؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where was this photo taken?"
+          }
+        }
+      }
+    },
+    "games.photos.q.year" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.photos.q.year.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "في أي سنة التُقطت هذه الصورة؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What year was this photo taken?"
+          }
+        }
+      }
+    },
+    "games.pick" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.pick.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اختر لعبة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a game"
+          }
+        }
+      }
+    },
+    "games.players" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.players.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld لاعبين"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld لاعبًا"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "لاعب واحد"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld لاعب"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "لاعبان"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld player"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld players"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.players.zero" : {
+      "comment" : "Games (#355): games.players when the count is 0.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لم ينضم أحد بعد"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nobody has joined yet"
+          }
+        }
+      }
+    },
+    "games.points" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.points.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld نقاط"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld نقطة"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "نقطة واحدة"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld نقطة"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "نقطتان"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld point"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld points"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.quiz.about" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.about.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الإملاء والحساب، كل طفل بمستواه وعلى هاتفه."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelling and math, each child at their own level, on their own phone."
+          }
+        }
+      }
+    },
+    "games.quiz.done" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.done.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "انتهى"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "games.quiz.mathOnly" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.mathOnly.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الإملاء غير متاح بهذه اللغة بعد: الحساب فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelling isn't available in this language yet: math only."
+          }
+        }
+      }
+    },
+    "games.quiz.name" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "اختبار الأطفال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids' quiz"
+          }
+        }
+      }
+    },
+    "games.quiz.progress" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.progress.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{asked} من {count}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{asked} of {count}"
+          }
+        }
+      }
+    },
+    "games.quiz.right" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.quiz.right.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{count} صحيحة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} right"
+          }
+        }
+      }
+    },
+    "games.results" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.results.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "النتائج"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scores"
+          }
+        }
+      }
+    },
+    "games.setup.ages" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ages.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الأسئلة العامة لـ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General questions for"
+          }
+        }
+      }
+    },
+    "games.setup.ages.family" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ages.family.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "العائلة كلها"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole family"
+          }
+        }
+      }
+    },
+    "games.setup.ages.kids" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ages.kids.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الأطفال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids"
+          }
+        }
+      }
+    },
+    "games.setup.answers" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.answers.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "التخمين"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guessing"
+          }
+        }
+      }
+    },
+    "games.setup.answers.pick" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.answers.pick.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الاختيار من ست"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick from six"
+          }
+        }
+      }
+    },
+    "games.setup.answers.type" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.answers.type.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كتابة الكلمة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the word"
+          }
+        }
+      }
+    },
+    "games.setup.ask" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ask.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "السؤال عن"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask about"
+          }
+        }
+      }
+    },
+    "games.setup.ask.both" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ask.both.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "السنة والمكان"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Year and place"
+          }
+        }
+      }
+    },
+    "games.setup.ask.place" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ask.place.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "المكان"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The place"
+          }
+        }
+      }
+    },
+    "games.setup.ask.year" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.ask.year.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "السنة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The year"
+          }
+        }
+      }
+    },
+    "games.setup.count" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.count.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الأسئلة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions"
+          }
+        }
+      }
+    },
+    "games.setup.level" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.level.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "المستوى لمن ليس له مستوى"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Level for anyone without one"
+          }
+        }
+      }
+    },
+    "games.setup.mix" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.mix.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "مصدر الأسئلة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions from"
+          }
+        }
+      }
+    },
+    "games.setup.mix.both" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.mix.both.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "المنزل والمعلومات العامة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "House and general"
+          }
+        }
+      }
+    },
+    "games.setup.mix.general" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.mix.general.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "معلومات عامة"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General knowledge"
+          }
+        }
+      }
+    },
+    "games.setup.mix.house" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.mix.house.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "منزلك"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your house"
+          }
+        }
+      }
+    },
+    "games.setup.rounds" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.rounds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الجولات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rounds"
+          }
+        }
+      }
+    },
+    "games.setup.seconds" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.seconds.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ثوانٍ للرسم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seconds to draw"
+          }
+        }
+      }
+    },
+    "games.setup.subject" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.subject.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ما الذي نتدرّب عليه"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What to practice"
+          }
+        }
+      }
+    },
+    "games.setup.subject.both" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.subject.both.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كلاهما"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Both"
+          }
+        }
+      }
+    },
+    "games.setup.subject.math" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.subject.math.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الحساب"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Math"
+          }
+        }
+      }
+    },
+    "games.setup.subject.spelling" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.subject.spelling.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الإملاء"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spelling"
+          }
+        }
+      }
+    },
+    "games.setup.words" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.words.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الكلمات"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words"
+          }
+        }
+      }
+    },
+    "games.setup.words.family" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.words.family.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "العائلة كلها"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Whole family"
+          }
+        }
+      }
+    },
+    "games.setup.words.kids" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.setup.words.kids.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الأطفال"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kids"
+          }
+        }
+      }
+    },
+    "games.sketch.about" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.about.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "هاتف واحد يرسم كلمة، والبقية يخمّنونها على هواتفهم. كلمات للأطفال أو للعائلة كلها."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One phone draws a word, everyone else guesses it on theirs. Words for kids or the whole family."
+          }
+        }
+      }
+    },
+    "games.sketch.choosing" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.choosing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{name} يختار كلمة…"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} is picking a word…"
+          }
+        }
+      }
+    },
+    "games.sketch.drawer" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.drawer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{name} يرسم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} is drawing"
+          }
+        }
+      }
+    },
+    "games.sketch.drawerGained" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.drawerGained.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{name} يحصل على +{gained} للرسم"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name} gets +{gained} for drawing"
+          }
+        }
+      }
+    },
+    "games.sketch.drawing" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.drawing.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "رسمة {name}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{name}'s drawing"
+          }
+        }
+      }
+    },
+    "games.sketch.guessed" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.guessed.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "{count} من {total} عرفوها"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} of {total} got it"
+          }
+        }
+      }
+    },
+    "games.sketch.itWas" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.itWas.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كانت: {word}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was: {word}"
+          }
+        }
+      }
+    },
+    "games.sketch.letters" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.letters.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld أحرف"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld حرفًا"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "حرف واحد"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld حرف"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "حرفان"
+                }
+              },
+              "zero" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "لا أحرف"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld letter"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld letters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.sketch.name" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ارسمها وخمّنها"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Draw it, guess it"
+          }
+        }
+      }
+    },
+    "games.sketch.nobody" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.nobody.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "لم يعرفها أحد هذه المرة."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nobody got it this time."
+          }
+        }
+      }
+    },
+    "games.sketch.turn" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.sketch.turn.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الدور {n} من {of}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn {n} of {of}"
+          }
+        }
+      }
+    },
+    "games.start" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.start.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ابدأ"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start"
+          }
+        }
+      }
+    },
+    "games.title" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "الألعاب"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Games"
+          }
+        }
+      }
+    },
+    "games.trivia.about" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.about.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أسئلة عن منزلك أنت (الغرف والأضواء والمهام وأعياد الميلاد)، أو معلومات عامة بالإنجليزية، أو الاثنان معًا. للعائلة فقط."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions about your own house (rooms, lights, chores and birthdays), general knowledge, or both mixed. For the family only."
+          }
+        }
+      }
+    },
+    "games.trivia.answered" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.answered.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أجاب {count} من {total}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "{count} of {total} answered"
+          }
+        }
+      }
+    },
+    "games.trivia.credit" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.credit.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "سؤال من {source} ‏({site})، بترخيص {license}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question from the {source} ({site}), {license}"
+          }
+        }
+      }
+    },
+    "games.trivia.left" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.left.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "variations" : {
+            "plural" : {
+              "few" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ثوانٍ"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ثانية"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ثانية واحدة"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld ثانية"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "ثانيتان"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld second"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld seconds"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "games.trivia.name" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.name.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أسئلة المنزل"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Household trivia"
+          }
+        }
+      }
+    },
+    "games.trivia.q.birthdayMonth" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.birthdayMonth.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "في أي شهر {title}؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which month is {title}?"
+          }
+        }
+      }
+    },
+    "games.trivia.q.lightsIn" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.lightsIn.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كم ضوءًا في {room}؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many lights are in {room}?"
+          }
+        }
+      }
+    },
+    "games.trivia.q.mostChores" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.mostChores.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "من أنجز أكثر المهام هذا الأسبوع؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who did the most chores this week?"
+          }
+        }
+      }
+    },
+    "games.trivia.q.mostLights" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.mostLights.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "أي غرفة فيها أكثر الأضواء؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Which room has the most lights?"
+          }
+        }
+      }
+    },
+    "games.trivia.q.mostPoints" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.mostPoints.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "من لديه أكثر نقاط المهام الآن؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Who has the most chore points right now?"
+          }
+        }
+      }
+    },
+    "games.trivia.q.roomCount" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.q.roomCount.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "كم غرفة يعرف Homeframe في هذا المنزل؟"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How many rooms does Homeframe know in this house?"
+          }
+        }
+      }
+    },
+    "games.trivia.question" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.trivia.question.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "السؤال {n} من {of}"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Question {n} of {of}"
+          }
+        }
+      }
+    },
+    "games.why.no_photos" : {
+      "comment" : "Games (#355), the shared screen on an Apple TV: the web catalog's games.why.no_photos.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "تحتاج إلى 3 صور على الأقل من صور هذه الشاشة بتاريخ التقاطها، من Immich"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs at least 3 of this screen's photos with the date they were taken, from Immich"
+          }
+        }
+      }
+    },
     "home.atHome" : {
       "comment" : "The home screen's card of who is home and what is open.",
       "extractionState" : "manual",

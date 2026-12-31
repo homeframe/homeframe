@@ -41,6 +41,7 @@ struct TVHouseView: View {
                     case .kidTime: TVKidTimeView(house: house)
                     case .wifi: TVWifiView(house: house)
                     case .watch: TVWatchView(house: house)
+                    case .games: TVGamesView(house: house)
                     }
                 }
         }

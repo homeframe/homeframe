@@ -691,6 +691,8 @@ export function installMenu(w) {
     climate: () => w.openClimate(),
     rooms: () => openRooms(),
     wifi: () => hasWifiCard() && openWifi(),
+    // App mode's Kid layout (window-app.js): reach a grown-up.
+    intercom: () => (getIntercom().canCall || getIntercom().missed?.length) && openIntercom(),
   };
   function openPath(path) {
     const parts = String(path ?? '').split('/').map((p) => p.trim()).filter(Boolean);

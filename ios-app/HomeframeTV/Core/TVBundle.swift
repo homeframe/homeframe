@@ -24,6 +24,10 @@ struct TVBundle: Equatable {
     var air: AirLine?
     /// The house's Jellyfin and Emby servers (#354), by kind; empty: none.
     var mediaServers: [String] = []
+    /// Games with phones as controllers (#355, Games.swift): a Games tile; the screen is asked for when it opens.
+    var games = false
+    /// The house counts games as a kid's TV time (#355): opening Games asks who's watching first.
+    var gamesTvTime = false
 
     init() {}
 
@@ -46,6 +50,8 @@ struct TVBundle: Equatable {
         let airText = top["air"]["text"].str.trimmingCharacters(in: .whitespaces)
         air = airText.isEmpty ? nil : AirLine(text: airText, kind: top["air"]["kind"].str)
         mediaServers = top["media_servers"].array.map { $0["kind"].str }.filter { !$0.isEmpty }
+        games = top["games"].bool ?? false
+        gamesTvTime = top["games_tv_time"].bool ?? false
     }
 }
 

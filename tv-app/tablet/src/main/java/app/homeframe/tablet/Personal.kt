@@ -35,6 +35,7 @@ import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import android.util.Log
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -520,12 +521,39 @@ class PersonalActivity : Activity() {
         if (rules.isEmpty()) return
         runCatching {
             // Called on the main thread, with the asking frame's own origin.
-            WebViewCompat.addWebMessageListener(w, AppBridge.NAME, rules) { _, message, sourceOrigin, isMainFrame, _ ->
+            WebViewCompat.addWebMessageListener(w, AppBridge.NAME, rules) { _, message, sourceOrigin, isMainFrame, replies ->
                 if (isFinishing || isDestroyed) return@addWebMessageListener
                 val text = runCatching { message.data }.getOrNull()
-                if (AppBridge.mayMessage(Prefs.use, text, sourceOrigin.toString(), isMainFrame, Personal.servers())) openSettings()
+                if (AppBridge.mayMessage(Prefs.use, text, sourceOrigin.toString(), isMainFrame, Personal.servers())) {
+                    openSettings()
+                    return@addWebMessageListener
+                }
+                if (!AppBridge.mayAsk(Prefs.use, sourceOrigin.toString(), isMainFrame, Personal.servers())) return@addWebMessageListener
+                val ask = AppBridge.parse(text) ?: return@addWebMessageListener
+                runCatching { replies.postMessage(answerBridge(w, ask)) }
             }
         }.onFailure { Log.w("Personal", "no board bridge: ${it.message}") }
+    }
+
+    /** What the board's page asked ([AppBridge.Request]): one answer per request. */
+    private fun answerBridge(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
+        "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello())
+        "haptic" -> {
+            val strong = ask.args["style"] == "medium" || ask.args["style"] == "heavy"
+            w.performHapticFeedback(if (strong) HapticFeedbackConstants.CONTEXT_CLICK else HapticFeedbackConstants.KEYBOARD_TAP)
+            AppBridge.reply(ask.id, true)
+        }
+        "share" -> {
+            val text = listOfNotNull(ask.args["text"]?.takeIf { it.isNotBlank() },
+                ask.args["url"]?.takeIf { it.startsWith("https://") || it.startsWith("http://") }).joinToString("\n")
+            if (text.isEmpty()) AppBridge.reply(ask.id, false, error = "nothing") else {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+                ask.args["title"]?.takeIf { it.isNotBlank() }?.let { send.putExtra(Intent.EXTRA_SUBJECT, it) }
+                runCatching { startActivity(Intent.createChooser(send, ask.args["title"])) }
+                    .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
+            }
+        }
+        else -> AppBridge.reply(ask.id, false, error = "unsupported")
     }
 
     /** A screen for a room: the wall's activity, its agent and its lock take over. */

@@ -1240,4 +1240,15 @@ enum TVL10n {
             ? String(format: String(localized: "twitch.watching.one", defaultValue: "%lld watching"), count)
             : String(format: String(localized: "twitch.watching.many", defaultValue: "%lld watching"), count)
     }
+
+    // MARK: Games (#355); the game screen's own words are the web catalog's (GameWords.swift)
+
+    /// Games: while the server is asked for the game screen.
+    static var gamesOpening: String {
+        String(localized: "games.opening", defaultValue: "Opening games…")
+    }
+    /// Games: the server named no game screen, or the ticket was refused.
+    static var gamesFailed: String {
+        String(localized: "games.failed", defaultValue: "Games couldn't open. Try again in a moment.")
+    }
 }

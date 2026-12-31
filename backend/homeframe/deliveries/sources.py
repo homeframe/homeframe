@@ -17,7 +17,9 @@ its deliveries does so in Home Assistant, and these are the sensors it gets.
   also lists its packages (`packages`), whose names are used when it does.
 - **A package at the door**: a binary sensor that says a camera sees a
   package. Frigate's integration makes `binary_sensor.<camera>_package_occupancy`;
-  UniFi Protect, Reolink and others name theirs with "package" too.
+  Frigate makes one for each zone too (`<zone>_package_occupancy`), which is
+  the camera's that has the zone; UniFi Protect, Reolink and others name
+  theirs with "package" too.
 - **One picked by hand** (Household → Packages): any sensor whose number is
   packages coming today or delivered today, or any binary sensor that is on
   while a package is at the door.
@@ -133,15 +135,22 @@ def is_porch_sensor(info: Any) -> bool:
         info.entity_id.split(".", 1)[1])
 
 
-def _porch_camera(info: Any, cameras: list[Any], frigate: Iterable[str]) -> str:
+def _porch_camera(info: Any, cameras: list[Any], frigate: Iterable[str],
+                 zones: Mapping[str, str] | None = None) -> str:
     """The camera at a package sensor, as the screens name it: Frigate's camera
-    for Frigate's sensor (`front_door_package_occupancy` → `front_door`); else
-    Home Assistant's camera on the same device, `camera.x`; else none."""
+    for Frigate's sensor (`front_door_package_occupancy` → `front_door`), or
+    the camera with the zone for a zone's (`porch_area_package_occupancy` →
+    the camera that has `porch_area`); else Home Assistant's camera on the
+    same device, `camera.x`; else none."""
     object_id = info.entity_id.split(".", 1)[1]
     frigate = list(frigate)
     if (getattr(info, "platform", "") or "") == FRIGATE:
         base = re.sub(r"_package(s)?(_occupancy|_detected|_present)?$", "", object_id)
-        if base in frigate or not frigate:
+        if base in frigate:
+            return base
+        if zones and base in zones:
+            return zones[base]
+        if not frigate:
             return base
     device = getattr(info, "device_id", None)
     same = [c for c in cameras if device and getattr(c, "device_id", None) == device
@@ -167,6 +176,7 @@ def discover(
     picked: Iterable[Mapping[str, Any]] = (),
     ignored: Iterable[str] = (),
     frigate: Iterable[str] = (),
+    zones: Mapping[str, str] | None = None,
 ) -> list[Source]:
     """Every source in the house: found on their own, less the ignored ones,
     plus the ones picked by hand (a pick wins over what was found for it)."""
@@ -182,7 +192,8 @@ def discover(
             continue
         info = by_id.get(entity_id)
         name = str(raw.get("name") or "").strip() or (str(info.name) if info and info.name else "")
-        camera = _porch_camera(info, cameras, frigate) if info and role == PORCH else ""
+        camera = (_porch_camera(info, cameras, frigate, zones)
+                  if info and role == PORCH else "")
         chosen[entity_id] = Source(entity_id, role, name, "picked", camera=camera)
     found: list[Source] = []
     for info in entities:
@@ -197,7 +208,7 @@ def discover(
             source = _seventeentrack(info)
         elif is_porch_sensor(info):
             source = Source(info.entity_id, PORCH, _place(info), platform or "camera",
-                            camera=_porch_camera(info, cameras, frigate))
+                            camera=_porch_camera(info, cameras, frigate, zones))
         if source is not None:
             found.append(source)
     return sorted([*found, *chosen.values()], key=lambda s: (ROLES.index(s.role), s.entity_id))

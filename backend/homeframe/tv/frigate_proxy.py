@@ -157,7 +157,11 @@ async def _ha_live(token: str | None, camera: str) -> Any:
     service = defaults._ha_cameras  # noqa: SLF001
     if service is None:
         raise HTTPException(404, "No such camera")
-    if camera not in await _shown(tv):
+    # Without Frigate a TV chooses among Home Assistant's cameras: one left out stays
+    # out. With Frigate it chooses among Frigate's, and a Home Assistant camera (a
+    # doorbell's, say) reaches it only by an alert, whose still it already has
+    # (`latest`): its live video too (#397).
+    if not defaults.frigate_on() and camera not in await _shown(tv):
         raise HTTPException(404, "This TV does not show that camera")
     return service
 

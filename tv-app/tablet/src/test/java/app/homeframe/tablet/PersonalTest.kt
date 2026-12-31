@@ -150,6 +150,22 @@ class PersonalTest {
         assertFalse(AppBridge.maySettings("", "http://10.0.0.5:8080/panel", servers))
     }
 
+    @Test fun `the bridge takes only version-2 requests for what the app does`() {
+        assertEquals(AppBridge.Request(7, "haptic", mapOf("style" to "light")),
+            AppBridge.parse("""{"v":2,"id":7,"cmd":"haptic","args":{"style":"light","n":3}}"""))
+        assertEquals("hello", AppBridge.parse("""{"v":2,"id":1,"cmd":"hello"}""")?.cmd)
+        assertEquals(null, AppBridge.parse("""{"v":1,"id":1,"cmd":"haptic"}"""))
+        assertEquals(null, AppBridge.parse("""{"v":2,"id":1,"cmd":"biometric"}"""))
+        assertEquals(null, AppBridge.parse(AppBridge.OPEN_SETTINGS))
+        assertEquals(null, AppBridge.parse("{not json"))
+        assertTrue(AppBridge.reply(3, true, AppBridge.hello()).contains("\"capabilities\":[\"haptic\",\"share\"]"))
+        // Only the server's own page itself, as someone's own app.
+        val servers = listOf("http://10.0.0.5:8080")
+        assertTrue(AppBridge.mayAsk(UsePolicy.PERSONAL, "http://10.0.0.5:8080", true, servers))
+        assertFalse(AppBridge.mayAsk(UsePolicy.PERSONAL, "http://10.0.0.5:8080", false, servers))
+        assertFalse(AppBridge.mayAsk(UsePolicy.ROOM, "http://10.0.0.5:8080", true, servers))
+    }
+
     @Test fun `a page that is not the server's asks for Settings in vain`() {
         val servers = listOf("http://10.0.0.5:8080", "https://home.example.com")
         // A proxy's sign-in page, another site, another scheme or port, no page at all.

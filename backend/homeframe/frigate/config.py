@@ -58,6 +58,9 @@ class Camera:
     has_audio: bool = False
     # Frigate's own `ui.order`: where its dashboard puts the camera.
     order: int = 0
+    # The camera's zones, by Frigate's names: its integration makes a sensor for
+    # each (`binary_sensor.<zone>_package_occupancy`), named for the zone alone.
+    zones: tuple[str, ...] = ()
 
     @property
     def default_stream(self) -> str | None:
@@ -312,6 +315,8 @@ def parse_cameras(config: dict[str, Any]) -> list[Camera]:
                 live_height=live.get("height"),
                 has_audio=bool((raw.get("audio") or {}).get("enabled", False)),
                 order=_order(raw.get("ui")),
+                zones=tuple(str(z) for z in (raw.get("zones") or {}) if z)
+                if isinstance(raw.get("zones"), dict) else (),
             )
         )
 

@@ -1,8 +1,16 @@
 package app.homeframe.tablet
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -268,6 +276,48 @@ object AppBridge {
         val port = u.port.takeIf { it >= 0 && it != (if (scheme == "https") 443 else 80) }
         "$scheme://$host" + (port?.let { ":$it" } ?: "")
     }.toSortedSet()
+
+    /** The bridge's version (frontend core/native.js BRIDGE_VERSION). */
+    const val VERSION = 2
+
+    /** What this app does when the page asks (docs/APP-MODE.md); Face-ID-style PIN unlock waits. */
+    val CAPABILITIES = listOf("haptic", "share")
+
+    /** One thing the page asked: a version-2 request for something this app does. */
+    data class Request(val id: Int, val cmd: String, val args: Map<String, String>)
+
+    /** Nil for anything else (the old [OPEN_SETTINGS] is taken apart, by [mayMessage]). */
+    fun parse(message: String?): Request? {
+        if (message == null || !message.startsWith("{") || message.length > 4096) return null
+        val json = runCatching { Json.parseToJsonElement(message).jsonObject }.getOrNull() ?: return null
+        if (json["v"]?.jsonPrimitive?.intOrNull != VERSION) return null
+        val id = json["id"]?.jsonPrimitive?.intOrNull ?: return null
+        val cmd = (json["cmd"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+        if (cmd != "hello" && cmd !in CAPABILITIES) return null
+        val args = (json["args"] as? JsonObject).orEmpty().mapNotNull { (key, value) ->
+            (value as? JsonPrimitive)?.takeIf { it.isString }?.let { key to it.content.take(1000) }
+        }.toMap()
+        return Request(id, cmd, args)
+    }
+
+    /** The answer the page reads in `HomeframeApp.onmessage`. */
+    fun reply(id: Int, ok: Boolean, result: JsonElement? = null, error: String? = null): String = buildJsonObject {
+        put("id", id)
+        put("ok", ok)
+        if (result != null) put("result", result)
+        if (error != null) put("error", error)
+    }.toString()
+
+    /** What `hello` answers: the version, the mode and the capabilities. */
+    fun hello(): JsonElement = buildJsonObject {
+        put("version", VERSION)
+        put("mode", "app")
+        put("capabilities", buildJsonArray { CAPABILITIES.forEach { add(JsonPrimitive(it)) } })
+    }
+
+    /** Whether a request comes from where Settings may: a server's own page itself, someone's own app. */
+    fun mayAsk(use: String, sourceOrigin: String?, isMainFrame: Boolean, servers: List<String>): Boolean =
+        isMainFrame && maySettings(use, sourceOrigin, servers)
 
     /** Whether a message the listener got opens Settings: the ask, from a server's own page itself. */
     fun mayMessage(use: String, message: String?, sourceOrigin: String?, isMainFrame: Boolean, servers: List<String>): Boolean =

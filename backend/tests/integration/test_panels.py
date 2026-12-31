@@ -270,7 +270,10 @@ def test_the_browser_heartbeat_is_the_browsers_subject_not_the_panels(provisione
     writes, and that merged timestamp is how a dead panel stayed green: the
     bedroom Pi was off the network for five days while a browser somewhere
     kept heartbeating, and the admin pill never blinked. Now the browser's
-    hello is recorded under its own name, and `online` waits for the keeper.
+    hello is recorded under its own name, and `online` waits for the keeper
+    once a panel has one (a browser screen with none is online by its page,
+    #395; a keeper gone silent is never covered for by a page:
+    test_panel_models.py).
     """
     admin, token, _url = provisioned
 
@@ -287,10 +290,11 @@ def test_the_browser_heartbeat_is_the_browsers_subject_not_the_panels(provisione
     # The browser was seen — under the browser's timestamp.
     assert listed["browser_last_seen"] is not None
     assert listed["screen_state"] == "on"
-    # But no agent has reported, so the panel is not online and the agent's
-    # health record is untouched: a page's numbers under `reported_at` would
-    # present themselves as the machine's testimony.
-    assert listed["online"] is False
+    # No agent has ever reported: a browser screen, online by its page
+    # (#395), as the admin's verdict already said. The agent's health record
+    # is untouched: a page's numbers under `reported_at` would present
+    # themselves as the machine's testimony.
+    assert listed["online"] is True
     assert listed["agent_last_seen"] is None
     assert listed["health"]["memory_mb"] is None
 

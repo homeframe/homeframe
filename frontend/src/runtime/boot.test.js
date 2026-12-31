@@ -24,6 +24,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openMediaDetail } from '../detail/media.js';
+import { detailScreens } from '../detail/more-info.js';
 import { bootRuntime, createMountGate, registerBuiltinWidgets } from './index.js';
 import { resetAlerts, setAlerts, visibleAlerts } from '../core/alerts.js';
 
@@ -825,7 +826,7 @@ describe('the dock under an active saver', () => {
     vi.useRealTimers();
   });
 
-  it('open waits for the wake; the carve-out stays a transport', () => {
+  it('open waits for the wake; the carve-out stays a transport', async () => {
     openMediaDetail.mockClear();
     vi.setSystemTime(new Date(2026, 6, 29, 14, 0));
     seedCache();
@@ -835,6 +836,8 @@ describe('the dock under an active saver', () => {
     const open = mountPoint.querySelector('.hd-dock__open');
     expect(open).not.toBeNull();
 
+    // The player's code is in already, as the idle prefetch has it by then (detail/more-info.js).
+    await detailScreens.load();
     deliver({ type: 'screensaver', state: 'on', mode: 'clock' });
     open.click();
     expect(openMediaDetail).not.toHaveBeenCalled();

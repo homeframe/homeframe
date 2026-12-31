@@ -16,6 +16,8 @@ enum TVScreen: Hashable {
     case wifi
     /// Jellyfin's and Emby's rows (#354) and Twitch's Live now (#343).
     case watch
+    /// Games with phones as controllers (#355): the shared game screen.
+    case games
 
     /// A screen by its name: a Top Shelf link, a server command, a debug launch argument.
     static func named(_ name: String, item: String? = nil) -> TVScreen? {
@@ -30,6 +32,7 @@ enum TVScreen: Hashable {
         case "kid_time": return .kidTime
         case "wifi": return .wifi
         case "watch": return .watch
+        case "games": return .games
         default: return nil
         }
     }
@@ -337,6 +340,26 @@ final class TVHouse: ObservableObject {
     func wifiCard() async -> WifiCard? {
         WifiCard(answer: await hub.request(["type": "tv_wifi"]))
     }
+
+    // MARK: games with phones as controllers (#355)
+
+    /// Open Games: where they count as a kid's TV time, the kid-time screen
+    /// comes first until someone may watch (Games.mayOpen).
+    func openGames(localNow: Date = Date()) {
+        if Games.mayOpen(countsAsTV: bundle.gamesTvTime, kidTime: kidTime, nowMs: kidServerNow(localNow)) {
+            show(.games)
+        } else {
+            show(.kidTime)
+        }
+    }
+
+    /// The game screen's address and ticket, asked for when it opens; nil when refused or unanswered.
+    func gameEntry() async -> GameEntry? {
+        Games.entry(Games.url(await hub.request(["type": Games.ask])), hub: server.hub)
+    }
+
+    /// A line to a game, through this TV's own transport.
+    func gameLink() -> GameLink { GameLink(transport: transport) }
 
     /// Read the Watch screen's rows from the server; a failed read keeps what was shown.
     func refreshWatch() async {

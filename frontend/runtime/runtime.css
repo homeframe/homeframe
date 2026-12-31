@@ -176,6 +176,9 @@
    Linked by the phone face's code when a phone mounts one (#321); the page
    held still under a sheet stays here, where it was. */
 /* on demand: @import './css/pages/phone.css'; */
+/* App mode: someone's own app (tabs, pages, list rows, bottom sheets), after the
+   phone page it restyles. Linked by the app face's code (pages/window-app.js). */
+/* on demand: @import './css/pages/app.css'; */
 @import './css/board/scroll-lock.css';
 /* Music mode: the house's one queue, full screen, over everything it opens
    from (the face, the dock, the window menu). */

@@ -75,7 +75,12 @@ const ADMIN_DIR = resolve(import.meta.dirname, '../../backend/homeframe/web/admi
 // (pages/window-reveal.js), a round trip after the board drew. Fetched beside
 // the bundle, a cold kitchen board showed about 350 ms sooner on the Wi-Fi and
 // CPU of a Pi (December 2026): 278.2 KB to 286.7 KB, 5.3 KB of headroom.
-const BUDGET_BYTES = 292 * 1024;
+// App mode (a person's phone as an app) then took start-up to 291.9 KB, on the line. Then
+// (#327) the light, speaker and group screens (detail/screens.js, opened by a
+// tap, fetched ahead in idle time; detail/more-info.js waits for them on a tap
+// that beats the prefetch): 291.9 KB to 285.8 KB, and the budget 292 KB to
+// 290 KB. Their styles stay at start, as the keyboard's: a cascade change.
+const BUDGET_BYTES = 290 * 1024;
 
 // The admin's whole JS and CSS, gzipped: loaded at once by a browser on a
 // laptop, so there is no start-up split, but it is held anyway so a heavy

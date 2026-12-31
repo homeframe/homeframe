@@ -90,7 +90,42 @@ export function installGlance(w) {
     // date it is isolated, so its words keep their order (format.js isolate;
     // a left-to-right page's line is unchanged).
     const greeting = previewPins().morning || (hhmm >= morning.from && hhmm < morning.until) ? ` · ${isolate(`Good morning${name ? `, ${name}` : ''}`)}` : '';
-    setText(dateNode, now.toLocaleDateString(formatLocale(), { weekday: 'long', month: 'long', day: 'numeric' }) + greeting);
+    const long = now.toLocaleDateString(formatLocale(), { weekday: 'long', month: 'long', day: 'numeric' }) + greeting;
+    // The short form is the date alone: it is said where there is no room.
+    const short = now.toLocaleDateString(formatLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+    if (long === dates.long && short === dates.short) return;
+    dates = { long, short };
+    fitDate();
+  }
+  /* The date, said both ways (paintClock). */
+  let dates = { long: '', short: '' };
+  /**
+   * The date as long as the day's first line leaves it room. In a theme's
+   * header strip (Clear, Mono) the clock, the date and the lines share one row,
+   * and at 1024 x 600 in larger text the long date took it all: the lines' box
+   * was 0 px wide and no line showed (#406). In turn: the long date (it may end
+   * in an ellipsis once the lines are gone, themes/window.css), the short one
+   * whole ("Thu, Dec 31"), then no date, until the first line has room for its
+   * icon and three letters' room (or all of its words). Where the date has a
+   * row of its own the long form stays.
+   */
+  function fitDate() {
+    setText(dateNode, dates.long);
+    dateNode.classList.remove('is-short');
+    dateNode.hidden = false;
+    const first = [...linesNode.children].find((node) => !node.hidden);
+    const words = first?.querySelector(':scope > span');
+    if (!words || !dates.short) return;
+    const d = dateNode.getBoundingClientRect();
+    const l = linesNode.getBoundingClientRect();
+    // Not laid out, or the date on a row of its own: the long form.
+    if (!d.height || !l.height || d.bottom <= l.top + 1 || l.bottom <= d.top + 1) return;
+    const cut = (node) => node.scrollWidth > node.clientWidth + 1;
+    if (!cut(dateNode) && !cut(words)) return;
+    setText(dateNode, dates.short);
+    dateNode.classList.add('is-short');
+    const em = parseFloat(globalThis.getComputedStyle?.(words).fontSize) || 16;
+    if (words.getBoundingClientRect().width + 1 < Math.min(words.scrollWidth, 3 * em)) dateNode.hidden = true;
   }
 
   function line(iconName, text, mark = '') {
@@ -153,6 +188,7 @@ export function installGlance(w) {
    * larger text: the weather alone under the hours, #388).
    */
   function fitGlance() {
+    fitDate();
     if (!fitHours()) {
       fitLines();
       return;

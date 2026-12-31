@@ -1,0 +1,1 @@
+- **Games on Apple TV (#376):** a Games tile opens the shared game screen, with phones as the controllers: the games to pick, the join code, the questions, the drawing and the scores, in the web screen's words. Where games count as TV time, who's watching comes first.

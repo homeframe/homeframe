@@ -363,7 +363,9 @@ fun HomeScreen(cfg: TvConfig, look: Look, activity: HomeActivity, visible: Boole
     // the focus exits below are written for the left-to-right layout; mirrored, Left and Right swap
     val rtl = isRtl()
     Column(Modifier.fillMaxSize().padding(vertical = SAFE_Y)) {
-        Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = SAFE_X)) {
+        // drawn over the rows under it: a chip that still runs past its column's foot (a doorbell's
+        // replies on a short screen) covers the posters, not the other way round (#399)
+        Row(Modifier.fillMaxWidth().weight(1f).zIndex(1f).padding(horizontal = SAFE_X)) {
             val showHero = hero != null && details.containsKey(hero)
             if (showHero) {
                 // the preview's buttons: Down goes to the tab row under them, Up and Left go nowhere

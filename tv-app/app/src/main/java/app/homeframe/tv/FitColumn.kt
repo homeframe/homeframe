@@ -30,21 +30,29 @@ object FitOrder {
         }
         return kept
     }
+
+    /** The offset that keeps a child [measured] px tall in a slot [slot] px high (its height once
+     *  held to the room) hanging from the slot's top: Compose centers one that is too tall. */
+    fun topAligned(measured: Int, slot: Int): Int = ((measured - slot) / 2).coerceAtLeast(0)
 }
 
 @Composable
 fun FitColumn(order: (count: Int) -> List<Int>, gap: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Layout(content, modifier) { measurables, c ->
-        val loose = Constraints(maxWidth = c.maxWidth)
-        val ps = measurables.map { it.measure(loose) }
+        // Each child gets at most the column's room, so one that can give (a camera chip's picture,
+        // AlertChip `fit`) ends above the rows under the column instead of running into them (#399).
+        val room = Constraints(maxWidth = c.maxWidth, maxHeight = c.maxHeight)
+        val ps = measurables.map { it.measure(room) }
         val g = gap.roundToPx()
-        val kept = FitOrder.keep(ps.map { it.height }, order(ps.size), c.maxHeight, g)
+        val kept = FitOrder.keep(ps.map { it.measuredHeight }, order(ps.size), c.maxHeight, g)
         val shown = ps.indices.filter { it in kept && ps[it].height > 0 }
         val w = (shown.maxOfOrNull { ps[it].width } ?: 0).coerceIn(c.minWidth, c.maxWidth)
         val h = (shown.sumOf { ps[it].height } + g * (shown.size - 1).coerceAtLeast(0)).coerceIn(c.minHeight, c.maxHeight)
         layout(w, h) {
             var y = 0
-            for (i in shown) { ps[i].place(w - ps[i].width, y); y += ps[i].height + g }
+            // one that can't give and is still taller hangs down from its top, as it always did
+            // (Compose would center it, over the cards above); Home draws this column over the rows
+            for (i in shown) { ps[i].place(w - ps[i].width, y + FitOrder.topAligned(ps[i].measuredHeight, ps[i].height)); y += ps[i].height + g }
         }
     }
 }

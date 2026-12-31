@@ -8,7 +8,7 @@ trusting that the code meant well.
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -860,7 +860,10 @@ def test_a_ws_heartbeat_is_the_browsers_evidence_not_the_panels(
     It writes `browser_last_seen` — real evidence, shown in the admin — and
     nothing the keeper owns: uvicorn's transport pings kept a frozen page's
     socket "connected" for days, so nothing that rides this socket may feed
-    `is_online`. A panel whose only sign of life is its browser is offline.
+    `is_online` for a panel with a keeper. A panel no keeper ever spoke for
+    is a browser screen, and its page's own ping (a frame the page sends, not
+    the transport's) is what online means there (#395); a keeper's silence is
+    never covered for by the page (test_panel_models.py).
     """
     connect_ha(admin_client, ha)
     make_dashboard(admin_client, ["light.kitchen_main"])
@@ -886,7 +889,11 @@ def test_a_ws_heartbeat_is_the_browsers_evidence_not_the_panels(
     kiosk = ctx.panels.get("kiosk")
     assert kiosk.browser_last_seen is not None
     assert kiosk.agent_last_seen is None
-    assert kiosk.is_online is False
+    assert kiosk.is_online is True
+    # Once its agent has spoken, the page no longer counts: silent agent, offline.
+    day_ago = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    ctx.panels.update("kiosk", {"agent_last_seen": day_ago})
+    assert ctx.panels.get("kiosk").is_online is False
 
 
 @pytest.mark.adversarial

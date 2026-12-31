@@ -61,6 +61,7 @@ import { setIntercomCall } from '../core/intercom.js';
 import { setMusicAccess } from '../core/music-access.js';
 import { setNowPlayingShown } from '../core/now-playing-pref.js';
 import { setWifiCard } from '../core/wifi-card.js';
+import { primePhone } from '../pages/window-phone-lazy.js';
 
 // The boot's parts are boot-*.js, sizing.js and mountgate.js; what main.js and
 // the tests import from the runtime is still imported from here.
@@ -91,11 +92,13 @@ export function registerBuiltinWidgets() {
 
 export function bootRuntime({
   mountPoint, dashboardId, pageId = null, allowedEmbedHosts = [], panelId = null, build = null,
-  previewTheme = null,
+  previewTheme = null, phone = null,
 }) {
   // The admin's picture of a board reads the board, not what a screen shows its people.
   const api = previewPins().preview ? quietForPreview(createApi()) : createApi();
   const frigate = createFrigateApi();
+  // A phone's face, asked for before the board is drawn rather than after (#327).
+  if (phone) primePhone({ ...phone, api });
   // One manager per panel: the concurrent-stream cap is a panel-wide budget
   // (NFR-3), which no individual widget can enforce.
   const streams = new StreamManager();

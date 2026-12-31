@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => ({
   showUndo: vi.fn(),
   download: vi.fn(),
   galleryFolder: vi.fn(),
+  appLayouts: vi.fn(),
+  resetAppLayout: vi.fn(),
 }));
 vi.mock('../../api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../api')>();
@@ -63,6 +65,16 @@ const STAGED: StagedPackage = {
 };
 
 beforeEach(() => {
+  mocks.appLayouts.mockResolvedValue({
+    layouts: [
+      { key: 'person_sam', account: 'sam', name: 'Sam', kid: false, stored: true, template: 'home',
+        tabs: [{ kind: 'home', title: '', sections: ['status'] }, { kind: 'music', title: '', sections: ['nowplaying'] }], favorites: 3 },
+      { key: 'person_alex', account: 'alex', name: 'Alex', kid: true, stored: false, template: 'kid',
+        tabs: [{ kind: 'home', title: '', sections: ['chores'] }], favorites: 0 },
+    ],
+    templates: [{ id: 'away', name: 'Away', description: 'Doors first.', tabs: ['home', 'cameras'] }],
+  });
+  mocks.resetAppLayout.mockResolvedValue({ ok: true, reset: true });
   mocks.boardTemplates.mockResolvedValue({
     templates: [
       entry({}),
@@ -268,5 +280,20 @@ describe('the gallery', () => {
     render(<Templates route={['templates']} go={go} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Browse the gallery' }));
     expect(go).toHaveBeenLastCalledWith('gallery');
+  });
+});
+
+describe('the phone app layouts (Design → Templates)', () => {
+  it('lists each person’s app and resets one that was changed, after asking', async () => {
+    mocks.confirm.mockResolvedValue(true);
+    render(<Templates route={['templates']} go={() => {}} />);
+    expect(await screen.findByText('Sam')).toBeTruthy();
+    expect(screen.getByText('Home · Music — 3 favorites')).toBeTruthy();
+    expect(screen.getByText('Home · Cameras')).toBeTruthy();
+    const [samReset, alexReset] = screen.getAllByRole('button', { name: 'Reset' });
+    expect((alexReset as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(samReset!);
+    await waitFor(() => expect(mocks.resetAppLayout).toHaveBeenCalledWith('person_sam'));
+    expect(await screen.findByText(/app is back to the default/)).toBeTruthy();
   });
 });

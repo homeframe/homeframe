@@ -2,10 +2,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { detailScreens } from '../detail/more-info.js';
 import widget, {
   captionFor, normaliseEntities, summarise, summaryText,
 } from './entity-group.js';
+
+// The group's screen, in as the idle prefetch has it (detail/more-info.js, #327).
+beforeAll(() => detailScreens.load());
 
 /** The module's own text: the strip rung is declared in CSS, so the fit
  *  vocabulary may appear exactly once in the widget — the figure the taller

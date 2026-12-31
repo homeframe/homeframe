@@ -169,6 +169,8 @@ if (config.surface === 'send') {
       build: config.build ?? null,
       // The theme an admin's preview wears, written into the page (api/runtime.py).
       previewTheme: config.preview_theme ?? null,
+      // A phone's board (api/runtime.py `phone_boot`): its face is asked for now, its app layout with it.
+      phone: config.phone ?? null,
     });
     clearAttempts();
     // What most screens never show at start (music mode's screen, the kitchen's

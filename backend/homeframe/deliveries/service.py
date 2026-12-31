@@ -275,6 +275,16 @@ class DeliveriesService:
             cached = None
         return [c.name for c in cached or [] if getattr(c, "enabled", True)]
 
+    def _frigate_zones(self) -> dict[str, str]:
+        """Frigate's zones, each to its camera: a zone's package sensor is that camera's."""
+        frigate = getattr(self._ctx, "frigate", None)
+        try:
+            cached = frigate.cached_cameras() if frigate is not None else None
+        except Exception:  # noqa: BLE001 - no Frigate is no zones
+            cached = None
+        return {zone: c.name for c in cached or [] if getattr(c, "enabled", True)
+                for zone in getattr(c, "zones", ()) or ()}
+
     def _entities(self) -> list[Any]:
         snapshot = getattr(getattr(self._ctx, "registry", None), "snapshot", None)
         return list((getattr(snapshot, "entities", None) or {}).values())
@@ -283,7 +293,8 @@ class DeliveriesService:
         """The sources as the settings and Home Assistant's registry say now."""
         settings = self.settings()
         return src.discover(self._entities(), picked=settings["picked"],
-                            ignored=settings["ignored"], frigate=self._frigate_names())
+                            ignored=settings["ignored"], frigate=self._frigate_names(),
+                            zones=self._frigate_zones())
 
     def _house_weather(self, entities: list[Any]) -> str:
         ids = sorted(e.entity_id for e in entities if e.domain == "weather")
@@ -599,7 +610,10 @@ class DeliveriesService:
         camera = (porch or {}).get("camera") or ""
         place = (porch or {}).get("place") or ""
         self._find_event(camera, (porch or {}).get("since"))
-        if before is not None and on_now - before and settings["alert_porch"]:
+        # One alert a visit: another sensor turning on while one is still on is
+        # the same package seen by a second camera, or by a zone of the camera
+        # (a real house has both: two cameras and two zones on one porch).
+        if before is not None and not before and settings["alert_porch"]:
             title = words.say(tag, "porch")
             self._raise(PORCH_KEY, title, place, camera=camera)
             if settings["phones"]:
@@ -712,7 +726,8 @@ class DeliveriesService:
             found = []
         settings = self.settings()
         ignored = set(settings["ignored"])
-        everything = src.discover(self._entities(), frigate=self._frigate_names())
+        everything = src.discover(self._entities(), frigate=self._frigate_names(),
+                                  zones=self._frigate_zones())
         return {
             "on": self.on(),
             "sources": [s.public() for s in found],

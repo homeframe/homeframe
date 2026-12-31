@@ -23,12 +23,9 @@ import { NAME, el, icon as iconEl, resolvePicture } from '../core/dom.js';
 import { friendlyName, isUnavailable, isolate } from '../core/format.js';
 import { ICONS } from '../core/icons.js';
 import { motionProfile } from '../core/motion.js';
-import { groupOf, playerPhase, speakersFor } from '../core/playing.js';
-// A module cycle on purpose: the dock already imports `progressOf`/`groupOf`
-// from here, and both files use the other's exports strictly inside function
-// bodies, which ESM resolves without ordering hazards. The alternative was a
-// second copy of the stale-position arithmetic, which is how two progress
-// lines drift apart.
+import { groupOf, playerPhase, progressOf, speakersFor } from '../core/playing.js';
+// The dock's stale-position arithmetic, shared rather than copied: two copies
+// are how two progress lines drift apart.
 import { liveProgressOf } from '../runtime/nowplaying.js';
 import { createSlider } from '../core/slider.js';
 import { openMusicSearch } from '../pages/music-lazy.js';
@@ -49,19 +46,9 @@ export function supports(state, feature) {
   return Number.isFinite(bits) ? Boolean(bits & feature) : false;
 }
 
-// `groupOf` moved to core/playing.js (C2-core), where the one answer to "which
-// rooms" lives. It is re-exported here because runtime/nowplaying.js:28 imports
-// it from this path and that file belongs to another lane this week; batch 1a
-// repoints it and deletes this line.
-export { groupOf };
-
-export function progressOf(state) {
-  const attributes = state?.attributes ?? {};
-  const duration = attributes.media_duration;
-  const position = attributes.media_position;
-  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return null;
-  return Math.min(1, Math.max(0, position / duration));
-}
+// `groupOf` and `progressOf` live in core/playing.js: the dock and the tile
+// read them at start, and this screen loads on demand (more-info.js, #327).
+export { groupOf, progressOf };
 
 export function formatTime(seconds) {
   if (!Number.isFinite(seconds) || seconds < 0) return '';

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { join, resolve } from 'node:path';
-import { GROUPS, groupSheets, preloadFirst, runtimeChunks } from './runtime-chunks.js';
+import { GROUPS, groupSheets, partsManifest, preloadFirst, runtimeChunks } from './runtime-chunks.js';
 
 // Wherever the tree is checked out: the image builds it in /build (deploy/Dockerfile).
 const SRC = resolve(import.meta.dirname, '../src');
@@ -138,5 +138,28 @@ describe('groupSheets', () => {
       'assets/runtime-loose001.js': js('loose', 'assets/runtime-loose001.js', '"runtime-BBBBBBBB.css";"runtime-AAAAAAAB.css"'),
     };
     expect(run(bundle)).toEqual([]);
+  });
+});
+
+describe('partsManifest', () => {
+  const chunk = (fileName, moduleIds, imports = [], code = '', extra = {}) => ({ type: 'chunk', fileName, moduleIds, imports, code, isEntry: false, name: 'x', ...extra });
+  it("names a phone's face, what it imports and its sheets, never the start-up file or the card's (#327)", () => {
+    const bundle = {
+      'assets/runtime-main.js': chunk('assets/runtime-main.js', [resolve(SRC, '..', 'runtime', 'main.js')], [], '', { name: 'runtime' }),
+      'assets/runtime-first.js': chunk('assets/runtime-first.js', [at('pages/window-nowplaying.js')], [], '', { name: 'first' }),
+      'assets/runtime-pages.js': chunk('assets/runtime-pages.js', [at('pages/window-phone.js')],
+        ['assets/runtime-main.js', 'assets/runtime-sheets.js', 'assets/runtime-first.js'], 'new URL("runtime-phone001.css",import.meta.url)'),
+      'assets/runtime-sheets.js': chunk('assets/runtime-sheets.js', [at('pages/window-sheets.js')], ['assets/runtime-main.js']),
+      'assets/runtime-appface.js': chunk('assets/runtime-appface.js', [at('pages/window-app.js')], ['assets/runtime-pages.js', 'assets/runtime-main.js']),
+      'assets/runtime-appword.js': chunk('assets/runtime-appword.js', [at('pages/window-app-words.js')]),
+      'assets/runtime-phone001.css': { type: 'asset', fileName: 'assets/runtime-phone001.css' },
+    };
+    const emitted = [];
+    partsManifest().generateBundle.call({ emitFile: (file) => emitted.push(file) }, {}, bundle);
+    expect(JSON.parse(emitted[0].source)).toEqual({
+      phone: ['assets/runtime-pages.js', 'assets/runtime-sheets.js', 'assets/runtime-phone001.css'],
+      app: ['assets/runtime-appface.js', 'assets/runtime-appword.js'],
+    });
+    expect(emitted[0].fileName).toBe('parts.json');
   });
 });

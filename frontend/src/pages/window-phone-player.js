@@ -103,8 +103,12 @@ function wallVideoIn(states) {
   return found[0] ?? null;
 }
 
-/** @param {object} w the window face's shared state (pages/window.js) */
-export function createMiniPlayer(w) {
+/**
+ * @param {object} w the window face's shared state (pages/window.js)
+ * @param {{ onOpen?: () => boolean }} [options] app mode (window-app.js): a tap opens its
+ *   own Now playing page instead of music mode, when `onOpen` says it did
+ */
+export function createMiniPlayer(w, { onOpen = null } = {}) {
   const controller = createMusicModeController({ api: w.live.api, notify: (text) => w.showNote?.(text, 'warning') });
   const art = el('span', { class: 'hd-ph-mini__art', attrs: { 'aria-hidden': 'true' }, children: [iconEl(ICONS.music ?? ICONS.sensor)] });
   const title = el('b', { class: 'hd-ph-mini__title', attrs: { ...NAME } });
@@ -230,10 +234,11 @@ export function createMiniPlayer(w) {
   function openPlayer() {
     // A wall video's own sheet (title, seek, volume), not the music player.
     if (source?.kind === 'wall') { w.openMedia?.(source.entity); return; }
+    if (onOpen?.()) return;
     openMusicMode(...playerRequest());
   }
   // Built ahead while the finger is still on the bar (./music-mode/intent.js).
-  musicModePress(open, () => (source?.kind === 'wall' ? null : playerRequest()));
+  if (!onOpen) musicModePress(open, () => (source?.kind === 'wall' ? null : playerRequest()));
 
   const stop = onMusicMode(() => paint());
   // The words of the screen's language, when they are not English.

@@ -32,6 +32,23 @@ def test_online_believes_the_keeper_not_the_browser() -> None:
     assert fresh_agent.is_online is True
 
 
+def test_a_browser_screen_is_online_while_its_page_checks_in() -> None:
+    # Paired by code in a browser (#395): no agent ever spoke, so the page is
+    # all there is, and the API said `online: false` while its board was up.
+    from homeframe.models.panel import AndroidHealth, Panel, PanelHealth
+
+    assert Panel(id="hall", name="Hall", browser_last_seen=stamp()).is_online is True
+    assert Panel(id="hall", name="Hall", browser_last_seen=stamp(minutes=5)).is_online is False
+    assert Panel(id="hall", name="Hall").is_online is False
+    # Anything that has had a keeper never falls back to its page.
+    assert Panel(id="pi", name="Pi", health=PanelHealth(agent_version="1.0"),
+                 browser_last_seen=stamp()).is_online is False
+    assert Panel(id="tab", name="Tab", android=AndroidHealth(platform="android"),
+                 browser_last_seen=stamp()).is_online is False
+    assert Panel(id="hall", name="Hall", kind="fully", fully_host="tablet.local",
+                 browser_last_seen=stamp()).is_online is False
+
+
 def test_a_fully_panel_is_judged_by_its_bridge_polls() -> None:
     # A tablet has no agent; the bridge stands in and records under the same
     # subject, so one derivation is correct for both kinds — an `is_online`

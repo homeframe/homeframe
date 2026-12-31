@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { api, ApiError, type TemplateEntry } from '../../api';
+import { api, ApiError, type AppLayoutEntry, type AppTemplateEntry, type TemplateEntry } from '../../api';
 import { Button, Chip, EmptyState, Status } from '../ui/ad';
 import { confirmDialog } from '../ui/confirm';
 import { RESTORED_EVENT, showUndo } from '../ui/UndoToast';
@@ -147,6 +147,82 @@ function Gallery({ go }: { go: (path: string) => void }) {
           </section>
         </>
       )}
+      <AppLayouts />
     </div>
+  );
+}
+
+const TAB_KINDS = new Set(['home', 'rooms', 'music', 'cameras', 'security', 'inbox', 'custom']);
+
+/** The phone app's layouts: the starting ones, then each person's with a Reset. */
+function AppLayouts() {
+  const [data, setData] = useState<{ layouts: AppLayoutEntry[]; templates: AppTemplateEntry[] } | null>(null);
+  const [status, setStatus] = useState<{ tone: 'busy' | 'ok' | 'error'; message: string } | null>(null);
+  const load = useCallback(() => {
+    api.appLayouts().then(setData).catch((error: ApiError) => setStatus({ tone: 'error', message: error.message }));
+  }, []);
+  useEffect(load, [load]);
+
+  const reset = async (entry: AppLayoutEntry) => {
+    if (!(await confirmDialog({
+      title: t('admin.templates.appResetAsk', { name: isolate(entry.name) }),
+      body: t('admin.templates.appResetBody'),
+      action: t('admin.templates.appReset'),
+    }))) return;
+    try {
+      await api.resetAppLayout(entry.key);
+      setStatus({ tone: 'ok', message: t('admin.templates.appResetDone', { name: isolate(entry.name) }) });
+      load();
+    } catch (error) {
+      setStatus({ tone: 'error', message: (error as ApiError).message });
+    }
+  };
+
+  const tabs = (kinds: { kind: string; title?: string }[]) => kinds.map((tab) => tab.title || (TAB_KINDS.has(tab.kind) ? t(`admin.templates.tab.${tab.kind}`) : tab.kind)).join(' · ');
+
+  return (
+    <section className="grid min-w-0 gap-sm" aria-labelledby="templates-app">
+      <h2 id="templates-app" className="m-0 text-md font-[650]">{t('admin.templates.appTitle')}</h2>
+      <p className="hda-pagehead__hint m-0 max-w-[65ch]">{t('admin.templates.appHint')}</p>
+      {status && <Status status={status} />}
+      {data && (
+        <>
+          <h3 className="m-0 text-sm font-[650]">{t('admin.templates.appPeople')}</h3>
+          {data.layouts.length === 0 ? <p className="hda-empty m-0">{t('admin.templates.appNobody')}</p> : (
+            <ul className="hda-rows border-t border-rule">
+              {data.layouts.map((entry) => (
+                <li key={entry.key} className="hda-rowitem grid-cols-[minmax(0,1fr)_auto] items-start gap-lg py-md max-[720px]:grid-cols-1">
+                  <div className="grid min-w-0 gap-xs">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-sm gap-y-xs">
+                      <h4 className={NAME} dir="auto">{entry.name}</h4>
+                      <Chip tone="idle">{entry.stored ? t('admin.templates.appOwn') : t('admin.templates.appDefault')}</Chip>
+                      {entry.kid ? <Chip tone="idle">{t('admin.templates.appKid')}</Chip> : null}
+                    </div>
+                    <p className="m-0 text-sm text-ink-2" dir="auto">
+                      {tabs(entry.tabs)} — {t('admin.templates.appFavorites', { count: entry.favorites })}
+                    </p>
+                  </div>
+                  <div className="hda-rowitem__actions self-start pt-px max-[720px]:justify-start">
+                    <Button size="sm" variant="quiet" disabled={!entry.stored} onClick={() => void reset(entry)}>
+                      {t('admin.templates.appReset')}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <h3 className="m-0 text-sm font-[650]">{t('admin.templates.appStarting')}</h3>
+          <ul className="hda-rows border-t border-rule">
+            {data.templates.map((entry) => (
+              <li key={entry.id} className="hda-rowitem grid min-w-0 gap-xs py-md">
+                <h4 className={NAME}>{entry.name}</h4>
+                <p className="m-0 max-w-[65ch] text-sm text-ink-2">{entry.description}</p>
+                <p className="m-0 text-sm text-ink-2">{tabs(entry.tabs.map((kind) => ({ kind })))}</p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

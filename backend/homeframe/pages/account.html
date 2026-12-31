@@ -19,7 +19,8 @@
   <p class="sub">You’re signed in as <strong>__NAME__</strong>.</p>
   <p class="error" id="err" role="alert" hidden></p>
   <p class="ok" id="ok" role="status" hidden></p>
-  <input type="text" name="username" autocomplete="username" value="__ID__" hidden>
+  <!-- For the password manager: which account the new password is for. -->
+  <input type="text" name="username" autocomplete="username" value="__ID__" aria-label="Username" hidden>
   <label>Current password
     <input id="p0" type="password" autocomplete="current-password" required>
   </label>

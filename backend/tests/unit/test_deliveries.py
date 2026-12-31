@@ -88,6 +88,19 @@ def test_a_cameras_package_sensor_is_the_door_with_its_camera() -> None:
     assert found["binary_sensor.porch_package_detected"].name == "Porch"
 
 
+def test_a_frigate_zones_package_sensor_is_the_cameras_with_the_zone() -> None:
+    # A real house (#372): Frigate makes `<zone>_package_occupancy` for each zone too.
+    zone = entity("binary_sensor.porch_area_package_occupancy", "frigate",
+                  device_class="occupancy", name="Porch Area Package occupancy")
+    found = {s.entity_id: s for s in src.discover(
+        [*PORCH, zone], frigate=["front_door"], zones={"porch_area": "front_door"})}
+    assert found["binary_sensor.porch_area_package_occupancy"].camera == "front_door"
+    assert found["binary_sensor.porch_area_package_occupancy"].name == "Porch Area"
+    # A zone Frigate does not list for any camera: no camera, not a guess.
+    stray = entity("binary_sensor.gate_package_occupancy", "frigate", device_class="occupancy")
+    assert src.discover([stray], frigate=["front_door"])[0].camera == ""
+
+
 def test_ignored_ones_are_left_out_and_a_pick_wins() -> None:
     picked = [{"entity_id": "sensor.ups_today", "role": "coming", "name": "UPS"},
               {"entity_id": "sensor.17track_in_transit", "role": "coming", "name": ""},
@@ -582,3 +595,33 @@ def test_a_home_assistant_cameras_package_is_its_snapshot(made) -> None:
     run(service.refresh())
     assert service.view()["porch"]["snapshot"] == "/api/ha-camera/snapshot/camera.porch_high"
     assert ctx.frigate.asked == [], "Frigate is not asked of Home Assistant's camera"
+
+
+def test_a_second_camera_seeing_the_same_package_is_not_a_second_alert(made, monkeypatch) -> None:
+    # A real house (#372): two cameras and two zones on one porch, which turn on
+    # a tick apart; the door is told once a visit, and the phones once.
+    service, ctx, clock = made
+    messages = Messages()
+    monkeypatch.setattr(DeliveriesService, "_messages", lambda self: messages)
+    monkeypatch.setattr(DeliveriesService, "_phone_people", lambda self: ["person.sam"])
+    run(service.save_settings({"alert_porch": True, "phones": True}))
+    door = "binary_sensor.front_door_package_occupancy"
+    porch = "binary_sensor.porch_package_detected"
+    put(ctx, door, "off")
+    put(ctx, porch, "off")
+    run(service.evaluate())
+    put(ctx, door, "on", changed=clock["now"])
+    run(service.evaluate())
+    clock["now"] += 5
+    put(ctx, porch, "on", changed=clock["now"])
+    run(service.evaluate())
+    told = [r for r in service.raised if r[0] == PORCH_KEY]
+    assert len(told) == 1
+    assert [m["text"] for m in messages.sent] == ["A package is at the door"]
+    # Brought in, then a new one: told again.
+    put(ctx, door, "off")
+    put(ctx, porch, "off")
+    run(service.evaluate())
+    put(ctx, porch, "on", changed=clock["now"])
+    run(service.evaluate())
+    assert len([r for r in service.raised if r[0] == PORCH_KEY]) == 2

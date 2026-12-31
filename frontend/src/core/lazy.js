@@ -4,8 +4,8 @@
  * NFR-2 caps what a panel loads at start (frontend/scripts/check-bundle-budget.mjs),
  * and the runtime is one chunk on purpose: extra requests cost a Pi more than
  * the bytes they save. A feature that is only ever opened by a person (music
- * mode's screen, the kitchen's recipe book and meal plan, the generic detail
- * screen, the calendar and its event editor, the music page, the media center,
+ * mode's screen, the kitchen's recipe book and meal plan, the detail screens
+ * (a light's, a speaker's, a group's and the generic one), the calendar and its event editor, the music page, the media center,
  * the bedside's and the menu's rarer sheets, a task's details, a room's sheets,
  * the timer's sheet, music mode's open, the on-screen keyboard's keys), only
  * once a camera goes live (its player), or only once a screen rests (the ambient and photo faces), is the

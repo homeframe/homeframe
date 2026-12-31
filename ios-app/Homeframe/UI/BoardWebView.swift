@@ -1,4 +1,6 @@
+import PhotosUI
 import SwiftUI
+import UIKit
 import WebKit
 
 /// The board, full screen: a web view with nothing of a browser around it.
@@ -62,7 +64,7 @@ struct BoardWebView: UIViewRepresentable {
     }
 
     final class Coordinator: NSObject, WKNavigationDelegate, UIGestureRecognizerDelegate,
-                             WKScriptMessageHandler {
+                             WKScriptMessageHandler, PHPickerViewControllerDelegate {
         struct Load: Equatable {
             var url: URL?
             var reloads: Int
@@ -90,7 +92,87 @@ struct BoardWebView: UIViewRepresentable {
             guard message.name == AppBridge.handler, message.frameInfo.isMainFrame,
                   AppBridge.maySettings(use: parent.use, page: message.webView?.url?.absoluteString,
                                         servers: parent.servers) else { return }
-            parent.onSettings()
+            if (message.body as? String) == "settings" { return parent.onSettings() }
+            guard let request = AppBridge.Request.parse(message.body), let view = message.webView else { return }
+            answer(request, in: view)
+        }
+
+        /// What the page asked (frontend core/native.js): one answer per request, always.
+        private func answer(_ request: AppBridge.Request, in view: WKWebView) {
+            let done = { (ok: Bool, result: [String: Any]?, error: String?) in
+                view.evaluateJavaScript(AppBridge.reply(id: request.id, ok: ok, result: result, error: error))
+            }
+            switch request.cmd {
+            case "hello":
+                done(true, AppBridge.hello, nil)
+            case "haptic":
+                let style: UIImpactFeedbackGenerator.FeedbackStyle =
+                    request.args["style"] == "medium" ? .medium : request.args["style"] == "heavy" ? .heavy : .light
+                UIImpactFeedbackGenerator(style: style).impactOccurred()
+                done(true, nil, nil)
+            case "share":
+                var items: [Any] = []
+                if let text = request.args["text"], !text.isEmpty { items.append(text) }
+                if let link = request.args["url"], let url = URL(string: link),
+                   url.scheme == "https" || url.scheme == "http" { items.append(url) }
+                guard !items.isEmpty, let top = Self.top(of: view) else { return done(false, nil, "nothing") }
+                let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+                sheet.popoverPresentationController?.sourceView = view
+                sheet.completionWithItemsHandler = { _, completed, _, _ in done(completed, nil, completed ? nil : "cancelled") }
+                top.present(sheet, animated: true)
+            case "photo":
+                guard picking == nil, let top = Self.top(of: view) else { return done(false, nil, "busy") }
+                var config = PHPickerConfiguration()
+                config.filter = .images
+                config.selectionLimit = 1
+                let picker = PHPickerViewController(configuration: config)
+                picker.delegate = self
+                picking = (request.id, view)
+                top.present(picker, animated: true)
+            default:
+                done(false, nil, "unsupported")
+            }
+        }
+
+        /// The photo picker's request waiting for its answer.
+        private var picking: (id: Int, view: WKWebView)?
+
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            picker.dismiss(animated: true)
+            guard let (id, view) = picking else { return }
+            picking = nil
+            let send = { (script: String) in DispatchQueue.main.async { view.evaluateJavaScript(script) } }
+            guard let item = results.first?.itemProvider, item.canLoadObject(ofClass: UIImage.self) else {
+                return send(AppBridge.reply(id: id, ok: false, error: "cancelled"))
+            }
+            item.loadObject(ofClass: UIImage.self) { object, _ in
+                // A phone's photo is large: sent as a JPEG of at most 2048 px, as Send a photo keeps it.
+                guard let image = object as? UIImage, let data = Self.jpeg(image, longest: 2048) else {
+                    return send(AppBridge.reply(id: id, ok: false, error: "unreadable"))
+                }
+                send(AppBridge.reply(id: id, ok: true, result: [
+                    "data": data.base64EncodedString(), "name": "photo.jpg", "type": "image/jpeg",
+                ]))
+            }
+        }
+
+        private static func jpeg(_ image: UIImage, longest: CGFloat) -> Data? {
+            let size = image.size
+            let scale = min(1, longest / max(size.width, size.height, 1))
+            let target = CGSize(width: size.width * scale, height: size.height * scale)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let drawn = UIGraphicsImageRenderer(size: target, format: format).image { _ in
+                image.draw(in: CGRect(origin: .zero, size: target))
+            }
+            return drawn.jpegData(compressionQuality: 0.85)
+        }
+
+        /// The screen over the board, to show a system sheet from.
+        private static func top(of view: UIView) -> UIViewController? {
+            var top = view.window?.rootViewController
+            while let shown = top?.presentedViewController { top = shown }
+            return top
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,

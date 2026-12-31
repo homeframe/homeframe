@@ -35,6 +35,26 @@ export interface PackageOrigin {
   by: string;
 }
 
+/** Someone's phone app layout as the admin lists it (backend api/app_layout.py). */
+export interface AppLayoutEntry {
+  key: string;
+  account: string;
+  name: string;
+  kid: boolean;
+  stored: boolean;
+  template: string;
+  tabs: { kind: string; title: string; sections: string[] }[];
+  favorites: number;
+}
+
+/** A starting layout: its tabs by kind. */
+export interface AppTemplateEntry {
+  id: string;
+  name: string;
+  description: string;
+  tabs: string[];
+}
+
 export interface TemplateEntry extends PackageSummary {
   builtin: boolean;
   origin: PackageOrigin | null;
@@ -146,6 +166,10 @@ const staged = (token: string, what: string) => `/api/packages/staged/${encodeUR
 
 export const packagesApi = {
   boardTemplates: () => request<{ templates: TemplateEntry[] }>('GET', '/api/packages/templates'),
+  /** Each person's phone app layout and the starting ones (backend api/app_layout.py). */
+  appLayouts: () => request<{ layouts: AppLayoutEntry[]; templates: AppTemplateEntry[] }>('GET', '/api/app/layouts'),
+  resetAppLayout: (key: string) =>
+    request<{ ok: boolean; reset: boolean }>('DELETE', `/api/app/layouts/${encodeURIComponent(key)}`),
   uninstallTemplate: (id: string) =>
     request<{ sentence: string; kept_boards: string[]; undo: string[] }>(
       'DELETE', `/api/packages/templates/${encodeURIComponent(id)}`),

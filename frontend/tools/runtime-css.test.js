@@ -104,6 +104,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'pages/chores.css',
       'pages/alarms-sheet.css',
       'pages/phone.css',
+      'pages/app.css',
       'pages/music-mode-screen.css',
       'board/wall-drawing.css',
       'pages/sports.css',

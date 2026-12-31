@@ -63,6 +63,21 @@ final class UseTests: XCTestCase {
         XCTAssertFalse(AppBridge.maySettings(use: .personal, page: nil, servers: servers))
         XCTAssertTrue(AppBridge.script.contains("window.HomeframeApp"))
         XCTAssertTrue(AppBridge.script.contains("openSettings"))
+        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo']"))
+    }
+
+    func testTheBridgeTakesOnlyVersionTwoRequestsForWhatTheAppCanDo() {
+        XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":7,"cmd":"haptic","args":{"style":"light"}}"#),
+                       AppBridge.Request(id: 7, cmd: "haptic", args: ["style": "light"]))
+        XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"hello"}"#)?.cmd, "hello")
+        XCTAssertNil(AppBridge.Request.parse(#"{"v":1,"id":1,"cmd":"haptic"}"#))
+        XCTAssertNil(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"biometric"}"#))
+        XCTAssertNil(AppBridge.Request.parse("settings"))
+        XCTAssertNil(AppBridge.Request.parse(42))
+        let answer = AppBridge.reply(id: 3, ok: false, error: "</script>'\"")
+        XCTAssertTrue(answer.hasPrefix("window.__homeframeNative && window.__homeframeNative({"))
+        // The page's own words come back JSON-encoded: they cannot close the script.
+        XCTAssertTrue(answer.contains(#"<\/script>"#))
     }
 
     func testTheAdminsQrCode() {

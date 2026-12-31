@@ -358,3 +358,18 @@ def test_a_tv_that_chose_cameras_plays_only_those_of_home_assistants(admin_clien
     assert tv.get("/api/tv/config", headers=key).json()["config"]["cameras"] == ["camera.garage"]
     assert tv.get("/api/tv/frigate/camera.garage/live.m3u8", headers=key).status_code == 200
     assert tv.get("/api/tv/frigate/camera.front_door/live.m3u8", headers=key).status_code == 404
+
+
+def test_with_frigate_a_home_assistant_cameras_alert_plays_live(admin_client, monkeypatch):
+    # #397: a house with Frigate, whose TVs choose among Frigate's cameras; a Home
+    # Assistant camera reaches one only by an alert (its still it already had), and its
+    # live video was refused as "not shown". It plays now, as its still does.
+    tv, key = _signed_in(admin_client, monkeypatch, cameras=["porch"])
+    ha = HALive()
+    monkeypatch.setattr(defaults, "_ha_cameras", ha)
+    r = tv.get("/api/tv/frigate/camera.front_door/live.m3u8", headers=key)
+    assert r.status_code == 200 and 'URI="live/init.mp4"' in r.text
+    assert tv.get("/api/tv/frigate/camera.front_door/live/4.2.m4s", headers=key).status_code == 200
+    assert tv.get("/api/tv/frigate/camera.front_door/live.m3u8").status_code == 401
+    assert [a[:2] for a in ha.asked] == [("playlist", "camera.front_door"),
+                                         ("piece", "camera.front_door")]

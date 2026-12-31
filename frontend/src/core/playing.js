@@ -355,3 +355,12 @@ export function entityFor(maId, players, { scope = null, states = null } = {}) {
   if (players instanceof Map) return players.get(maId) ?? null;
   return entityIndex(players, scope, states).index.get(maId) ?? null;
 }
+
+/** How far through the track `state` (a media_player) is, 0..1, or null when it does not say. */
+export function progressOf(state) {
+  const attributes = state?.attributes ?? {};
+  const duration = attributes.media_duration;
+  const position = attributes.media_position;
+  if (!Number.isFinite(duration) || duration <= 0 || !Number.isFinite(position)) return null;
+  return Math.min(1, Math.max(0, position / duration));
+}

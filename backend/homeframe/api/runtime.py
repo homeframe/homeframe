@@ -194,6 +194,71 @@ def _preload_links(files: dict[str, str], faces) -> str:
     return "".join(f"{link}\n  " for link in links)
 
 
+#: A file of the build's, as the manifests name them.
+_ASSET = re.compile(r"^assets/[\w.-]+\.(?:js|css)$")
+
+
+@lru_cache(maxsize=4)
+def _part_files(manifest: Path, mtime: float) -> dict[str, list[str]]:
+    try:
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {
+        str(part): [f for f in files if isinstance(f, str) and _ASSET.match(f)]
+        for part, files in data.items()
+        if isinstance(files, list)
+    }
+
+
+def _part_links(ctx: AppContext, parts: list[str]) -> str:
+    """Preloads for the files of `parts` in the build's `parts.json`
+    (frontend/tools/runtime-chunks.js `partsManifest`)."""
+    manifest = ctx.settings.resolved_runtime_dir / "parts.json"
+    try:
+        files = _part_files(manifest, manifest.stat().st_mtime)
+    except OSError:
+        return ""
+    links = []
+    for name in dict.fromkeys(f for part in parts for f in files.get(part, [])):
+        if name.endswith(".js"):
+            links.append(f'<link rel="modulepreload" crossorigin href="./{name}">')
+        else:
+            # No `crossorigin`, as the link core/lazy.js `lazySheet` makes:
+            # the preload is the one it uses.
+            links.append(f'<link rel="preload" as="style" href="./{name}">')
+    return "".join(f"{link}\n  " for link in links)
+
+
+def phone_boot(ctx: AppContext, board, panel, user: User | None) -> tuple[dict | None, str]:
+    """What a phone's first boot is handed in its page (#327): the shell's
+    `phone` config and the preloads of its face, or `(None, "")` for any other
+    board. A phone's face is a part loaded on demand (frontend
+    pages/window-phone-lazy.js), and the board was hidden until it came: after
+    the bundle, the hello, the app's layout (GET /api/app/layout) and then the
+    face's code, one round trip after another (a real phone's first boot was
+    blank for that long). Here the layout comes in the page, the very answer
+    that GET gives the same caller (None where it refuses: a room's screen),
+    and the face's files are preloads beside the bundle."""
+    try:
+        profile = ctx.profiles.get(board.profile_id) if board is not None else None
+    except Exception:  # noqa: BLE001 - an unreadable profile is not a phone's
+        log.debug("phone_boot_profile_unreadable")
+        profile = None
+    if getattr(profile, "device_class", None) != "phone":
+        return None, ""
+    from homeframe.api.app_layout import answer_for
+
+    try:
+        app = answer_for(ctx, user, panel)
+    except Exception:  # noqa: BLE001 - no answer in the page: the phone asks for it itself
+        log.exception("phone_boot_app_layout_failed")
+        return {}, _part_links(ctx, ["phone"])
+    return {"app": app}, _part_links(ctx, ["phone", "app"] if app else ["phone"])
+
+
 #: A theme id on a preview's URL (frontend runtime/preview-pins.js THEME_ID).
 _THEME_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,47}$")
 
@@ -518,6 +583,10 @@ def serve_runtime(
     previewing = preview_theme(request, ctx, panel, user)
     if previewing is not None:
         config["preview_theme"] = previewing
+    # A phone's board: its face's files beside the bundle, its app layout in the page.
+    phone, phone_links = phone_boot(ctx, published, panel, user) if not draft else (None, "")
+    if phone is not None:
+        config["phone"] = phone
     blob = (
         f'<script type="application/json" id="hd-config">'
         f"{_inline_json(config)}</script>\n    "
@@ -535,7 +604,7 @@ def serve_runtime(
     boot_src = f"{prefix}/pages/wall-boot.js?v={wall_boot_version(ctx.settings)}"
     boot = f'<script src="{boot_src}"></script>\n  </head>'
     worn = previewing["compiled"] if previewing is not None else None
-    html = html.replace("</head>", font_preloads(ctx, panel, worn) + boot, 1)
+    html = html.replace("</head>", font_preloads(ctx, panel, worn) + phone_links + boot, 1)
     html = root_assets(html, prefix)
 
     response = HTMLResponse(html)

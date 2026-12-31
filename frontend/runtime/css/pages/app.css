@@ -1,0 +1,583 @@
+/* --- app mode (pages/window-app.js) ---------------------------------------
+   Someone's own phone as an app: a bar at the top whose title takes over when
+   the page's large title scrolls away, grouped list rows with switches, a
+   mini player and a tab bar at the foot, bottom sheets with big controls.
+   Everything here is under `.hd-win--app` or `:root.hd-app` (set only while
+   the app face is mounted): the phone page, a wall and a tablet are
+   untouched. The page itself scrolls (phone.css), so iOS keeps its momentum. */
+
+:root.hd-app {
+  --hd-app-bar: 44px;
+  --hd-app-tabs: 56px;
+  --hd-app-gap: 16px;
+  --hd-app-row: max(52px, var(--hd-touch-min, 44px));
+  --hd-app-r: 14px;
+  --hd-app-ease: var(--hd-ease, cubic-bezier(.2, .7, .3, 1));
+  --hd-app-time: var(--hd-motion-base, 220ms);
+}
+
+.hd-win.hd-win--app {
+  /* The app fills the glass and holds still; its screens scroll in their own box
+     (.hd-app__views), between the bar and the mini player and tabs. */
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  font-size: calc(1.0625rem * var(--hd-text-step, 1));
+  -webkit-tap-highlight-color: transparent;
+}
+.hd-win.hd-win--app::before { background: rgba(8, 7, 12, max(.72, var(--hd-wall-shade, .45))); }
+/* Text the reader types is never under 16 px: iOS zooms the page into a smaller field. */
+:root.hd-app :is(input, select, textarea) { font-size: max(16px, 1em); }
+
+.hd-app__shell { position: relative; isolation: isolate; height: 100%; display: flex; flex-direction: column; }
+.hd-app__shell[inert] { pointer-events: none; }
+.hd-app__views {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-block: 0 var(--hd-app-gap);
+  /* The notch's side is either side on its side: the same room both ways, so start and end hold in either direction. */
+  padding-inline: calc(var(--hd-app-gap) + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+}
+.hd-app__screen { max-width: 1100px; margin-inline: auto; }
+
+/* --- the bar: Back, the title once the large one has scrolled away, Edit and More --- */
+.hd-app__bar {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: calc(var(--hd-app-bar) + env(safe-area-inset-top, 0px));
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: calc(4px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  background: transparent;
+  border-block-end: 1px solid transparent;
+  transition: background-color var(--hd-app-time) var(--hd-app-ease), border-color var(--hd-app-time) var(--hd-app-ease);
+}
+.hd-app__bar.is-compact { background: var(--hd-win-sheet); border-block-end-color: var(--hd-win-fg-a10); }
+.hd-app__bar-title {
+  grid-column: 2;
+  max-width: 60vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 1em;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity var(--hd-app-time) var(--hd-app-ease), transform var(--hd-app-time) var(--hd-app-ease);
+}
+.hd-app__bar.is-compact .hd-app__bar-title { opacity: 1; transform: none; }
+.hd-app__back {
+  grid-column: 1;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--hd-touch-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding-block: 0;
+  padding-inline: 2px 8px;
+  border: 0;
+  background: none;
+  color: var(--hd-win-warm);
+  font: inherit;
+  cursor: pointer;
+}
+.hd-app__back[hidden] { display: none; }
+.hd-app__back-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[dir='rtl'] .hd-app__back svg, [dir='rtl'] .hd-app__chev svg, [dir='rtl'] .hd-app__btn.is-quiet svg { transform: scaleX(-1); }
+.hd-app__actions { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; }
+.hd-app__action {
+  min-width: var(--hd-touch-min, 44px);
+  min-height: var(--hd-touch-min, 44px);
+  display: inline-grid;
+  place-items: center;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--hd-win-r-pill);
+  background: none;
+  color: var(--hd-win-warm);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hd-app__action[hidden] { display: none; }
+.hd-app__action.is-icon { padding: 0; color: var(--hd-win-fg); }
+
+/* --- screens: the large title, then grouped lists --- */
+.hd-app__screen { display: block; min-height: 40vh; }
+.hd-app__screen.is-pushed { animation: hd-app-push var(--hd-app-time) var(--hd-app-ease); }
+.hd-app__screen.is-popped { animation: hd-app-pop var(--hd-app-time) var(--hd-app-ease); }
+@keyframes hd-app-push { from { opacity: .4; transform: translateX(22%); } }
+@keyframes hd-app-pop { from { opacity: .6; transform: translateX(-10%); } }
+[dir='rtl'] .hd-app__screen.is-pushed { animation-name: hd-app-push-rtl; }
+[dir='rtl'] .hd-app__screen.is-popped { animation-name: hd-app-pop-rtl; }
+@keyframes hd-app-push-rtl { from { opacity: .4; transform: translateX(-22%); } }
+@keyframes hd-app-pop-rtl { from { opacity: .6; transform: translateX(10%); } }
+.hd-app__large {
+  margin: 4px 0 14px;
+  font-family: var(--hd-font-display);
+  font-size: 2em;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.hd-app__body, .hd-app__stack { display: grid; gap: 22px; align-content: start; min-width: 0; }
+
+.hd-app__group { display: grid; gap: 8px; min-width: 0; align-content: start; align-self: start; }
+.hd-app__group[hidden] { display: none; }
+.hd-app__group-title {
+  margin: 0;
+  padding-inline: 16px;
+  font-size: .8em;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--hd-win-fg-a72);
+}
+.hd-app__rows {
+  display: grid;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--hd-app-r);
+  background: var(--hd-win-glass-a86);
+  border: 1px solid var(--hd-win-fg-a10);
+}
+.hd-app__rows > * + * { border-block-start: 1px solid var(--hd-win-fg-a8); }
+.hd-app__row {
+  position: relative;
+  min-height: var(--hd-app-row);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 12px;
+}
+.hd-app__row-main {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--hd-app-row);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-block: 8px;
+  padding-inline: 14px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.hd-app__row-main { cursor: pointer; }
+button.hd-app__row-main:active, button.hd-app__row-main.is-pressed { background: var(--hd-win-fg-a8); }
+.hd-app__row-icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--hd-win-fg-a10);
+  color: var(--hd-win-fg-a86);
+}
+.hd-app__row.is-on .hd-app__row-icon { background: var(--hd-win-warm); color: var(--hd-win-solid-ink); }
+.hd-app__row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.hd-app__row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-app__row-sub { color: var(--hd-win-fg-a66); font-size: .85em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.hd-app__row-sub:empty { display: none; }
+.hd-app__chev { flex: none; color: var(--hd-win-fg-a45); display: inline-flex; }
+
+/* The switch: a track and a knob, as a phone's own; on in the theme's warm color. */
+.hd-app__switch {
+  /* A finger's height to press (44 px), the track a phone's own size inside it. */
+  flex: none;
+  position: relative;
+  width: 52px;
+  height: var(--hd-touch-min, 44px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.hd-app__switch::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(50% - 16px);
+  height: 32px;
+  border-radius: var(--hd-win-r-pill);
+  background: var(--hd-win-fg-a22);
+  transition: background-color var(--hd-app-time) var(--hd-app-ease);
+}
+.hd-app__knob {
+  position: absolute;
+  inset-block-start: calc(50% - 13px);
+  inset-inline-start: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--hd-win-fg);
+  transition: transform var(--hd-app-time) var(--hd-app-ease);
+}
+.hd-app__switch.is-on::before { background: var(--hd-win-warm); }
+.hd-app__switch.is-on .hd-app__knob { transform: translateX(20px); background: var(--hd-win-solid-ink); }
+[dir='rtl'] .hd-app__switch.is-on .hd-app__knob { transform: translateX(-20px); }
+.hd-app__switch:active .hd-app__knob, .hd-app__switch.is-pressed .hd-app__knob { width: 30px; }
+
+.hd-app__btn {
+  flex: none;
+  min-height: var(--hd-touch-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--hd-win-r-pill);
+  background: var(--hd-win-fg-a12);
+  color: var(--hd-win-fg);
+  font: inherit;
+  font-size: .9em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hd-app__btn[hidden] { display: none; }
+.hd-app__btn:active, .hd-app__btn.is-pressed { background: var(--hd-win-fg-a22); }
+.hd-app__btn.is-primary { width: 100%; background: var(--hd-win-warm); color: var(--hd-win-solid-ink); min-height: 52px; font-size: 1em; }
+.hd-app__btn.is-quiet { background: none; color: var(--hd-win-warm); min-width: 0; max-width: 50%; }
+.hd-app__btn.is-quiet span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-app__btn.is-next { flex-direction: row-reverse; }
+.hd-app__btn:disabled { opacity: .45; }
+
+.hd-app__chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+.hd-app__chip {
+  min-height: var(--hd-touch-min, 44px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 16px;
+  border: 1px solid var(--hd-win-fg-a16);
+  border-radius: var(--hd-win-r-pill);
+  background: var(--hd-win-fg-a8);
+  color: inherit;
+  font: inherit;
+  font-size: .92em;
+  cursor: pointer;
+}
+.hd-app__chip[aria-pressed='true'] { background: var(--hd-win-warm); border-color: transparent; color: var(--hd-win-solid-ink); }
+.hd-app__chip:active, .hd-app__chip.is-pressed { background: var(--hd-win-fg-a20); }
+.hd-app__pager { display: flex; justify-content: space-between; gap: 8px; }
+.hd-app__empty, .hd-app__hint { margin: 0; padding: 12px 16px; color: var(--hd-win-fg-a72); }
+
+/* Status: the quiet row (all secure or what needs you, the faces, the menu) and who is home. */
+.hd-app__status { display: grid; gap: 8px; }
+.hd-app__quiet .hd-win__quiet { gap: .5em; flex-wrap: nowrap; min-width: 0; }
+.hd-app__quiet .hd-win__pill { flex: 1 1 0; min-width: 0; justify-content: flex-start; padding-inline: .7em; }
+.hd-app__quiet .hd-win__pill span { overflow: hidden; text-overflow: ellipsis; }
+.hd-app__who { margin: 0; padding-inline: 4px; color: var(--hd-win-fg-a86); }
+.hd-app__who:empty { display: none; }
+
+/* Doors and the alarm: the Doors sheet's own rows on the page. */
+.hd-app__rows.is-doors { padding: 4px 14px; }
+.hd-app__rows.is-doors > * + * { border-block-start: 0; }
+.hd-app__security .hd-win__chip { flex: none; min-height: var(--hd-touch-min, 44px); }
+
+/* Big rows for the Kid layout's ways to reach someone. */
+.hd-app__group.is-big .hd-app__row { min-height: 64px; }
+.hd-app__group.is-big .hd-app__row-name { font-size: 1.1em; white-space: normal; }
+
+/* Cameras: one under another, the whole width; a tap is live. */
+.hd-app__cams { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.hd-app__cam {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--hd-app-r);
+  background: var(--hd-win-phone-ground);
+  color: var(--hd-ink-on-photo);
+  font: inherit;
+  cursor: pointer;
+}
+.hd-app__cam img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .2s linear; }
+.hd-app__cam.is-ready img { opacity: 1; }
+.hd-app__cam-label {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-end: 10px;
+  max-width: calc(100% - 20px);
+  padding: 4px 10px;
+  border-radius: var(--hd-win-r-pill);
+  background: var(--hd-win-label-shade-a66);
+  font-size: .85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hd-app__cam.is-pressed { filter: brightness(.72); }
+
+/* Now playing: the art large, the words under it, the controls a thumb's reach below. */
+.hd-app-np { display: grid; justify-items: center; gap: 6px; text-align: center; padding-block: 4px 8px; }
+.hd-app-np__art {
+  width: min(78vw, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  margin-block-end: 14px;
+  border-radius: 18px;
+  background: var(--hd-win-fg-a10) center / cover no-repeat;
+  color: var(--hd-win-fg-a45);
+}
+.hd-app-np__art.has-art svg { opacity: 0; }
+.hd-app-np__title { margin: 0; max-width: 100%; font-size: 1.3em; font-weight: 700; overflow-wrap: anywhere; }
+.hd-app-np__artist, .hd-app-np__where { margin: 0; color: var(--hd-win-fg-a72); }
+.hd-app-np__where { font-size: .85em; }
+.hd-app-np__controls { display: flex; align-items: center; justify-content: center; gap: 28px; margin-block: 14px 6px; }
+.hd-app-np__ctrl {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--hd-win-fg);
+  cursor: pointer;
+}
+.hd-app-np__ctrl.is-big { width: 76px; height: 76px; background: var(--hd-win-fg); color: var(--hd-win-solid-ink); }
+.hd-app-np__ctrl:active, .hd-app-np__ctrl.is-pressed { transform: scale(.94); }
+.hd-app-np__extra { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.hd-app-np .hd-app__empty { display: none; }
+.hd-app-np.is-empty > :not(.hd-app__empty, .hd-app-np__extra) { display: none; }
+.hd-app-np.is-empty .hd-app__empty { display: block; order: -1; }
+.hd-app-np.is-empty .hd-app-np__extra > :not(:nth-child(2)) { display: none; }
+
+/* --- the foot: the mini player over the tab bar, on every tab --- */
+/* In the column, not over the screen: it takes its band only while it shows. */
+.hd-win--app .hd-ph-mini.hd-app__mini {
+  position: relative;
+  inset: auto;
+  flex: none;
+  width: calc(100% - 16px - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  margin: 0 auto 8px;
+}
+.hd-win--app:not(.has-tabs) .hd-ph-mini.hd-app__mini { margin-block-end: calc(8px + env(safe-area-inset-bottom, 0px)); }
+.hd-app__tabs {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  height: calc(var(--hd-app-tabs) + env(safe-area-inset-bottom, 0px));
+  padding-block-end: env(safe-area-inset-bottom, 0px);
+  padding-inline: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  display: flex;
+  justify-content: space-around;
+  background: var(--hd-win-sheet);
+  border-block-start: 1px solid var(--hd-win-fg-a10);
+}
+.hd-app__tabs[hidden] { display: none; }
+.hd-app__tab {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px 2px 2px;
+  border: 0;
+  background: none;
+  color: var(--hd-win-fg-a66);
+  font: inherit;
+  font-size: .68em;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hd-app__tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hd-app__tab.is-current { color: var(--hd-win-warm); }
+.hd-app__tab:active svg, .hd-app__tab.is-pressed svg { transform: scale(.9); }
+
+/* Pull to refresh: a turn of the arrows that comes down with the finger. */
+.hd-app__pull {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 0;
+  inset-block-start: calc(var(--hd-app-bar) + env(safe-area-inset-top, 0px));
+  display: grid;
+  place-items: center;
+  height: 0;
+  overflow: visible;
+  color: var(--hd-win-fg-a72);
+  opacity: 0;
+  transform: translateY(calc(var(--hd-app-pull, 0px) / 2));
+  pointer-events: none;
+}
+.hd-app__pull svg { transform: rotate(calc(var(--hd-app-pull, 0px) * 3deg / 1px)); }
+.hd-app__pull[style*='--hd-app-pull'], .hd-app__pull.is-busy { opacity: 1; }
+.hd-app__pull.is-ready { color: var(--hd-win-warm); }
+.hd-app__pull.is-busy { transform: translateY(24px); }
+.hd-app__pull.is-busy svg { animation: hd-app-spin .9s linear infinite; }
+.hd-root[data-saver] .hd-app__pull.is-busy svg { animation-play-state: paused; }
+@keyframes hd-app-spin { to { transform: rotate(360deg); } }
+
+/* --- bottom sheets: from the foot of the glass, pulled down to close --- */
+.hd-app-sheet {
+  position: fixed;
+  z-index: 7;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: var(--hd-win-veil-a45);
+  animation: hd-win-fade .18s ease-out;
+  overscroll-behavior: contain;
+}
+.hd-app-sheet.is-closing { animation: hd-app-veil-out .2s ease-in forwards; }
+.hd-app-sheet.is-closing .hd-app-sheet__panel { animation: hd-app-sheet-out .2s ease-in forwards; }
+@keyframes hd-app-veil-out { to { opacity: 0; } }
+@keyframes hd-app-sheet-out { to { transform: translateY(100%); } }
+.hd-app-sheet__panel {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100% - 40px - env(safe-area-inset-top, 0px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  gap: 16px;
+  padding-block: 6px calc(22px + env(safe-area-inset-bottom, 0px));
+  padding-inline: calc(18px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  border-radius: 20px 20px 0 0;
+  background: var(--hd-win-sheet);
+  border: 1px solid var(--hd-win-fg-a16);
+  border-block-end: 0;
+  transition: transform var(--hd-app-time) var(--hd-app-ease);
+  animation: hd-app-sheet-in var(--hd-app-time) var(--hd-app-ease);
+}
+@keyframes hd-app-sheet-in { from { transform: translateY(100%); } }
+.hd-app-sheet__grab { justify-self: center; width: 40px; height: 5px; margin-block: 4px 0; border-radius: 3px; background: var(--hd-win-fg-a30); touch-action: none; }
+.hd-app-sheet__head { display: flex; align-items: center; gap: 12px; touch-action: none; }
+.hd-app-sheet__title { flex: 1; min-width: 0; margin: 0; font-size: 1.2em; font-weight: 700; overflow-wrap: anywhere; }
+.hd-app-sheet__done {
+  flex: none;
+  min-height: var(--hd-touch-min, 44px);
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--hd-win-warm);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.hd-app-sheet__body { display: grid; gap: 18px; }
+.hd-app-sheet__body .hd-app__group { gap: 0; }
+.hd-app__input {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--hd-win-fg-a22);
+  border-radius: 12px;
+  background: var(--hd-win-fg-a8);
+  color: inherit;
+  font: inherit;
+}
+
+/* The big slider: a thick track the finger drags, its level as a fill. */
+.hd-app-slider__wrap { display: grid; gap: 10px; }
+.hd-app-slider__wrap[hidden] { display: none; }
+.hd-app-slider__head { display: flex; justify-content: space-between; gap: 12px; color: var(--hd-win-fg-a86); }
+.hd-app-slider__value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.hd-app-slider {
+  width: 100%;
+  height: 56px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  border-radius: 16px;
+  background: linear-gradient(to right, var(--hd-win-warm) var(--hd-app-fill, 0%), var(--hd-win-fg-a14) var(--hd-app-fill, 0%));
+  touch-action: pan-y;
+  cursor: pointer;
+}
+[dir='rtl'] .hd-app-slider { background: linear-gradient(to left, var(--hd-win-warm) var(--hd-app-fill, 0%), var(--hd-win-fg-a14) var(--hd-app-fill, 0%)); }
+.hd-app-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 8px; height: 40px; border-radius: 4px; background: var(--hd-win-fg); }
+.hd-app-slider::-moz-range-thumb { width: 8px; height: 40px; border: 0; border-radius: 4px; background: var(--hd-win-fg); }
+
+/* Heat and cool: the set point large between two big buttons. */
+.hd-app-temp { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hd-app-temp__mid { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.hd-app-temp__value { font-size: 3.2em; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; }
+.hd-app-temp__line { color: var(--hd-win-fg-a72); font-size: .85em; }
+.hd-app-temp__step {
+  flex: none;
+  width: 68px;
+  height: 68px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hd-win-fg-a12);
+  color: var(--hd-win-fg);
+  cursor: pointer;
+}
+.hd-app-temp__step:active, .hd-app-temp__step.is-pressed { background: var(--hd-win-fg-a24); }
+
+/* --- Edit: rows with a grip, arrows and a minus --- */
+.hd-app__rows.is-editing .hd-app__row { padding-inline-start: 4px; touch-action: pan-y; }
+.hd-app__rows.is-editing .hd-app__row-main { padding-inline-start: 4px; }
+.hd-app__grip { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--hd-win-fg-a55); touch-action: none; cursor: grab; }
+.hd-app__row.is-dragging { z-index: 1; background: var(--hd-win-phone-card-a97); outline: 1px solid var(--hd-win-fg-a30); }
+.hd-app__mini-btn {
+  flex: none;
+  width: 40px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--hd-win-fg-a80);
+  cursor: pointer;
+}
+.hd-app__mini-btn:disabled { opacity: .3; }
+.hd-app__mini-btn.is-remove { color: var(--hd-win-sense-red); }
+
+/* --- on its side: two columns, cameras side by side, a shorter bar and tabs beside their words --- */
+@media (orientation: landscape) and (max-height: 560px) {
+  :root.hd-app { --hd-app-tabs: 44px; --hd-app-row: max(46px, var(--hd-touch-min, 44px)); }
+  .hd-app__large { font-size: 1.5em; margin-block: 0 8px; }
+  .hd-app__body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+  .hd-app__body > :is(.hd-app__status, .hd-app-np, .hd-app__pager) { grid-column: 1 / -1; }
+  .hd-app__cams { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-app__tab { flex-direction: row; gap: 6px; font-size: .78em; }
+  .hd-app__tab svg { width: 22px; height: 22px; }
+  .hd-app-np { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; column-gap: 20px; }
+  .hd-app-np__art { grid-row: 1 / span 6; width: min(36vh, 200px); margin: 0; }
+  .hd-app-np__controls { justify-content: flex-start; }
+  .hd-app-np__extra { justify-content: flex-start; }
+  .hd-app-sheet__panel { max-height: calc(100% - 12px); }
+  /* The window's own sheets (the doors, the house menu) on a short glass: their
+     title line as tall as the Close beside it, so Close never reaches the first row. */
+  .hd-win--app .hd-win__sheet > .hd-win__section:first-of-type > .hd-win__section-title {
+    min-height: calc(var(--hd-touch-min, 44px) + .4em);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-app__screen.is-pushed, .hd-app__screen.is-popped { animation: hd-win-fade .15s linear; }
+  .hd-app-sheet__panel, .hd-app-sheet.is-closing .hd-app-sheet__panel { animation: none; transition: none; }
+  .hd-app__knob, .hd-app__switch::before, .hd-app__bar, .hd-app__bar-title { transition: none; }
+  .hd-app__pull.is-busy svg { animation: none; }
+}
+[data-tier='low'] :is(.hd-app__screen, .hd-app-sheet__panel) { animation: none; }

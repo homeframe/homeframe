@@ -49,6 +49,8 @@ export const GROUPS = {
   ],
   calendar: [
     'pages/window-calendar.js', 'pages/window-event.js', 'widgets/calendar-people.js', 'detail/entity.js',
+    // The light, speaker and group screens (#327): the generic one above already reaches them.
+    'detail/screens.js',
   ],
   media: [
     'pages/music-loaded.js', 'widgets/media-center.js', 'widgets/media-youtube.js',
@@ -240,6 +242,60 @@ export function fontManifest({ dir = resolve(import.meta.dirname, '../runtime/fo
         if (id) manifest[id] = file.fileName;
       }
       this.emitFile({ type: 'asset', fileName: 'fonts.json', source: `${JSON.stringify(manifest, null, 1)}\n` });
+    },
+  };
+}
+
+/** The faces a phone's first boot waits for (src/pages/window-phone-lazy.js): its modules, by what they start from. */
+export const BOOT_PARTS = {
+  phone: ['pages/window-phone.js'],
+  app: ['pages/window-app.js', 'pages/window-app-words.js'],
+};
+
+/**
+ * The files of a phone's face (`parts.json` beside index.html, #327):
+ * `{"phone": ["assets/runtime-….js", …, "assets/runtime-….css"], "app": […]}`,
+ * each part's chunks with every chunk they import (not the start-up file, nor
+ * the Now Playing card's, already preloaded) and the stylesheets their code
+ * links. A wall never draws a phone's face, so none of it is start-up; but a
+ * phone's first boot was hidden until it came, a round trip after the board
+ * (and the app's layout) had. The server names them as preloads in the page it
+ * builds for a phone's board (api/runtime.py), so they arrive with the bundle.
+ * After the group sheets are joined (groupSheets), so the names are final.
+ */
+export function partsManifest({ src = SRC_DIR } = {}) {
+  return {
+    name: 'homeframe-parts-manifest',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+      // The start-up file (the one with runtime/main.js: the HTML entry's chunk is
+      // not flagged an entry) and the Now Playing card's, both named by index.html.
+      const main = resolve(src, '..', 'runtime', 'main.js').split(sep).join('/');
+      const skip = (chunk) => chunk.isEntry || chunk.name === 'first'
+        || chunk.moduleIds.some((id) => id.split(sep).join('/') === main);
+      const manifest = {};
+      for (const [part, modules] of Object.entries(BOOT_PARTS)) {
+        const ids = new Set(modules.map((path) => resolve(src, path).split(sep).join('/')));
+        const files = new Set();
+        const take = (chunk) => {
+          if (!chunk || skip(chunk) || files.has(chunk.fileName)) return;
+          files.add(chunk.fileName);
+          for (const name of chunk.imports) take(bundle[name]);
+        };
+        for (const chunk of chunks) {
+          if (chunk.moduleIds.some((id) => ids.has(id.split(sep).join('/')))) take(chunk);
+        }
+        const scripts = [...files];
+        const sheets = [...new Set(scripts.flatMap((name) => bundle[name].code.match(/runtime-[\w-]+\.css/g) ?? []))]
+          .map((name) => `assets/${name}`)
+          .filter((name) => bundle[name]?.type === 'asset');
+        manifest[part] = [...scripts, ...sheets];
+      }
+      // The app's face draws on the phone's: what both name is the phone's alone.
+      manifest.app = manifest.app.filter((name) => !manifest.phone.includes(name));
+      this.emitFile({ type: 'asset', fileName: 'parts.json', source: `${JSON.stringify(manifest, null, 1)}\n` });
     },
   };
 }

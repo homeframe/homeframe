@@ -55,6 +55,7 @@ The line shows on the wall screen's glance, under the weather. A big screen show
 - UV uses the World Health Organization's UV index: 3 to 5 moderate, 6 and 7 high, 8 to 10 very high, 11 and up extreme. It is said only while the sun is up.
 - Pollen uses six steps, none to very high. Google's pollen index (0 to 5), Tomorrow.io's words and Pollen.com's 0 to 12 index all fit them.
 - A stuffy or damp room is not told to open a window while the air outside is bad.
+- A room is damp once it has stayed past the line for 45 minutes, so a bathroom after a shower isn't a line on every wall.
 - Untick **Say when a room's air is too dry or too damp** to leave humidity out.
 
 To change when a line starts, pick another level under **When the screens say it** and choose **Save**. If someone in the house has asthma, starting the air line at **Moderate** is a good choice.

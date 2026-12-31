@@ -87,6 +87,9 @@ def test_a_working_browser_screen_is_listed_on_both(house: AdminClient) -> None:
     [item] = [s for s in screens["items"] if s["id"] == "hall-browser"]
     assert (item["source"], item["kind"], item["state"]) == ("panel", "browser", "working")
     assert screens["counts"]["total"] >= 1 and screens["counts"]["working"] >= 1
+    # And the API says so (#395): it said `online: false` for that screen.
+    panel = house.get("/api/panels/hall-browser").json()
+    assert panel["online"] is True
 
 
 def test_readiness_says_no_names_or_secrets(house: AdminClient, ha: MockHA) -> None:

@@ -15,18 +15,26 @@ vi.mock('./entity.js', () => ({
 }));
 vi.mock('./light.js', () => ({ openLightDetail: (id) => ({ light: id }) }));
 vi.mock('./media.js', () => ({ openMediaDetail: (id) => ({ media: id }) }));
+vi.mock('./group.js', () => ({ openGroupDetail: (group) => ({ group: group.name }) }));
 
-import { entityDetail, openMoreInfo } from './more-info.js';
+import { detailScreens, entityDetail, openGroupDetail, openMoreInfo } from './more-info.js';
 
 afterEach(() => {
   opened.length = 0;
 });
 
 describe('more info opens the screen for what it is (issue 75)', () => {
-  it('a light or a speaker opens its own screen at once, without the generic one', () => {
+  it('a light, a speaker or a group waits for their screens once (#327), then opens at once, without the generic one', async () => {
+    const card = document.createElement('div');
+    expect(openMoreInfo('light.desk', {}, { origin: card })).toBeNull();
+    expect(card.getAttribute('aria-busy')).toBe('true');
+    expect(openMoreInfo('', {})).toBeNull();
+    await detailScreens.load();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(card.hasAttribute('aria-busy')).toBe(false);
     expect(openMoreInfo('light.desk', {})).toEqual({ light: 'light.desk' });
     expect(openMoreInfo('media_player.kitchen', {})).toEqual({ media: 'media_player.kitchen' });
-    expect(openMoreInfo('', {})).toBeNull();
+    expect(openGroupDetail({ name: 'Den' }, {})).toEqual({ group: 'Den' });
     expect(entityDetail.loaded).toBeNull();
   });
 

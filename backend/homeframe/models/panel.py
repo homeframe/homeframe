@@ -1874,9 +1874,39 @@ class Panel(BaseModel):
         Judged by `liveness_seen`, deliberately not by any browser evidence:
         the kitchen's kiosk browser kept heartbeating for three days after its
         agent died, and the admin showed the panel online the whole time.
+
+        A screen with no keeper at all (paired by code in any browser: no
+        agent ever reported, not a tablet's app or bridge) has only its page
+        to go by, so its page checking in is what online means there, as the
+        admin's verdict (core/screen_status.py `_browser_status`) and /healthz
+        already judged it. It said `online: false` while its board was up
+        (#395). A panel whose agent ever spoke never falls back to the page.
         """
         age = self.liveness_age_seconds
+        if age is None and self.is_browser_only:
+            stamp = self.browser_last_seen
+            try:
+                seen = datetime.fromisoformat(stamp) if stamp else None
+            except ValueError:
+                seen = None
+            if seen is None:
+                return False
+            if seen.tzinfo is None:
+                seen = seen.replace(tzinfo=UTC)
+            return (datetime.now(UTC) - seen).total_seconds() < OFFLINE_AFTER_SECONDS
         return age is not None and age < OFFLINE_AFTER_SECONDS
+
+    @property
+    def is_browser_only(self) -> bool:
+        """A screen whose page is all that speaks for it: an `agent`-kind panel
+        no agent ever reported for (no stamp, no agent version) and not the
+        tablet app (`android`). Fully and kiosk tablets have their bridge."""
+        return (
+            self.kind == "agent"
+            and self.liveness_seen is None
+            and not self.health.agent_version
+            and self.android is None
+        )
 
 
 class Room(BaseModel):

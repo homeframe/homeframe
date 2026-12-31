@@ -41,7 +41,6 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -458,7 +457,8 @@ fun CameraStream(url: String, modifier: Modifier, audio: Boolean = false, fit: B
     // Tapo/go2rtc audio and video timestamps don't share a clock, so one player holding both
     // freezes the picture waiting for audio. Video and sound each get their own session.
     fun build(kind: Int?, onFirst: () -> Unit = {}) = Players.builder(ctx)
-        .setLoadControl(DefaultLoadControl.Builder().setBufferDurationsMs(500, 2000, 300, 300).build())
+        // short: a camera is live; its own durations, still under the heap's cap (#377)
+        .setLoadControl(Players.loadControl(ctx, 500, 2000, 300, 300))
         .build().apply {
             if (kind != null) trackSelectionParameters = trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(if (kind == C.TRACK_TYPE_VIDEO) C.TRACK_TYPE_AUDIO else C.TRACK_TYPE_VIDEO, true).build()

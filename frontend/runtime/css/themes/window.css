@@ -811,6 +811,9 @@
   display: flex; align-items: center; gap: .9em; min-width: 0; overflow: hidden; white-space: nowrap;
 }
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__time { font-size: calc(3.1em / var(--hd-text-scale, 1)); line-height: 1; letter-spacing: var(--hd-display-tracking); }
+/* The strip's clock is held to one size whatever the text size, and its AM at
+   .22em of it was 9.9 px at 1024 x 600 (#406): never under the text floor. */
+:root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__time small { font-size: max(.22em, var(--hd-text-floor, 11px)); }
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__date { margin: 0; font-size: 1em; }
 /* The day's lines in the strip: whole lines or none (Clear and Mono in larger
    text cut the weather to "54°, p" and the next line to its icon). The lines
@@ -825,6 +828,10 @@
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .hd-win--bedside, .is-pocket) .hd-win__glance > .hd-win__date {
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
+/* The long date left the day's first line no room (1024 x 600 in larger text:
+   the lines' box was 0 px wide, #406): the short date, whole, and the line
+   takes what is left (window-glance.js fitDate). */
+:root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .hd-win--bedside, .is-pocket) .hd-win__glance > .hd-win__date.is-short { flex-shrink: 0; }
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__line { flex: none; }
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__line:first-child { flex: 0 1 auto; min-width: 0; }
 :root[data-th-window='theme']:is([data-th-layout='grid'], [data-th-layout='dense'], [data-th-layout='roomy']) .hd-win:not(.hd-win--phone, .is-pocket) .hd-win__line:first-child > span {

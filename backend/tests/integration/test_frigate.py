@@ -78,6 +78,15 @@ def test_single_stream_camera_uses_it_for_tiles_too() -> None:
     assert cameras[0].substream == "one_main"
 
 
+def test_a_cameras_zones_are_kept() -> None:
+    """Packages (#372): a zone's package sensor is the camera's that has the zone."""
+    cameras = parse_cameras(
+        {"cameras": {"porch": {"zones": {"porch_area": {"coordinates": "0,0"}}},
+                     "odd": {"zones": ["not", "a", "mapping"]}}}
+    )
+    assert {c.name: c.zones for c in cameras} == {"porch": ("porch_area",), "odd": ()}
+
+
 @pytest.mark.adversarial
 def test_malformed_camera_config_is_skipped_not_fatal() -> None:
     cameras = parse_cameras(

@@ -37,13 +37,38 @@ object Players {
         .setEnableDecoderFallback(true)
 
     @OptIn(UnstableApi::class)
-    fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx)).setLoadControl(
-        // Media3 sizes a video buffer at 128 MB; a 4K movie on a channel filled a 192 MB app heap
-        // with it and the player died (OutOfMemoryError on a 4K HDR channel, 2026-12-25)
-        DefaultLoadControl.Builder().setTargetBufferBytes(BUFFER_BYTES).setPrioritizeTimeOverSizeThresholds(false).build())
+    fun builder(ctx: Context): ExoPlayer.Builder = ExoPlayer.Builder(ctx, renderers(ctx)).setLoadControl(loadControl(ctx))
 
-    /** At most this much of a stream is held ahead: tens of seconds of even a 4K movie. */
+    /**
+     * How much a player holds ahead, by time ([minMs]..[maxMs], Media3's own by default) and never more
+     * than [bufferBytes] for this TV's app heap. Media3 sizes a video buffer at 128 MB; a 4K movie on a
+     * channel filled a 192 MB heap with it and the player died (OutOfMemoryError on ExoPlayer:Playback,
+     * a Shield, 2026-12-25, #377). Every player's load control comes from here, so none drops the cap.
+     */
+    @OptIn(UnstableApi::class)
+    fun loadControl(ctx: Context, minMs: Int = DefaultLoadControl.DEFAULT_MIN_BUFFER_MS, maxMs: Int = DefaultLoadControl.DEFAULT_MAX_BUFFER_MS,
+                    playMs: Int = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_MS,
+                    rebufferMs: Int = DefaultLoadControl.DEFAULT_BUFFER_FOR_PLAYBACK_AFTER_REBUFFER_MS): DefaultLoadControl =
+        DefaultLoadControl.Builder().setBufferDurationsMs(minMs, maxMs, playMs, rebufferMs)
+            .setTargetBufferBytes(bufferBytes(heapMb(ctx))).setPrioritizeTimeOverSizeThresholds(false).build()
+
+    /** This app's heap limit in MB (the TV's dalvik.vm.heapgrowthlimit: 192 on a Shield, less on a 1 GB stick). */
+    fun heapMb(ctx: Context): Int = runCatching {
+        (ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).memoryClass
+    }.getOrDefault(0)
+
+    /**
+     * At most this much of a stream is held ahead: a quarter of a [heapMb] heap, so a channel and a
+     * doorbell's picture over it still leave half of it to the app, between [MIN_BUFFER_BYTES] (a
+     * few seconds of 4K) and [BUFFER_BYTES] (tens of seconds). An unknown heap gets the smallest.
+     */
+    fun bufferBytes(heapMb: Int): Int = (heapMb.toLong() * 1024 * 1024 / 4)
+        .coerceIn(MIN_BUFFER_BYTES.toLong(), BUFFER_BYTES.toLong()).toInt()
+
+    /** The most any player holds ahead: tens of seconds of even a 4K movie. */
     const val BUFFER_BYTES = 48 * 1024 * 1024
+    /** The least: a few seconds of a 4K movie (a 1 GB TV stick's 96-128 MB heap). */
+    const val MIN_BUFFER_BYTES = 16 * 1024 * 1024
 
     /**
      * Media3 reads a Blu-ray-style DTS stream (MPEG-TS stream type 0x82, what Tunarr's direct mode

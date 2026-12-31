@@ -106,15 +106,63 @@ enum AppBridge {
     /// The message handler behind it.
     static let handler = "homeframeApp"
 
-    /// Put in the personal board's page before its own scripts run.
+    /// The bridge's version (frontend core/native.js BRIDGE_VERSION).
+    static let version = 2
+    /// What this app does when the page asks (docs/APP-MODE.md). Face ID for the
+    /// house PIN is not here yet: it waits on the PIN screen's own work.
+    static let capabilities = ["haptic", "share", "photo"]
+
+    /// Put in the personal board's page before its own scripts run: the old
+    /// `openSettings`, and version 2's `postMessage` of one JSON request
+    /// (`{v, id, cmd, args}`); the app answers through `window.__homeframeNative`.
     static let script = """
     (function () {
       if (window.\(name)) return;
-      window.\(name) = { openSettings: function () {
-        window.webkit.messageHandlers.\(handler).postMessage('settings');
-      } };
+      var post = function (body) { window.webkit.messageHandlers.\(handler).postMessage(body); };
+      window.\(name) = {
+        version: \(version),
+        mode: 'app',
+        capabilities: [\(capabilities.map { "'\($0)'" }.joined(separator: ", "))],
+        openSettings: function () { post('settings'); },
+        postMessage: function (raw) { post(String(raw)); }
+      };
     })();
     """
+
+    /// One thing the page asked of the app: nil for anything that is not a version-2
+    /// request for a capability this app has (the old 'settings' is handled apart).
+    struct Request: Equatable {
+        var id: Int
+        var cmd: String
+        var args: [String: String]
+
+        static func parse(_ body: Any) -> Request? {
+            guard let text = body as? String, text.first == "{", text.count <= 4096,
+                  let data = text.data(using: .utf8),
+                  let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  (json["v"] as? Int) == AppBridge.version,
+                  let id = json["id"] as? Int, let cmd = json["cmd"] as? String,
+                  cmd == "hello" || AppBridge.capabilities.contains(cmd) else { return nil }
+            var args: [String: String] = [:]
+            for (key, value) in (json["args"] as? [String: Any]) ?? [:] {
+                if let text = value as? String { args[key] = String(text.prefix(1000)) }
+            }
+            return Request(id: id, cmd: cmd, args: args)
+        }
+    }
+
+    /// The script that hands an answer back to the page; everything in it is JSON-encoded.
+    static func reply(id: Int, ok: Bool, result: [String: Any]? = nil, error: String? = nil) -> String {
+        var body: [String: Any] = ["id": id, "ok": ok]
+        if let result { body["result"] = result }
+        if let error { body["error"] = error }
+        let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data("{}".utf8)
+        let json = String(data: data, encoding: .utf8) ?? "{}"
+        return "window.__homeframeNative && window.__homeframeNative(\(json));"
+    }
+
+    /// What `hello` answers: the version, the mode and the capabilities.
+    static var hello: [String: Any] { ["version": version, "mode": "app", "capabilities": capabilities] }
 
     static func maySettings(use: Use, page: String?, servers: [String]) -> Bool {
         guard use == .personal, let page, let from = LinkPolicy.origin(page) else { return false }

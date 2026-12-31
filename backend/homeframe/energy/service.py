@@ -116,8 +116,9 @@ class EnergyService:
         try:
             raw = await ha.send_command("energy/get_prefs")
         except Exception as exc:  # noqa: BLE001 - no energy dashboard: overrides only
-            self.prefs_error = str(exc)[:200] or "unavailable"
-            log.info("energy_prefs_unavailable", error=self.prefs_error)
+            # The reason goes to the log only: the page needs to know it failed, not why.
+            self.prefs_error = "unavailable"
+            log.info("energy_prefs_unavailable", error=str(exc)[:200])
             self.prefs = read.Prefs()
             return
         self.prefs = read.parse_prefs(raw if isinstance(raw, dict) else {})

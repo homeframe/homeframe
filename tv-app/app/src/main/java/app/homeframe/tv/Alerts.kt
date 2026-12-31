@@ -251,7 +251,7 @@ fun chipWords(): ChipWords {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun AlertChip(a: Alert, look: Look, modifier: Modifier = Modifier, focusRequester: FocusRequester? = null,
-              overlay: Boolean = false, glance: Boolean = false) {
+              overlay: Boolean = false, glance: Boolean = false, fit: Boolean = false) {
     val ctx = Repo.appContext
     var focused by remember { mutableStateOf(false) }
     val cfg = Repo.bundle.collectAsState().value.config
@@ -293,7 +293,10 @@ fun AlertChip(a: Alert, look: Look, modifier: Modifier = Modifier, focusRequeste
     ) {
         if (snapshot != null) {
             // big enough to actually see who it is; refreshes a few times a second
-            Snapshot(snapshot, Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)))
+            // [fit] (Home's right column, whose room is bounded): the picture takes what the words and
+            // buttons leave, so the chip ends above the rows under it (#399)
+            Snapshot(snapshot, (if (fit) Modifier.weight(1f, fill = false).align(Alignment.CenterHorizontally)
+                else Modifier.fillMaxWidth()).aspectRatio(16f / 9f).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.height(12.dp))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -389,7 +392,7 @@ fun AlertChipItems(look: Look, grabFocus: Boolean = false, fresh: Boolean = fals
             // with the device's animations off (ReduceMotion) a chip only appears: no slide
             AnimatedVisibility(shown, enter = if (ReduceMotion.on) fadeIn(tween(ReduceMotion.fade(300)))
                 else slideInHorizontally(tween(350, easing = FastOutSlowInEasing)) { fromEnd * it / 2 } + fadeIn(tween(300))) {
-                AlertChip(a, look, focusRequester = if (i == 0) first else null, overlay = fresh, glance = glance)
+                AlertChip(a, look, focusRequester = if (i == 0) first else null, overlay = fresh, glance = glance, fit = home)
             }
         }
     }

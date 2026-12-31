@@ -5,7 +5,7 @@
  */
 
 import { el } from '../../core/dom.js';
-import { angleToFraction } from '../../detail/ring.js';
+import { angleToFraction } from '../../detail/ring-angle.js';
 import { iconButtonChildren } from '../../parts/icon-button.js';
 
 /**

@@ -1,0 +1,1 @@
+- **Energy settings keep error text in the log:** when Home Assistant has no energy dashboard, the API now says "unavailable" instead of passing on the error text.

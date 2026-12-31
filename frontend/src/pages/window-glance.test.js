@@ -104,3 +104,67 @@ describe('the lines that go when they do not all fit', () => {
     expect(fitted(80, { playing: false })).toEqual(['12°, cloudy', 'Trash day today']);
   });
 });
+
+// A theme's header strip in larger text at 1024 x 600 (#406): the clock, the
+// date and the day's lines on one row, and the long date left the lines' box
+// 0 px wide. Layout is stood in for: `row` px for the date and the lines side
+// by side, 30 px of each line for its icon, the date's widths by its words, the
+// long one giving way (an ellipsis) and the short one whole.
+describe('the date gives the day its first line in a strip', () => {
+  function strip(row) {
+    const mk = () => document.createElement('div');
+    const dateNode = mk();
+    const linesNode = mk();
+    const wants = (text) => text.length * 13;
+    const dateWidth = () => {
+      if (dateNode.hidden) return 0;
+      return dateNode.classList.contains('is-short') ? wants(dateNode.textContent) : Math.min(wants(dateNode.textContent), row);
+    };
+    const rect = (left, width) => ({ left, right: left + width, top: 0, bottom: 39, width, height: 39 });
+    dateNode.getBoundingClientRect = () => rect(0, dateWidth());
+    Object.defineProperty(dateNode, 'scrollWidth', { get: () => wants(dateNode.textContent) });
+    Object.defineProperty(dateNode, 'clientWidth', { get: dateWidth });
+    linesNode.getBoundingClientRect = () => rect(dateWidth(), Math.max(0, row - dateWidth()));
+    const states = { 'weather.home': { state: 'partlycloudy', attributes: { temperature: 54 } } };
+    const w = {
+      config: { morning: false, weather: 'weather.home' },
+      root: Object.defineProperty(mk(), 'clientHeight', { value: 600 }),
+      timeNode: mk(), ampmNode: mk(), dateNode, linesNode, hoursNode: mk(), quietNode: mk(),
+      live: { states, dashboard: {} }, alerts: [], hourly: [], daily: [], events: [],
+      roomy: () => false, nowPlaying: () => null, changed: () => true,
+    };
+    const layout = () => {
+      for (const node of linesNode.children) {
+        const words = node.querySelector(':scope > span');
+        const width = () => Math.max(0, linesNode.getBoundingClientRect().width - 30);
+        Object.defineProperty(words, 'scrollWidth', { configurable: true, get: () => words.textContent.length * 13 });
+        Object.defineProperty(words, 'clientWidth', { configurable: true, get: width });
+        words.getBoundingClientRect = () => rect(0, width());
+        node.getBoundingClientRect = () => rect(dateWidth(), node.hidden ? 0 : linesNode.getBoundingClientRect().width);
+      }
+    };
+    const replace = linesNode.replaceChildren.bind(linesNode);
+    linesNode.replaceChildren = (...nodes) => { replace(...nodes); layout(); };
+    installGlance(w);
+    w.paintLines(states);
+    w.paintClock();
+    const words = linesNode.querySelector('.hd-win__line > span');
+    return { date: dateNode.hidden ? null : dateNode.textContent, short: dateNode.classList.contains('is-short'), room: words.clientWidth };
+  }
+
+  it('keeps the long date where both fit, then the short one whole, then none, and the line always has room', () => {
+    const wide = strip(900);
+    expect(wide.short).toBe(false);
+    expect(wide.date).toMatch(/day, /);
+    expect(wide.room).toBeGreaterThan(200);
+    // The long date took the row: the short one, the line beside it.
+    const narrow = strip(320);
+    expect(narrow.short).toBe(true);
+    expect(narrow.date).not.toMatch(/day, /);
+    expect(narrow.room).toBeGreaterThanOrEqual(48);
+    // Not even the short date leaves the line three letters: no date.
+    const tiny = strip(190);
+    expect(tiny.date).toBeNull();
+    expect(tiny.room).toBeGreaterThan(48);
+  });
+});

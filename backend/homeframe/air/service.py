@@ -24,7 +24,8 @@ which is opt-in on top of the feature: raised once when the air outside or in
 a room reaches the alert's AQI, cleared when it is back under it by a margin,
 and not raised again until then if somebody dismissed it. A room's alert goes
 to that room's screens and TVs only; outside's, and one from a sensor in no
-room, to every room (#371).
+room, to every room (#371). A room is damp once its humidity has stayed past
+the line for DAMP_HOLD_SECONDS, so a shower is not one.
 
 **The line elsewhere** (#371): the TVs' info card, the e-ink faces, the basic
 view and the ESP32 screens say the most pressing line in their language
@@ -59,6 +60,9 @@ ALERT_INDOOR = "air-indoor"
 #: An alert clears once the air is this far under its AQI, so a reading that
 #: wobbles around the line does not raise it again and again.
 ALERT_MARGIN = 10
+#: A room is damp once it has stayed past the damp line this long: a bathroom
+#: after a shower is damp for half an hour, and the fan is already on (#371).
+DAMP_HOLD_SECONDS = 45 * 60
 
 #: Integrations that only ever measure the air outside, wherever their device is.
 OUTDOOR_PLATFORMS = frozenset(
@@ -240,6 +244,8 @@ class AirService:
         self._said: str | None = None
         # The day's forecast peak UV, as the morning brief last read it: (date, index).
         self._uv_today: tuple[Any, float] | None = None
+        # When each room's humidity went past the damp line, by entity.
+        self._damp_since: dict[str, datetime] = {}
 
     # --- lifecycle ------------------------------------------------------------------
 
@@ -347,6 +353,28 @@ class AirService:
             reading = levels.read(sensor, states.get(sensor.entity_id))
             if reading is not None:
                 out.append(reading)
+        return self._settled(out)
+
+    def _settled(self, readings: list[Reading]) -> list[Reading]:
+        """Less a room's humidity that went past the damp line under
+        DAMP_HOLD_SECONDS ago: a shower is not a damp room."""
+        try:
+            damp = self.settings().limits().damp
+        except Exception:  # noqa: BLE001 - no settings: as they are
+            return readings
+        now = self._clock()
+        out, high = [], set()
+        for reading in readings:
+            s = reading.sensor
+            if s.measure != "humidity" or s.outdoor or damp is None or reading.value < damp:
+                out.append(reading)
+                continue
+            high.add(s.entity_id)
+            since = self._damp_since.setdefault(s.entity_id, now)
+            if (now - since).total_seconds() >= DAMP_HOLD_SECONDS:
+                out.append(reading)
+        for entity_id in set(self._damp_since) - high:
+            del self._damp_since[entity_id]
         return out
 
     def daylight(self) -> bool:

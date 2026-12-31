@@ -32,7 +32,7 @@ import { isMusic, playerPhase } from '../core/playing.js';
 import { createProgressDriver } from '../core/progress.js';
 import { isResting, onWake } from '../core/rest.js';
 import { createSlider } from '../core/slider.js';
-import { groupOf, progressOf } from '../detail/media.js';
+import { groupOf, progressOf } from '../core/playing.js';
 
 /**
  * The dock's height comes out of the grid, and the *renderer* does that — see

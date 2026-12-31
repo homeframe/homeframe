@@ -33,8 +33,7 @@ import {
 } from '../core/covers.js';
 import { groupAverage, groupLevels, lightLeaves, relativeTargets } from '../core/levels.js';
 import { attachDragLevel } from '../core/dragcontrol.js';
-import { openGroupDetail } from '../detail/group.js';
-import { openLightDetail } from '../detail/light.js';
+import { openGroupDetail, openLightDetail } from '../detail/more-info.js';
 import { createTile, instFigure, tileHint, updateTile } from './base.js';
 import { Measure } from '../parts/viz.js';
 

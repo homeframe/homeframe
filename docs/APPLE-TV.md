@@ -103,6 +103,13 @@ Android TV, and no later version can change these.
   TV, a Watch tile opens the followed channels live now and each server's
   New, Continue watching, Next up and Favorites. Select opens the app (see
   above for how far). Guest mode hides them, as on Android TV.
+- **Games.** With Games turned on for the house, a Games tile opens the
+  shared game screen: pick a game and its choices, phones join by the code
+  on the TV, and the TV shows the questions, the drawing and the scores, as
+  a wall does. tvOS has no web view, so the Apple TV draws that screen
+  itself from the game's own states; the words are the web screen's. Where
+  the house counts games as TV time, a TV that asks who's watching asks
+  first, and a kid whose time is up gets the time's-up screen instead.
 
 Not in this version: changing anything about a camera, the photo screensaver, intercom, voice, and
 the sensors' details beyond people and doors.
@@ -148,6 +155,10 @@ changes it), the same one Android TVs use.
   in English and Arabic; the code was read back by Core Image's QR reader in
   the unit tests. Opening Jellyfin, Emby or Twitch is untried: the simulator
   has none of them, so only "install the app" was seen.
+- Games (12-31) were driven with the simulator's remote (tvOS 26.2) against
+  the stand-in (`tv-standin.py <port> games`): the pick, a game's choices,
+  the lobby's code, a trivia question, the reveal, the scores and a drawing.
+  Not against a real server's games, and no phone joined.
 - **Nothing is proven on a real Apple TV**, with a real Siri Remote, on a real
   network or against a real house. Signing and the App Store are untried.
 

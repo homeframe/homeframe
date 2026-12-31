@@ -10,7 +10,7 @@ Homeframe finds these in Home Assistant on its own:
 
 - **Mail and Packages** (from [HACS](https://github.com/moralmunky/Home-Assistant-Mail-And-Packages)). It reads your email inside Home Assistant and counts each carrier's packages for today: USPS, UPS, FedEx, DHL, Amazon and others. This gives "2 packages today" and the names of what was delivered.
 - **17TRACK** ([the 17TRACK integration](https://www.home-assistant.io/integrations/seventeentrack/)). It counts the packages on your 17TRACK account by status. It doesn't know which day a package comes, so the screens say what's "on the way", and say "delivered" when a package's status changes to delivered.
-- **A camera that spots packages.** Frigate's integration makes a `binary_sensor.<camera>_package_occupancy` for each camera that tracks packages. UniFi Protect, Reolink and other cameras have their own package sensors. When one turns on, the screens say a package is at the door, and the door's camera is a tap away.
+- **A camera that spots packages.** Frigate's integration makes a `binary_sensor.<camera>_package_occupancy` for each camera that tracks packages, and one for each of the camera's zones (`<zone>_package_occupancy`), which goes with that camera. UniFi Protect, Reolink and other cameras have their own package sensors. When one turns on, the screens say a package is at the door, and the door's camera is a tap away.
 
 You can also pick any sensor by hand under **Pick a sensor**: a sensor whose number is the packages coming today, or the packages delivered today, or a binary sensor that's on while a package is at the door. A sensor you don't want read can be set aside with **Don't use**.
 
@@ -30,7 +30,7 @@ With none of these, Packages shows nothing, and the page says what to add.
 Each alert is off until you turn it on under **Household → Packages → Alerts**:
 
 - **When a package is delivered:** a short alert on the walls and TVs, with the carrier's name.
-- **When a camera sees a package at the door:** an alert with the camera, which stays until the package is gone.
+- **When a camera sees a package at the door:** an alert with the camera, which stays until the package is gone. It comes once a visit: a second camera or a zone that sees the same package doesn't send another.
 - **Remind us to bring it in:** while a package is still at the door, a reminder at dusk (when Home Assistant's sun sets, or 6 PM without it), when it starts to rain (from your weather in Home Assistant), and after a while (2 hours unless you pick another). Each reminder comes once a visit.
 
 **Send these to our phones too** (off until you turn it on) also sends the alerts you turned on to each adult whose phone is set up under **People**: through Homeframe's app, the Home Assistant app or ntfy, whichever they use. The one for a package at the door leaves their phone once the package is brought in.

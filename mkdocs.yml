@@ -249,6 +249,7 @@ nav:
               - The app on your phone: help/phone-app.md
               - The tablet app: TABLET-APP.md
               - The iPhone and iPad app (in development): IPAD-APP.md
+              - Your phone as an app: APP-MODE.md
               - Fully Kiosk: help/fully-kiosk.md
               - FreeKiosk: help/freekiosk.md
               - Kiosk Satellite: help/kiosk-satellite.md

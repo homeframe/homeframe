@@ -24,9 +24,11 @@ import { el } from '../core/dom.js';
 import { DRAG_THRESHOLD_PX } from '../core/dragcontrol.js';
 import { rateLimited } from '../core/rate.js';
 import { cancelTween, tweenNumber } from '../core/tween.js';
+import { angleToFraction } from './ring-angle.js';
 
-/** Degrees of travel. The remaining 90 sit at the bottom as the dead zone. */
-const SWEEP = 270;
+// The angle math is its own file: a thermostat tile's dial reads it at start,
+// and this ring loads with the detail screens on demand (#327).
+export { angleToFraction };
 
 /* Where on the dial a press has to land to grab it, as a fraction of the
  * radius. The center holds the readout and the on/off tap; a press there is not
@@ -38,9 +40,6 @@ const SWEEP = 270;
  * angle at any distance (see `fromEvent`). */
 const BAND_INNER = 0.4;
 const BAND_OUTER = 1.15;
-/* Clockwise from twelve o'clock. 225 is the lower left; sweeping 270 from there
- * ends at 135, the lower right — so the 90-degree gap is centered on six. */
-const START = 225;
 
 const COMMIT_INTERVAL_MS = 120;
 
@@ -54,24 +53,6 @@ const HOLD_AFTER_DRAG_MS = 1200;
 
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
-}
-
-/**
- * Where a point sits on the dial, or null if it is in the dead zone.
- *
- * Exported because the angle math is the part that is easy to get subtly
- * wrong — mirrored, or rotated a quarter turn — and it is far cheaper to test
- * directly than through a synthesized drag.
- */
-export function angleToFraction(dx, dy) {
-  // Screen coordinates put +y downwards, so this is atan2(x, -y) to measure
-  // clockwise from 12 o'clock rather than anticlockwise from 3.
-  let degrees = (Math.atan2(dx, -dy) * 180) / Math.PI;
-  if (degrees < 0) degrees += 360;
-
-  const travelled = (degrees - START + 360) % 360;
-  if (travelled > SWEEP) return null;
-  return travelled / SWEEP;
 }
 
 export function createRing({

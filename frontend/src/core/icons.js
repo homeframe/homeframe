@@ -106,6 +106,7 @@ export const ICONS = {
   plus: s('M12 5v14M5 12h14'),
   // Up next, a row's handle: three lines, the grip a finger reorders by.
   grip: s('M6 9h12M6 12h12M6 15h12'),
+  // App mode (pages/window-app.js): favorites, the inbox tab, a row taken out.
   volumeHigh: s('M4 9.6v4.8h3.4L12 18.4V5.6L7.4 9.6ZM15.1 9.4a3.9 3.9 0 0 1 0 5.2M17.8 6.8a7.6 7.6 0 0 1 0 10.4'),
   volumeOff: s('M4 9.6v4.8h3.4L12 18.4V5.6L7.4 9.6ZM15.6 9.6l4.8 4.8M20.4 9.6l-4.8 4.8'),
 

@@ -26,7 +26,7 @@ import {
 import { dimTarget } from '../core/levels.js';
 import { rateLimited } from '../core/rate.js';
 import { tweenNumber } from '../core/tween.js';
-import { openLightDetail } from '../detail/light.js';
+import { openLightDetail } from '../detail/more-info.js';
 import { createTile, updateTile } from './base.js';
 
 export default {

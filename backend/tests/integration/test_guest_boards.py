@@ -10,6 +10,7 @@ import json
 import pytest
 from starlette.websockets import WebSocketDisconnect
 
+from homeframe.auth.csrf import CSRF_HEADER_NAME
 from homeframe.models.access import ViewerAccess
 from tests.conftest import without_session
 from tests.integration import test_permissions_enforcement as enforcement
@@ -113,3 +114,38 @@ def test_a_guest_screen_is_sent_no_door_either(house, ha) -> None:
     for entity in DOORS:
         assert entity not in json.dumps(hello["dashboard"]), entity
         assert entity not in (states.get("states") or {}), entity
+
+
+@pytest.mark.adversarial
+@pytest.mark.parametrize("profile", ["guest", "kid"])
+def test_their_app_layout_opens_nothing_of_another_board(office, profile) -> None:
+    """The app's layout (api/app_layout.py) grants nothing: a Guest's or a Kid's
+    account gets a kid's tabs, no doors or cameras, and keeps no favorite from a
+    board that is not theirs (or a door, for a Guest)."""
+    admin = office
+    assign(admin, people={"person_sam": {"profile": profile}})
+    with without_session(admin) as raw:
+        login = raw.post("/api/auth/login", json={"username": "sam", "password": PASSWORD})
+        assert login.status_code == 200
+        csrf = {CSRF_HEADER_NAME: login.json()["csrf_token"]}
+        got = raw.get("/api/app/layout").json()
+        assert got["person"]["kid"] is True
+        assert not {"security", "cameras"} & set(got["sections"])
+        assert not {"security", "cameras"} & set(got["tab_kinds"])
+        layout = {**got["layout"], "favorites": ["light.nowhere_on_any_board", *DOORS]}
+        layout["tabs"] = [*layout["tabs"][:2],
+                          {"id": "cams", "kind": "cameras", "sections": ["cameras"]}]
+        kept = raw.put("/api/app/layout", json={"layout": layout}, headers=csrf)
+        assert kept.status_code == 200
+        body = kept.json()
+        kept_favorites = set(body["layout"]["favorites"])
+        assert "light.nowhere_on_any_board" not in kept_favorites
+        assert not {"lock.front_door", "alarm_control_panel.home"} & kept_favorites
+        if profile == "guest":
+            assert kept_favorites == set()
+        assert all(tab["kind"] != "cameras" for tab in body["layout"]["tabs"])
+        # Nothing of a board is in the answer: no board id, no entity of the office's.
+        assert "office" not in json.dumps(body).lower()
+        # Someone else's app layouts are the admin's to see, never theirs.
+        assert raw.get("/api/app/layouts").status_code in (401, 403)
+        assert raw.delete("/api/app/layouts/person_alex", headers=csrf).status_code in (401, 403)

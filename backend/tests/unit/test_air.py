@@ -459,6 +459,31 @@ def test_a_damp_or_dry_room_is_nudged_and_the_limits_move_it() -> None:
     assert levels.read(Sensor("sensor.h", "humidity", False), {"state": "140"}) is None
 
 
+def test_a_shower_is_not_a_damp_room(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A real house (#371): a bathroom at 90% for half an hour after each shower
+    # is not a line on every wall; one that stays damp is.
+    states = {"sensor.bath_humidity": {"state": "91"}, "sun.sun": {"state": "above_horizon"}}
+    air, _ctx = _service(monkeypatch, states)
+    clock = {"now": datetime(2026, 12, 1, 7, 0).astimezone()}
+    air._clock = lambda: clock["now"]
+    monkeypatch.setattr(
+        air, "find", lambda: [Sensor("sensor.bath_humidity", "humidity", False, room="Bath")]
+    )
+    asyncio.run(air.refresh())
+    assert air.lines_now() == []
+    clock["now"] = clock["now"].replace(minute=30)
+    assert air.lines_now() == [], "half an hour on: still the shower"
+    states["sensor.bath_humidity"] = {"state": "55"}
+    assert air.lines_now() == []
+    states["sensor.bath_humidity"] = {"state": "70"}
+    clock["now"] = clock["now"].replace(hour=8, minute=0)
+    assert air.lines_now() == [], "damp again: counted from now"
+    clock["now"] = clock["now"].replace(minute=44)
+    assert air.lines_now() == []
+    clock["now"] = clock["now"].replace(minute=45)
+    assert air.lines_now() == [{"kind": "damp", "humidity": 70, "room": "Bath"}]
+
+
 def test_humidity_is_found_only_in_a_room() -> None:
     house = [
         Info("sensor.bath_humidity", "Bathroom humidity", "humidity", "%", area_name="Bathroom"),

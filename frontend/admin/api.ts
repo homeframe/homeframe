@@ -184,7 +184,7 @@ export type {
 } from './api/system';
 export type {
   Conflict, ExportResult, InstallBody, PackageSummary, PackageTile, Privacy, RoleBinding, ShareKind, ShareLicense,
-  Staged, StagedFromGallery, StagedPackage, StagedTheme, TemplateEntry,
+  AppLayoutEntry, AppTemplateEntry, Staged, StagedFromGallery, StagedPackage, StagedTheme, TemplateEntry,
 } from './api/packages';
 export { isStagedTheme } from './api/packages';
 export type { GalleryEntry, GalleryListing } from './api/gallery';

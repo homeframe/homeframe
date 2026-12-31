@@ -146,6 +146,31 @@
   for (const row of root.querySelectorAll('.hd-win__lines > .hd-win__line.is-given-up')) {
     out.dropped.push([cls(row), (row.textContent || '').trim().slice(0, 40), 0, 0]);
   }
+  // A line of the day shown but squeezed to nothing: in Clear's strip at
+  // 1024 x 600 in larger text the long date left the lines' box 0 px wide, the
+  // weather a sliver of its icon (#406). A shown line has its icon whole in the
+  // lines' box and three letters' room for its words (or all of them):
+  // the first line may end in an ellipsis, not be an ellipsis. Cut by its box.
+  for (const row of root.querySelectorAll('.hd-win__lines > .hd-win__line:not([hidden])')) {
+    const words = row.querySelector(':scope > span');
+    if (!words || hiddenUp(row) || !(row.textContent || '').trim()) continue;
+    // Shown by the page's rules (a theme hides lines past its count), whatever
+    // its width: vis() passes over a box 0 px wide, the very fault looked for.
+    let shown = true;
+    for (let p = row; p && p !== document.documentElement; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < 0.05) { shown = false; break; }
+    }
+    const box = row.parentElement.getBoundingClientRect();
+    if (!shown || !box.height || box.bottom <= 0 || box.top >= vh) continue;
+    const icon = row.querySelector(':scope > svg')?.getBoundingClientRect();
+    const em = parseFloat(getComputedStyle(words).fontSize) || 16;
+    const room = words.getBoundingClientRect().width;
+    const iconCut = icon && (icon.left < box.left - 1 || icon.right > box.right + 1);
+    if (iconCut || room + 1 < Math.min(words.scrollWidth, 3 * em)) {
+      out.cut.push([`${cls(row)} (squeezed)`, (row.textContent || '').trim().slice(0, 40), Math.round(box.width)]);
+    }
+  }
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const bad = /\b(unavailable|unknown|undefined|null|None|NaN|\[object|Invalid Date|Error:|Traceback|HTTP \d{3})\b|\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}|\uFFFD|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?:^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]|\b(light|switch|cover|lock|fan|climate|media_player|sensor|binary_sensor|scene|script|person|calendar|weather|todo|timer|camera|input_[a-z]+)\.[a-z0-9_]+\b|\b[a-z]{3,}_[a-z]{3,}\b/;
   for (let n; (n = walker.nextNode());) {

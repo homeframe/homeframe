@@ -15,8 +15,8 @@
 import { NAME, el, icon as iconEl, resolvePicture, setText } from '../core/dom.js';
 import { friendlyName } from '../core/format.js';
 import { ICONS } from '../core/icons.js';
-import { playerPhase } from '../core/playing.js';
-import { openMediaDetail, progressOf } from '../detail/media.js';
+import { playerPhase, progressOf } from '../core/playing.js';
+import { openMediaDetail } from '../detail/more-info.js';
 import { openMusicSearch } from '../pages/music-lazy.js';
 import { createTile, trackPress, updateTile } from './base.js';
 import { createFavoritesRow } from './favorites.js';

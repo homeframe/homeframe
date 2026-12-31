@@ -13,9 +13,13 @@
  * layout.
  */
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import lightWidget from './light.js';
+import { detailScreens } from '../detail/more-info.js';
+
+// The light's screen, in as the idle prefetch has it (detail/more-info.js, #327).
+beforeAll(() => detailScreens.load());
 
 const ENTITY = 'light.kitchen_main';
 const TILE_HEIGHT = 200;

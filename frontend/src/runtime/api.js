@@ -512,6 +512,19 @@ export function createApi() {
     },
 
     /**
+     * Someone's own app layout (backend api/app_layout.py, docs/APP-MODE.md):
+     * `{ layout, person, templates, sections, ... }`, or null for a room's
+     * screen (a display), nobody signed in, or when it cannot be read.
+     */
+    async appLayout() {
+      try {
+        return await getJson('/api/app/layout');
+      } catch {
+        return null;
+      }
+    },
+
+    /**
      * Leave-by for calendar events (backend leave/, #349): the leave-bys of the
      * people this screen may show (the server decides whose), soonest first:
      * `[{ person, name, event, at_ms, start_ms, minutes, stage }]`; [] when off

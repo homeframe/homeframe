@@ -180,6 +180,12 @@ struct TVHomeView: View {
                         .focused($focus, equals: .nav("watch"))
                         .accessibilityIdentifier("tile-watch")
                 }
+                // Games with phones as controllers (#355): the shared game screen.
+                if house.bundle.games {
+                    TVTile(symbol: "gamecontroller.fill", title: GameWords.t("games.title")) { house.openGames() }
+                        .focused($focus, equals: .nav("games"))
+                        .accessibilityIdentifier("tile-games")
+                }
                 // The guests' Wi-Fi (#370): the code to join with.
                 if house.bundle.wifi {
                     TVTile(symbol: "wifi", title: TVL10n.wifiTitle) { house.show(.wifi) }
