@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "Add your car's integration to Home Assistant. Homeframe finds the car; with more than one, pick which in the TV's settings.",
   "admin.featureNeed.blinds.covers": "Needs blinds or a garage door in Home Assistant, in a room.",
   "admin.featureNeed.thermostat.climate": "Needs a thermostat in Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "Needs a thermostat in Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "Needs a robot vacuum in Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "Set up Home Assistant's energy dashboard first.",
   "admin.featureNeed.rules.home_assistant": "Rules start from Home Assistant states.",

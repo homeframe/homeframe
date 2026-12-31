@@ -37,6 +37,7 @@
   "admin.featureWhere.car": "on from Home Assistant's car; Screens → the TV → Home screen → What the info lines read → Car",
   "admin.featureWhere.blinds": "on when the room has blinds; limits under Rooms → Travel limits",
   "admin.featureWhere.thermostat": "Rooms → a room → Tiles & scenes → Climate",
+  "admin.featureWhere.heating_schedule": "Rooms → Heating schedule",
   "admin.featureWhere.vacuum": "Rooms → a room → Tiles & scenes → Add a device",
   "admin.featureWhere.energy": "Rooms → a room → Tiles & scenes → Energy",
   "admin.featureWhere.rules": "Automations → Rules",

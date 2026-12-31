@@ -1924,6 +1924,26 @@ features:
         user_explanation: Needs a thermostat in Home Assistant.
         when_missing: No climate tile.
 
+  - id: heating_schedule
+    name: Heating schedule
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: a person turns it on.
+    opt_in: true
+    maturity: beta
+    maturity_note: "Built and unit-tested against a pretend Home Assistant; not yet run for a winter in a real house. Homeframe's server sets each thermostat at the times in its schedule; a change made on the thermostat holds until the next one. If a thermostat is set at the wrong time, or not at all, tell us on GitHub which thermostat it is."
+    standalone: "no"
+    summary: A weekly schedule for each thermostat, with times and temperatures for weekdays and the weekend or for each day, that the family changes on a screen or phone. Homeframe sets the thermostat at each change; a change made by hand holds until the next one. Off until you turn it on.
+    devices: [wall, tablet, phone]
+    builds_on: [thermostat]
+    enable:
+      admin: "Rooms → Heating schedule"
+    help_article: heating-schedule
+    depends_on:
+      - id: climate
+        required: true
+        user_explanation: Needs a thermostat in Home Assistant.
+        when_missing: Nothing to schedule.
+
   - id: vacuum
     name: Robot vacuum
     tier: optional

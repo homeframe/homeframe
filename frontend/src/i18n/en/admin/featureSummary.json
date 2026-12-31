@@ -37,6 +37,7 @@
   "admin.featureSummary.car": "The car's battery, range, charging and lock on screens and the TV.",
   "admin.featureSummary.blinds": "Open and close blinds, shades and the garage door from a screen, with safe limits for each.",
   "admin.featureSummary.thermostat": "See and set the temperature from a screen.",
+  "admin.featureSummary.heating_schedule": "A weekly schedule for each thermostat, with times and temperatures for weekdays and the weekend or for each day, that the family changes on a screen or phone. Homeframe sets the thermostat at each change; a change made by hand holds until the next one. Off until you turn it on.",
   "admin.featureSummary.vacuum": "Start, pause and send the vacuum home from a screen.",
   "admin.featureSummary.energy": "Today's electricity use and cost on a screen.",
   "admin.featureSummary.rules": "Make screens react, for example wake the screen when someone walks in or switch the board when someone is home.",

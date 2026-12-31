@@ -37,6 +37,7 @@
   "admin.featureWhere.car": "مفعّلة من سيارة Home Assistant؛ الشاشات → التلفاز → الشاشة الرئيسية → ما تعرضه سطور المعلومات → السيارة",
   "admin.featureWhere.blinds": "مفعّلة حين تحتوي الغرفة على ستائر؛ الحدود في الغرف → حدود الحركة",
   "admin.featureWhere.thermostat": "الغرف → غرفة → المربعات والمشاهد → المناخ",
+  "admin.featureWhere.heating_schedule": "الغرف → جدول التدفئة",
   "admin.featureWhere.vacuum": "الغرف → غرفة → المربعات والمشاهد → إضافة جهاز",
   "admin.featureWhere.energy": "الغرف → غرفة → المربعات والمشاهد → الطاقة",
   "admin.featureWhere.rules": "الأتمتة → القواعد",

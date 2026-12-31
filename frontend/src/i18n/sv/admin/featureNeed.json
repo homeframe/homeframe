@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "Lägg till bilens integration i Home Assistant. Homeframe hittar bilen; om det finns fler än en väljer du vilken i TV:ns inställningar.",
   "admin.featureNeed.blinds.covers": "Behöver persienner eller en garageport i Home Assistant, i ett rum.",
   "admin.featureNeed.thermostat.climate": "Behöver en termostat i Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "Behöver en termostat i Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "Behöver en robotdammsugare i Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "Ställ in Home Assistants energipanel först.",
   "admin.featureNeed.rules.home_assistant": "Regler utgår från tillstånd i Home Assistant.",

@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "Füge die Integration deines Autos zu Home Assistant hinzu. Homeframe findet das Auto; bei mehreren wählst du in den Einstellungen des TVs, welches.",
   "admin.featureNeed.blinds.covers": "Braucht Jalousien oder ein Garagentor in Home Assistant, in einem Raum.",
   "admin.featureNeed.thermostat.climate": "Braucht ein Thermostat in Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "Braucht ein Thermostat in Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "Braucht einen Saugroboter in Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "Richte zuerst das Energie-Dashboard von Home Assistant ein.",
   "admin.featureNeed.rules.home_assistant": "Regeln gehen von Zuständen in Home Assistant aus.",
