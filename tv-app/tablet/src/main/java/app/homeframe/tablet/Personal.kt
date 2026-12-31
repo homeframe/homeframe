@@ -257,6 +257,8 @@ object Personal {
 class PersonalActivity : Activity() {
     private lateinit var root: FrameLayout
     private var web: WebView? = null
+    /** Quick add's + over the board: hidden while the page offers quick add itself (#411). */
+    private var quick: View? = null
     /** The origin rules [AppBridge]'s listener is set with on [web], or null: none yet. */
     private var bridgeRules: Set<String>? = null
     private lateinit var waiting: LinearLayout
@@ -392,7 +394,11 @@ class PersonalActivity : Activity() {
                 runCatching { startActivity(Intent(Intent.ACTION_VIEW, url)) }
                 return true
             }
-            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { failed = false }
+            override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+                failed = false
+                // A new page: the + is back until it asks otherwise (an older page never does).
+                quick?.visibility = View.VISIBLE
+            }
             override fun onPageFinished(view: WebView, url: String?) {
                 if (!failed) { backoff.reset(); waiting.visibility = View.GONE }
             }
@@ -407,9 +413,11 @@ class PersonalActivity : Activity() {
         }
         root.addView(w, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         root.addView(waiting, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-        root.addView(quickButton(), FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
+        val plus = quickButton()
+        root.addView(plus, FrameLayout.LayoutParams(dp(56), dp(56), Gravity.BOTTOM or Gravity.END).apply {
             marginEnd = dp(16); bottomMargin = dp(16)
         })
+        quick = plus
         web = w
         load()
     }
@@ -553,6 +561,15 @@ class PersonalActivity : Activity() {
                     .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
             }
         }
+        "quickButton" -> when (val shown = AppBridge.quickButtonShown(ask.args)) {
+            null -> AppBridge.reply(ask.id, false, error = "unknown")
+            else -> {
+                quick?.visibility = if (shown) View.VISIBLE else View.GONE
+                AppBridge.reply(ask.id, true)
+            }
+        }
+        "quickAdd" -> runCatching { startActivity(Intent(this, QuickAddActivity::class.java)) }
+            .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
         else -> AppBridge.reply(ask.id, false, error = "unsupported")
     }
 
