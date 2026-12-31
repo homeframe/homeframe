@@ -25,8 +25,22 @@ WATCH_DOMAINS = frozenset({"media_player", "switch", "binary_sensor", "sensor", 
 #: Xbox integration's `remote`, whose `turn_off` is the console's own).
 OFF_DOMAINS = frozenset({"switch", "media_player", "remote"})
 
-#: A media player in one of these is not being played.
+#: A media player in one of these is not being played. What the integrations
+#: say for a console at rest (#367, from their code): the PlayStation Network
+#: one "off" (and "playing" in a game, "on" at the menu); the Xbox one "off"
+#: (asleep, updating, or off), "unknown" while it can't tell, "on", "playing"
+#: or "paused" when awake. "idle" and "on" are a console that's awake: in use.
 NOT_PLAYING = frozenset({"off", "standby", "unavailable", "unknown", ""})
+#: An activity sensor's words for a console at rest (#367): the PS5 MQTT
+#: bridge's "PlayStation activity" says "none" in rest mode (and "idle" at the
+#: menu, "playing" in a game), as the house's PS5 showed in December 2026.
+RESTING = NOT_PLAYING | {"none", "rest", "offline", "asleep", "sleep"}
+#: Home Assistant lost the integration for a moment (the PS5 bridge drops for
+#: a minute or three at a time): no news, not a console gone to rest.
+LOST = frozenset({"unavailable", "unknown"})
+#: How long "no news" keeps a console that was on, on. Longer: it went off
+#: when the news stopped.
+LOST_GRACE_SECONDS = 300.0
 #: A power sensor at or above this many watts is a console that is on, unless
 #: the admin says otherwise (a console in rest mode draws a few watts).
 DEFAULT_WATTS = 20.0
@@ -105,8 +119,15 @@ class Console(BaseModel):
             try:
                 return float(value) >= (self.watts or DEFAULT_WATTS)
             except ValueError:
-                return False
+                # Not a plug's watts: a console's activity sensor ("idle",
+                # "playing", or a game's name), whose rest is "none".
+                return value not in RESTING
         return value == "on"
+
+    def lost(self, state: str | None) -> bool:
+        """Whether its entity says nothing for now (Home Assistant lost the
+        integration), rather than that the console is off."""
+        return (state or "").strip().lower() in LOST
 
 
 #: A game's name, in the attributes integrations use for it, first found first:

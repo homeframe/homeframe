@@ -407,7 +407,7 @@
   "admin.chores.consoles.room.hint": "حيث يظهر التنبيه على الشاشات الجدارية وأجهزة التلفاز.",
   "admin.chores.consoles.room.none": "بلا غرفة، الهاتف فقط",
   "admin.chores.consoles.entity": "ما يدل على أنه يعمل",
-  "admin.chores.consoles.entity.hint": "مشغل وسائط PlayStation أو Xbox، أو مفتاح مقبس ذكي أو مستشعر قدرته.",
+  "admin.chores.consoles.entity.hint": "مشغل وسائط PlayStation أو Xbox، أو مستشعر نشاط جهاز الألعاب، أو مفتاح مقبس ذكي أو مستشعر قدرته.",
   "admin.chores.consoles.entity.pick": "الكيان",
   "admin.chores.consoles.watts": "قيد الاستخدام عند (واط)",
   "admin.chores.consoles.watts.hint": "جهاز الألعاب في وضع الراحة يستهلك بضعة واط. عند هذا الرقم أو أكثر يُعد قيد الاستخدام. فارغ: 20.",

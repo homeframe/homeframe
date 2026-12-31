@@ -19,7 +19,7 @@ Home Assistant, and the consoles set up for console time, under **Household → 
 
 The game's name is read from the console's entity (`media_title`, Steam's `game`, the PS5 bridge's `title_name`), or from the entity picked under **Game name from** on the console's form. A console with no such integration still counts as on, just without a game.
 
-A console counts as stopped once it has been off for about 45 seconds, so a power reading that dips for a moment doesn't end the game.
+A console counts as stopped once it has been off for about 45 seconds, so a power reading that dips for a moment doesn't end the game. Home Assistant losing the console's integration ("unavailable") isn't off: the game goes on for up to five minutes without news.
 
 ## Turn it on
 
@@ -44,7 +44,7 @@ Open the TV under **Screens**, then its **Buttons** tab and **Game mode**, and t
 - **Consoles**: pick none for any console in this TV's room, or pick the ones that are plugged into this TV.
 - **Lights to dim**, and the percent to dim them to (0 turns them off). Only lights that are on are dimmed; a light that is off stays off.
 - **HDMI switch**: a switch or sync box whose input shows up in Home Assistant as a select (a Hue Sync Box's HDMI input, for example), or a media player with sources. Type **The console's input** exactly as Home Assistant lists it.
-- **Hold alerts that can wait**: on by default. While a game is on, alerts such as a finished washer wait, and show on the TV once the game stops, if they are still up. Urgent alerts (the doorbell, smoke, a leak, or anything raised as an alert or critical) always show.
+- **Hold alerts that can wait**: on by default. While a game is on, alerts such as a finished washer wait, and show on the TV once the game stops, if they are still up. Urgent alerts (the doorbell, smoke, a leak, or anything raised as an alert or critical) always show, and so does console time's "5 min of console time left": it's about the game being played.
 
 ### What "put back" means
 

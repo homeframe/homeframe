@@ -26,6 +26,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
@@ -264,6 +266,9 @@ private fun colourOf(hex: String) =
 @Composable
 fun PinPad(look: Look, error: String, first: FocusRequester, title: String, onDone: (String) -> Unit) {
     var pin by remember { mutableStateOf("") }
+    // Typed on the remote's number keys (#364): OK is where the next press goes, so the remote's
+    // own OK button sends the PIN rather than adding the "1" that had the focus.
+    val ok = remember { FocusRequester() }
     val press: (String) -> Unit = { key ->
         if (key != "ok") {
             pin = KidTimeLogic.pinAfter(pin, key)
@@ -275,13 +280,18 @@ fun PinPad(look: Look, error: String, first: FocusRequester, title: String, onDo
     Column(Modifier.onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         val digit = DIGIT_KEYS[e.key] ?: return@onPreviewKeyEvent false
-        press(digit); true
+        press(digit)
+        if (digit != "ok") runCatching { ok.requestFocus() }
+        true
     }, horizontalAlignment = Alignment.CenterHorizontally) {
         T(title, 34, look.text, FontWeight.Medium, maxLines = 2)
         Spacer(Modifier.height(12.dp))
         // dots, never the digits: somebody else in the room can see the screen
         T(if (pin.isEmpty()) " " else "●".repeat(pin.length), 34, look.text)
         Spacer(Modifier.height(18.dp))
+        // A number pad reads 1 2 3 from the left in every language, Arabic too (as a phone's
+        // dial pad does): only the words around it follow the layout (#364).
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Column(horizontalAlignment = Alignment.CenterHorizontally) {
         for (row in PAD) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (key in row) {
@@ -290,12 +300,14 @@ fun PinPad(look: Look, error: String, first: FocusRequester, title: String, onDo
                         "ok" -> stringResource(R.string.kid_time_pin_ok)
                         else -> key
                     }
-                    HeroButton(label, look, (if (key == "1") Modifier.focusRequester(first) else Modifier).width(150.dp),
+                    val focus = when (key) { "1" -> Modifier.focusRequester(first); "ok" -> Modifier.focusRequester(ok); else -> Modifier }
+                    HeroButton(label, look, focus.width(150.dp),
                         primary = key == "ok") { press(key) }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
+        } }
         if (error.isNotEmpty()) T(error, 20, look.accentText, maxLines = 2)
     }
 }
@@ -306,5 +318,5 @@ private val DIGIT_KEYS = mapOf(
     Key.Five to "5", Key.Six to "6", Key.Seven to "7", Key.Eight to "8", Key.Nine to "9",
     Key.NumPad0 to "0", Key.NumPad1 to "1", Key.NumPad2 to "2", Key.NumPad3 to "3", Key.NumPad4 to "4",
     Key.NumPad5 to "5", Key.NumPad6 to "6", Key.NumPad7 to "7", Key.NumPad8 to "8", Key.NumPad9 to "9",
-    Key.Backspace to "del",
+    Key.Backspace to "del", Key.NumPadEnter to "ok",
 )

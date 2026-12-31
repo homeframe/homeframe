@@ -10,7 +10,11 @@ backend tv/kid_time.py does. Kids: Robin (no PIN, console time), Sam (PIN
 
     python3 tools/tv-standin.py 18531 who     # nobody picked yet
     python3 tools/tv-standin.py 18531 up      # Robin picked, no time left
-    (also: chores, bedtime)
+    (also: chores, bedtime; warn: Robin picked with 5 min left)
+    HF_STANDIN_LANG=ar python3 tools/tv-standin.py 18531 who   # the house in Arabic
+
+Android TV's emulator check (scripts/tv-kid-time-emulator.sh) uses it too: it
+also counts the TV's `used` reports, as the server does.
     python3 tools/tv-standin.py 18531 catchup # no TV time; guest Wi-Fi, the air
                                               # line, named pages, Jellyfin, Twitch
 
@@ -27,6 +31,7 @@ import json
 import struct
 import sys
 import threading
+import os
 import time
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,13 +59,14 @@ STATE = {
     "viewer": "" if SCENARIO == "who" else "robin",
     "people": [
         kid("robin", "Robin", "#3b82f6", gate_open=SCENARIO != "chores", chores_left=2,
-            left_s=0 if SCENARIO == "up" else 2100, console={"open": True},
+            left_s=0 if SCENARIO == "up" else 300 if SCENARIO == "warn" else 2100, console={"open": True},
             ends_ms=now_ms() + 60_000 if SCENARIO == "bedtime" else 0),
         kid("sam", "Sam", "#e5484d", pin=True, allowed=45, left_s=1500),
         kid("kai", "Kai", "#30a46c", limited=False),
     ],
 }
 KID_PINS = {"sam": "4321"}
+LANGUAGE = os.environ.get("HF_STANDIN_LANG", "")
 
 
 def block() -> dict:
@@ -130,7 +136,8 @@ def config() -> dict:
                 "media_servers": [{"kind": "jellyfin", "name": "Basement", "app": "org.jellyfin.androidtv"}],
                 "twitch": True}
     return {"type": "config", "tv": {"id": "standin-tv", "room": "den", "name": "Den TV"},
-            "config": {}, "access": {}, "kid_time": block()}
+            "config": {}, "access": {}, "kid_time": block(),
+            **({"language": {"locale": LANGUAGE}} if LANGUAGE else {})}
 
 
 def find(person: str) -> dict | None:
@@ -152,6 +159,12 @@ def answer(msg: dict) -> str:
         day = find(person)
         if day is None:
             return "not_a_kid"
+        if op == "used":
+            seconds = max(0, int(msg.get("seconds") or 0))
+            day.update(used_s=day["used_s"] + seconds, left_s=max(0, day["left_s"] - seconds))
+            if day["left_s"] == 0:
+                day["open"] = False
+            return ""
         if op == "viewer":
             if day["pin"] and pin not in (KID_PINS.get(person), GROWN_UP_PIN):
                 return "pin_wrong"

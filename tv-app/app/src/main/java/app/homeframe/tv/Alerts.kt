@@ -69,8 +69,10 @@ object Alerts {
 
     fun fromCommand(d: Map<String, Any?>): Alert = ChipLogic.parse(d, access = Repo.bundle.value.access)
 
-    fun show(ctx: Context, a: Alert) {
-        if (!Repo.bundle.value.config.alerts) return
+    /** [always]: a chip that isn't a house alert (the TV-time heads-up, #364), shown even
+     *  where the TV's alerts are off. */
+    fun show(ctx: Context, a: Alert, always: Boolean = false) {
+        if (!always && !Repo.bundle.value.config.alerts) return
         if (!a.resend) putAway.remove(a.key)
         val before = list.value
         list.value = ChipLogic.merge(before, a, putAway)

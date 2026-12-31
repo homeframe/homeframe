@@ -17,7 +17,7 @@ from homeframe.allowance.model import Allowance
 from homeframe.allowance.service import AllowanceService
 from homeframe.chores.model import Reward, RewardGrant
 from homeframe.chores.service import ChoreService
-from homeframe.consoles.model import Console, ConsoleSetup
+from homeframe.consoles.model import LOST_GRACE_SECONDS, Console, ConsoleSetup
 from homeframe.consoles.service import ALERT_PREFIX, GRACE_SECONDS, ConsoleTime
 from homeframe.models.person import Person
 from homeframe.storage.json_store import JsonStore
@@ -139,6 +139,27 @@ def test_what_on_means_for_each_kind_of_entity() -> None:
     assert (switch.in_use("on"), switch.in_use("off")) == (True, False)
 
 
+def test_what_each_consoles_integration_says_at_rest_and_awake() -> None:
+    # #367, from the integrations' own code: PlayStation Network says "off" at rest,
+    # "on" at the menu, "playing" in a game; Xbox "off" asleep or updating,
+    # "unknown" when it can't tell, "on", "playing" or "paused" awake.
+    psn, xbox = ps5(), ps5(entity_id="media_player.xbox")
+    assert [psn.in_use(s) for s in ("off", "on", "playing")] == [False, True, True]
+    assert [xbox.in_use(s) for s in ("off", "unknown", "on", "playing", "paused")] == [
+        False, False, True, True, True]
+    # The PS5 MQTT bridge, as the house's PS5 said it in December 2026: its activity
+    # sensor "none" in rest mode, "idle" at the menu, "playing" in a game; its power
+    # switch "off" and "on".
+    activity = ps5(entity_id="sensor.ps5_activity")
+    assert [activity.in_use(s) for s in ("none", "idle", "playing", "unavailable", "")] == [
+        False, True, True, False, False]
+    power = ps5(entity_id="switch.ps5_power")
+    assert (power.in_use("off"), power.in_use("on")) == (False, True)
+    # Home Assistant losing the bridge is no news, not rest.
+    assert [activity.lost(s) for s in ("unavailable", "unknown", "none", "")] == [
+        True, True, False, False]
+
+
 def test_the_action_names_a_plug_a_player_or_a_script() -> None:
     assert ps5(action="none", action_entity="switch.x").action_entity == ""
     assert ps5(action="turn_off", action_entity="switch.ps5_plug").action == "turn_off"
@@ -176,6 +197,37 @@ def test_play_counts_against_the_default_player_while_it_is_on(house) -> None:
     house.consoles.note(ps5(), "standby")
     play(house, 600)
     assert house.ledger.state(ROBIN, "console")["used_s"] == 690
+
+
+def test_a_bridge_that_drops_for_minutes_is_no_news(house) -> None:
+    # #367: the house's PS5 bridge went "unavailable" for 1.5 to 3 minutes at a
+    # time, four times in a quarter of an hour, with the PS5 on all along.
+    house.ledger.save_rule(minutes(daily=60))
+    house.ledger.save_rule(minutes(SAM, daily=60))
+    house.consoles.save(ConsoleSetup(consoles=[ps5()]))
+    house.states.values["media_player.ps5"] = "playing"
+    house.consoles.look()
+    house.consoles.set_player("ps5", SAM)
+    play(house, 300)
+    house.states.values["media_player.ps5"] = "unavailable"
+    play(house, 15)
+    play(house, 150)
+    house.states.values["media_player.ps5"] = "playing"
+    play(house, 15)
+    # All of it counted, for Sam, who is still the one playing.
+    assert house.ledger.state(SAM, "console")["used_s"] == 480
+    assert house.consoles.chart()[0]["player"] == SAM
+    # Too long without news: off since it stopped, the time after not counted.
+    house.states.values["media_player.ps5"] = "unknown"
+    play(house, 15)
+    play(house, LOST_GRACE_SECONDS)
+    assert house.ledger.state(SAM, "console")["used_s"] == 495
+    assert house.consoles.chart()[0] == {"id": "ps5", "name": "PS5", "on": False,
+                                         "player": ROBIN, "player_name": "Robin"}
+    house.states.values["media_player.ps5"] = "playing"
+    play(house, 15)
+    play(house, 60)
+    assert house.ledger.state(ROBIN, "console")["used_s"] == 60
 
 
 def test_a_kid_picked_on_the_chart_plays_until_it_goes_off(house) -> None:

@@ -1,0 +1,14 @@
+# An Android TV emulator for by-hand device checks on the CI runner (needs /dev/kvm):
+# TV time for kids on the TV app (scripts/tv-kid-time-emulator.sh, #364).
+#   docker build -t homeframe-emulator-tv -f tv-app/build-env/Dockerfile.emulator-tv tv-app/build-env
+# Built on homeframe-android (Dockerfile.android: the SDK, platform-tools for adb), with
+# Python for the stand-in server the app talks to (ios-app/tools/tv-standin.py).
+# Android 14 TV, 1080p: the AOSP TV image, no Play Store, which is what a stock box
+# without Google's apps looks like.
+FROM homeframe-android
+RUN apt-get update && apt-get install -y --no-install-recommends python3-minimal libpulse0 libxkbfile1 libxcomposite1 \
+      libxcursor1 libxdamage1 libxi6 libxtst6 libnss3 libxrandr2 libgl1 libdbus-1-3 libx11-xcb1 libxkbcommon-x11-0 libbsd0 \
+      $(apt-cache show libasound2t64 >/dev/null 2>&1 && echo libasound2t64 || echo libasound2) \
+ && rm -rf /var/lib/apt/lists/*
+RUN yes | sdkmanager "emulator" "system-images;android-34;android-tv;x86" >/dev/null
+RUN echo no | avdmanager create avd -n tv -k "system-images;android-34;android-tv;x86" -d tv_1080p

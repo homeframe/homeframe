@@ -15,7 +15,10 @@ the house's own integrations.
 
 **A session** starts when a console goes on and ends once it has been off
 for `STOP_GRACE_SECONDS` (a power reading that dips for a moment, a console
-that naps between games, is the same session).
+that naps between games, is the same session). Its entity saying nothing
+("unavailable", "unknown": the PS5 bridge drops for minutes at a time) is
+no news, for up to `LOST_GRACE_SECONDS` (#367); then it went off when the
+news stopped.
 
 - **Playing now** (`rows`): each console in a session, its game, who is
   playing it (console time's player: its default, or who was picked on the
@@ -33,7 +36,7 @@ that naps between games, is the same session).
   when the last one ends. What was there is kept in the config collection
   (`SCENES_ID`), so a restart mid-game still puts it back. While a scene is
   on, the TV's non-urgent alert chips wait (`hold`) and are given to it once
-  the game stops, if they are still up.
+  the game stops, if they are still up; console time's heads-up never waits.
 
 With the feature off nothing is read, said or changed; a scene that is on
 when it is switched off is undone at the next look.
@@ -49,7 +52,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from homeframe.consoles import game_mode
-from homeframe.consoles.model import Console, game_of
+from homeframe.consoles.model import LOST_GRACE_SECONDS, Console, game_of
 from homeframe.core.logging import get_logger
 from homeframe.ha.config import CONFIG_COLLECTION, HA_SCHEMA_VERSION
 from homeframe.storage.json_store import RecordNotFound, StorageError
@@ -66,6 +69,8 @@ STOP_GRACE_SECONDS = 45.0
 GAME_WAIT_SECONDS = 20.0
 #: Who calls Home Assistant, as the audit and the permissions see it.
 CALLER = "game_mode"
+#: Console time's chips (consoles/service.py `raise_alert`): never held.
+CONSOLE_TIME_KIND = "console_time"
 #: Chips held per TV, at most.
 _MAX_HELD = 64
 
@@ -79,6 +84,8 @@ class _Session:
     # The game "started" was said with ("" none known); None: not said yet.
     told: str | None = None
     off_at: float | None = None
+    # Since when its entity has said nothing (`clock`).
+    lost_at: float | None = None
 
 
 @dataclass
@@ -211,8 +218,19 @@ class GamePlay:
 
     def _note(self, console: Console, now: float) -> None:
         state = self._state(console.entity_id)
-        on = console.in_use((state or {}).get("state"))
+        value = (state or {}).get("state")
         session = self._sessions.get(console.id)
+        if session is not None and console.lost(value):
+            if session.lost_at is None:
+                session.lost_at = now
+            if now - session.lost_at < LOST_GRACE_SECONDS:
+                return
+            # No news for too long: off since it stopped, so the grace is over too.
+            self._end(self._sessions.pop(console.id), console)
+            return
+        if session is not None:
+            session.lost_at = None
+        on = console.in_use(value)
         if not on:
             if session is None:
                 return
@@ -377,6 +395,9 @@ class GamePlay:
             return False
         scene = self._scenes.get(tv_id)
         if scene is None or not scene.get("hold"):
+            return False
+        # Console time's heads-up is about this very game: "save it soon" can't wait (#367).
+        if str(data.get("kind") or "") == CONSOLE_TIME_KIND:
             return False
         house = getattr(self._ctx, "house", None)
         alert = getattr(house, "alerts", {}).get(str(data.get("key") or "")) \
