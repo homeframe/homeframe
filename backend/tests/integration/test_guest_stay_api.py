@@ -61,13 +61,13 @@ def test_a_wall_switches_its_own_room_only_and_is_told(app, admin_client, rooms)
     kitchen = _panel(admin_client, "kitchen-wall", "kitchen")
     seen: list[dict] = []
     rooms.directives.subscribe("office-wall", seen.append, kind="browser")
-    with without_session(admin_client) as screen:
-        mine = screen.put("/api/guest-stay/office", json={"on": True},
-                          headers={"X-Panel-Token": office})
-        other = screen.put("/api/guest-stay/office", json={"on": False},
-                           headers={"X-Panel-Token": kitchen})
-        listed = screen.get("/api/guest-stay", headers={"X-Panel-Token": office}).json()
-        nothing = screen.get("/api/guest-stay", headers={"X-Panel-Token": kitchen}).json()
+    # The screen's own token (its page sends the CSRF pair too, as the admin client does).
+    mine = admin_client.put("/api/guest-stay/office", json={"on": True},
+                            headers={"X-Panel-Token": office})
+    other = admin_client.put("/api/guest-stay/office", json={"on": False},
+                             headers={"X-Panel-Token": kitchen})
+    listed = admin_client.get("/api/guest-stay", headers={"X-Panel-Token": office}).json()
+    nothing = admin_client.get("/api/guest-stay", headers={"X-Panel-Token": kitchen}).json()
     assert mine.status_code == 200, mine.text
     assert other.status_code == 403
     assert [r["id"] for r in listed["rooms"]] == ["office"]

@@ -36,6 +36,7 @@ from custom_components.homeframe.const import (
     INTENT_ADD_TO_LIST,
     INTENT_CLEAR_SCREEN,
     INTENT_GRANT_ACCESS,
+    INTENT_GUEST_STAYING,
     INTENT_PAUSE_INTERNET,
     INTENT_REQUEST_MEDIA,
     INTENT_SEND_MESSAGE,
@@ -53,7 +54,7 @@ from .test_scoped_voice import YES, _agent
 SENTENCES = (Path(__file__).parent.parent / "custom_components" / "homeframe" / "sentences"
              / "en")
 OURS = (INTENT_SHOW_CAMERA, INTENT_SHOW_ON_SCREEN, INTENT_ADD_TO_LIST, INTENT_WHATS_ON,
-        INTENT_CLEAR_SCREEN, INTENT_GRANT_ACCESS, INTENT_PAUSE_INTERNET)
+        INTENT_CLEAR_SCREEN, INTENT_GRANT_ACCESS, INTENT_PAUSE_INTERNET, INTENT_GUEST_STAYING)
 SHOWN = {"handled": True, "ok": True,
          "speech": "Okay, the front door camera is on the kitchen screen."}
 KID_NO = {"handled": True, "ok": False, "speech": "That needs a grown-up.", "why": "room",

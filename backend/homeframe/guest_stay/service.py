@@ -58,7 +58,7 @@ def _now() -> datetime:
 def default_until(now: datetime) -> datetime:
     """The next morning at 11 in the house's time: tomorrow's, or today's when
     it is still the small hours."""
-    local = now.astimezone()
+    local = now if now.tzinfo is not None else now.astimezone()
     day = local if local.hour < SMALL_HOURS else local + timedelta(days=1)
     return day.replace(hour=DEFAULT_END_HOUR, minute=0, second=0, microsecond=0)
 
@@ -199,7 +199,10 @@ class GuestStays:
         if open_ended:
             end = None
         else:
-            end = until.astimezone() if until is not None else default_until(now)
+            if until is None:
+                end = default_until(now)
+            else:
+                end = until if until.tzinfo is not None else until.astimezone()
             if end <= now:
                 raise StayError("past", "That time has already passed.", 422)
             if end - now > MAX_STAY:

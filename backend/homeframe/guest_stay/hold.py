@@ -218,8 +218,8 @@ def _wide(ctx: Any, caller: str, domain: str, service: str, service_data: dict,
         return service_data, target
     aim, data = dict(target), dict(service_data)
     areas = _listed(aim.get("area_id")) or []
-    named = {where: [e for e in (_listed(where.get("entity_id")) or []) if e.startswith("light.")]
-             for where in ("target", "data")}
+    named = {name: [e for e in (_listed(where.get("entity_id")) or []) if e.startswith("light.")]
+             for name, where in (("target", aim), ("data", data))}
     if domain == "light" and (_listed(aim.get("entity_id")) == ["all"]
                               or _listed(data.get("entity_id")) == ["all"]):
         rooms: set[str | None] = {None, *held}  # every light in the house

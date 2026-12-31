@@ -362,6 +362,18 @@ WORDS: dict[str, dict[str, str]] = {
         "internet.resumed": "حسنًا، عاد إنترنت {name}.",
         "internet.resumedOver": ("حسنًا، لم يعد إنترنت {name} متوقفًا مؤقتًا، لكن وقت الإنترنت "
                                  "لديه انتهى لهذا اليوم."),
+        "guestStay.off": "ميزة «ضيف يبيت» غير مُفعّلة.",
+        "guestStay.which": "في أي غرفة يبيت الضيف؟",
+        "guestStay.notFound": "لم أجد غرفة باسم {room}.",
+        "guestStay.notOffered": "لا تتوفر ميزة «ضيف يبيت» في {room}. يمكن للمسؤول إضافتها.",
+        "guestStay.ownRoom": "هذه الشاشة تشغّل «ضيف يبيت» لغرفتها فقط.",
+        "guestStay.tooLong": "يمكن ضبط الإقامة حتى 30 يومًا.",
+        "guestStay.failed": "لم أستطع فعل ذلك.",
+        "guestStay.started": ("حسنًا، ضيف يبيت في {room} حتى {time}. لن يُشعل شيء أضواءها "
+                              "من تلقاء نفسه."),
+        "guestStay.startedOpen": ("حسنًا، ضيف يبيت في {room} حتى تُطفئه. لن يُشعل شيء أضواءها "
+                                  "من تلقاء نفسه."),
+        "guestStay.ended": "حسنًا، أُطفئ «ضيف يبيت» في {room}.",
         "duration.hour": "{count} ساعة",
         "duration.hours": "{count} ساعات",
         "duration.minute": "{count} دقيقة",
@@ -565,6 +577,20 @@ WORDS: dict[str, dict[str, str]] = {
         "internet.resumed": "Okay, das Internet von {name} ist wieder an.",
         "internet.resumedOver": ("Okay, das Internet von {name} ist nicht mehr pausiert, aber die "
                                  "Internetzeit ist für heute vorbei."),
+        "guestStay.off": "„Gast übernachtet“ ist nicht eingeschaltet.",
+        "guestStay.which": "In welchem Raum übernachtet der Gast?",
+        "guestStay.notFound": "Ich habe keinen Raum namens {room} gefunden.",
+        "guestStay.notOffered": ("{room} hat „Gast übernachtet“ nicht. Ein Admin kann es "
+                                 "hinzufügen."),
+        "guestStay.ownRoom": ("Dieser Bildschirm schaltet „Gast übernachtet“ nur für seinen "
+                              "eigenen Raum."),
+        "guestStay.tooLong": "Ein Aufenthalt geht bis zu 30 Tage.",
+        "guestStay.failed": "Das hat nicht geklappt.",
+        "guestStay.started": ("Okay, Gast übernachtet in {room} bis {time}. Nichts schaltet dort "
+                              "von selbst das Licht ein."),
+        "guestStay.startedOpen": ("Okay, Gast übernachtet in {room}, bis du es ausschaltest. "
+                                  "Nichts schaltet dort von selbst das Licht ein."),
+        "guestStay.ended": "Okay, „Gast übernachtet“ ist in {room} aus.",
         "duration.hour": "{count} Stunde",
         "duration.hours": "{count} Stunden",
         "duration.minute": "{count} Minute",
@@ -794,6 +820,19 @@ WORDS: dict[str, dict[str, str]] = {
             "Okej, {name}s internet är inte längre pausat, men deras internettid är "
             "slut för i dag."
         ),
+        "guestStay.off": "Gäst sover över är inte påslaget.",
+        "guestStay.which": "Vilket rum sover gästen i?",
+        "guestStay.notFound": "Jag hittade inget rum som heter {room}.",
+        "guestStay.notOffered": "{room} har inte Gäst sover över. En admin kan lägga till det.",
+        "guestStay.ownRoom": ("Den här skärmen slår bara på Gäst sover över för sitt eget "
+                              "rum."),
+        "guestStay.tooLong": "En vistelse kan vara upp till 30 dagar.",
+        "guestStay.failed": "Det gick inte.",
+        "guestStay.started": ("Okej, gäst sover över i {room} till {time}. Inget tänder lamporna "
+                              "där av sig självt."),
+        "guestStay.startedOpen": ("Okej, gäst sover över i {room} tills du stänger av det. Inget "
+                                  "tänder lamporna där av sig självt."),
+        "guestStay.ended": "Okej, gäst sover över är avstängt i {room}.",
         "duration.hour": "{count} timme",
         "duration.hours": "{count} timmar",
         "duration.minute": "{count} minut",
