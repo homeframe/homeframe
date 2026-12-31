@@ -38,4 +38,4 @@ On a screen in Arabic or another right-to-left language the panel sits in the to
 - While the panel is closed, there's no window at all, so it can't take a key or the focus from the app in front.
 - It doesn't pause, seek or change what's playing, and it doesn't touch the TV's own volume.
 - It asks the server for nothing new: it shows the states the TV already watches. Switching goes the way the home screen's own buttons go, with the same checks as the wall screens.
-- After 15 seconds without a key, it closes by itself.
+- After 20 seconds without a key, it closes by itself, as the sleep menu does.

@@ -49,7 +49,7 @@ object RoomControls {
     private val closeLater = Runnable { view?.let { close(it.context) } }
 
     /** Closes itself after this long without a key. */
-    private const val IDLE_MS = 15_000L
+    private const val IDLE_MS = 20_000L
 
     val isOpen: Boolean get() = view != null
 
