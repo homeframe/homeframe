@@ -140,6 +140,9 @@ class HaClient(private val scope: CoroutineScope) {
                 if (!Repo.haConnected.value) {
                     Log.i(TAG, "connected through the hub")
                     Repo.haConnected.value = true
+                    // a config that came between the subscribe and this first snapshot (a new TV's
+                    // first start) was passed over while not yet connected: ask for its entities now
+                    if (entities() != subscribedTo) resubscribe()
                     scope.launch { refreshNow() }
                 }
             }
