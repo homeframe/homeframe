@@ -342,7 +342,8 @@ class HeatingService:
         return {
             "away": away and settings.away != "keep",
             "now": {"temp": want.temp, "why": want.why} if want else None,
-            "next": {"at": nxt[0].isoformat(timespec="minutes"), "temp": nxt[1].temp}
+            "next": {"at": nxt[0].isoformat(timespec="minutes"), "temp": nxt[1].temp,
+                     "in_days": (nxt[0].date() - now.date()).days}
             if nxt and not (away and settings.away != "keep") else None,
             "held": held,
         }

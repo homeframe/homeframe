@@ -168,7 +168,8 @@ def test_each_change_is_set_once_and_a_hand_on_the_thermostat_holds(house) -> No
     asyncio.run(heater.tick())
     assert home.calls[-1] == ("set_temperature", {"temperature": 62.0})
     status = heater.status(HALL, home.store.saved)
-    assert status["held"] is False and status["next"] == {"at": "2026-12-30T17:00", "temp": 68.0}
+    assert status["held"] is False and status["next"] == {
+        "at": "2026-12-30T17:00", "temp": 68.0, "in_days": 0}
 
 
 def test_a_new_temperature_for_now_is_set_at_once(house) -> None:

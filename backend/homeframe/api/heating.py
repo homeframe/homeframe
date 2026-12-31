@@ -75,8 +75,17 @@ def _service(ctx: Any):
 
 
 def _name(ctx: Any, entity_id: str) -> str:
+    """The thermostat's name, from its live state or else Home Assistant's registry."""
     state = ctx.states.get(entity_id) if getattr(ctx, "states", None) else None
-    return str(((state or {}).get("attributes") or {}).get("friendly_name") or entity_id)
+    said = ((state or {}).get("attributes") or {}).get("friendly_name")
+    if said:
+        return str(said)
+    from homeframe.chores.house import entity_name
+
+    try:
+        return entity_name(ctx, entity_id)
+    except Exception:  # noqa: BLE001 - no registry yet: the id
+        return entity_id
 
 
 def _unprocessable(error: ValidationError | ValueError) -> HTTPException:

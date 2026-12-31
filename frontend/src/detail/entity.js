@@ -33,6 +33,7 @@ import { describePosition, toVisible } from '../core/covers.js';
 import { NAME, el } from '../core/dom.js';
 import { domainOf, formatRelative, formatState, formatTime, friendlyName, isolate } from '../core/format.js';
 import { lazySheet } from '../core/lazy.js';
+import { featureOn } from '../core/features.js';
 import { t } from '../core/i18n.js';
 import { alertDetails, alertsOf, healthLevelsOf, levelsDetails } from '../core/weather-alerts.js';
 import { renderDomainControls } from './controls.js';
@@ -254,6 +255,16 @@ export function openEntityDetail(entityId, ctx, { origin = null } = {}) {
     controlsHost.replaceChildren(renderDomainControls(entityId, current, ctx));
   };
 
+  /* A thermostat's weekly schedule (#398), under its controls: its code,
+   * words and styles are fetched only here, and only in a house that turned
+   * the schedule on. It stays empty where the server shows none. */
+  const scheduleHost = el('div', { class: 'hd-entity__schedule' });
+  if (domain === 'climate' && featureOn('heating_schedule')) {
+    import('./heating.js')
+      .then((module) => module.mountHeatingSchedule(scheduleHost, entityId))
+      .catch(() => {});
+  }
+
   // --- history -------------------------------------------------------------
 
   const historyBody = el('div', {
@@ -417,7 +428,7 @@ export function openEntityDetail(entityId, ctx, { origin = null } = {}) {
     children: [
       el('div', {
         class: 'hd-detail__thing hd-entity__thing',
-        children: [readoutHost, controlsHost],
+        children: [readoutHost, controlsHost, scheduleHost],
       }),
       el('div', {
         class: 'hd-detail__context hd-entity__context',

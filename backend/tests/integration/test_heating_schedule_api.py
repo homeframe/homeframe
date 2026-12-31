@@ -93,7 +93,7 @@ def test_off_until_a_thermostat_is_added_and_nothing_is_set_before(
     assert view["names"][HALL] == "Hallway Thermostat"
     features = {f["id"]: f for f in connected.get("/api/features").json()["features"]}
     assert features["heating_schedule"]["enabled"] is True
-    assert [e for e in connected.app.state.ctx.audit.tail(20)
+    assert [e for e in connected.raw.app.state.ctx.audit.tail(20)
             if e["action"] == "heating.settings"]
 
 
@@ -140,7 +140,7 @@ def test_the_pin_lock_asks_a_wall_for_a_grown_ups_pin(
         assert wrong.status_code == 403 and wrong.json()["detail"]["code"] == "pin_wrong"
         assert raw.put(url, headers=headers,
                        json={"days": ALL_DAY, "pin": PIN}).status_code == 200
-    entry = [e for e in connected.app.state.ctx.audit.tail(20)
+    entry = [e for e in connected.raw.app.state.ctx.audit.tail(20)
              if e["action"] == "heating.schedule"][-1]
     assert entry["actor"] == "user:admin" and entry["detail"]["by"] == "panel:kitchen"
     # The admin, signed in, is never asked.
