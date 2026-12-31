@@ -7,7 +7,7 @@
 #
 #   who      an app opened with nobody picked: Home, "Who's watching?"; the D-pad's
 #            focus on the picker; Sam's PIN typed on the remote's number keys, then OK
-#   warn     Robin with 5 minutes left, another app in front: the heads-up chip over it;
+#   warn     Robin with 5 1/2 minutes left, another app in front: the heads-up chip over it;
 #            again without "Display over other apps": the toast instead
 #   up       the minutes run out mid-show: Home, "TV time is up"; what the TV reported
 #            adds up to the time it was in front

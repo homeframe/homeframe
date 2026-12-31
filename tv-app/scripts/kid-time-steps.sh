@@ -52,13 +52,25 @@ fresh() {   # the app again, nothing kept from the step before, on the stand-in 
   done
   return 1
 }
-settings() { adb shell am start -a android.settings.SETTINGS >/dev/null; }
-# Whether a window named NAME of type TYPE shows within 15 s (the listing kept in FILE).
-seen_window() {   # seen_window NAME TYPE FILE
-  i=0; while [ "$i" -lt 15 ]; do
+# "A show": another app full screen in front. The TV image's Live Channels app; its Settings
+# is a side panel with Home still showing behind it, which isn't another app in front.
+show() { adb shell am start -n com.android.tv/.TvActivity >/dev/null; }
+# Whether a window named NAME of type TYPE shows within 60 s (the listing kept in FILE),
+# with a screenshot SHOT the moment it does.
+seen_window() {   # seen_window NAME TYPE FILE SHOT
+  i=0; while [ "$i" -lt 60 ]; do
     adb shell dumpsys window windows >"$3" 2>&1
-    grep -A3 "u0 $1}" "$3" | grep -q "ty=$2 " && return 0; sleep 1; i=$((i + 1))
-  done; return 1
+    grep -A3 "u0 $1}" "$3" | grep -q "ty=$2 " && { shot "$4"; return 0; }
+    sleep 1; i=$((i + 1))
+  done; shot "$4"; return 1
+}
+# Whether a toast came up within 60 s, its window as the system logs it (it is up for a few
+# seconds, between two looks; nothing else on the TV puts one up then), with a screenshot.
+seen_toast() {   # seen_toast SHOT
+  i=0; while [ "$i" -lt 60 ]; do
+    adb logcat -d | grep -q "u0 Toast}" && { shot "$1"; adb logcat -d | grep -i "toast" >/out/toast-log.txt; return 0; }
+    sleep 1; i=$((i + 1))
+  done; shot "$1"; return 1
 }
 
 : >/out/checks.txt
@@ -67,14 +79,18 @@ for i in $(seq 1 300); do [ "$(adb shell getprop sys.boot_completed 2>/dev/null 
 adb shell settings put system screen_off_timeout 1800000
 adb shell svc power stayon true
 key KEYCODE_WAKEUP
-adb install -r -g /out/tv.apk >/out/install.log 2>&1
-check "the app installs" $?
+# adb drops the emulator for a moment just after boot on a busy runner: tried again
+r=1; for try in 1 2 3 4 5; do
+  adb wait-for-device; sleep 5
+  adb install -r -g /out/tv.apk >/out/install.log 2>&1 && { r=0; break; }
+done
+check "the app installs" "$r"
 
 # --- who: an app opened with nobody picked; the picker by D-pad; a kid's PIN by number keys
 standin who
 fresh
 shot home-who
-settings
+show
 wait_for "Who's watching?" 20; check "who: an app with nobody picked goes Home and asks who's watching" $?
 shot who
 first="$(focused)"
@@ -92,33 +108,36 @@ key KEYCODE_4 KEYCODE_3 KEYCODE_2 KEYCODE_1
 focus_on OK; check "who: after the number keys the focus is on OK" $?
 key KEYCODE_DPAD_CENTER
 sleep 2
-grep -q '"op": "viewer", "person": "sam", "pin": "4321"' /out/standin-who.log; check "who: the remote's OK sends 4321, not 43211" $?
+heard() {   # heard LOG PYTHON-CONDITION-ON-m: whether the stand-in got such a kid_time message
+  sed -n 's/^kid_time //p' "$1" | python3 -c 'import json, sys
+sys.exit(0 if any(eval(sys.argv[1], {"m": m}) for m in map(json.loads, sys.stdin)) else 1)' "$2"
+}
+heard /out/standin-who.log 'm.get("op") == "viewer" and m.get("person") == "sam" and m.get("pin") == "4321"'; check "who: the remote's OK sends 4321, not 43211" $?
 
 # --- warn: the heads-up over another app, and the toast without the overlay
 standin warn
 fresh
-settings
-seen_window "$PKG" APPLICATION_OVERLAY /out/windows-warn.txt; check "warn: the heads-up chip draws over Settings" $?
-shot warn-chip
+show
+seen_window "$PKG" APPLICATION_OVERLAY /out/windows-warn.txt warn-chip; check "warn: the heads-up chip draws over the other app" $?
 standin warn
 OVERLAY=deny fresh
-settings
-seen_window Toast TOAST /out/windows-toast.txt; check "warn: without the overlay a toast says it" $?
-shot warn-toast
+adb logcat -c
+show
+seen_toast warn-toast; check "warn: without the overlay a toast says it" $?
 
 # --- up: the minutes run out mid-show
 standin warn
 fresh
-settings
+show
 start=$(date +%s)
-wait_for "TV time is up for today, Robin" 400; check "up: time running out mid-show goes Home and says so" $?
+wait_for "TV time is up for today, Robin" 420; check "up: time running out mid-show goes Home and says so" $?
 took=$(( $(date +%s) - start ))
 shot up
 used=$(sed -n 's/^kid_time //p' /out/standin-warn.log | python3 -c 'import json, sys
 print(sum(m.get("seconds", 0) for m in map(json.loads, sys.stdin) if m.get("op") == "used" and m.get("person") == "robin"))')
-echo "up: 300 s left, Home after ${took} s, the TV reported ${used} s" >>/out/checks.txt
-r=0; { [ "$used" -ge 295 ] && [ "$used" -le 305 ]; } || r=1
-check "up: what the TV reported is the five minutes it had" "$r"
+echo "up: 330 s left, Home after ${took} s, the TV reported ${used} s" >>/out/checks.txt
+r=0; { [ "$used" -ge 325 ] && [ "$used" -le 335 ]; } || r=1
+check "up: what the TV reported is the 5 1/2 minutes it had" "$r"
 
 # --- wake: asleep, then awake, asks again
 standin up
@@ -130,14 +149,14 @@ adb shell dumpsys power | grep -m1 -E "mWakefulness=" >>/out/checks.txt
 key KEYCODE_WAKEUP
 adb shell svc power stayon true
 sleep 6
-grep -q '"op": "ask"' /out/standin-up.log; check "wake: waking the TV asks the server who's watching" $?
-settings
+heard /out/standin-up.log 'm.get("op") == "ask"'; check "wake: waking the TV asks the server who's watching" $?
+show
 wait_for "Who's watching?" 20; check "wake: the picker is back" $?
 
 # --- ar: the picker and the pad in Arabic
 standin who ar
 fresh
-settings
+show
 wait_for "من يشاهد؟" 20; check "ar: the picker in Arabic" $?
 shot who-ar
 robin="$(where -p "Robin · " | cut -d' ' -f1)"; sam="$(where -p "Sam · " | cut -d' ' -f1)"

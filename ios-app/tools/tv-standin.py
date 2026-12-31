@@ -10,7 +10,7 @@ backend tv/kid_time.py does. Kids: Robin (no PIN, console time), Sam (PIN
 
     python3 tools/tv-standin.py 18531 who     # nobody picked yet
     python3 tools/tv-standin.py 18531 up      # Robin picked, no time left
-    (also: chores, bedtime; warn: Robin picked with 5 min left)
+    (also: chores, bedtime; warn: Robin picked, 5 1/2 min left)
     HF_STANDIN_LANG=ar python3 tools/tv-standin.py 18531 who   # the house in Arabic
 
 Android TV's emulator check (scripts/tv-kid-time-emulator.sh) uses it too: it
@@ -59,7 +59,7 @@ STATE = {
     "viewer": "" if SCENARIO == "who" else "robin",
     "people": [
         kid("robin", "Robin", "#3b82f6", gate_open=SCENARIO != "chores", chores_left=2,
-            left_s=0 if SCENARIO == "up" else 300 if SCENARIO == "warn" else 2100, console={"open": True},
+            left_s=0 if SCENARIO == "up" else 330 if SCENARIO == "warn" else 2100, console={"open": True},
             ends_ms=now_ms() + 60_000 if SCENARIO == "bedtime" else 0),
         kid("sam", "Sam", "#e5484d", pin=True, allowed=45, left_s=1500),
         kid("kai", "Kai", "#30a46c", limited=False),
@@ -192,8 +192,9 @@ def frame(data: bytes) -> bytes:
     return head + data
 
 
-def read(stream) -> str | None:
-    """The next text message from the TV; None when it closed."""
+def read(stream, pong=None) -> str | None:
+    """The next text message from the TV; None when it closed. A ping is answered
+    with `pong` (Android's OkHttp pings every 20 s and gives up without one)."""
     while True:
         head = stream.read(2)
         if len(head) < 2:
@@ -207,6 +208,8 @@ def read(stream) -> str | None:
         data = bytes(b ^ mask[i % 4] for i, b in enumerate(stream.read(n)))
         if opcode == 8:
             return None
+        if opcode == 9 and pong is not None:
+            pong(bytes([0x8A, len(data)]) + data)
         if opcode == 1:
             return data.decode()
 
@@ -272,7 +275,7 @@ class Handler(BaseHTTPRequestHandler):
 
         print("ws open", flush=True)
         send(config())
-        while (text := read(self.rfile)) is not None:
+        while (text := read(self.rfile, self.connection.sendall)) is not None:
             msg = json.loads(text)
             if msg.get("type") == "get_config":
                 send(config())
