@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { setResting } from '../core/rest.js';
 import { LINK_SANDBOX } from './window-link.js';
-import { WEB_ALLOW, WEB_LOAD_MS, installWebPages, webTile, webView } from './window-web.js';
+import { WEB_ALLOW, WEB_LOAD_MS, WEB_SWAP_MS, installWebPages, webTile, webView } from './window-web.js';
 
 const LINK = { id: 'radar', label: 'Radar', url: 'https://radar.example.com/loop', icon: 'link', show: 'tile', refresh: 0 };
 const flush = async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); };
@@ -106,6 +106,10 @@ describe('a web page on the board', () => {
     // The page shown stays in front until the new one has loaded: no blink.
     expect(first.isConnected).toBe(true);
     loaded(frames[1]);
+    expect(frames[1].classList.contains('is-in')).toBe(true);
+    // Faded in over the old one, which goes only after.
+    expect(first.isConnected).toBe(true);
+    vi.advanceTimersByTime(WEB_SWAP_MS);
     expect(first.isConnected).toBe(false);
     expect(host.querySelectorAll('iframe')).toHaveLength(1);
     expect(frames[1].classList.contains('is-in')).toBe(true);

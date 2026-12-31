@@ -448,7 +448,7 @@ export function installTiles(w) {
     /* A web page (#398, pages/window-web.js): a card under the tile's name that
      * says it is opening until its own chunk lands and the page loads in it. */
     if (tile.kind === 'web') {
-      const body = el('div', { class: 'hd-win__web-body', children: [el('p', { class: 'hd-web__note', text: tr('link.opening') })] });
+      const body = el('div', { class: 'hd-win__web-body', children: [el('p', { class: 'hd-win__web-wait', text: tr('link.opening') })] });
       const node = el('div', {
         class: ['hd-win__tile', 'hd-win__tile--web', SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null],
         attrs: { 'data-web-tile': tile.link },

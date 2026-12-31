@@ -40,6 +40,8 @@ import sheetUrl from './window-web.css?url';
 export const WEB_ALLOW = "camera 'none'; microphone 'none'; geolocation 'none'; display-capture 'none'; payment 'none'; usb 'none'; autoplay 'none'; fullscreen 'none'";
 /** How long a page has to say it loaded before the card says it is not answering. */
 export const WEB_LOAD_MS = 30_000;
+/** How long the page shown stays under a refreshed one fading in (window-web.css's .25 s). */
+export const WEB_SWAP_MS = 400;
 /** How long the server has to say whether the page may be framed before the frame is tried anyway. */
 export const WEB_FRAMING_MS = 5000;
 
@@ -126,12 +128,14 @@ export function webView(w, link, host, { seen, full = false }) {
     made.addEventListener('load', () => {
       if (gone || (made !== frame && made !== next)) return;
       clearTimeout(loadTimer);
+      made.classList.add('is-in');
       if (made === next) {
-        frame?.remove();
+        // The page shown goes once the new one has faded in over it.
+        const old = frame;
+        setTimeout(() => old?.remove(), WEB_SWAP_MS);
         frame = made;
         next = null;
       }
-      made.classList.add('is-in');
       host.classList.add('is-loaded');
       note.remove();
     });
@@ -161,7 +165,7 @@ export function webView(w, link, host, { seen, full = false }) {
       asking ??= framingOf(w, shown).then((answer) => {
         frames = answer;
         asking = null;
-        if (frames === false) say('', true);
+        if (frames === false) say(tr('link.refused.title'), true);
         sync();
       });
       return;

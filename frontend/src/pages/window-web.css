@@ -12,6 +12,8 @@
   color: var(--hd-win-fg-a75); font-size: .8em; line-height: 1.3; text-align: center;
   overflow-wrap: anywhere;
 }
+/* The card's own words before this part landed (pages/window-tiles.js), until the page's replace them. */
+.hd-win__web-wait { margin: auto; color: var(--hd-win-fg-a75); font-size: .8em; text-align: center; }
 .hd-web.is-refused .hd-web__note { color: var(--hd-win-fg-a96); }
 .hd-web__title { font-weight: 600; font-size: 1.15em; }
 .hd-web__why { color: var(--hd-win-fg-a75); }
