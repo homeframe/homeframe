@@ -26,8 +26,6 @@ import { formatLocale, loadCatalogs, registerCatalog, registerCatalogLoaders, t 
 import { lazySheet } from '../core/lazy.js';
 import { pinRefusalWords } from '../core/pin-words.js';
 import { getJson, sendJson } from '../runtime/api.js';
-import { chipPicker } from './controls.js';
-import { detailSection } from './screen.js';
 
 registerCatalog('en', words);
 registerCatalogLoaders(import.meta.glob(['../i18n/*/heating.json', '!../i18n/en/**'], { import: 'default' }));
@@ -106,30 +104,6 @@ function stepTemp(value, direction, view) {
   return Math.min(view.max, Math.max(view.min, next));
 }
 
-/** The detail screen's own chips (controls.js), each option `[value, words]`. */
-function chips(label, options, current, onPick) {
-  const words = new Map(options);
-  return chipPicker(label, options.map(([value]) => value), current, onPick, (value) => words.get(value));
-}
-
-function stepper(glyph, label, onPress) {
-  return el('button', {
-    class: ['hd-btn', 'hd-btn--pri', 'hd-heat__step'],
-    attrs: { type: 'button', 'aria-label': label },
-    children: [el('span', { attrs: { 'aria-hidden': 'true' }, text: glyph })],
-    on: { click: onPress },
-  });
-}
-
-function action(text, onPress, variant = 'ghost') {
-  return el('button', {
-    class: ['hd-btn', `hd-btn--${variant}`, 'hd-heat__action'],
-    attrs: { type: 'button' },
-    children: [el('span', { text })],
-    on: { click: onPress },
-  });
-}
-
 /** The line under the heading: what happens next, held, away, or off. */
 export function statusLine(view) {
   const status = view.status ?? {};
@@ -155,8 +129,17 @@ export function statusLine(view) {
  * Fill `host` with the schedule of `entityId` once its words, styles and the
  * server's answer are in; leaves it empty when the house does not show one here.
  * Resolves with the section's controller (tests), or null.
+ *
+ * `kit` draws the pieces in the look of the screen it is on, so the schedule
+ * wears the detail screen's buttons there (detail/entity.js) and the window's
+ * chips in the window's climate sheet (pages/window-sheets.js), and this file
+ * imports neither:
+ *   section(title, children)              the titled block
+ *   choice(label, [[value, words]], current, onPick)   a group of chips, one on
+ *   step(glyph, label, onPress)           a round − or +
+ *   action(words, onPress, primary, label)   Save, Cancel, Add a change, Remove
  */
-export async function mountHeatingSchedule(host, entityId, { get = getJson, send = sendJson, askPin = confirmDialog } = {}) {
+export async function mountHeatingSchedule(host, entityId, { kit, get = getJson, send = sendJson, askPin = confirmDialog } = {}) {
   let view;
   try {
     [view] = await Promise.all([get(path(entityId)), loadCatalogs().catch(() => {}), lazySheet(sheetUrl)]);
@@ -202,8 +185,7 @@ export async function mountHeatingSchedule(host, entityId, { get = getJson, send
   };
 
   const body = el('div', { class: 'hd-heat' });
-  const section = detailSection(t('heating.title'), [body]);
-  section.classList.add('hd-heat__section');
+  const section = kit.section(t('heating.title'), [body]);
 
   function paintPlan(plan, editable) {
     if (!plan.length) return [el('p', { class: 'hd-heat__hint', text: t('heating.empty') })];
@@ -227,24 +209,22 @@ export async function mountHeatingSchedule(host, entityId, { get = getJson, send
           el('div', {
             class: 'hd-heat__pair',
             children: [
-              stepper('−', t('heating.earlier', { time }), () => update({ at: stepTime(plan, index, -1) })),
+              kit.step('−', t('heating.earlier', { time }), () => update({ at: stepTime(plan, index, -1) })),
               el('span', { class: 'hd-heat__time', text: time }),
-              stepper('+', t('heating.later', { time }), () => update({ at: stepTime(plan, index, 1) })),
+              kit.step('+', t('heating.later', { time }), () => update({ at: stepTime(plan, index, 1) })),
             ],
           }),
           el('div', {
             class: 'hd-heat__pair',
             children: [
-              stepper('−', t('heating.cooler', { temp }), () => update({ temp: stepTemp(change.temp, -1, view) })),
+              kit.step('−', t('heating.cooler', { temp }), () => update({ temp: stepTemp(change.temp, -1, view) })),
               el('span', { class: 'hd-heat__temp', text: temp }),
-              stepper('+', t('heating.warmer', { temp }), () => update({ temp: stepTemp(change.temp, 1, view) })),
+              kit.step('+', t('heating.warmer', { temp }), () => update({ temp: stepTemp(change.temp, 1, view) })),
             ],
           }),
-          el('button', {
-            class: ['hd-btn', 'hd-btn--ghost', 'hd-heat__remove'],
-            attrs: { type: 'button', 'aria-label': t('heating.removeAt', { time }) },
-            children: [el('span', { text: t('heating.remove') })],
-            on: { click: () => { plan.splice(index, 1); paint(); } },
+          el('div', {
+            class: 'hd-heat__remove',
+            children: [kit.action(t('heating.remove'), () => { plan.splice(index, 1); paint(); }, false, t('heating.removeAt', { time }))],
           }),
         ],
       });
@@ -255,15 +235,15 @@ export async function mountHeatingSchedule(host, entityId, { get = getJson, send
     const children = [];
     if (!draft) {
       children.push(el('p', { class: 'hd-heat__hint', text: t('heating.none') }));
-      if (view.can_edit) children.push(el('div', { class: 'hd-heat__row', children: [action(t('heating.make'), () => save({ on: true, by_day: false }), 'primary')] }));
+      if (view.can_edit) children.push(el('div', { class: 'hd-heat__row', children: [kit.action(t('heating.make'), () => save({ on: true, by_day: false }), true)] }));
       else children.push(el('p', { class: 'hd-heat__hint', text: t('heating.readOnly') }));
     } else {
       const editable = Boolean(view.can_edit);
       const line = statusLine(view);
       if (line) children.push(el('p', { class: 'hd-heat__status', text: line }));
       if (editable) {
-        children.push(chips(t('heating.onOff'), [[true, t('heating.on')], [false, t('heating.off')]], draft.on, (on) => { draft.on = on; paint(); }));
-        children.push(chips(t('heating.shape'), [[false, t('heating.shape.pair')], [true, t('heating.shape.each')]], draft.by_day, (byDay) => {
+        children.push(kit.choice(t('heating.onOff'), [[true, t('heating.on')], [false, t('heating.off')]], draft.on, (on) => { draft.on = on; paint(); }));
+        children.push(kit.choice(t('heating.shape'), [[false, t('heating.shape.pair')], [true, t('heating.shape.each')]], draft.by_day, (byDay) => {
           if (byDay === draft.by_day) return;
           draft.days = reshape(draft.days, byDay);
           draft.by_day = byDay;
@@ -273,22 +253,22 @@ export async function mountHeatingSchedule(host, entityId, { get = getJson, send
       }
       const keys = draft.by_day ? DAYS : PAIR;
       const label = (key) => (draft.by_day ? dayName(key) : t(`heating.day.${key}`));
-      children.push(chips(t('heating.dayPicker'), keys.map((key) => [key, label(key)]), day, (key) => { day = key; paint(); }));
+      children.push(kit.choice(t('heating.dayPicker'), keys.map((key) => [key, label(key)]), day, (key) => { day = key; paint(); }));
       const plan = draft.days[day] ?? (draft.days[day] = []);
       children.push(el('div', { class: 'hd-heat__plan', children: paintPlan(plan, editable) }));
       if (editable && plan.length < (view.changes_max ?? 6)) {
-        children.push(el('div', { class: 'hd-heat__row', children: [action(t('heating.add'), () => { plan.push(newChange(plan, view.min + (view.max - view.min) / 2)); paint(); })] }));
+        children.push(el('div', { class: 'hd-heat__row', children: [kit.action(t('heating.add'), () => { plan.push(newChange(plan, view.min + (view.max - view.min) / 2)); paint(); })] }));
       }
       if (!editable) children.push(el('p', { class: 'hd-heat__hint', text: t('heating.readOnly') }));
       if (editable && dirty()) {
         children.push(el('div', {
           class: 'hd-heat__row',
           children: [
-            action(t('heating.save'), () => {
+            kit.action(t('heating.save'), () => {
               const days = Object.fromEntries(Object.entries(draft.days).map(([key, list]) => [key, [...list].sort((a, b) => a.at.localeCompare(b.at))]));
               save({ on: draft.on, by_day: draft.by_day, days });
-            }, 'primary'),
-            action(t('heating.cancel'), () => { reset(); note = ''; paint(); }),
+            }, true),
+            kit.action(t('heating.cancel'), () => { reset(); note = ''; paint(); }),
           ],
         }));
       }

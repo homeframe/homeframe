@@ -36,6 +36,7 @@ const ICONS = {
   minus: { d: 'M5 12h7M12 12h7', stroke: true },
 };
 import { friendlyName, isolate } from '../core/format.js';
+import { featureOn } from '../core/features.js';
 import { t } from '../core/i18n.js';
 import { lockPageScroll, trackPageScroll } from '../core/scroll-lock.js';
 import { getSurfaceManager } from '../core/surface-manager.js';
@@ -555,6 +556,23 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     });
   }
 
+  /** The heating schedule's pieces in the app's look (detail/heating.js `kit`, #398). */
+  const scheduleKit = {
+    section: (title, children) => group(title, children),
+    choice: (label, options, current, onPick) => el('div', {
+      class: 'hd-app__chips',
+      attrs: { role: 'group', 'aria-label': label },
+      children: options.map(([value, words]) => el('button', {
+        class: 'hd-app__chip',
+        attrs: { type: 'button', 'data-control': '', 'aria-pressed': String(value === current) },
+        text: words,
+        on: { click: () => { haptic('light', win); onPick(value); } },
+      })),
+    }),
+    step: (glyph, label, onPress) => button(glyph, () => { haptic('light', win); onPress(); }, 'is-quiet', label),
+    action: (words, onPress, primary = false, label = null) => button(words, onPress, primary ? null : 'is-quiet', label),
+  };
+
   function climateSheet(id) {
     openSheet({
       title: nameOf(id),
@@ -578,7 +596,14 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const down = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.cooler') }, children: [iconEl(ICONS.minus, { size: 30 })], on: { click: () => step(-1) } });
         const up = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.warmer') }, children: [iconEl(ICONS.plus, { size: 30 })], on: { click: () => step(1) } });
         const modes = el('div', { class: 'hd-app__chips', attrs: { role: 'group', 'aria-label': t('app.mode') } });
-        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes,
+        // The weekly schedule (#398), in a house that turned it on: its code then, not at start.
+        const schedule = el('div', { class: 'hd-app__schedule' });
+        if (featureOn('heating_schedule')) {
+          import('../detail/heating.js')
+            .then((module) => module.mountHeatingSchedule(schedule, id, { kit: scheduleKit }))
+            .catch(() => {});
+        }
+        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes, schedule,
           group('', [row({ glyph: 'tune', name: t('app.moreControls'), open: () => { sheetOpen?.close(true); w.openEntity?.(id); } }).node]));
         paints.push((states) => {
           const st = states?.[id];

@@ -20,6 +20,37 @@ import {
 
 const HALL = 'climate.hallway';
 
+/** Plain pieces: each screen brings its own look (entity.js, window-sheets.js, window-app.js). */
+function button(words, onPress, label = null) {
+  const node = document.createElement('button');
+  node.type = 'button';
+  node.textContent = words;
+  if (label) node.setAttribute('aria-label', label);
+  node.addEventListener('click', onPress);
+  return node;
+}
+const KIT = {
+  section(title, children) {
+    const node = document.createElement('section');
+    node.append(Object.assign(document.createElement('h2'), { textContent: title }), ...children);
+    return node;
+  },
+  choice(label, options, current, onPick) {
+    const group = document.createElement('div');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', label);
+    group.append(...options.map(([value, words]) => {
+      const node = button(words, () => onPick(value));
+      node.className = 'chip';
+      node.setAttribute('aria-pressed', String(value === current));
+      return node;
+    }));
+    return group;
+  },
+  step: (glyph, label, onPress) => Object.assign(button(glyph, onPress, label), { className: 'step' }),
+  action: (words, onPress, _primary, label) => button(words, onPress, label),
+};
+
 function view(extra = {}) {
   return {
     enabled: true,
@@ -52,7 +83,7 @@ async function mount(answer, deps = {}) {
   const get = vi.fn().mockResolvedValue(answer);
   const send = deps.send ?? vi.fn();
   const askPin = deps.askPin ?? vi.fn();
-  const shown = await mountHeatingSchedule(host, HALL, { get, send, askPin });
+  const shown = await mountHeatingSchedule(host, HALL, { kit: KIT, get, send, askPin });
   return { host, get, send, askPin, shown };
 }
 
@@ -115,13 +146,13 @@ describe('the schedule on the screen', () => {
       expect(host.children).toHaveLength(0);
     }
     const host = document.createElement('div');
-    expect(await mountHeatingSchedule(host, HALL, { get: vi.fn().mockRejectedValue(new Error('404')) })).toBeNull();
+    expect(await mountHeatingSchedule(host, HALL, { kit: KIT, get: vi.fn().mockRejectedValue(new Error('404')) })).toBeNull();
   });
 
   it('shows the plan without buttons to a profile that may not change it', async () => {
     const { host } = await mount(view({ can_edit: false, refusal: 'ask_adult' }));
     expect(host.textContent).toContain('Ask a grown-up to change the schedule.');
-    expect(host.querySelector('.hd-heat__step')).toBeNull();
+    expect(host.querySelector('.step')).toBeNull();
     expect(host.querySelector('.hd-heat__change--read')).not.toBeNull();
   });
 
@@ -187,6 +218,6 @@ describe('the schedule on the screen', () => {
     press(host, 'Remove the change at 8:00 AM');
     expect(host.querySelectorAll('.hd-heat__change')).toHaveLength(5);
     press(host, 'Each day');
-    expect(host.querySelectorAll('[aria-label="Which days"] .hd-pickchip')).toHaveLength(7);
+    expect(host.querySelectorAll('[aria-label="Which days"] .chip')).toHaveLength(7);
   });
 });

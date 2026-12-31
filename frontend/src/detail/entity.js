@@ -36,7 +36,7 @@ import { lazySheet } from '../core/lazy.js';
 import { featureOn } from '../core/features.js';
 import { t } from '../core/i18n.js';
 import { alertDetails, alertsOf, healthLevelsOf, levelsDetails } from '../core/weather-alerts.js';
-import { renderDomainControls } from './controls.js';
+import { chipPicker, renderDomainControls } from './controls.js';
 import { renderHistoryGraph } from './history.js';
 import { openLightDetail } from './light.js';
 import { openMediaDetail } from './media.js';
@@ -84,6 +84,27 @@ export function formatAttributeValue(value) {
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
   return String(value);
 }
+
+/** The heating schedule's pieces in this screen's look (detail/heating.js `kit`). */
+const SCHEDULE_KIT = {
+  section: (title, children) => detailSection(title, children),
+  choice(label, options, current, onPick) {
+    const words = new Map(options);
+    return chipPicker(label, options.map(([value]) => value), current, onPick, (value) => words.get(value));
+  },
+  step: (glyph, label, onPress) => el('button', {
+    class: ['hd-btn', 'hd-btn--pri', 'hd-heat__step'],
+    attrs: { type: 'button', 'aria-label': label },
+    children: [el('span', { attrs: { 'aria-hidden': 'true' }, text: glyph })],
+    on: { click: onPress },
+  }),
+  action: (words, onPress, primary = false, label = null) => el('button', {
+    class: ['hd-btn', primary ? 'hd-btn--primary' : 'hd-btn--ghost', 'hd-heat__action'],
+    attrs: { type: 'button', ...(label ? { 'aria-label': label } : {}) },
+    children: [el('span', { text: words })],
+    on: { click: onPress },
+  }),
+};
 
 /**
  * The attribute list. Values are HA-sourced and untrusted — they go in as text
@@ -261,7 +282,7 @@ export function openEntityDetail(entityId, ctx, { origin = null } = {}) {
   const scheduleHost = el('div', { class: 'hd-entity__schedule' });
   if (domain === 'climate' && featureOn('heating_schedule')) {
     import('./heating.js')
-      .then((module) => module.mountHeatingSchedule(scheduleHost, entityId))
+      .then((module) => module.mountHeatingSchedule(scheduleHost, entityId, { kit: SCHEDULE_KIT }))
       .catch(() => {});
   }
 
