@@ -228,6 +228,47 @@ describe('an open tile\'s outside page in the tile editor', () => {
     expect(screen.queryByLabelText('Opens an outside page')).toBeNull();
     expect(screen.queryByLabelText('Address for Weather')).toBeNull();
   });
+
+  it('shows and keeps the state of two open tiles when publishing', async () => {
+    mocks.roomWindow.mockResolvedValue({
+      ...OPEN_PLAN,
+      candidates: [
+        { key: 'lights', kind: 'light', label: 'Kitchen lights', entity: 'light.kitchen', entities: ['light.a'] },
+        { key: 'kept:1', kind: 'open', label: 'Weather', path: 'link:weather', icon: 'weather', status_entity: 'weather.home', url: 'https://weather.example/' },
+        { key: 'kept:2', kind: 'open', label: 'Pollen', path: 'link:pollen', icon: 'fan', status_entity: 'sensor.example_pollen' },
+      ],
+      pick: {
+        tiles: [
+          { key: 'lights', label: 'Kitchen lights' },
+          { key: 'kept:1', label: 'Weather', path: 'link:weather', icon: 'weather', status_entity: 'weather.home', url: 'https://weather.example/' },
+          { key: 'kept:2', label: 'Pollen', path: 'link:pollen', icon: 'fan', status_entity: 'sensor.example_pollen' },
+        ],
+        scenes: [],
+      },
+    });
+    render(<RoomWindow roomId="kitchen" />);
+    const boxes = (await screen.findAllByLabelText('Opens an outside page')) as HTMLInputElement[];
+    expect(boxes).toHaveLength(2);
+    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
+    expect((screen.getByLabelText('Address for Weather') as HTMLInputElement).value).toBe('https://weather.example/');
+    expect(screen.getByLabelText('Label for kept:2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        {
+          key: 'kept:1', label: 'Weather', path: 'link:weather', icon: 'weather',
+          status_entity: 'weather.home', url: 'https://weather.example/',
+        },
+        {
+          key: 'kept:2', label: 'Pollen', path: 'link:pollen', icon: 'fan',
+          status_entity: 'sensor.example_pollen', url: null,
+        },
+      ],
+      scenes: [],
+      assign: true,
+    }));
+  });
 });
 
 describe("what each of the room's screens shows (#332)", () => {

@@ -408,6 +408,16 @@ def _matches(candidate: dict[str, Any], tile: dict[str, Any]) -> bool:
         return bool(
             set(candidate.get("entities", [])) & set(tile.get("entities") or [tile.get("entity")])
         )
+    if kind == "open":
+        # Two open tiles on one board (two board links, two outside pages) are
+        # two tiles: they are told apart by what they open and their label, not
+        # by an entity neither of them has.
+        label = str(tile.get("label") or tile.get("entity") or "Tile")
+        return (
+            candidate.get("path") == tile.get("path")
+            and candidate.get("url") == tile.get("url")
+            and candidate.get("label") == label
+        )
     return candidate.get("entity") == tile.get("entity")
 
 
@@ -429,8 +439,13 @@ def _pick_from(
             )
             if match:
                 picked = {"key": match["key"], "label": tile.get("label")}
-                if match.get("kind") == "open" and isinstance(tile.get("url"), str):
-                    picked["url"] = tile["url"]
+                if match.get("kind") == "open":
+                    # The tile's own state travels with the pick: the editor
+                    # shows it, and a save keeps it even when the board no
+                    # longer holds the tile.
+                    for name in ("path", "icon", "status_entity", "url"):
+                        if isinstance(tile.get(name), str):
+                            picked[name] = tile[name]
                 picks.append(picked)
             else:
                 unmatched.append(tile.get("label") or tile.get("entity") or tile.get("kind"))
@@ -532,6 +547,10 @@ class TilePick(BaseModel):
     # A device picked from the list (`key` is `device:<entity>`): which kind of
     # tile it is (core/device_tiles.py); none, the one it suits best.
     kind: str | None = Field(default=None, max_length=16)
+    # An `open` tile's own state; absent leaves it as it was, null clears it.
+    path: str | None = Field(default=None, max_length=255)
+    icon: str | None = Field(default=None, max_length=64)
+    status_entity: str | None = Field(default=None, max_length=255)
     # An `open` tile's outside page; null removes it, absent leaves it as it was.
     url: str | None = Field(default=None, max_length=LINK_URL_MAX)
 
@@ -728,28 +747,46 @@ async def compose_board(
             plan["_objects"].remove(have)
         plan["_objects"].append(made)
         objects[made.key] = made
-    # An `open` tile's outside page as the tile editor saved it: null clears
-    # it, an address is checked and kept in canonical form.
+    # An `open` tile as the tile editor saved it: its own state travels with
+    # the pick. A sent value is kept (the url checked and canonical), null
+    # clears it, and a pick the board no longer explains is rebuilt from what
+    # the editor saw rather than dropped.
     for pick in tiles:
-        if "url" not in pick.model_fields_set:
+        sent = [
+            name
+            for name in ("path", "icon", "status_entity", "url")
+            if name in pick.model_fields_set
+        ]
+        if not sent:
             continue
         candidate = objects.get(pick.key)
-        if candidate is None or candidate.kind != "open":
+        if candidate is not None and candidate.kind != "open":
             if pick.url is not None:
                 raise HTTPException(
                     status.HTTP_422_UNPROCESSABLE_CONTENT,
                     "Only an open tile can open an outside page",
                 )
             continue
-        if pick.url is None:
-            candidate.url = None
-        else:
-            try:
-                candidate.url = canonical_link_url(pick.url)
-            except ValueError as exc:
-                raise HTTPException(
-                    status.HTTP_422_UNPROCESSABLE_CONTENT, f"Open tile url: {exc}"
-                ) from exc
+        if candidate is None:
+            if not any(getattr(pick, name) is not None for name in sent):
+                continue
+            candidate = Candidate(key=pick.key, kind="open", label=pick.label or "Open")
+            plan["_objects"].append(candidate)
+            objects[pick.key] = candidate
+        if "url" in sent:
+            if pick.url is None:
+                candidate.url = None
+            else:
+                try:
+                    candidate.url = canonical_link_url(pick.url)
+                except ValueError as exc:
+                    raise HTTPException(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT, f"Open tile url: {exc}"
+                    ) from exc
+        for name in ("path", "icon", "status_entity"):
+            if name in sent:
+                value = getattr(pick, name)
+                setattr(candidate, name, value if isinstance(value, str) and value else None)
     scenes_by_id = {s["entity"]: s for s in plan["scenes"]}
     # When it is night here (a bedroom: from drowsy on): the template chosen, else the one
     # the room's name suggests ("Bedroom", "Primary suite").

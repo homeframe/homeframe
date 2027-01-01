@@ -27,9 +27,25 @@ import { DevicePreview, StageStrip, type Stage } from './ui/DevicePreview';
 import { isOn, useFeatures } from './features/useFeatures';
 
 /** `kind`, `kinds`: a device picked from the list (`device:<entity>`), the kind of
- *  tile it is and the ones it could be. `open`, `url`: an `open` tile and its
- *  outside page (null: none). */
-type Pick = { key: string; label: string; kind?: string; kinds?: string[]; open?: boolean; url?: string | null };
+ *  tile it is and the ones it could be. `open`, `path`, `icon`, `statusEntity`,
+ *  `url`: an `open` tile, its own state and its outside page (null: none). */
+type Pick = {
+  key: string; label: string; kind?: string; kinds?: string[]; open?: boolean;
+  path?: string; icon?: string; statusEntity?: string; url?: string | null;
+};
+
+/** A candidate as a pick: an `open` tile keeps its own state and outside page. */
+function pickOfCandidate(c: WindowCandidate): Pick {
+  const pick: Pick = { key: c.key, label: c.label };
+  if (c.kind === 'open') {
+    pick.open = true;
+    pick.url = typeof c.url === 'string' ? c.url : null;
+    if (typeof c.path === 'string') pick.path = c.path;
+    if (typeof c.icon === 'string') pick.icon = c.icon;
+    if (typeof c.status_entity === 'string') pick.statusEntity = c.status_entity;
+  }
+  return pick;
+}
 type Feedback = { tone: 'busy' | 'ok' | 'error'; message: string } | null;
 
 /** A board holds pages of the room's row (core/arrange.js): six to a page, four pages at most. */
@@ -52,9 +68,15 @@ function picksOf(plan: RoomWindowPlan): Pick[] {
       pick.kind = candidate.kind;
       pick.kinds = candidate.kinds?.length ? candidate.kinds : [candidate.kind];
     }
-    if (candidate?.kind === 'open') {
+    if (candidate?.kind === 'open' || tile.path !== undefined || tile.status_entity !== undefined || tile.url !== undefined) {
       pick.open = true;
-      pick.url = typeof tile.url === 'string' ? tile.url : null;
+      pick.url = typeof tile.url === 'string' ? tile.url : (typeof candidate?.url === 'string' ? candidate.url : null);
+      const path = tile.path ?? candidate?.path;
+      const icon = tile.icon ?? candidate?.icon;
+      const status = tile.status_entity ?? candidate?.status_entity;
+      if (typeof path === 'string') pick.path = path;
+      if (typeof icon === 'string') pick.icon = icon;
+      if (typeof status === 'string') pick.statusEntity = status;
     }
     return pick;
   });
@@ -72,10 +94,18 @@ export function panelShows(panel: RoomWindowPlan['panels'][number], boardId: str
 }
 
 /** The pick as the server takes it: a device's tile says its kind, an open
- *  tile its outside page (null removes it). */
-const tilesOf = (picks: Pick[]) => picks.map(({ key, label, kind, url }) => {
+ *  tile its own state and outside page (null removes it). */
+const tilesOf = (picks: Pick[]) => picks.map(({ key, label, kind, open, url, path, icon, statusEntity }) => {
   if (key.startsWith(DEVICE)) return { key, label, kind };
-  if (url !== undefined) return { key, label, url };
+  if (open || url !== undefined) {
+    return {
+      key, label,
+      ...(path !== undefined ? { path } : {}),
+      ...(icon !== undefined ? { icon } : {}),
+      ...(statusEntity !== undefined ? { status_entity: statusEntity } : {}),
+      url,
+    };
+  }
   return { key, label };
 });
 
@@ -156,7 +186,9 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, read]);
 
-  const said = (list: Pick[]) => JSON.stringify(list.map(({ key, label, kind, url }) => [key, label, kind ?? null, url ?? null]));
+  const said = (list: Pick[]) => JSON.stringify(list.map(({ key, label, kind, url, path, icon, statusEntity }) => [
+    key, label, kind ?? null, url ?? null, path ?? null, icon ?? null, statusEntity ?? null,
+  ]));
   const urlProblemOf = (pick: Pick) => (pick.open && typeof pick.url === 'string' ? linkUrlProblem(pick.url) : null);
   const dirty = plan !== null && (
     said(picks) !== said(picksOf(plan))
@@ -370,7 +402,7 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
               key={c.key}
               disabled={picks.length >= MAX_TILES}
               title={describe(c)}
-              onClick={() => setPicks((current) => [...current, { key: c.key, label: c.label }])}
+              onClick={() => setPicks((current) => [...current, pickOfCandidate(c)])}
             >
               + <bdi>{c.label}</bdi>
             </ChipButton>

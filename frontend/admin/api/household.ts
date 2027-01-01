@@ -251,12 +251,21 @@ export interface WindowCandidate {
   default?: boolean;
   /** A device picked from the list: the kinds of tile it could be, the one it suits best first. */
   kinds?: string[];
+  /** An `open` tile's own state: what it opens, its picture and live status. */
+  path?: string;
+  icon?: string;
+  status_entity?: string;
+  url?: string;
 }
 
 export interface RoomWindowPick {
   /** `kind`: a device picked from the list (`device:<entity>`), as which kind of tile (src/core/device-tiles.js).
+   *  `path`, `icon`, `status_entity`: an `open` tile's own state, kept as it was.
    *  `url`: an `open` tile's outside page; null removes it. */
-  tiles: { key: string; label?: string | null; kind?: string | null; url?: string | null }[];
+  tiles: {
+    key: string; label?: string | null; kind?: string | null;
+    path?: string | null; icon?: string | null; status_entity?: string | null; url?: string | null;
+  }[];
   scenes: string[];
 }
 
