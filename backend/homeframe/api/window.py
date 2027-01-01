@@ -753,9 +753,9 @@ async def compose_board(
     # the editor saw rather than dropped.
     for pick in tiles:
         sent = [
-            name
-            for name in ("path", "icon", "status_entity", "url")
-            if name in pick.model_fields_set
+            field
+            for field in ("path", "icon", "status_entity", "url")
+            if field in pick.model_fields_set
         ]
         if not sent:
             continue
@@ -768,7 +768,7 @@ async def compose_board(
                 )
             continue
         if candidate is None:
-            if not any(getattr(pick, name) is not None for name in sent):
+            if not any(getattr(pick, field) is not None for field in sent):
                 continue
             candidate = Candidate(key=pick.key, kind="open", label=pick.label or "Open")
             plan["_objects"].append(candidate)
@@ -783,10 +783,10 @@ async def compose_board(
                     raise HTTPException(
                         status.HTTP_422_UNPROCESSABLE_CONTENT, f"Open tile url: {exc}"
                     ) from exc
-        for name in ("path", "icon", "status_entity"):
-            if name in sent:
-                value = getattr(pick, name)
-                setattr(candidate, name, value if isinstance(value, str) and value else None)
+        for field in ("path", "icon", "status_entity"):
+            if field in sent:
+                value = getattr(pick, field)
+                setattr(candidate, field, value if isinstance(value, str) and value else None)
     scenes_by_id = {s["entity"]: s for s in plan["scenes"]}
     # When it is night here (a bedroom: from drowsy on): the template chosen, else the one
     # the room's name suggests ("Bedroom", "Primary suite").

@@ -386,7 +386,12 @@ def test_open_tile_urls_are_not_served_while_custom_links_are_off(
     body = window_board(
         "kitchen",
         tiles=[
-            {"kind": "open", "label": "Weather", "url": "https://weather.example/", "path": "weather"}
+            {
+                "kind": "open",
+                "label": "Weather",
+                "url": "https://weather.example/",
+                "path": "weather",
+            }
         ],
         config={
             "handheld": {

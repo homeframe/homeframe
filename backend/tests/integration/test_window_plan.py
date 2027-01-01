@@ -608,6 +608,47 @@ def test_saving_room_tiles_keeps_icon_and_status_on_two_open_tiles(
     ]
 
 
+def test_saving_room_tiles_from_the_editor_keeps_the_board_name(
+    connected: AdminClient,
+) -> None:
+    """The tile editor's save keeps the board's own name; a pick's field names
+    are not the board's name."""
+    first = {"tiles": [{"key": "lights"}], "scenes": [], "assign": False}
+    assert connected.put("/api/window/rooms/kitchen", json=first).status_code == 200
+    board = connected.get("/api/dashboards/kitchen-window").json()
+    assert board["name"] == "Kitchen board"
+    board["pages"][0]["widgets"][0]["config"]["tiles"].append(
+        {
+            "icon": "weather",
+            "kind": "open",
+            "label": "Weather",
+            "path": "link:weather",
+            "status_entity": "weather.home",
+        }
+    )
+    assert connected.put("/api/dashboards/kitchen-window", json=board).status_code == 200
+    connected.post("/api/dashboards/kitchen-window/publish?force=true", json={})
+    plan = connected.get("/api/window/rooms/kitchen").json()
+
+    def save(url: str | None = None) -> None:
+        payload = {
+            "tiles": [
+                {**tile, **({"url": url} if tile["key"].startswith("kept:") else {})}
+                for tile in plan["pick"]["tiles"]
+            ],
+            "scenes": [],
+            "assign": False,
+        }
+        saved = connected.put("/api/window/rooms/kitchen", json=payload)
+        assert saved.status_code == 200, saved.text
+        assert connected.get("/api/dashboards/kitchen-window").json()["name"] == "Kitchen board"
+
+    # An unchanged save, then setting and clearing the outside page.
+    save()
+    save("https://weather.example/page")
+    save(None)
+
+
 def test_a_picked_open_tile_keeps_its_own_state_when_the_draft_moved_on(
     connected: AdminClient,
 ) -> None:
