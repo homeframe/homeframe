@@ -53,6 +53,15 @@ describe('a custom link, opened', () => {
     expect(failing.root.querySelector('iframe')).not.toBeNull();
   });
 
+  it('does not show the frame when the framing route answers 404', async () => {
+    const linkFraming = vi.fn(async () => {
+      throw Object.assign(new Error('No such link'), { status: 404 });
+    });
+    const screen = await openLink(board(linkFraming), LINK);
+    expect(screen.root.querySelector('iframe')).toBeNull();
+    expect(screen.root.querySelector('.hd-link__refused')).not.toBeNull();
+  });
+
   it('says a page that refuses cannot be shown, with its address, and no frame', async () => {
     const screen = await openLink(board(async () => ({ frames: false })), LINK);
     expect(screen.root.querySelector('iframe')).toBeNull();

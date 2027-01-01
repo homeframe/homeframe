@@ -77,7 +77,7 @@ describe('an open tile with its own outside url', () => {
     expect(root.querySelector('.hd-win__tile--open').classList.contains('hd-win__tile--status')).toBe(true);
     root.querySelector('.hd-win__tile--open').click();
     for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
-    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, url);
+    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, canonical);
     expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(canonical);
     // The tile opens the page itself, never the house menu.
     expect(document.querySelector('.hd-win__house')).toBeNull();

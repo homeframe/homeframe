@@ -47,17 +47,19 @@ async function framingOf(api, boardId, link) {
   try {
     const origin = globalThis.location?.origin ?? null;
     // A board link is named by its id; an open tile's page has none and is named
-    // by the address the server stored, unchanged.
+    // by its canonical address, the same string the frame opens.
     const asked = link.id
       ? api.linkFraming(boardId, link.id, origin)
-      : api.linkFraming(boardId, null, origin, link.framingUrl ?? link.url);
+      : api.linkFraming(boardId, null, origin, link.url);
     const answer = await Promise.race([
       asked,
       new Promise((resolve) => { timer = setTimeout(() => resolve(null), FRAMING_WAIT_MS); }),
     ]);
     return typeof answer?.frames === 'boolean' ? answer.frames : null;
-  } catch {
-    return null;
+  } catch (error) {
+    // An explicit 404 means the feature is off or the page is not on the board:
+    // do not show the frame unchecked.
+    return error?.status === 404 ? false : null;
   } finally {
     clearTimeout(timer);
   }
@@ -101,9 +103,7 @@ export function linkRefused(link) {
 export async function openLink(w, link, { origin = null } = {}) {
   const url = linkHref(link?.url);
   if (!url) return null;
-  // The frame opens the canonical address; the framing check asks about the
-  // address as the board stored it, so the server compares like with like.
-  const shown = { ...link, url, framingUrl: link.url ?? url };
+  const shown = { ...link, url };
   await lazySheet(sheetUrl);
   const wait = el('p', { class: 'hd-link__wait', attrs: { role: 'status' } });
   setText(wait, t('link.opening'));

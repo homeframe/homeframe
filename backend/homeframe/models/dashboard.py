@@ -778,30 +778,54 @@ def check_link_url(raw: str) -> str:
 def canonical_link_url(raw: str) -> str:
     """The address in the form a browser's URL.href gives it, so the server
     and the screen compare the same string (frontend core/custom-links.js
-    linkHref): lower-case scheme and host, the default port dropped, an empty
-    path as `/`, and dot segments resolved. Refused values raise ValueError."""
-    import posixpath
-    from urllib.parse import urlsplit, urlunsplit
+    linkHref): lower-case scheme, an IDNA host, the default port dropped, an
+    empty path as `/`, backslash as slash, dot segments resolved (including
+    percent-encoded dots), and non-ASCII percent-encoded. Refused values raise
+    ValueError."""
+    from urllib.parse import quote, urlsplit, urlunsplit
+
+    import idna
 
     parts = urlsplit(check_link_url(raw))
     scheme = parts.scheme.lower()
-    host = (parts.hostname or "").lower()
-    if ":" in host and not host.startswith("["):
-        host = f"[{host}]"
+    raw_host = parts.hostname or ""
+    if ":" in raw_host:
+        host = f"[{raw_host.lower()}]"
+    else:
+        try:
+            host = idna.encode(raw_host, uts46=True).decode("ascii")
+        except idna.IDNAError as exc:
+            raise ValueError("That address has a bad site in it") from exc
     port = parts.port
     if port is not None and not (
         (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
     ):
         host = f"{host}:{port}"
-    path = parts.path or "/"
+    path = (parts.path or "/").replace("\\", "/")
     if not path.startswith("/"):
         path = f"/{path}"
-    normalized = posixpath.normpath(path)
-    if path.endswith("/") and not normalized.endswith("/"):
-        normalized += "/"
-    if normalized.startswith("//") and not path.startswith("//"):
-        normalized = f"/{normalized.lstrip('/')}"
-    result = urlunsplit((scheme, host, normalized, parts.query, parts.fragment))
+    segments: list[str] = []
+    raw_segments = path.split("/")[1:]
+    for index, segment in enumerate(raw_segments):
+        low = segment.lower()
+        single = segment == "." or low == "%2e"
+        double = segment == ".." or low in ("%2e%2e", ".%2e", "%2e.")
+        last = index == len(raw_segments) - 1
+        if double:
+            if segments:
+                segments.pop()
+            if last:
+                segments.append("")
+        elif single:
+            if last:
+                segments.append("")
+        else:
+            segments.append(segment)
+    normalized = "/" + "/".join(segments)
+    path = quote(normalized, safe="/:@!$&'()*+,;=-._~%")
+    query = quote(parts.query, safe="/?:@!$&'()*+,;=-._~%")
+    fragment = quote(parts.fragment, safe="/?:@!$&'()*+,;=-._~%#")
+    result = urlunsplit((scheme, host, path, query, fragment))
     if len(result) > LINK_URL_MAX:
         raise ValueError("That address is too long")
     return result

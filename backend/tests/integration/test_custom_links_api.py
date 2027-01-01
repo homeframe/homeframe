@@ -325,22 +325,23 @@ def test_framing_matches_open_tile_urls_in_canonical_form_and_checks_handheld_ti
 
 
 @pytest.mark.parametrize(
-    "raw",
+    ("raw", "browser"),
     [
-        "https://example.com/café",
-        "https://münchen.de/",
-        "https://example.com/?q=å",
-        "https://example.com/a/%2e%2e/b",
-        "https://example.com/a\\b",
+        ("https://example.com/café", "https://example.com/caf%C3%A9"),
+        ("https://münchen.de/", "https://xn--mnchen-3ya.de/"),
+        ("https://example.com/?q=å", "https://example.com/?q=%C3%A5"),
+        ("https://example.com/a/%2e%2e/b", "https://example.com/b"),
+        ("https://example.com/a\\b", "https://example.com/a/b"),
     ],
 )
-def test_framing_accepts_open_tile_url_forms_as_the_board_stored_them(
-    admin_client: AdminClient, monkeypatch, raw: str
+def test_framing_checks_open_tile_urls_in_the_browser_form_the_frame_opens(
+    admin_client: AdminClient, monkeypatch, raw: str, browser: str
 ) -> None:
     body = window_board("kitchen", tiles=[{"kind": "open", "label": "Page", "url": raw}])
     saved = admin_client.put("/api/dashboards/kitchen", json=body)
     assert saved.status_code == 200, saved.text
     stored = saved.json()["pages"][0]["widgets"][0]["config"]["tiles"][0]["url"]
+    assert stored == browser
     _publish(admin_client)
     _switch(admin_client)
     asked: list[str] = []
@@ -352,11 +353,23 @@ def test_framing_accepts_open_tile_url_forms_as_the_board_stored_them(
     monkeypatch.setattr(custom_links, "_headers_of", headers_of)
     answer = admin_client.get(
         "/api/links/framing",
-        params={"board": "kitchen", "url": stored, "origin": "http://homeframe.local:8080"},
+        params={"board": "kitchen", "url": browser, "origin": "http://homeframe.local:8080"},
     )
     assert answer.status_code == 200, answer.text
     assert answer.json() == {"frames": False}
-    assert asked == [stored]
+    assert asked == [browser]
+
+
+def test_switching_custom_links_reloads_screens(
+    admin_client: AdminClient, app, monkeypatch
+) -> None:
+    reloads: list[bool] = []
+    monkeypatch.setattr(
+        app.state.ctx.directives, "reload_all", lambda **_: reloads.append(True) or 0
+    )
+    _switch(admin_client, True)
+    _switch(admin_client, False)
+    assert reloads == [True, True]
 
 
 def test_open_tile_urls_are_not_served_while_custom_links_are_off(
