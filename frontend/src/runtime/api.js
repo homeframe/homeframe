@@ -603,6 +603,22 @@ export function createApi() {
     },
 
     /**
+     * The air quality screen's readings (backend air/levels.py `screen_readings`):
+     * outdoor air, pollen, UV and indoor air, each with its value and band or
+     * null when missing, and the notices now; null with the feature off or when
+     * it cannot be read.
+     */
+    async airReadings() {
+      if (!featureOn('air_quality')) return null;
+      try {
+        const body = await getJson('/api/air/readings');
+        return body && typeof body === 'object' ? body : null;
+      } catch {
+        return null;
+      }
+    },
+
+    /**
      * Packages as the screens say them now (backend deliveries/service.py `view`):
      * `{ on, today, delivered, delivered_count, on_the_way, porch }`, or null
      * with the feature off or when it cannot be read.

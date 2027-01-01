@@ -692,13 +692,6 @@
   "air.outside.pollen": "Heute viele Pollen draußen",
   "chores.screen.paused": "{what} · pausiert",
   "chores.internet.counting": "Zählt gerade: {device}",
-  "link.opening": "Die Seite wird geöffnet",
-  "link.frame": "{name}, eine Seite einer anderen Website",
-  "link.refused.title": "Diese Seite kann hier nicht gezeigt werden",
-  "link.refused.why": "Die Website lässt sich nur von ihren eigenen Seiten zeigen. Öffne sie im Browser auf einem Handy oder Computer, oder ändere die Einstellungen der Website, damit andere Seiten sie zeigen dürfen.",
-  "link.address": "Adresse",
-  "link.haName": "Home Assistant",
-  "link.refused.help": "Die Hilfe „Eigene Links“ sagt, was du bei einer {app}-Seite ändern musst.",
   "window.tile.messagesNone": "Keine",
   "window.tile.messagesNote": "Gerade keine Nachrichten. Nachrichten aus dem Admin oder vom Handy erscheinen hier.",
   "window.tile.notSetUp": "Nicht eingerichtet",
@@ -717,7 +710,5 @@
   "confirm.erase": "Löschen",
   "confirm.clear": "Leeren",
   "confirm.pinPad": "Ziffernblock für die PIN",
-  "link.notAllowed": "Diese Seite kann hier nicht geöffnet werden",
-  "link.failed.title": "Diese Seite wurde nicht geladen",
-  "link.failed.why": "Die Website hat nicht geantwortet. Prüfe die Adresse oder versuche es später noch einmal."
+  "window.menu.air": "Luftqualität"
 }

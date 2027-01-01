@@ -692,13 +692,6 @@
   "air.outside.pollen": "حبوب لقاح كثيرة في الخارج اليوم",
   "chores.screen.paused": "{what} · متوقف مؤقتًا",
   "chores.internet.counting": "يُحتسب الآن: {device}",
-  "link.opening": "جارٍ فتح الصفحة",
-  "link.frame": "{name}، صفحة من موقع آخر",
-  "link.refused.title": "لا يمكن عرض هذه الصفحة هنا",
-  "link.refused.why": "لا يسمح الموقع بعرضه إلا داخل صفحاته. افتحه في متصفح على هاتف أو حاسوب، أو غيّر إعدادات الموقع لتسمح لصفحات أخرى بعرضه.",
-  "link.address": "العنوان",
-  "link.haName": "Home Assistant",
-  "link.refused.help": "تشرح المساعدة «الروابط المخصصة» ما الذي يجب تغييره لصفحة من {app}.",
   "window.tile.messagesNone": "لا شيء",
   "window.tile.messagesNote": "لا رسائل الآن. تظهر هنا الرسائل المرسلة من لوحة الإدارة أو من هاتف.",
   "window.tile.notSetUp": "غير مُعد",
@@ -717,7 +710,5 @@
   "confirm.erase": "مسح",
   "confirm.clear": "مسح الكل",
   "confirm.pinPad": "لوحة أرقام الرمز",
-  "link.notAllowed": "لا يمكن فتح هذه الصفحة هنا",
-  "link.failed.title": "لم تُحمَّل هذه الصفحة",
-  "link.failed.why": "لم يستجب الموقع. تحقق من العنوان أو حاول مرة أخرى لاحقًا."
+  "window.menu.air": "جودة الهواء"
 }

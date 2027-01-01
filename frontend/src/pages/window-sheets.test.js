@@ -593,7 +593,7 @@ describe('the house menu', () => {
     root.querySelector('.hd-win__more').click();
     const labels = [...root.querySelectorAll('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__house .hd-win__chip')].map((b) => b.textContent);
     // Games (#355) too: no config says a feature is off here (core/features.js).
-    expect(labels).toEqual(['Cameras', 'Music', 'Music mode', 'Watch', 'Shopping list', 'Recipes', 'Meals', 'Calendar', 'Weather', 'People', 'Chores', 'Games']);
+    expect(labels).toEqual(['Cameras', 'Music', 'Music mode', 'Watch', 'Shopping list', 'Recipes', 'Meals', 'Calendar', 'Weather', 'Air quality', 'People', 'Chores', 'Games']);
     const open = (label) => [...root.querySelectorAll('.hd-win__overlay:not(.is-closing):not(.is-under) .hd-win__house .hd-win__chip')].find((b) => b.textContent === label).click();
     open('Cameras');
     expect(root.querySelectorAll('.hd-win__camcell').length).toBe(1);

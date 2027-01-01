@@ -433,6 +433,28 @@ class AirService:
         )
         return levels.outside_hint(said)
 
+    async def screen(self) -> dict[str, Any]:
+        """The air quality screen's readings: outdoor air, pollen, UV and indoor
+        air, each with its value and band or null when missing, and the notices
+        now from the household's limits. `on: false` with the feature off."""
+        if not self.on():
+            return {
+                "on": False,
+                "outdoor": None,
+                "pollen": None,
+                "uv": None,
+                "indoor": None,
+                "notices": [],
+            }
+        if not self._held:
+            await self.refresh()
+        readings = self.readings()
+        settings = self.settings()
+        return {
+            "on": True,
+            **levels.screen_readings(readings, settings.limits(), daylight=self.daylight()),
+        }
+
     def lines_now(self) -> list[dict[str, Any]]:
         """The lines now from the sensors as held (no refresh): [] with the feature off."""
         if not self.on():

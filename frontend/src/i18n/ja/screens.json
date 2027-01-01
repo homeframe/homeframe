@@ -659,7 +659,5 @@
   "confirm.erase": "1文字消す",
   "confirm.clear": "クリア",
   "confirm.pinPad": "PIN の数字キー",
-  "link.notAllowed": "このページはここでは開けません",
-  "link.failed.title": "このページは読み込まれませんでした",
-  "link.failed.why": "サイトが応答しませんでした。アドレスを確認するか、後でもう一度お試しください。"
+  "window.menu.air": "空気質"
 }

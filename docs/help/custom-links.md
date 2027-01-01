@@ -1,6 +1,6 @@
 # Custom links
 
-Put your own pages in a board's ⋮ menu: an app in Home Assistant with its own page (a darts scorer, a maintenance list, an add-on's page), one of your Home Assistant dashboards, or any site. A tap opens the page full screen, with **Back** and a close button (✕) in the corner. Each board has its own links.
+Put your own pages on a board's tiles: an app in Home Assistant with its own page (a darts scorer, a maintenance list, an add-on's page), one of your Home Assistant dashboards, or any site. A tap opens the page full screen, with **Back** and a close button (✕) in the corner. Each board has its own links. The house menu shows only Homeframe's own pages, such as Weather and Air quality.
 
 Custom links are off until you turn them on.
 
@@ -14,7 +14,7 @@ Open **Features**, find **Custom links** and turn it on.
 
 1. Open **Boards**, pick the board, and choose **Settings**.
 2. Find **Links** and choose **Add a link**.
-3. Type a **Name** (it is what the menu says) and the page's **Address**. The address starts with `http://` or `https://`, for example `http://homeassistant.local:8123/my-app`.
+3. Type a **Name** and the page's **Address**. The address starts with `http://` or `https://`, for example `http://homeassistant.local:8123/my-app`.
 4. Pick a **Picture** if you like.
 5. Choose **Add link**, then **Save** and **Publish** the board.
 
@@ -26,17 +26,17 @@ Only `http://` and `https://` addresses are taken. An address with a name and pa
 
 ## A tile that opens a page
 
-An **open** tile can open a page of its own without adding a link to the menu. Open **Rooms**, pick the room and find **Tiles & scenes** (the same list is the board editor's **Tiles** tab). Pick the tile, tick **Opens an outside page**, keep or type its **Name**, type the page's **Address**, then publish. The address follows the same rules as a link.
+An **open** tile can open a page of its own without adding a link to the board. Open **Rooms**, pick the room and find **Tiles & scenes** (the same list is the board editor's **Tiles** tab). Pick the tile, tick **Opens an outside page**, keep or type its **Name**, type the page's **Address**, then publish. The address follows the same rules as a link. A board link is used by an open tile whose path names it (`link:<id>`).
 
-Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Links in the board's menu are not gated by this list.
+Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Every page opened from a tile is gated by this list, whether it is the tile's own address or a board link its path names.
 
 ## Kid and Guest screens
 
-A page from another site can show and change anything it likes, and Homeframe cannot see into it. So a Kid or Guest screen (**People → Permissions**) leaves a link off its menu unless you tick **Show on Kid screens too** or **Show on Guest screens too** for that link.
+A page from another site can show and change anything it likes, and Homeframe cannot see into it. So a Kid or Guest screen (**People → Permissions**) leaves a link off the board unless you tick **Show on Kid screens too** or **Show on Guest screens too** for that link.
 
 ## On the screens
 
-The links are at the end of the ⋮ menu of every wall screen, tablet and phone that shows the board.
+A board link opens from an open tile whose path names it (`link:<id>`) on any wall screen, tablet and phone that shows the board. The house menu lists no links: it shows only Homeframe's own pages.
 
 - **Back**, the ✕ in the corner, **Escape** on a keyboard and a tablet's own back button all close the page. Escape works while the page itself does not have the keyboard: tap the title bar first if it does.
 - A keyboard or a remote reaches the page with **Tab**, between Back and ✕.

@@ -716,11 +716,11 @@ class NamedPages(BaseModel):
         return value
 
 
-#: How many custom links a board may have (#339): a row of the house menu each.
+#: How many custom links a board may have (#339): a link an open tile may name.
 MAX_CUSTOM_LINKS = 12
 #: The longest address a custom link may hold.
 LINK_URL_MAX = 2048
-#: The pictures a custom link can wear in the menu (frontend/src/core/icons.js
+#: The pictures a custom link can wear (frontend/src/core/icons.js
 #: draws them). Picked from a list in the board editor, never typed.
 LinkIcon = Literal[
     "link", "home", "chart", "list", "calendar", "checkboxMarked", "tune", "food",
@@ -832,7 +832,7 @@ def canonical_link_url(raw: str) -> str:
 
 
 class CustomLink(BaseModel):
-    """A page the household opens from a board's menu (#339): a Home Assistant
+    """A page the household opens from a board's tile (#339): a Home Assistant
     app's own page (an add-on's, a panel's), or any site, shown full screen
     with a close in the corner (frontend/src/pages/window-link.js). Kid and
     Guest screens leave it off unless the household ticks them
@@ -1026,7 +1026,7 @@ class Dashboard(BaseModel):
     # Named pages of tiles (#305): Home, Cameras, Kids, with a rail or tabs.
     # Off by default (None): left out of the record, which is stored as it was.
     named_pages: NamedPages | None = None
-    # Custom links (#339): pages opened from the board's menu, full screen.
+    # Custom links (#339): pages opened from the board's tiles, full screen.
     # Left out of the record while empty: a board without one is stored as it was.
     links: list[CustomLink] = Field(default_factory=list, max_length=MAX_CUSTOM_LINKS)
     pages: list[Page] = Field(default_factory=list, max_length=MAX_PAGES)

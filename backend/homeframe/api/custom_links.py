@@ -1,4 +1,4 @@
-"""Custom links (#339): pages opened full screen from a board's menu.
+"""Custom links (#339): pages opened full screen from a board's tiles.
 
 The links themselves are the board's (`Dashboard.links`,
 models/dashboard.py), saved, published and rolled back with it, and handed
@@ -185,7 +185,8 @@ async def link_framing(
     A page opened from an open tile (its own `url`, or `tile=1` for a board
     link its `path` names) must also have its host in the server-owned
     `allowed_embed_hosts` list: `allowed` says whether it is, before `frames`
-    is asked. Custom links in the house menu are not gated by that list."""
+    is asked. Every page opened from a tile is gated by that list; the house
+    menu shows only Homeframe's own pages."""
     if link is None and url is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give a link or a url")
     if link is not None and url is not None:

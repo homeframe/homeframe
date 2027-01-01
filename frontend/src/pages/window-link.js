@@ -34,6 +34,7 @@ import { el, setText } from '../core/dom.js';
 import { isolate } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { lazySheet } from '../core/lazy.js';
+import { ondemandWords } from '../core/ondemand-words.js';
 import { linkHref } from '../core/custom-links.js';
 import { openDetail } from '../detail/screen.js';
 import sheetUrl from './window-link.css?url';
@@ -133,7 +134,7 @@ export async function openLink(w, link, { origin = null, fromTile = false, title
   const shown = { ...link, url, ...(title ? { label: title } : {}) };
   // An open tile's own page has no board link id; a menu link always has one.
   const tilePage = fromTile || !link.id;
-  await lazySheet(sheetUrl);
+  await Promise.all([lazySheet(sheetUrl), ondemandWords()]);
   if (tilePage) {
     const { allowed, frames } = await framingOf(w?.live?.api, w?.live?.dashboard?.id, shown, true);
     if (!allowed) {

@@ -42,9 +42,16 @@ describe('what an open link tile with a status entity says', () => {
     expect(tileValue(tile, { 'sensor.example_pollen': { state: 'Low (grass, mugwort)' } })).toEqual({ value: 'Low', unit: undefined, compact: true, icon: 'fan' });
   });
 
-  it('unavailable says a dash, and no status entity keeps the old words', () => {
+  it('a missing reading shows the normal text, and the live value returns when data comes back', () => {
     const tile = { kind: 'open', path: 'link:pollen', icon: 'fan', label: 'Pollen', status_entity: 'sensor.example_pollen' };
-    expect(tileValue(tile, { 'sensor.example_pollen': { state: 'unavailable' } })).toMatchObject({ value: '—', compact: true });
+    const gone = { 'sensor.example_pollen': { state: 'unavailable' } };
+    expect(tileValue(tile, gone)).toMatchObject({ value: 'Open', compact: true, icon: 'fan' });
+    // The tile's own configured value is its normal text when it has one.
+    const configured = { ...tile, value: 'Open pollen' };
+    expect(tileValue(configured, gone)).toMatchObject({ value: 'Open pollen', compact: true, icon: 'fan' });
+    expect(tileValue({ ...tile, status_entity: 'sensor.example_pollen' }, { 'sensor.example_pollen': { state: 'unknown' } })).toMatchObject({ value: 'Open' });
+    // Live data returns: the mini forecast is back.
+    expect(tileValue(tile, { 'sensor.example_pollen': { state: 'Low (grass, mugwort)' } })).toEqual({ value: 'Low', unit: undefined, compact: true, icon: 'fan' });
     expect(tileValue({ kind: 'open', path: 'shopping', label: 'Shopping list' }, {})).toEqual({ value: 'Open' });
   });
 });

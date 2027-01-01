@@ -540,6 +540,18 @@ export function installMenu(w) {
   const guestStay = () => (w.phone ? null : getGuestStay()[0] ?? null);
   const openGuestStay = () => withPart(guestStayPart, ({ guestStaySheet }) => w.openBuilt(
     guestStaySheet(w, guestStay()?.id), { back: openHouse, route: 'guest-stay' }));
+
+  /** The air quality screen (window-house-sheets.js): Homeframe's own readings
+   *  from the existing air service; the menu offers it only while the feature is on. */
+  function openAir() {
+    const asked = typeof w.live.api?.airReadings === 'function'
+      ? w.live.api.airReadings()
+      : getJson('/api/air/readings');
+    Promise.resolve(asked).catch(() => null).then((data) => {
+      if (!featureOn('air_quality')) return;
+      withPart(houseSheetsPart, ({ airSheet }) => w.openBuilt(airSheet(data), { back: openHouse, route: 'air' }));
+    });
+  }
   const openVolume = () => withPart(volumePart, ({ volumeSheet }) => w.openBuilt(
     volumeSheet(w, { levels: volumeNow, onChange: (l) => { volumeNow = l; } }), { back: openHouse, route: 'volume' }));
 
@@ -582,6 +594,7 @@ export function installMenu(w) {
       shown('meals') && entry(t('window.menu.meals'), 'food', () => w.openKept(mealsPage()), 'meals'),
       houseCalendars().length && entry(t('window.menu.calendar'), 'calendar', () => openCalendar(), 'calendar'),
       houseWeather() && entry(t('window.menu.weather'), 'weather', openWeather, 'weather'),
+      shown('air') && featureOn('air_quality') && entry(t('window.menu.air'), 'leaf', openAir, 'air'),
       housePeople().length && entry(t('window.menu.people'), 'person', () => openPeople(openHouse), 'people'),
       shown('chores') && choresHere() && entry(t('window.menu.chores'), 'checkboxMarked', openChores, 'chores'),
       gamesHere() && entry(t('window.menu.games'), 'gamepad', openGames, 'games'),
@@ -591,9 +604,8 @@ export function installMenu(w) {
       // `house`: what it opens is all Home Assistant's, so it grays while that is away (window-away.js).
       w.houseClimate().length && entry(t('window.menu.climate'), 'climate', () => w.openClimate(), 'climate', { house: true }),
       w.houseRooms().length && entry(t('window.menu.rooms'), 'home', () => openRooms(), 'rooms', { house: true }),
-      // The board's own links (#339, core/custom-links.js): pages the household
-      // added, each full screen. Not Home Assistant's to gray: a page may be any site.
-      ...boardLinks().map((link) => entry(link.label, link.icon, () => openLink(link), `link-${link.id}`)),
+      // Board links (#339) stay on the board for open tiles' `path: link:<id>`;
+      // the house menu shows only Homeframe's own pages.
       // Someone's own Homeframe app only (core/app-bridge.js): its Settings screen,
       // last and quiet. A room's screen has no bridge, so never this entry.
       canOpenAppSettings() && entry(t('app.settings'), 'tune', () => openAppSettings(), 'app-settings'),
@@ -693,6 +705,7 @@ export function installMenu(w) {
     meals: () => w.openKept(mealsPage()),
     calendar: () => openCalendar(),
     weather: () => houseWeather() && openWeather(),
+    air: () => shown('air') && featureOn('air_quality') && openAir(),
     people: () => openPeople(openHouse),
     chores: () => openChores(),
     games: () => gamesHere() && openGames(),

@@ -1,11 +1,15 @@
 """Air quality, pollen and UV (air/, #350).
 
-GET /api/air/now   any screen: `{"air": [notice, ...]}`, the lines worth
-                   saying now (air/levels.py `notices`); [] with the feature
-                   off or the air, pollen and UV all fine. A kid's screen or
-                   phone (the Kid profile) gets `{"kind": "outside", "hint"}`
-                   first, in place of the outside, pollen and UV lines (#371):
-                   "inside", "sun", "pollen", or "" with nothing to say
+GET /api/air/now       any screen: `{"air": [notice, ...]}`, the lines worth
+                       saying now (air/levels.py `notices`); [] with the feature
+                       off or the air, pollen and UV all fine. A kid's screen or
+                       phone (the Kid profile) gets `{"kind": "outside", "hint"}`
+                       first, in place of the outside, pollen and UV lines (#371):
+                       "inside", "sun", "pollen", or "" with nothing to say
+GET /api/air/readings  any screen: the air quality screen's readings, one group
+                       each for outdoor air, pollen, UV and indoor air with its
+                       value and band (null when missing), the notices now, and
+                       `on: false` with the feature off
 GET /api/air       the admin: the settings, every sensor found with its
                    reading, and the lines now
 PUT /api/air       the admin: the settings (a whole `AirSettings`), and `on`
@@ -70,6 +74,14 @@ async def air_now(
     return {"air": said}
 
 
+@router.get("/readings")
+async def air_readings(
+    ctx: AppContext = Depends(get_context),
+    _viewer: Any = Depends(require_viewer),
+) -> dict[str, Any]:
+    return await air_of(ctx).screen()
+
+
 @router.get("")
 async def air_overview(
     ctx: AppContext = Depends(get_context),
@@ -90,9 +102,12 @@ async def save_air(
     from homeframe.features.gates import switch_on_use
 
     air_settings.save(ctx, air_settings.AirSettings.model_validate(body.model_dump(exclude={"on"})))
+    service = air_of(ctx)
+    was_on = service.on()
     if body.on is not None:
         switch_on_use(ctx, FEATURE, body.on)
-    service = air_of(ctx)
+        if service.on() != was_on:
+            ctx.directives.reload_all()
     await service.refresh()
     await service.tick()
     ctx.audit.record(

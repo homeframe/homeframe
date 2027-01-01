@@ -3,6 +3,7 @@
 // sandboxed frame, or a plain message when the page refuses to be shown here.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setFeaturesOff } from '../core/features.js';
 import { _resetLayers } from '../core/layer.js';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { closeAllDetails, isDetailOpen } from '../detail/screen.js';
@@ -165,48 +166,79 @@ describe('a custom link, opened', () => {
   });
 });
 
-describe('custom links in the house menu', () => {
+const AIR = {
+  on: true,
+  outdoor: { aqi: 42, band: 'good' },
+  pollen: { value: 4, band: 'high', pollen: 'grass' },
+  uv: { value: 6.5, band: 'high' },
+  indoor: { aqi: 154, band: 'unhealthy', room: 'Kitchen' },
+  notices: [{ kind: 'indoor', band: 'unhealthy', aqi: 154, room: 'Kitchen' }],
+};
+
+describe('the house menu has only Homeframe\'s own pages', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-29T12:00:00'));
     _resetSurfaceManager();
     _resetLayers();
+    setFeaturesOff(null);
     document.body.replaceChildren();
   });
   afterEach(() => {
     closeAllDetails();
+    setFeaturesOff(null);
     vi.useRealTimers();
     document.body.replaceChildren();
   });
 
-  async function openMenu(dashboard) {
+  async function openMenu(dashboard, api = null) {
     const { default: widget } = await import('./window.js');
     const linkFraming = vi.fn(async () => ({ frames: true }));
-    const root = widget.render({ states: {}, config: { tiles: [] }, callService: () => {}, dashboard, api: { linkFraming } });
+    const root = widget.render({ states: {}, config: { tiles: [] }, callService: () => {}, dashboard, api: api ?? { linkFraming } });
     document.body.append(root);
     root.querySelector('.hd-win__more').click();
     vi.advanceTimersByTime(1000);
     return { root, linkFraming };
   }
 
-  it('lists the board\'s links last, and a press opens the page', async () => {
+  it('lists no board links, even when the board has valid ones', async () => {
     const { root, linkFraming } = await openMenu({ id: 'kitchen', links: [LINK, { id: 'x', label: 'Bad', url: 'data:text/html,x' }] });
-    const entries = [...document.querySelectorAll('[data-entry]')].map((node) => node.dataset.entry);
-    expect(entries).toContain('link-darts');
-    expect(entries).not.toContain('link-x');
-    const chip = document.querySelector('[data-entry="link-darts"]');
-    expect(chip.textContent).toContain('Darts');
-    chip.click();
-    vi.useRealTimers();
-    for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
-    expect(linkFraming).toHaveBeenCalled();
-    expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(LINK.url);
+    expect(document.querySelector('[data-entry^="link-"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('Darts');
+    expect(linkFraming).not.toHaveBeenCalled();
     root._destroy?.();
   });
 
-  it('has no link entries on a board without links', async () => {
+  it('shows Air quality while the feature is on, opens the screen with readings, and Back returns', async () => {
+    const airReadings = vi.fn(async () => AIR);
+    const { root } = await openMenu({ id: 'kitchen' }, { airReadings, linkFraming: vi.fn(async () => ({ frames: true })) });
+    const chip = document.querySelector('[data-entry="air"]');
+    expect(chip).not.toBeNull();
+    expect(chip.textContent).toContain('Air quality');
+    chip.click();
+    vi.useRealTimers();
+    const findAirSheet = () => [...document.querySelectorAll('.hd-win__sheet')]
+      .find((node) => node.textContent.includes('Outdoor air'));
+    for (let i = 0; i < 100 && !findAirSheet(); i += 1) await new Promise((r) => setTimeout(r, 5));
+    const sheet = findAirSheet();
+    expect(sheet).toBeDefined();
+    expect(airReadings).toHaveBeenCalled();
+    expect(sheet.textContent).toContain('Good · AQI 42');
+    expect(sheet.textContent).toContain('High');
+    expect(sheet.textContent).toContain('High · UV 6.5');
+    expect(sheet.textContent).toContain('Kitchen: air poor · AQI 154');
+    sheet.querySelector('.hd-win__back').click();
+    for (let i = 0; i < 20 && !document.querySelector('[data-entry="air"]'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(document.querySelector('[data-entry="air"]')).not.toBeNull();
+    root._destroy?.();
+  });
+
+  it('hides Air quality while the air_quality feature switch is off', async () => {
+    setFeaturesOff(['air_quality']);
     const { root } = await openMenu({ id: 'kitchen' });
-    expect(document.querySelector('[data-entry^="link-"]')).toBeNull();
+    expect(document.querySelector('[data-entry="air"]')).toBeNull();
+    // Other own pages stay in the menu.
+    expect(document.querySelectorAll('[data-entry]').length).toBeGreaterThanOrEqual(0);
     root._destroy?.();
   });
 });

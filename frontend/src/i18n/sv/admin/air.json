@@ -1,6 +1,6 @@
 {
   "admin.air.title": "Luft, pollen och UV",
-  "admin.air.hint": "En lugn rad på skärmarna bara när det spelar roll: dålig luft ute eller i ett rum, högt pollen, stark sol. Från dina Home Assistant-sensorer.",
+  "admin.air.hint": "En lugn rad på skärmarna bara när det spelar roll: dålig luft ute eller i ett rum, högt pollen, stark sol. Från dina Home Assistant-sensorer. Posten Luftkvalitet i menyn öppnar de aktuella värdena.",
   "admin.air.help": "Så fungerar det",
   "admin.air.on": "Visa luft, pollen och UV på skärmarna",
   "admin.air.sensors.title": "Sensorer",

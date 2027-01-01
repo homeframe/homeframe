@@ -659,7 +659,5 @@
   "confirm.erase": "刪除",
   "confirm.clear": "清除",
   "confirm.pinPad": "PIN 數字鍵盤",
-  "link.notAllowed": "無法在此開啟此頁面",
-  "link.failed.title": "此頁面未載入",
-  "link.failed.why": "網站沒有回應。請檢查網址，或稍後再試。"
+  "window.menu.air": "空氣品質"
 }

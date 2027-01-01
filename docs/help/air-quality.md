@@ -24,6 +24,17 @@ At least one of these in Home Assistant:
 
 You can also turn it on under **Features** (**Air quality, pollen and UV**).
 
+## The Air quality screen
+
+While the feature is on, the screen's menu (⋮) has an **Air quality** item (Luftkvalitet in Swedish). It opens Homeframe's own air quality screen, with four readings on one page:
+
+- **Outdoor air** — the US AQI and its band.
+- **Pollen** — the pollen level and its band.
+- **UV** — the UV index and its band.
+- **Indoor air** — the worst room's air, the room's name and its band.
+
+What each reading means follows the bands above and the household's limits. When the air outside is bad, the pollen is high or the UV is strong, the screen says the same line as the glance. When a reading is missing right now, the screen still shows the others and says **No reading right now** for the missing one. **Back** returns to the menu or screen you came from. The screen follows the switch: turn the feature off and the item leaves the menu.
+
 ## How Homeframe finds your sensors
 
 - A sensor whose kind (device class) is **Air quality index** or **PM2.5** is air.
@@ -90,4 +101,4 @@ It clears by itself when the air is better again. If you dismiss it, it does not
 
 ## Turn it off
 
-Untick **Show air, pollen and UV on the screens** and choose **Save**, or turn it off under **Features**. Your sensors and levels are kept for when you turn it back on.
+Untick **Show air, pollen and UV on the screens** and choose **Save**, or turn it off under **Features**. The Air quality item leaves the menu. Your sensors and levels are kept for when you turn it back on.

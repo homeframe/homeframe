@@ -33,6 +33,7 @@ describe('features that are off', () => {
     expect(await api.countdowns()).toEqual([]);
     expect(await api.trashDay()).toBeNull();
     expect(await api.air()).toEqual([]);
+    expect(await api.airReadings()).toBeNull();
     expect(await api.energyNow()).toEqual({ on: false });
     expect(asked).toEqual([]);
   });
@@ -44,7 +45,8 @@ describe('features that are off', () => {
     expect(await api.countdowns()).toEqual([{ title: 'x' }]);
     expect(await api.trashDay()).toEqual({ when: 'today' });
     expect(await api.air()).toEqual([{ kind: 'uv' }]);
+    expect(await api.airReadings()).toMatchObject({ on: true });
     expect((await api.energyNow())?.on).toBe(true);
-    expect(asked).toEqual(['/api/standalone/countdowns/next', '/api/standalone/trash/next', '/api/air/now', '/api/energy/now']);
+    expect(asked).toEqual(['/api/standalone/countdowns/next', '/api/standalone/trash/next', '/api/air/now', '/api/air/readings', '/api/energy/now']);
   });
 });
