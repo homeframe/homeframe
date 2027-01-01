@@ -14,7 +14,7 @@ from types import SimpleNamespace
 import pytest
 
 from homeframe.consoles import game_mode
-from homeframe.consoles.model import Console, ConsoleSetup, game_of
+from homeframe.consoles.model import LOST_GRACE_SECONDS, Console, ConsoleSetup, game_of
 from homeframe.consoles.playing import (
     GAME_WAIT_SECONDS,
     SCENES_ID,
@@ -232,6 +232,25 @@ def test_a_game_started_waits_for_its_name_then_stops_after_the_grace(house) -> 
     assert house.engine.events[-1] == ("game_stopped", "ps5", "Gran Turismo 7", "Robin")
 
 
+def test_a_bridge_that_drops_for_minutes_keeps_the_session(house) -> None:
+    # #367: Home Assistant losing the PS5's integration for a few minutes is not a
+    # game stopped (nor the room's scene put back); much longer, it is.
+    house.states.set("media_player.ps5", "playing", media_title="Astro Bot")
+    house.play.look()
+    house.states.set("media_player.ps5", "unavailable")
+    later(house, 5)
+    later(house, 170)
+    assert [e[0] for e in house.engine.events] == ["game_started"]
+    assert house.play.rows()[0]["game"] == "Astro Bot"
+    house.states.set("media_player.ps5", "playing", media_title="Astro Bot")
+    later(house, 5)
+    house.states.set("media_player.ps5", "unknown")
+    later(house, 5)
+    later(house, LOST_GRACE_SECONDS)
+    assert house.engine.events[-1] == ("game_stopped", "ps5", "Astro Bot", "Robin")
+    assert house.play.rows() == []
+
+
 def test_a_console_with_no_game_name_starts_after_the_wait(house) -> None:
     house.states.set("sensor.pc_plug_power", "140")
     house.play.look()
@@ -429,6 +448,9 @@ async def test_alerts_that_can_wait_are_held_until_the_game_stops(house) -> None
     assert house.play.hold("den-tv", _chip("dryer")) is True
     assert house.play.hold("den-tv", _chip("door", kind="doorbell")) is False
     assert house.play.hold("den-tv", _chip("leak", severity="critical")) is False
+    # Console time's "5 min left, save the game soon" is about this very game (#367).
+    assert house.play.hold("den-tv", _chip("console-time-ps5", kind="console_time",
+                                           severity="warn")) is False
     assert house.play.hold("other-tv", _chip("laundry")) is False
     clear = {"type": "command", "action": "clear_alert", "data": {"key": "dryer"}}
     assert house.play.hold("den-tv", clear) is False

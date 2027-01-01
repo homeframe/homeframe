@@ -407,7 +407,7 @@
   "admin.chores.consoles.room.hint": "Wo der Hinweis auf Wänden und Fernsehern erscheint.",
   "admin.chores.consoles.room.none": "Kein Raum, nur Handy",
   "admin.chores.consoles.entity": "Was zeigt, dass sie an ist",
-  "admin.chores.consoles.entity.hint": "Ein PlayStation- oder Xbox-Mediaplayer, oder Schalter bzw. Leistungssensor einer smarten Steckdose.",
+  "admin.chores.consoles.entity.hint": "Ein PlayStation- oder Xbox-Mediaplayer, der Aktivitätssensor einer Konsole, oder Schalter bzw. Leistungssensor einer smarten Steckdose.",
   "admin.chores.consoles.entity.pick": "Entität",
   "admin.chores.consoles.watts": "In Benutzung ab (Watt)",
   "admin.chores.consoles.watts.hint": "Eine Konsole im Ruhemodus braucht noch ein paar Watt. Ab diesem Wert zählt sie als benutzt. Leer: 20.",

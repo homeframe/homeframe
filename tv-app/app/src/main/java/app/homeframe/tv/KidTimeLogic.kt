@@ -191,7 +191,12 @@ object KidTimeLogic {
 
     fun pinReady(pin: String) = pin.length in 4..12
 
-    /** A new day on this TV's clock, or the TV woken: ask "Who's watching?" again. */
-    fun askAgain(wasAwake: Boolean, awake: Boolean, lastDay: String, today: String): Boolean =
-        (awake && !wasAwake) || (lastDay.isNotEmpty() && lastDay != today)
+    /** A gap this long between two looks is the box asleep (#364): a Google TV Streamer's deep
+     *  sleep stops the loop, so it never saw the screen go off; it wakes to a look much later. */
+    const val ASLEEP_GAP_MS = 10 * 60_000L
+
+    /** A new day on this TV's clock, or the TV woken: ask "Who's watching?" again. [sinceLastMs]
+     *  is the time since the last look (0 for the first). */
+    fun askAgain(wasAwake: Boolean, awake: Boolean, lastDay: String, today: String, sinceLastMs: Long = 0L): Boolean =
+        (awake && (!wasAwake || sinceLastMs >= ASLEEP_GAP_MS)) || (lastDay.isNotEmpty() && lastDay != today)
 }

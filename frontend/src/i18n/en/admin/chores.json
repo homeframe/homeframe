@@ -407,7 +407,7 @@
   "admin.chores.consoles.room.hint": "Where the heads-up shows on the walls and TVs.",
   "admin.chores.consoles.room.none": "No room, phone only",
   "admin.chores.consoles.entity": "What says it's on",
-  "admin.chores.consoles.entity.hint": "A PlayStation or Xbox media player, or a smart plug's switch or power sensor.",
+  "admin.chores.consoles.entity.hint": "A PlayStation or Xbox media player, a console's activity sensor, or a smart plug's switch or power sensor.",
   "admin.chores.consoles.entity.pick": "Entity",
   "admin.chores.consoles.watts": "In use at (watts)",
   "admin.chores.consoles.watts.hint": "A console at rest still draws a few watts. At this or more, it counts as in use. Empty: 20.",

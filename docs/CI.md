@@ -1060,6 +1060,15 @@ lane in CI): see [CUSTOM-TILES.md](CUSTOM-TILES.md), "Not in Android's
 WebView". The others are not part of either script. Run them on their own when
 you need them.
 
+TV time for kids on Android TV runs the same way, by hand on the runner:
+`scripts/tv-kid-time-emulator.sh` (an Android 14 TV emulator,
+`tv-app/build-env/Dockerfile.emulator-tv`, with the TV app's debug build talking
+to `ios-app/tools/tv-standin.py`): the screen an app opened with nobody picked
+comes home to, the D-pad and the remote's number keys on the picker and PIN pad,
+the heads-up over another app (and the toast without the overlay), time running
+out mid-show, waking, and Arabic. Its checks and screenshots land in the folder
+it is given.
+
 A schedule is not installed by these scripts. On a host whose clock is UTC,
 03:00 local falls on a different UTC hour in summer and in winter. Use one cron
 line that fires at both UTC hours and runs only when it is 03:00 local. Replace

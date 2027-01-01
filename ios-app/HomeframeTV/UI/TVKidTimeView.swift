@@ -225,6 +225,8 @@ struct TVKidTimeView: View {
                     }
                 }
             }
+            // A number pad reads 1 2 3 from the left in Arabic too, as Android TV's does (#364).
+            .environment(\.layoutDirection, .leftToRight)
             .focusSection()
             if let words = problem {
                 Text(words).font(TVStyle.font(27, .medium)).foregroundStyle(Theme.accent)

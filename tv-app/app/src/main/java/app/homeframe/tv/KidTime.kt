@@ -131,7 +131,7 @@ object KidTime {
         val since = if (lastTick == 0L) 0 else now - lastTick
         lastTick = now
         val today = LocalDate.now().toString()
-        if (i != null && KidTimeLogic.askAgain(wasAwake, awake, day, today)) ask()
+        if (i != null && KidTimeLogic.askAgain(wasAwake, awake, day, today, since)) ask()
         wasAwake = awake; day = today
         if (i == null) { unreported = emptyMap(); return }
         val app = KidTimeLogic.inFront(LiveTv.watching.value != null, Games.playing.value,
@@ -166,13 +166,22 @@ object KidTime {
         if (sentAny) { lastReport = now; save(force = true) }
     }
 
-    /** "5 minutes of TV left", over whatever is playing (Alerts' info chip). */
+    /** "5 minutes of TV left", over whatever is playing (Alerts' info chip). The kid's own, so
+     *  even on a TV whose house alerts are off (#364); and where the chip can't draw over the app
+     *  in front (no "Display over other apps": the Amazon build, a TV that never granted it), a
+     *  toast says it, which Android shows over any app. */
     private fun headsUp(ctx: Context, leftS: Long) {
         val words = AppLanguage.wrap(ctx)
         val name = KidTimeLogic.kid(info.value, info.value?.viewer ?: "")?.name ?: ""
-        Repo.command(Command("", "show_alert", mapOf("key" to "kid-time-warn", "kind" to "info", "seconds" to 12,
-            "title" to words.getString(R.string.kid_time_warn_title, name),
-            "message" to words.resources.getQuantityString(R.plurals.kid_time_minutes_left, KidTimeLogic.minutes(leftS), KidTimeLogic.minutes(leftS)))))
+        val title = words.getString(R.string.kid_time_warn_title, name)
+        val message = words.resources.getQuantityString(R.plurals.kid_time_minutes_left, KidTimeLogic.minutes(leftS), KidTimeLogic.minutes(leftS))
+        main.post {
+            Alerts.show(ctx, Alerts.fromCommand(mapOf("key" to "kid-time-warn", "kind" to "info", "seconds" to 12,
+                "title" to title, "message" to message)), always = true)
+            if (!Repo.homeVisible.value && !OverlayAccess.granted(ctx)) {
+                runCatching { android.widget.Toast.makeText(ctx.applicationContext, "$title · $message", android.widget.Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     /** Back to Homeframe's home, its kid-time screen saying why. At most once every few seconds:

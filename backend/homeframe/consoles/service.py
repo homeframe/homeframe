@@ -20,6 +20,11 @@ first". This module is only what is the console's own:
   at once is counted once (`_credited`): the time is theirs, not the
   consoles'. Two kids on two consoles are each counted. A game over midnight
   splits: the part before it is the day before's.
+- **No news** (#367): an entity that goes "unavailable" or "unknown" while
+  the console is on (the PS5 bridge drops for a minute or three) keeps it on
+  for `LOST_GRACE_SECONDS`: the counting, the chart's pick and the heads-up
+  carry on. Still no news after that: it went off when the news stopped,
+  and only the time up to then counts.
 - **The heads-up.** `warn_minutes` before the end (the ledger's setting,
   shared with the TV): an alert on the walls and TVs of the console's room
   (alerts/house.py `raise_alert`, which is the TV's chip too) and a note on
@@ -49,7 +54,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from homeframe.allowance.service import allowance_of
-from homeframe.consoles.model import KIND, Console, ConsoleSetup
+from homeframe.consoles.model import KIND, LOST_GRACE_SECONDS, Console, ConsoleSetup
 from homeframe.core.logging import get_logger
 from homeframe.ha.config import CONFIG_COLLECTION, HA_SCHEMA_VERSION
 from homeframe.storage.json_store import RecordNotFound, StorageError
@@ -107,6 +112,8 @@ class ConsoleTime:
         # consoles at once is counted once.
         self._credited: dict[str, float] = {}
         self._told: dict[str, _Told] = {}
+        # Console id -> since when (on `clock`) its entity has said nothing, while it was on.
+        self._lost: dict[str, float] = {}
         self._interest: set[str] = set()
         self._unlisten: Callable[[], None] | None = None
         self._task: asyncio.Task | None = None
@@ -270,8 +277,20 @@ class ConsoleTime:
     def note(self, console: Console, state: str) -> None:
         """What the console's entity says now: on, it starts counting; off, the
         time so far is counted and the chart's pick ends."""
-        on = console.in_use(state)
         was = console.id in self._since
+        if console.lost(state):
+            if not was:
+                return
+            lost_at = self._lost.setdefault(console.id, self._clock())
+            if self._clock() - lost_at < LOST_GRACE_SECONDS:
+                return
+            # No news for too long: it went off when the news stopped.
+            self._count(console, until=lost_at)
+            self._stop_counting(console.id)
+            log.info("console_off", console=console.id, lost=True)
+            return
+        self._lost.pop(console.id, None)
+        on = console.in_use(state)
         if on and not was:
             self._since[console.id] = self._clock()
             log.info("console_on", console=console.id, player=self.player_of(console))
@@ -281,11 +300,11 @@ class ConsoleTime:
             self._stop_counting(console.id)
             log.info("console_off", console=console.id)
 
-    def _count(self, console: Console) -> None:
+    def _count(self, console: Console, *, until: float | None = None) -> None:
         since = self._since.get(console.id)
         if since is None:
             return
-        now = self._clock()
+        now = self._clock() if until is None else until
         seconds = int(now - since)
         if seconds <= 0:
             return
@@ -328,6 +347,7 @@ class ConsoleTime:
 
     def _stop_counting(self, console_id: str) -> None:
         self._since.pop(console_id, None)
+        self._lost.pop(console_id, None)
         if self._picked.pop(console_id, None) is not None:
             self._keep_picks()
         told = self._told.get(console_id)
@@ -352,7 +372,9 @@ class ConsoleTime:
             self.note(console, self._state_of(console))
             if console.id not in self._since:
                 continue
-            self._count(console)
+            # No news: counted once it comes (on: all of it; never: up to when it stopped).
+            if console.id not in self._lost:
+                self._count(console)
             self._judge(console)
 
     def _judge(self, console: Console) -> None:

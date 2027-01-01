@@ -407,7 +407,7 @@
   "admin.chores.consoles.room.hint": "Var varningen visas på väggskärmarna och TV-apparaterna.",
   "admin.chores.consoles.room.none": "Inget rum, bara telefon",
   "admin.chores.consoles.entity": "Vad som säger att den är på",
-  "admin.chores.consoles.entity.hint": "En mediespelare för PlayStation eller Xbox, eller en smart kontakts brytare eller effektsensor.",
+  "admin.chores.consoles.entity.hint": "En mediespelare för PlayStation eller Xbox, en konsols aktivitetssensor, eller en smart kontakts brytare eller effektsensor.",
   "admin.chores.consoles.entity.pick": "Entitet",
   "admin.chores.consoles.watts": "I bruk vid (watt)",
   "admin.chores.consoles.watts.hint": "En spelkonsol i vila drar fortfarande några watt. Vid det här eller mer räknas den som i bruk. Tomt: 20.",
