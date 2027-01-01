@@ -132,6 +132,64 @@ def test_open_tile_status_entity_is_saved_and_subscribed(admin_client: AdminClie
     assert {"weather.example_home", "sensor.example_pollen"} <= collect_entity_ids(draft)
 
 
+def test_open_tile_url_is_saved_with_live_status_and_no_custom_link(
+    admin_client: AdminClient, app
+) -> None:
+    """An open tile's outside page saves beside its path and live status, and
+    creates no board link for the menu."""
+    from homeframe.models.dashboard import collect_entity_ids
+
+    url = "https://weather.example/dashboard"
+    tiles = [
+        {
+            "kind": "open", "url": f"  {url}  ", "icon": "weather", "label": "Weather",
+            "status_entity": "weather.example_home",
+        },
+        {"kind": "open", "path": "shopping", "label": "Shopping list"},
+    ]
+    record = window_board("home", name="Home", tiles=tiles)
+    assert admin_client.put("/api/dashboards/home", json=record).status_code == 200
+    saved = admin_client.get("/api/dashboards/home").json()
+    assert "links" not in saved
+    got = saved["pages"][0]["widgets"][0]["config"]["tiles"]
+    assert got[0]["url"] == url
+    assert got[0]["status_entity"] == "weather.example_home"
+    assert got[1]["path"] == "shopping"
+    assert "url" not in got[1]
+    draft = app.state.ctx.dashboards.get_draft("home")
+    assert draft.links == []
+    assert "weather.example_home" in collect_entity_ids(draft)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "JavaScript:alert(1)",
+        "data:text/html,<p>hi</p>",
+        "file:///etc/passwd",
+        "ftp://example.com/",
+        "//example.com/",
+        "http:///no-site",
+        "http://exa mple.com/",
+        "http://example.com:99999/",
+        "http://user:secret@example.com/",
+        "http://example.com/?access_token=abc",
+        "http://example.com/#auth=abc",
+        "https://example.com/" + "a" * 2048,
+        "",
+    ],
+)
+def test_bad_open_tile_urls_are_refused(admin_client: AdminClient, url: str) -> None:
+    record = window_board(
+        "home",
+        name="Home",
+        tiles=[{"kind": "open", "url": url, "label": "Weather"}],
+    )
+    refused = admin_client.put("/api/dashboards/home", json=record)
+    assert refused.status_code == 422, refused.text
+
+
 def test_delete_dashboard(admin_client: AdminClient) -> None:
     admin_client.put("/api/dashboards/kitchen", json=board())
     admin_client.post("/api/dashboards/kitchen/publish")

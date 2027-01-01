@@ -14,6 +14,7 @@
 import { getPackages } from '../core/packages.js';
 import { setText } from '../core/dom.js';
 import { t } from '../core/i18n.js';
+import { linkHref } from '../core/custom-links.js';
 import { scopedBoard } from '../core/playing.js';
 import { isResting } from '../core/rest.js';
 import { heldStill } from '../core/snapshot.js';
@@ -153,7 +154,14 @@ export function installOpen(w) {
       return;
     }
     if (tile.kind === 'open') {
-      // A part of the wall's own, as the menu opens it ("shopping").
+      // An outside page on the tile itself: the same full-screen viewer a board
+      // link opens, with no board link or menu entry. Otherwise the tile opens
+      // its own part of the wall, as the menu opens it ("shopping").
+      if (tile.url) {
+        const url = linkHref(tile.url);
+        if (url) w.openLink?.({ label: tile.label ?? '', url });
+        return;
+      }
       if (tile.path) w.openPath?.(tile.path);
       return;
     }

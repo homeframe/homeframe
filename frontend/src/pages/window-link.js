@@ -45,8 +45,13 @@ async function framingOf(api, boardId, link) {
   if (!api?.linkFraming || !boardId) return null;
   let timer = null;
   try {
+    const origin = globalThis.location?.origin ?? null;
+    // A board link is named by its id; an open tile's page has none and is named by its address.
+    const asked = link.id
+      ? api.linkFraming(boardId, link.id, origin)
+      : api.linkFraming(boardId, null, origin, link.url);
     const answer = await Promise.race([
-      api.linkFraming(boardId, link.id, globalThis.location?.origin ?? null),
+      asked,
       new Promise((resolve) => { timer = setTimeout(() => resolve(null), FRAMING_WAIT_MS); }),
     ]);
     return typeof answer?.frames === 'boolean' ? answer.frames : null;

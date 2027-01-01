@@ -47,6 +47,49 @@ describe('what an open link tile with a status entity says', () => {
   });
 });
 
+describe('an open tile with its own outside url', () => {
+  it('shows live status, opens the page on tap, and adds no menu entry', async () => {
+    const { default: widget } = await import('./window.js');
+    const linkFraming = vi.fn(async () => ({ frames: true }));
+    const url = 'https://weather.example/dashboard';
+    const states = { 'weather.example_home': { state: 'cloudy', attributes: { temperature: 4.4 } } };
+    const ctx = {
+      states,
+      config: {
+        morning: false,
+        weather: { entity: 'weather.example_home', line: false },
+        tiles: [
+          { kind: 'open', url, icon: 'weather', label: 'Weather', status_entity: 'weather.example_home' },
+        ],
+      },
+      dashboard: { id: 'home' },
+      callService: () => {},
+      api: { linkFraming },
+    };
+    const root = widget.render(ctx);
+    document.body.append(root);
+    const value = root.querySelector('.hd-win__tile-value');
+    expect(value.classList.contains('is-status')).toBe(true);
+    expect(value.textContent).toBe('4°');
+    expect(root.querySelector('.hd-win__tile--open').classList.contains('hd-win__tile--status')).toBe(true);
+    root.querySelector('.hd-win__tile--open').click();
+    for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, url);
+    expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(url);
+    // The tile opens the page itself, never the house menu.
+    expect(document.querySelector('.hd-win__house')).toBeNull();
+    // The board has no custom link, so the menu gains no link entry.
+    closeAllDetails();
+    root.querySelector('.hd-win__more').click();
+    for (let i = 0; i < 50 && !document.querySelector('[data-entry]'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(document.querySelector('[data-entry]')).not.toBeNull();
+    expect(document.querySelector('[data-entry^="link-"]')).toBeNull();
+    root._face?.destroy?.();
+    root._destroy?.();
+    root.remove();
+  });
+});
+
 describe('open link tiles with a live status on the window', () => {
   it('shows the compact icon values with no "Open", and a tap opens the link', async () => {
     const { default: widget } = await import('./window.js');

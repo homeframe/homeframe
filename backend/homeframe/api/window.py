@@ -365,6 +365,8 @@ def _keep_unmatched(
             # An `open` tile's part of the wall (a first board's shopping list):
             # without it, a republish kept a tile that opened nothing.
             path=tile.get("path") if isinstance(tile.get("path"), str) else None,
+            # An `open` tile's outside page, kept when the room's tiles are made again.
+            url=tile.get("url") if isinstance(tile.get("url"), str) else None,
         )
         plan["_objects"].append(kept)
         plan["candidates"].append(kept.to_dict())

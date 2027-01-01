@@ -744,5 +744,5 @@ export function installMenu(w) {
     if (part) openHosted(config.car?.name ?? 'Car', 'car', [part], null, null, true);
   });
 
-  Object.assign(w, { allOf, openHouse, openPeople, openRooms, openCar, openPath, personName, faceImage, moreButton });
+  Object.assign(w, { allOf, openHouse, openPeople, openRooms, openCar, openPath, openLink, personName, faceImage, moreButton });
 }

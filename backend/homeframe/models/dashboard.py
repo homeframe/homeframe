@@ -1029,6 +1029,31 @@ class Dashboard(BaseModel):
             seen.add(page.id)
         return pages
 
+    @model_validator(mode="after")
+    def _valid_open_tile_urls(self) -> Dashboard:
+        """An `open` tile's `url` is an address a screen opens, so it follows
+        the same rules as a custom link (`check_link_url`): http or https only,
+        a site named, no name, password or secret in it. A tile without `url`
+        keeps opening its `path` as before."""
+        for page in self.pages:
+            for widget in page.widgets:
+                tiles = widget.config.get("tiles") if isinstance(widget.config, dict) else None
+                if not isinstance(tiles, list):
+                    continue
+                for tile in tiles:
+                    if not isinstance(tile, dict) or tile.get("kind") != "open":
+                        continue
+                    raw = tile.get("url")
+                    if raw is None:
+                        continue
+                    if not isinstance(raw, str):
+                        raise ValueError("An open tile's url must be a web address")
+                    try:
+                        tile["url"] = check_link_url(raw)
+                    except ValueError as exc:
+                        raise ValueError(f"Open tile url: {exc}") from exc
+        return self
+
     def to_record(self) -> dict[str, Any]:
         record = self.model_dump(mode="json")
         # No copies, no shape of its own (#149): the arrangement is stored as

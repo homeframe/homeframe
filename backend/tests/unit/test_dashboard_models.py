@@ -92,6 +92,53 @@ def test_dashboard_roundtrips_through_its_record() -> None:
     assert restored == original
 
 
+def test_open_tile_url_accepts_http_and_https_and_keeps_path() -> None:
+    board = dashboard(
+        widget(
+            config={
+                "tiles": [
+                    {"kind": "open", "url": " http://example.com/a ", "label": "A"},
+                    {"kind": "open", "url": "https://example.com/b", "label": "B"},
+                    {"kind": "open", "path": "shopping", "label": "Shopping list"},
+                ]
+            },
+        )
+    )
+    tiles = board.pages[0].widgets[0].config["tiles"]
+    assert tiles[0]["url"] == "http://example.com/a"
+    assert tiles[1]["url"] == "https://example.com/b"
+    assert tiles[2]["path"] == "shopping"
+    assert "url" not in tiles[2]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "javascript:alert(1)",
+        "data:text/html,<p>hi</p>",
+        "file:///etc/passwd",
+        "ftp://example.com/",
+        "//example.com/",
+        "http:///no-site",
+        "http://exa mple.com/",
+        "http://example.com:99999/",
+        "http://user:secret@example.com/",
+        "http://example.com/?access_token=abc",
+        "http://example.com/#auth=abc",
+        "https://example.com/" + "a" * 2048,
+        "",
+        123,
+    ],
+)
+def test_open_tile_url_refuses_anything_but_a_web_page(url) -> None:
+    with pytest.raises(ValidationError):
+        dashboard(
+            widget(
+                config={"tiles": [{"kind": "open", "url": url, "label": "Bad"}]},
+            )
+        )
+
+
 def test_widget_count_spans_pages() -> None:
     board = Dashboard(
         id="d",

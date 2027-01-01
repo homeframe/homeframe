@@ -134,23 +134,57 @@ async def framing_of(url: str, origin: str | None) -> bool | None:
     return answer
 
 
+def _open_tile_urls(dashboard: Any) -> set[str]:
+    """Every outside page an `open` tile on the board names."""
+    if dashboard is None:
+        return set()
+    urls: set[str] = set()
+    for page in dashboard.pages:
+        for widget in page.widgets:
+            tiles = widget.config.get("tiles") if isinstance(widget.config, dict) else None
+            if not isinstance(tiles, list):
+                continue
+            for tile in tiles:
+                if (
+                    isinstance(tile, dict)
+                    and tile.get("kind") == "open"
+                    and isinstance(tile.get("url"), str)
+                ):
+                    urls.add(tile["url"])
+    return urls
+
+
 @router.get("/framing")
 async def link_framing(
     board: str = Query(min_length=1, max_length=64),
-    link: str = Query(min_length=1, max_length=32),
+    link: str | None = Query(default=None, min_length=1, max_length=32),
+    url: str | None = Query(default=None, min_length=1, max_length=2048),
     origin: str | None = Query(default=None, max_length=300),
     ctx: AppContext = Depends(get_context),
     viewer: User | object = Depends(require_viewer),
 ) -> dict[str, bool | None]:
-    """Whether a board's link may be shown in a frame on `origin` (the asking
-    screen's): `frames` is true, false (the page refuses: the screen says so
-    with its address) or null (it could not be told: the screen shows it)."""
-    _require_on(ctx)
+    """Whether a board's link, or an outside page named by one of its `open`
+    tiles, may be shown in a frame on `origin` (the asking screen's): `frames`
+    is true, false (the page refuses: the screen says so with its address) or
+    null (it could not be told: the screen shows it). A `url` is only checked
+    when one of the board's own open tiles names that exact address, so the
+    server never reads a page the caller chose."""
+    if (link is None) == (url is None):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Give a link or a url, not both"
+        )
+    if link is not None:
+        _require_on(ctx)
     if origin is not None and not framing.ORIGIN_RE.match(origin):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not an origin")
     # The published board's, else its draft's (the board editor's preview).
+    boards = (ctx.dashboards.get_published(board), ctx.dashboards.get_draft(board))
+    if url is not None:
+        if not any(url in _open_tile_urls(found) for found in boards):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
+        return {"frames": await framing_of(url, origin)}
     entry = None
-    for found in (ctx.dashboards.get_published(board), ctx.dashboards.get_draft(board)):
+    for found in boards:
         entry = next((one for one in (found.links if found else []) if one.id == link), None)
         if entry is not None:
             break

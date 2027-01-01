@@ -1,0 +1,1 @@
+- **Open tiles can open their own page:** an `open` tile on a board takes an optional `url` (http or https) and opens that page full screen when tapped, in the same viewer and with the same frame check as a custom link. No board link or menu entry is added, and a tile without `url` keeps opening its `path`.

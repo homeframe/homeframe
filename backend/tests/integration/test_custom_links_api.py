@@ -233,6 +233,50 @@ def test_framing_reads_the_pages_own_headers(admin_client: AdminClient, monkeypa
     assert bad.status_code == 422
 
 
+def test_framing_reads_an_open_tiles_url_without_a_custom_link(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/dashboard"
+    body = window_board(
+        "kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}]
+    )
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+
+    async def headers_of(asked: str):
+        assert asked == url
+        return asked, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    # The custom links feature stays off: an open tile is not a board link.
+    other = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
+    )
+    assert other.status_code == 200, other.text
+    assert other.json() == {"frames": False}
+    same = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": url, "origin": "https://weather.example"},
+    )
+    assert same.status_code == 200, same.text
+    assert same.json() == {"frames": True}
+    # Only an address one of the board's own open tiles names is ever read.
+    assert (
+        admin_client.get(
+            "/api/links/framing",
+            params={"board": "kitchen", "url": "https://other.example/"},
+        ).status_code
+        == 404
+    )
+    assert (
+        admin_client.get(
+            "/api/links/framing", params={"board": "kitchen", "link": "darts", "url": url}
+        ).status_code
+        == 422
+    )
+
+
 def test_framing_says_null_when_the_page_does_not_answer(
     admin_client: AdminClient, monkeypatch
 ) -> None:

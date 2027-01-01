@@ -83,6 +83,17 @@ describe('a custom link, opened', () => {
     expect(screen.root.querySelector('iframe')).toBeNull();
   });
 
+  it('checks an open tile\'s page by its address, and says when it refuses', async () => {
+    const linkFraming = vi.fn(async () => ({ frames: false }));
+    const tileLink = { label: 'Weather', url: 'https://weather.example/dashboard' };
+    const screen = await openLink(board(linkFraming), tileLink);
+    expect(linkFraming).toHaveBeenCalledWith('kitchen', null, window.location.origin, tileLink.url);
+    expect(screen.root.querySelector('iframe')).toBeNull();
+    const said = screen.root.querySelector('.hd-link__refused');
+    expect(said.textContent).toContain("This page can't be shown here");
+    expect(said.querySelector('.hd-link__address').textContent).toBe(tileLink.url);
+  });
+
   it('never opens an address that is not a web page', async () => {
     const linkFraming = vi.fn();
     expect(await openLink(board(linkFraming), { ...LINK, url: 'javascript:alert(1)' })).toBeNull();
