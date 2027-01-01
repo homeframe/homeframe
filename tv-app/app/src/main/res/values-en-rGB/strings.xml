@@ -703,4 +703,10 @@
         <item quantity="other">%1$d watching</item>
     </plurals>
     <string name="settings_twitch_live">Twitch: Live now row</string>
+    <string name="rc_subtitle">Room controls</string>
+    <string name="rc_nothing">Nothing to control here yet. Pick this room\'s lights, speaker or thermostat in the admin.</string>
+    <string name="rc_scene">Scene</string>
+    <string name="rc_volume">%1$s volume</string>
+    <string name="rc_percent">%1$s%%</string>
+    <string name="rc_hint_levels">"◀ ▶  change  ·  Back  close"</string>
 </resources>

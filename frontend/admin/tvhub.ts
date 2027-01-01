@@ -201,6 +201,12 @@ export interface TvGameMode {
   hold_alerts: boolean;
 }
 
+/** Room controls over any app (#398): on or off, and the remote key (an Android KEYCODE_ name) that opens them. */
+export interface TvRoomControls {
+  enabled: boolean;
+  key: string;
+}
+
 export interface TvConfig {
   /** Its screensaver profile (Screensavers); missing is the default. */
   screensaver_id?: string;
@@ -233,6 +239,8 @@ export interface TvConfig {
   tv_set?: { kind: 'webos'; host: string } | null;
   room_lights?: string[];
   sleep_keys?: string[];
+  /** Room controls over any app (#398): a remote key opens this room's controls over whatever plays. Off when missing. */
+  room_controls?: TvRoomControls;
   music_player?: string;
   /** The music card's speakers; absent, the server sends Music Assistant's players. */
   music_players?: string[];

@@ -40,6 +40,7 @@ object SleepMenu {
     }
 
     private fun show(ctx: Context) {
+        RoomControls.close(ctx)               // one panel at a time (#398)
         val wm = ctx.getSystemService(WindowManager::class.java)
         val o = OverlayOwner(); owner = o
         val v = overlayView(ctx, o) {

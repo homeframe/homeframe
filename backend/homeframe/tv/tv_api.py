@@ -896,6 +896,9 @@ async def tv_socket(ws: WebSocket) -> None:
                                 # Device health page says what this TV leaves out.
                                 "fire_os",
                                 "overlay",
+                                # Whether the remote's key service is bound (KeyService): room
+                                # controls over other apps (#398) and the sleep keys need it.
+                                "key_service",
                                 # Its default input method (tv/keyboards.py): the admin offers
                                 # the on-screen keyboard when it is one that draws none.
                                 "keyboard",

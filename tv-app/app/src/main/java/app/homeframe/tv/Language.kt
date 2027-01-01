@@ -176,9 +176,21 @@ object AppLanguage {
         return changed
     }
 
-    /** [base] in the app's language (Android 12 and older; later ones need nothing). */
+    /**
+     * [base] in the app's language. Android 13 and later give the per-app language to activities
+     * only: a service's or the application's context keeps the system's (the process says en_US
+     * with the app set to Arabic, emulator 2026-12-31), so the windows drawn over other apps (the
+     * alert chips, the sleep menu, room controls) are wrapped in it here as well.
+     */
     fun wrap(base: Context): Context {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return base
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val want = runCatching { base.getSystemService(LocaleManager::class.java)?.applicationLocales }.getOrNull()
+            if (want == null || want.isEmpty || base.resources.configuration.locales == want) return base
+            val cfg = Configuration(base.resources.configuration)
+            cfg.setLocales(want)
+            cfg.setLayoutDirection(want[0])
+            return base.createConfigurationContext(cfg)
+        }
         val tag = saved(base).takeIf { it.isNotEmpty() } ?: return base
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
