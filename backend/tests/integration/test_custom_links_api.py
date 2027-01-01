@@ -248,7 +248,11 @@ def test_framing_reads_an_open_tiles_url_without_a_custom_link(
         return asked, [], ["SAMEORIGIN"]
 
     monkeypatch.setattr(custom_links, "_headers_of", headers_of)
-    # The custom links feature stays off: an open tile is not a board link.
+    # Off: the framing route is closed, as it is for a custom link.
+    assert admin_client.get(
+        "/api/links/framing", params={"board": "kitchen", "url": url}
+    ).status_code == 404
+    _switch(admin_client)
     other = admin_client.get(
         "/api/links/framing",
         params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
@@ -275,6 +279,49 @@ def test_framing_reads_an_open_tiles_url_without_a_custom_link(
         ).status_code
         == 422
     )
+    assert (
+        admin_client.get("/api/links/framing", params={"board": "kitchen"}).json()["detail"]
+        == "Give a link or a url"
+    )
+
+
+def test_framing_matches_open_tile_urls_in_canonical_form_and_checks_handheld_tiles(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[{"kind": "open", "label": "Weather", "url": "HTTPS://Weather.Example:443"}],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://Pollen.Example:443"},
+                ],
+            }
+        },
+    )
+    saved = admin_client.put("/api/dashboards/kitchen", json=body)
+    assert saved.status_code == 200, saved.text
+    config = saved.json()["pages"][0]["widgets"][0]["config"]
+    assert config["tiles"][0]["url"] == "https://weather.example/"
+    assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
+    _publish(admin_client)
+    _switch(admin_client)
+    asked: list[str] = []
+
+    async def headers_of(url: str):
+        asked.append(url)
+        return url, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    for url in ("https://weather.example/", "https://pollen.example/"):
+        answer = admin_client.get(
+            "/api/links/framing",
+            params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
+        )
+        assert answer.status_code == 200, answer.text
+        assert answer.json() == {"frames": False}
+    assert asked == ["https://weather.example/", "https://pollen.example/"]
 
 
 def test_framing_says_null_when_the_page_does_not_answer(
@@ -293,6 +340,70 @@ def test_framing_says_null_when_the_page_does_not_answer(
         params={"board": "kitchen", "link": "upkeep", "origin": "http://homeframe.local:8080"},
     )
     assert answer.json() == {"frames": None}
+
+
+def test_a_kid_and_guest_screen_may_not_ask_about_an_open_tile_url(
+    connected: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/dashboard"
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}])
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    _switch(connected)
+    token = _wall(connected)
+
+    async def headers_of(url: str):
+        return url, [], []
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    headers = {"X-Panel-Token": token}
+    for profile in ("kid", "guest"):
+        _assign(connected, screens={"panel:kitchen": {"profile": profile}})
+        with without_session(connected) as anon:
+            hidden = anon.get(
+                "/api/links/framing",
+                params={"board": "kitchen", "url": url},
+                headers=headers,
+            )
+        assert hidden.status_code == 404, hidden.text
+    _assign(connected, screens={"panel:kitchen": {"profile": "adult"}})
+    with without_session(connected) as anon:
+        allowed = anon.get(
+            "/api/links/framing", params={"board": "kitchen", "url": url}, headers=headers
+        )
+    assert allowed.status_code == 200, allowed.text
+
+
+@pytest.mark.parametrize(
+    ("profile", "dropped"), [("kid", True), ("guest", True), ("adult", False)]
+)
+def test_kid_and_guest_screens_drop_open_tile_urls(
+    connected: AdminClient, profile: str, dropped: bool
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[{"kind": "open", "label": "Weather", "url": "https://weather.example/"}],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://pollen.example/"},
+                ],
+            }
+        },
+    )
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    token = _wall(connected)
+    _assign(connected, screens={"panel:kitchen": {"profile": profile}})
+    with without_session(connected) as anon:
+        dashboard = _hello(anon, f"dashboard_id=kitchen&token={token}")["dashboard"]
+    config = dashboard["pages"][0]["widgets"][0]["config"]
+    assert ("url" not in config["tiles"][0]) is dropped
+    assert ("url" not in config["handheld"]["tiles"][0]) is dropped
+    if not dropped:
+        assert config["tiles"][0]["url"] == "https://weather.example/"
+        assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
 
 
 def test_a_kid_screen_may_not_ask_about_a_link_it_does_not_show(

@@ -190,6 +190,32 @@ def test_bad_open_tile_urls_are_refused(admin_client: AdminClient, url: str) -> 
     assert refused.status_code == 422, refused.text
 
 
+def test_handheld_open_tile_url_is_validated_and_stored_canonically(
+    admin_client: AdminClient,
+) -> None:
+    record = window_board(
+        "home",
+        name="Home",
+        tiles=[],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Weather", "url": " HTTPS://Weather.Example:443 "}
+                ],
+            }
+        },
+    )
+    saved = admin_client.put("/api/dashboards/home", json=record)
+    assert saved.status_code == 200, saved.text
+    config = saved.json()["pages"][0]["widgets"][0]["config"]
+    assert config["handheld"]["tiles"][0]["url"] == "https://weather.example/"
+    record["pages"][0]["widgets"][0]["config"]["handheld"]["tiles"][0]["url"] = (
+        "javascript:alert(1)"
+    )
+    assert admin_client.put("/api/dashboards/home", json=record).status_code == 422
+
+
 def test_delete_dashboard(admin_client: AdminClient) -> None:
     admin_client.put("/api/dashboards/kitchen", json=board())
     admin_client.post("/api/dashboards/kitchen/publish")

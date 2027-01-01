@@ -416,3 +416,25 @@ def test_a_kept_tile_keeps_the_part_of_the_wall_it_opens(connected: AdminClient)
         "config"
     ]["tiles"]
     assert tiles[1] == {"kind": "open", "label": "Shopping list", "path": "shopping"}
+
+
+def test_a_kept_tile_keeps_the_outside_page_it_opens(connected: AdminClient) -> None:
+    first = {"tiles": [{"key": "lights"}], "scenes": [], "assign": False}
+    assert connected.put("/api/window/rooms/kitchen", json=first).status_code == 200
+    board = connected.get("/api/dashboards/kitchen-window").json()
+    board["pages"][0]["widgets"][0]["config"]["tiles"].append(
+        {"kind": "open", "url": "https://weather.example/dashboard", "label": "Weather"}
+    )
+    assert connected.put("/api/dashboards/kitchen-window", json=board).status_code == 200
+    connected.post("/api/dashboards/kitchen-window/publish?force=true", json={})
+    plan = connected.get("/api/window/rooms/kitchen").json()
+    again = connected.put("/api/window/rooms/kitchen", json={**plan["pick"], "assign": False})
+    assert again.status_code == 200, again.text
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert tiles[1] == {
+        "kind": "open",
+        "label": "Weather",
+        "url": "https://weather.example/dashboard",
+    }

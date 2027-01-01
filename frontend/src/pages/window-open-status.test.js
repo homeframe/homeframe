@@ -51,7 +51,8 @@ describe('an open tile with its own outside url', () => {
   it('shows live status, opens the page on tap, and adds no menu entry', async () => {
     const { default: widget } = await import('./window.js');
     const linkFraming = vi.fn(async () => ({ frames: true }));
-    const url = 'https://weather.example/dashboard';
+    const url = 'https://Weather.Example';
+    const canonical = 'https://weather.example/';
     const states = { 'weather.example_home': { state: 'cloudy', attributes: { temperature: 4.4 } } };
     const ctx = {
       states,
@@ -74,8 +75,8 @@ describe('an open tile with its own outside url', () => {
     expect(root.querySelector('.hd-win__tile--open').classList.contains('hd-win__tile--status')).toBe(true);
     root.querySelector('.hd-win__tile--open').click();
     for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
-    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, url);
-    expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(url);
+    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, canonical);
+    expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(canonical);
     // The tile opens the page itself, never the house menu.
     expect(document.querySelector('.hd-win__house')).toBeNull();
     // The board has no custom link, so the menu gains no link entry.

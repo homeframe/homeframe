@@ -775,6 +775,35 @@ def check_link_url(raw: str) -> str:
     return value
 
 
+def canonical_link_url(raw: str) -> str:
+    """The address in the form a browser's URL.href gives it, so the server
+    and the screen compare the same string (frontend core/custom-links.js
+    linkHref): lower-case scheme and host, the default port dropped, an empty
+    path as `/`, and dot segments resolved. Refused values raise ValueError."""
+    import posixpath
+    from urllib.parse import urlsplit, urlunsplit
+
+    parts = urlsplit(check_link_url(raw))
+    scheme = parts.scheme.lower()
+    host = (parts.hostname or "").lower()
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    port = parts.port
+    if port is not None and not (
+        (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
+    ):
+        host = f"{host}:{port}"
+    path = parts.path or "/"
+    if not path.startswith("/"):
+        path = f"/{path}"
+    normalized = posixpath.normpath(path)
+    if path.endswith("/") and not normalized.endswith("/"):
+        normalized += "/"
+    if normalized.startswith("//") and not path.startswith("//"):
+        normalized = f"/{normalized.lstrip('/')}"
+    return urlunsplit((scheme, host, normalized, parts.query, parts.fragment))
+
+
 class CustomLink(BaseModel):
     """A page the household opens from a board's menu (#339): a Home Assistant
     app's own page (an add-on's, a panel's), or any site, shown full screen
@@ -1037,21 +1066,27 @@ class Dashboard(BaseModel):
         keeps opening its `path` as before."""
         for page in self.pages:
             for widget in page.widgets:
-                tiles = widget.config.get("tiles") if isinstance(widget.config, dict) else None
-                if not isinstance(tiles, list):
+                if not isinstance(widget.config, dict):
                     continue
-                for tile in tiles:
-                    if not isinstance(tile, dict) or tile.get("kind") != "open":
+                tile_lists = [widget.config.get("tiles")]
+                handheld = widget.config.get("handheld")
+                if isinstance(handheld, dict):
+                    tile_lists.append(handheld.get("tiles"))
+                for tiles in tile_lists:
+                    if not isinstance(tiles, list):
                         continue
-                    raw = tile.get("url")
-                    if raw is None:
-                        continue
-                    if not isinstance(raw, str):
-                        raise ValueError("An open tile's url must be a web address")
-                    try:
-                        tile["url"] = check_link_url(raw)
-                    except ValueError as exc:
-                        raise ValueError(f"Open tile url: {exc}") from exc
+                    for tile in tiles:
+                        if not isinstance(tile, dict) or tile.get("kind") != "open":
+                            continue
+                        raw = tile.get("url")
+                        if raw is None:
+                            continue
+                        if not isinstance(raw, str):
+                            raise ValueError("An open tile's url must be a web address")
+                        try:
+                            tile["url"] = canonical_link_url(raw)
+                        except ValueError as exc:
+                            raise ValueError(f"Open tile url: {exc}") from exc
         return self
 
     def to_record(self) -> dict[str, Any]:
