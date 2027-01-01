@@ -872,7 +872,7 @@ export function createApi() {
     /* A Guest screen's Wi-Fi card (backend api/moments.py). */
     wifi: () => getJson('/api/moments/wifi', {}, 10_000),
     /** Whether a board's custom link, or an open tile's outside page, may be shown in a frame here (#339, backend api/custom_links.py). */
-    linkFraming: (board, link, origin, url) => getJson('/api/links/framing', link ? { board, link, origin } : { board, url, origin }, 6_000),
+    linkFraming: (board, link, origin, url, tile) => getJson('/api/links/framing', link ? { board, link, origin, ...(tile ? { tile: 1 } : {}) } : { board, url, origin }, 6_000),
     /** A quick reply at the door (#211): the ring's `door.replies[reply]`, said at its speaker. */
     intercomDoorReply: (id, reply) => postJson(`/api/intercom/calls/${encodeURIComponent(id)}/door-reply`, { reply }),
     intercomAction: (id, action) => postJson(`/api/intercom/calls/${encodeURIComponent(id)}/${action}`, {}),

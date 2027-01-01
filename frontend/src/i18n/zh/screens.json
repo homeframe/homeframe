@@ -658,5 +658,8 @@
   "window.note.lightHold": "长按灯可调节亮度",
   "confirm.erase": "删除",
   "confirm.clear": "清除",
-  "confirm.pinPad": "PIN 数字键盘"
+  "confirm.pinPad": "PIN 数字键盘",
+  "link.notAllowed": "无法在此打开此页面",
+  "link.failed.title": "此页面未加载",
+  "link.failed.why": "网站没有响应。请检查地址，或稍后再试。"
 }

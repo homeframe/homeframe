@@ -254,8 +254,9 @@ export interface WindowCandidate {
 }
 
 export interface RoomWindowPick {
-  /** `kind`: a device picked from the list (`device:<entity>`), as which kind of tile (src/core/device-tiles.js). */
-  tiles: { key: string; label?: string | null; kind?: string | null }[];
+  /** `kind`: a device picked from the list (`device:<entity>`), as which kind of tile (src/core/device-tiles.js).
+   *  `url`: an `open` tile's outside page; null removes it. */
+  tiles: { key: string; label?: string | null; kind?: string | null; url?: string | null }[];
   scenes: string[];
 }
 

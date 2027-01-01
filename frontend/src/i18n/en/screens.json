@@ -720,5 +720,8 @@
   "confirm.clear": "Clear",
   "confirm.pinPad": "PIN number pad",
   "guestStay.menu": "Guest staying",
-  "guestStay.menuOn": "Guest staying · on"
+  "guestStay.menuOn": "Guest staying · on",
+  "link.notAllowed": "This page can't be opened here",
+  "link.failed.title": "This page did not load",
+  "link.failed.why": "The site did not answer. Check the address, or try again later."
 }

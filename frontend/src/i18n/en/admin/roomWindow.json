@@ -17,5 +17,8 @@
   "admin.roomWindow.preview.changesTitle": "{name}'s board with your changes, not published yet",
   "admin.roomWindow.preview.changes": "With your changes. The screens get them when you publish.",
   "admin.roomWindow.preview.toDesign": "Look and layout in Design",
-  "admin.roomWindow.unsaved": "this room’s tiles and scenes"
+  "admin.roomWindow.unsaved": "this room’s tiles and scenes",
+  "admin.roomWindow.outsidePage": "Opens an outside page",
+  "admin.roomWindow.outsidePageAddress": "Address for {label}",
+  "admin.roomWindow.fixTiles": "Fix the tile's address before publishing."
 }

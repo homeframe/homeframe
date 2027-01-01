@@ -1,0 +1,4 @@
+{
+  "admin.network.embed.label": "看板可嵌入的站点",
+  "admin.network.embed.hint": "用逗号分隔的主机，用于网页磁贴和打开外部页面的磁贴，例如 recipes.example.com 或 example.com:8443。"
+}

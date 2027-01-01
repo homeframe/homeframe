@@ -93,7 +93,7 @@ describe('a custom link, opened', () => {
   });
 
   it('checks an open tile\'s page by its address, and says when it refuses', async () => {
-    const linkFraming = vi.fn(async () => ({ frames: false }));
+    const linkFraming = vi.fn(async () => ({ allowed: true, frames: false }));
     const tileLink = { label: 'Weather', url: 'https://weather.example/dashboard' };
     const screen = await openLink(board(linkFraming), tileLink);
     expect(linkFraming).toHaveBeenCalledWith('kitchen', null, window.location.origin, tileLink.url);
@@ -101,6 +101,60 @@ describe('a custom link, opened', () => {
     const said = screen.root.querySelector('.hd-link__refused');
     expect(said.textContent).toContain("This page can't be shown here");
     expect(said.querySelector('.hd-link__address').textContent).toBe(tileLink.url);
+  });
+
+  it('opens an allowed tile page in the frame', async () => {
+    const linkFraming = vi.fn(async () => ({ allowed: true, frames: true }));
+    const tileLink = { label: 'Weather', url: 'https://weather.example/dashboard' };
+    const screen = await openLink(board(linkFraming), tileLink);
+    expect(linkFraming).toHaveBeenCalledWith('kitchen', null, window.location.origin, tileLink.url);
+    const frame = screen.root.querySelector('iframe.hd-link__frame');
+    expect(frame.getAttribute('src')).toBe(tileLink.url);
+    expect(frame.getAttribute('title')).toContain('Weather');
+    screen.root.querySelector('.hd-detail__back').click();
+    expect(isDetailOpen()).toBe(false);
+  });
+
+  it('does not open a tile page the address list refuses, and leaves a note on the board', async () => {
+    const linkFraming = vi.fn(async () => ({ allowed: false }));
+    const showNote = vi.fn();
+    const w = { ...board(linkFraming), showNote };
+    const tileLink = { label: 'Weather', url: 'https://weather.example/dashboard' };
+    expect(await openLink(w, tileLink)).toBeNull();
+    expect(linkFraming).toHaveBeenCalledWith('kitchen', null, window.location.origin, tileLink.url);
+    expect(showNote).toHaveBeenCalledWith("This page can't be opened here", 'info');
+    expect(isDetailOpen()).toBe(false);
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('says a tile page did not load when it is allowed but does not answer, with Back', async () => {
+    const linkFraming = vi.fn(async () => ({ allowed: true, frames: null }));
+    const tileLink = { label: 'Weather', url: 'https://weather.example/dashboard' };
+    const screen = await openLink(board(linkFraming), tileLink);
+    expect(screen.root.querySelector('iframe')).toBeNull();
+    const said = screen.root.querySelector('.hd-link__failed');
+    expect(said).not.toBeNull();
+    expect(said.textContent).toContain('This page did not load');
+    expect(said.querySelector('.hd-link__address').textContent).toBe(tileLink.url);
+    const back = screen.root.querySelector('.hd-detail__back');
+    expect(back).not.toBeNull();
+    back.click();
+    expect(isDetailOpen()).toBe(false);
+  });
+
+  it('gates a board link opened from a tile, asks with the tile flag, and names the tile', async () => {
+    const linkFraming = vi.fn(async () => ({ allowed: true, frames: true }));
+    const screen = await openLink(board(linkFraming), LINK, { fromTile: true, title: 'Weather tile' });
+    expect(linkFraming).toHaveBeenCalledWith('kitchen', 'darts', window.location.origin, undefined, true);
+    const frame = screen.root.querySelector('iframe.hd-link__frame');
+    expect(frame.getAttribute('src')).toBe(LINK.url);
+    expect(frame.getAttribute('title')).toContain('Weather tile');
+    closeAllDetails();
+    const showNote = vi.fn();
+    const w = { ...board(async () => ({ allowed: false })), showNote };
+    expect(await openLink(w, LINK, { fromTile: true, title: 'Weather tile' })).toBeNull();
+    expect(showNote).toHaveBeenCalledWith("This page can't be opened here", 'info');
+    expect(isDetailOpen()).toBe(false);
   });
 
   it('never opens an address that is not a web page', async () => {

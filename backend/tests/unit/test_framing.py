@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import pytest
 
-from homeframe.core.framing import may_frame, origin_of
+from homeframe.core.framing import host_listed, may_frame, origin_of, page_host
 
 PAGE = "http://homeassistant.local:8123/dartnest"
 SCREEN = "http://homeframe.local:8080"
@@ -85,3 +85,26 @@ def test_origins() -> None:
     assert origin_of("http://Example.com:8123") == ("http", "example.com", 8123)
     assert origin_of("javascript:alert(1)") is None
     assert origin_of("http://bad:port") is None
+
+
+def test_page_host_is_the_browsers_host() -> None:
+    assert page_host("https://Example.com/a") == "example.com"
+    # The default port is left out, as URL.host does.
+    assert page_host("https://example.com:443/a") == "example.com"
+    assert page_host("http://example.com:80/a") == "example.com"
+    assert page_host("https://example.com:8443/a") == "example.com:8443"
+    assert page_host("javascript:alert(1)") is None
+    assert page_host("http://bad:port") is None
+
+
+def test_host_listed_compares_the_host_case_insensitively() -> None:
+    hosts = ["Example.com", " weather.example:8443 ", ""]
+    assert host_listed("https://example.com/a", hosts) is True
+    assert host_listed("https://weather.example:8443/a", hosts) is True
+    # A different port or a subdomain is another host, and an empty list or a
+    # URL's default port never matches a port entry.
+    assert host_listed("https://weather.example/a", hosts) is False
+    assert host_listed("https://weather.example:8443/a", ["weather.example"]) is False
+    assert host_listed("https://example.com/a", ["example.com:443"]) is False
+    assert host_listed("https://sub.example.com/a", hosts) is False
+    assert host_listed("https://example.com/a", []) is False

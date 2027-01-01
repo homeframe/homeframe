@@ -171,6 +171,7 @@ async def link_framing(
     link: str | None = Query(default=None, min_length=1, max_length=32),
     url: str | None = Query(default=None, min_length=1, max_length=2048),
     origin: str | None = Query(default=None, max_length=300),
+    tile: bool = Query(default=False),
     ctx: AppContext = Depends(get_context),
     viewer: User | object = Depends(require_viewer),
 ) -> dict[str, bool | None]:
@@ -179,7 +180,12 @@ async def link_framing(
     is true, false (the page refuses: the screen says so with its address) or
     null (it could not be told: the screen shows it). A `url` is only checked
     when one of the board's own open tiles names that address (both compared in
-    canonical form), so the server never reads a page the caller chose."""
+    canonical form), so the server never reads a page the caller chose.
+
+    A page opened from an open tile (its own `url`, or `tile=1` for a board
+    link its `path` names) must also have its host in the server-owned
+    `allowed_embed_hosts` list: `allowed` says whether it is, before `frames`
+    is asked. Custom links in the house menu are not gated by that list."""
     if link is None and url is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give a link or a url")
     if link is not None and url is not None:
@@ -217,7 +223,9 @@ async def link_framing(
             kept = shown["pages"][0]["widgets"][0]["config"]["tiles"]
             if not kept or kept[0].get("url") != wanted:
                 raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
-        return {"frames": await framing_of(wanted, origin)}
+        if not framing.host_listed(wanted, ctx.settings.allowed_embed_hosts_list):
+            return {"allowed": False}
+        return {"allowed": True, "frames": await framing_of(wanted, origin)}
     entry = None
     for found in boards:
         entry = next((one for one in (found.links if found else []) if one.id == link), None)
@@ -230,6 +238,10 @@ async def link_framing(
         shown = permissions.board_for(policies, {"links": [entry.model_dump()]})
         if not shown.get("links"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
+    if tile:
+        if not framing.host_listed(entry.url, ctx.settings.allowed_embed_hosts_list):
+            return {"allowed": False}
+        return {"allowed": True, "frames": await framing_of(entry.url, origin)}
     return {"frames": await framing_of(entry.url, origin)}
 
 

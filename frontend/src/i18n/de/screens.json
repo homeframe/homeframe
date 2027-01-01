@@ -716,5 +716,8 @@
   "window.note.lightHold": "Halte ein Licht gedrückt, um seine Helligkeit einzustellen",
   "confirm.erase": "Löschen",
   "confirm.clear": "Leeren",
-  "confirm.pinPad": "Ziffernblock für die PIN"
+  "confirm.pinPad": "Ziffernblock für die PIN",
+  "link.notAllowed": "Diese Seite kann hier nicht geöffnet werden",
+  "link.failed.title": "Diese Seite wurde nicht geladen",
+  "link.failed.why": "Die Website hat nicht geantwortet. Prüfe die Adresse oder versuche es später noch einmal."
 }

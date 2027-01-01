@@ -15,7 +15,11 @@ vi.mock('../api', async (importOriginal) => {
 });
 
 import { api } from '../api';
+import { registerCatalog } from '../../src/core/i18n.js';
+import adminWords from '../../src/i18n/en/admin';
 import { NetworkAndSignIn, TvLink, restartNote } from './Network';
+
+registerCatalog('en', adminWords);
 
 const network = {
   trusted_local_cidrs: '192.0.2.0/24',
@@ -47,6 +51,13 @@ describe('Network and sign-in', () => {
   it('words the restart note', () => {
     expect(restartNote([])).toBe('');
     expect(restartNote(['trusted_proxy_ips'])).toContain('the proxy');
+  });
+
+  it('names the sites a board may embed, for web page tiles and tiles that open an outside page', async () => {
+    vi.mocked(api.getNetwork).mockResolvedValue(network);
+    render(<NetworkAndSignIn />);
+    expect(await screen.findByLabelText('Sites a board may embed')).toBeTruthy();
+    expect(screen.getByText(/tiles that open an outside page/)).toBeTruthy();
   });
 });
 

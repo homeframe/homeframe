@@ -658,5 +658,8 @@
   "window.note.lightHold": "ライトを長押しすると明るさを調整できます",
   "confirm.erase": "1文字消す",
   "confirm.clear": "クリア",
-  "confirm.pinPad": "PIN の数字キー"
+  "confirm.pinPad": "PIN の数字キー",
+  "link.notAllowed": "このページはここでは開けません",
+  "link.failed.title": "このページは読み込まれませんでした",
+  "link.failed.why": "サイトが応答しませんでした。アドレスを確認するか、後でもう一度お試しください。"
 }

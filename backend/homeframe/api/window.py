@@ -45,12 +45,14 @@ from homeframe.ha.cameras import frigate_twin, house_cameras
 from homeframe.hdhomerun.service import hdhomerun_of
 from homeframe.models.dashboard import (
     ENTITY_ID_RE,
+    LINK_URL_MAX,
     MAX_BOARD_TILES,
     MAX_TILES,
     Background,
     Dashboard,
     Page,
     WidgetInstance,
+    canonical_link_url,
     collect_entity_ids,
 )
 from homeframe.models.panel import Room
@@ -367,6 +369,12 @@ def _keep_unmatched(
             path=tile.get("path") if isinstance(tile.get("path"), str) else None,
             # An `open` tile's outside page, kept when the room's tiles are made again.
             url=tile.get("url") if isinstance(tile.get("url"), str) else None,
+            status_entity=(
+                tile.get("status_entity")
+                if isinstance(tile.get("status_entity"), str)
+                else None
+            ),
+            icon=tile.get("icon") if isinstance(tile.get("icon"), str) else None,
         )
         plan["_objects"].append(kept)
         plan["candidates"].append(kept.to_dict())
@@ -420,7 +428,10 @@ def _pick_from(
                 None,
             )
             if match:
-                picks.append({"key": match["key"], "label": tile.get("label")})
+                picked = {"key": match["key"], "label": tile.get("label")}
+                if match.get("kind") == "open" and isinstance(tile.get("url"), str):
+                    picked["url"] = tile["url"]
+                picks.append(picked)
             else:
                 unmatched.append(tile.get("label") or tile.get("entity") or tile.get("kind"))
         if picks:
@@ -521,6 +532,8 @@ class TilePick(BaseModel):
     # A device picked from the list (`key` is `device:<entity>`): which kind of
     # tile it is (core/device_tiles.py); none, the one it suits best.
     kind: str | None = Field(default=None, max_length=16)
+    # An `open` tile's outside page; null removes it, absent leaves it as it was.
+    url: str | None = Field(default=None, max_length=LINK_URL_MAX)
 
 
 class WindowPick(BaseModel):
@@ -715,6 +728,28 @@ async def compose_board(
             plan["_objects"].remove(have)
         plan["_objects"].append(made)
         objects[made.key] = made
+    # An `open` tile's outside page as the tile editor saved it: null clears
+    # it, an address is checked and kept in canonical form.
+    for pick in tiles:
+        if "url" not in pick.model_fields_set:
+            continue
+        candidate = objects.get(pick.key)
+        if candidate is None or candidate.kind != "open":
+            if pick.url is not None:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "Only an open tile can open an outside page",
+                )
+            continue
+        if pick.url is None:
+            candidate.url = None
+        else:
+            try:
+                candidate.url = canonical_link_url(pick.url)
+            except ValueError as exc:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, f"Open tile url: {exc}"
+                ) from exc
     scenes_by_id = {s["entity"]: s for s in plan["scenes"]}
     # When it is night here (a bedroom: from drowsy on): the template chosen, else the one
     # the room's name suggests ("Bedroom", "Primary suite").

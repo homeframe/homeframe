@@ -76,7 +76,7 @@ export function NetworkAndSignIn() {
         <Field label="Reverse proxy address" hint="Only this address's forwarded headers are believed (for example your Nginx Proxy Manager).">
           <Input mono value={values.trusted_proxy_ips} autoComplete="off" onChange={(e) => set('trusted_proxy_ips', e.target.value)} />
         </Field>
-        <Field label="Sites a board may embed" hint="Comma-separated hosts for the web page tile, for example recipes.example.com.">
+        <Field label={t('admin.network.embed.label')} hint={t('admin.network.embed.hint')}>
           <Input mono value={values.allowed_embed_hosts} autoComplete="off" onChange={(e) => set('allowed_embed_hosts', e.target.value)} />
         </Field>
         <Field label="Networks to look for screens on" hint="Screens on a different network from this server (another VLAN or subnet): Found on your network looks there directly. Private networks, a /22 or smaller, up to four, for example 192.0.2.0/24.">

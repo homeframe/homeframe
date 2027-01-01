@@ -1,0 +1,4 @@
+{
+  "admin.network.embed.label": "ボードに埋め込めるサイト",
+  "admin.network.embed.hint": "ウェブページタイルと外部ページを開くタイル用のホストをカンマ区切りで入力します（例: recipes.example.com または example.com:8443）。"
+}

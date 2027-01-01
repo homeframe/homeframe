@@ -17,5 +17,8 @@
   "admin.roomWindow.preview.changesTitle": "{name}s tavla med dina ändringar, inte publicerad än",
   "admin.roomWindow.preview.changes": "Med dina ändringar. Skärmarna får dem när du publicerar.",
   "admin.roomWindow.preview.toDesign": "Utseende och layout i Design",
-  "admin.roomWindow.unsaved": "rummets brickor och scener"
+  "admin.roomWindow.unsaved": "rummets brickor och scener",
+  "admin.roomWindow.outsidePage": "Öppnar en extern sida",
+  "admin.roomWindow.outsidePageAddress": "Adress för {label}",
+  "admin.roomWindow.fixTiles": "Rätta brickans adress innan du publicerar."
 }

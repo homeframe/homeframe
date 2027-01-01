@@ -1,0 +1,4 @@
+{
+  "admin.network.embed.label": "看板可嵌入的網站",
+  "admin.network.embed.hint": "以逗號分隔的主機，用於網頁磚塊和開啟外部頁面的磚塊，例如 recipes.example.com 或 example.com:8443。"
+}

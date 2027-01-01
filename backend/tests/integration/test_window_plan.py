@@ -438,3 +438,90 @@ def test_a_kept_tile_keeps_the_outside_page_it_opens(connected: AdminClient) -> 
         "label": "Weather",
         "url": "https://weather.example/dashboard",
     }
+
+
+def test_a_room_pick_saves_and_clears_an_open_tile_url(connected: AdminClient) -> None:
+    first = {"tiles": [{"key": "lights"}], "scenes": [], "assign": False}
+    assert connected.put("/api/window/rooms/kitchen", json=first).status_code == 200
+    board = connected.get("/api/dashboards/kitchen-window").json()
+    board["pages"][0]["widgets"][0]["config"]["tiles"].append(
+        {
+            "kind": "open",
+            "path": "link:weather",
+            "label": "Weather",
+            "icon": "weather",
+            "status_entity": "weather.home",
+        }
+    )
+    assert connected.put("/api/dashboards/kitchen-window", json=board).status_code == 200
+    connected.post("/api/dashboards/kitchen-window/publish?force=true", json={})
+    plan = connected.get("/api/window/rooms/kitchen").json()
+    open_pick = next(p for p in plan["pick"]["tiles"] if p["key"].startswith("kept:"))
+    assert open_pick == {"key": open_pick["key"], "label": "Weather"}
+
+    def with_url(pick: dict, value: str | None) -> dict:
+        return {
+            **pick,
+            "assign": False,
+            "tiles": [
+                {**tile, **({"url": value} if tile["key"].startswith("kept:") else {})}
+                for tile in pick["tiles"]
+            ],
+        }
+
+    saved = connected.put(
+        "/api/window/rooms/kitchen",
+        json=with_url(plan["pick"], "HTTPS://Weather.Example:443/page"),
+    )
+    assert saved.status_code == 200, saved.text
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert tiles[1] == {
+        "kind": "open",
+        "label": "Weather",
+        "path": "link:weather",
+        "icon": "weather",
+        "status_entity": "weather.home",
+        "url": "https://weather.example/page",
+    }
+    plan = connected.get("/api/window/rooms/kitchen").json()
+    assert next(p for p in plan["pick"]["tiles"] if p["key"].startswith("kept:"))[
+        "url"
+    ] == "https://weather.example/page"
+
+    # Turn the choice off: the url is removed and the rest of the tile stays.
+    off = connected.put("/api/window/rooms/kitchen", json=with_url(plan["pick"], None))
+    assert off.status_code == 200, off.text
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert tiles[1] == {
+        "kind": "open",
+        "label": "Weather",
+        "path": "link:weather",
+        "icon": "weather",
+        "status_entity": "weather.home",
+    }
+
+    # A badly written address is refused with its reason and saves nothing.
+    bad = connected.put(
+        "/api/window/rooms/kitchen", json=with_url(plan["pick"], "javascript:alert(1)")
+    )
+    assert bad.status_code == 422
+    assert "http://" in bad.json()["detail"]
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert "url" not in tiles[1]
+    # Only an open tile may carry an outside page.
+    wrong = connected.put(
+        "/api/window/rooms/kitchen",
+        json={
+            "tiles": [{"key": "lights", "url": "https://weather.example/"}],
+            "scenes": [],
+            "assign": False,
+        },
+    )
+    assert wrong.status_code == 422
+    assert wrong.json()["detail"] == "Only an open tile can open an outside page"

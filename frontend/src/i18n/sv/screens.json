@@ -716,5 +716,8 @@
   "link.refused.help": "Hjälp: Länkar säger vad du ska ändra för en {app}-sida.",
   "confirm.erase": "Radera",
   "confirm.clear": "Rensa",
-  "confirm.pinPad": "Sifferknappar för PIN"
+  "confirm.pinPad": "Sifferknappar för PIN",
+  "link.notAllowed": "Den här sidan kan inte öppnas här",
+  "link.failed.title": "Den här sidan laddades inte",
+  "link.failed.why": "Sidan svarade inte. Kontrollera adressen eller försök igen senare."
 }

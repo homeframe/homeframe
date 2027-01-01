@@ -532,7 +532,7 @@ export function installMenu(w) {
   }
   const hasWallSound = () => Boolean(wallSound && (wallSound.speaker || wallSound.microphone));
   const boardLinks = () => linksOf(w.live.dashboard);
-  const openLink = (link) => withPart(linkPart, ({ openLink: open }) => open(w, link));
+  const openLink = (link, options) => withPart(linkPart, ({ openLink: open }) => open(w, link, options));
 
   const openWifi = () => withMenuSheets(({ wifiSheet }) => w.openBuilt(wifiSheet(w), { back: openHouse, route: 'wifi' }));
 
@@ -705,7 +705,7 @@ export function installMenu(w) {
     // App mode's Kid layout (window-app.js): reach a grown-up.
     intercom: () => (getIntercom().canCall || getIntercom().missed?.length) && openIntercom(),
   };
-  function openPath(path) {
+  function openPath(path, options) {
     const parts = String(path ?? '').split('/').map((p) => p.trim()).filter(Boolean);
     for (const part of parts) {
       const [name, arg] = part.split(':');
@@ -714,7 +714,7 @@ export function installMenu(w) {
         if (room) w.openRoom(room, () => openRooms());
       } else if (name === 'link' && arg) {
         const link = boardLinks().find((l) => l.id === decodeURIComponent(arg));
-        if (link) openLink(link);
+        if (link) openLink(link, options);
       } else if (name === 'list' && arg) {
         openList(decodeURIComponent(arg));
       } else if (name === 'camera' && arg) {

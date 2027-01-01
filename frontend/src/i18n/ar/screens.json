@@ -716,5 +716,8 @@
   "window.note.lightHold": "اضغط مطولاً على الضوء لضبط سطوعه",
   "confirm.erase": "مسح",
   "confirm.clear": "مسح الكل",
-  "confirm.pinPad": "لوحة أرقام الرمز"
+  "confirm.pinPad": "لوحة أرقام الرمز",
+  "link.notAllowed": "لا يمكن فتح هذه الصفحة هنا",
+  "link.failed.title": "لم تُحمَّل هذه الصفحة",
+  "link.failed.why": "لم يستجب الموقع. تحقق من العنوان أو حاول مرة أخرى لاحقًا."
 }

@@ -24,6 +24,12 @@ Use the arrows to change the order, the pencil to change a link, and the bin to 
 
 Only `http://` and `https://` addresses are taken. An address with a name and password in it, or a password or token in it (`access_token=...`), is refused: a Home Assistant page signs in on its own, the way it does in any browser.
 
+## A tile that opens a page
+
+An **open** tile can open a page of its own without adding a link to the menu. Open **Rooms**, pick the room and find **Tiles & scenes** (the same list is the board editor's **Tiles** tab). Pick the tile, tick **Opens an outside page**, keep or type its **Name**, type the page's **Address**, then publish. The address follows the same rules as a link.
+
+Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Links in the board's menu are not gated by this list.
+
 ## Kid and Guest screens
 
 A page from another site can show and change anything it likes, and Homeframe cannot see into it. So a Kid or Guest screen (**People → Permissions**) leaves a link off its menu unless you tick **Show on Kid screens too** or **Show on Guest screens too** for that link.

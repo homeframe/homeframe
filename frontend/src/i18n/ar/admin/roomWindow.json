@@ -17,5 +17,8 @@
   "admin.roomWindow.preview.changesTitle": "لوحة {name} مع تغييراتك، لم تُنشر بعد",
   "admin.roomWindow.preview.changes": "مع تغييراتك. تحصل عليها الشاشات عند النشر.",
   "admin.roomWindow.preview.toDesign": "المظهر والتخطيط في التصميم",
-  "admin.roomWindow.unsaved": "مربعات هذه الغرفة ومشاهدها"
+  "admin.roomWindow.unsaved": "مربعات هذه الغرفة ومشاهدها",
+  "admin.roomWindow.outsidePage": "يفتح صفحة خارجية",
+  "admin.roomWindow.outsidePageAddress": "العنوان لـ{label}",
+  "admin.roomWindow.fixTiles": "أصلح عنوان المربع قبل النشر."
 }

@@ -159,10 +159,12 @@ export function installOpen(w) {
       // off the server leaves the url out, and the tile opens its own part of
       // the wall as before ("shopping").
       if (tile.url && featureOn('custom_links')) {
-        w.openLink?.({ label: tile.label ?? '', url: tile.url });
+        w.openLink?.({ label: tile.label ?? '', url: tile.url }, { fromTile: true });
         return;
       }
-      if (tile.path) w.openPath?.(tile.path);
+      // A board link opened from a tile is gated by the address list too; other
+      // parts of the wall ignore the option.
+      if (tile.path) w.openPath?.(tile.path, { fromTile: true, title: tile.label });
       return;
     }
     if (tile.kind === 'messages') {

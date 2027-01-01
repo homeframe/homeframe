@@ -45,6 +45,34 @@ def origin_of(url: str) -> tuple[str, str, int] | None:
     return scheme, host, port
 
 
+def page_host(url: str) -> str | None:
+    """The host an address names, as a browser's URL.host puts it: the
+    hostname in lower case, and the port only when it is not the scheme's
+    default. None when the address is not http or https or has no site."""
+    try:
+        parts = urlsplit(url)
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError:
+        return None
+    if scheme not in _DEFAULT_PORTS or not host:
+        return None
+    if ":" in host:
+        host = f"[{host}]"
+    if port is not None and port != _DEFAULT_PORTS[scheme]:
+        return f"{host}:{port}"
+    return host
+
+
+def host_listed(url: str, hosts: Iterable[str]) -> bool:
+    """Whether the page's host matches an entry of the list (case-insensitive)."""
+    host = page_host(url)
+    if host is None:
+        return False
+    return any(entry.strip().lower() == host for entry in hosts if entry.strip())
+
+
 def _source_matches(source: str, framer: tuple[str, str, int], page: tuple[str, str, int]) -> bool:
     """One frame-ancestors source against the framing origin (CSP3 §6.7.2, the
     parts a household meets: *, 'self', a scheme, a host with an optional

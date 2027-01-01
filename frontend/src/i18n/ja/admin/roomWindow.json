@@ -1,0 +1,5 @@
+{
+  "admin.roomWindow.outsidePage": "外部のページを開く",
+  "admin.roomWindow.outsidePageAddress": "{label} のアドレス",
+  "admin.roomWindow.fixTiles": "公開する前にタイルのアドレスを修正してください。"
+}

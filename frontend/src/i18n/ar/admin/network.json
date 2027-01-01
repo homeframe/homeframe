@@ -1,4 +1,6 @@
 {
+  "admin.network.embed.label": "المواقع التي يمكن للوحة تضمينها",
+  "admin.network.embed.hint": "مضيفات مفصولة بفواصل لمربع صفحة الويب والمربعات التي تفتح صفحة خارجية، مثل recipes.example.com أو example.com:8443.",
   "admin.network.haAddress": "Home Assistant: {url}.",
   "admin.network.haNotConnected": "غير موصول بعد (الاتصالات)",
   "admin.network.hosts.used": "المستخدمة حتى الآن: {names}",

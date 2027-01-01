@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setFeaturesOff } from '../core/features.js';
 import { _resetLayers } from '../core/layer.js';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
-import { closeAllDetails } from '../detail/screen.js';
+import { closeAllDetails, isDetailOpen } from '../detail/screen.js';
 import { pinClock } from '../../test-clock.js';
 import { tileValue } from './window-tiles.js';
 
@@ -92,6 +92,61 @@ describe('an open tile with its own outside url', () => {
     root.remove();
   });
 
+  it('stays on the board with a note when the address list refuses the page', async () => {
+    const { default: widget } = await import('./window.js');
+    const linkFraming = vi.fn(async () => ({ allowed: false }));
+    const root = widget.render({
+      states: {},
+      config: {
+        morning: false,
+        tiles: [{ kind: 'open', url: 'https://weather.example/', label: 'Weather' }],
+      },
+      dashboard: { id: 'home' },
+      callService: () => {},
+      api: { linkFraming },
+    });
+    document.body.append(root);
+    root.querySelector('.hd-win__tile--open').click();
+    for (let i = 0; i < 50 && !root.querySelector('.hd-win__note'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, 'https://weather.example/');
+    expect(root.querySelector('.hd-win__note').textContent).toContain("This page can't be opened here");
+    expect(document.querySelector('iframe.hd-link__frame')).toBeNull();
+    expect(isDetailOpen()).toBe(false);
+    root._face?.destroy?.();
+    root._destroy?.();
+    root.remove();
+  });
+
+  it('opens the viewer with a did-not-load message and Back when the page does not answer', async () => {
+    const { default: widget } = await import('./window.js');
+    const linkFraming = vi.fn(async () => ({ allowed: true, frames: null }));
+    const root = widget.render({
+      states: {},
+      config: {
+        morning: false,
+        tiles: [{ kind: 'open', url: 'https://weather.example/', label: 'Weather' }],
+      },
+      dashboard: { id: 'home' },
+      callService: () => {},
+      api: { linkFraming },
+    });
+    document.body.append(root);
+    // Let the surface manager's history cleanup from an earlier test land first.
+    await new Promise((r) => setTimeout(r, 30));
+    root.querySelector('.hd-win__tile--open').click();
+    for (let i = 0; i < 300 && !document.querySelector('.hd-link__failed'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(document.querySelector('.hd-link__failed')).not.toBeNull();
+    expect(isDetailOpen()).toBe(true);
+    const said = document.querySelector('.hd-link__failed');
+    expect(said.textContent).toContain('This page did not load');
+    expect(document.querySelector('iframe.hd-link__frame')).toBeNull();
+    document.querySelector('.hd-detail__back').click();
+    expect(isDetailOpen()).toBe(false);
+    root._face?.destroy?.();
+    root._destroy?.();
+    root.remove();
+  });
+
   it('does not open the page while custom links are off, and falls back to its path', async () => {
     const { default: widget } = await import('./window.js');
     const linkFraming = vi.fn(async () => ({ frames: true }));
@@ -156,8 +211,33 @@ describe('open link tiles with a live status on the window', () => {
     expect(tiles[1].classList.contains('hd-win__tile--status')).toBe(true);
     tiles[1].click();
     for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
-    expect(linkFraming).toHaveBeenCalledWith('home', 'pollen', window.location.origin);
+    expect(linkFraming).toHaveBeenCalledWith('home', 'pollen', window.location.origin, undefined, true);
     expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(LINKS[1].url);
+    root._face?.destroy?.();
+    root._destroy?.();
+    root.remove();
+  });
+
+  it('gates a tile that opens a board link by the address list, with a note and no viewer', async () => {
+    const { default: widget } = await import('./window.js');
+    const linkFraming = vi.fn(async () => ({ allowed: false }));
+    const root = widget.render({
+      states: {},
+      config: {
+        morning: false,
+        tiles: [{ kind: 'open', path: 'link:pollen', label: 'Pollen' }],
+      },
+      dashboard: { id: 'home', links: LINKS },
+      callService: () => {},
+      api: { linkFraming },
+    });
+    document.body.append(root);
+    root.querySelector('.hd-win__tile--open').click();
+    for (let i = 0; i < 50 && !root.querySelector('.hd-win__note'); i += 1) await new Promise((r) => setTimeout(r, 5));
+    expect(linkFraming).toHaveBeenCalledWith('home', 'pollen', window.location.origin, undefined, true);
+    expect(root.querySelector('.hd-win__note').textContent).toContain("This page can't be opened here");
+    expect(document.querySelector('iframe.hd-link__frame')).toBeNull();
+    expect(isDetailOpen()).toBe(false);
     root._face?.destroy?.();
     root._destroy?.();
     root.remove();
