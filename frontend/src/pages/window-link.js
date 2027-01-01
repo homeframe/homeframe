@@ -46,10 +46,11 @@ async function framingOf(api, boardId, link) {
   let timer = null;
   try {
     const origin = globalThis.location?.origin ?? null;
-    // A board link is named by its id; an open tile's page has none and is named by its address.
+    // A board link is named by its id; an open tile's page has none and is named
+    // by the address the server stored, unchanged.
     const asked = link.id
       ? api.linkFraming(boardId, link.id, origin)
-      : api.linkFraming(boardId, null, origin, link.url);
+      : api.linkFraming(boardId, null, origin, link.framingUrl ?? link.url);
     const answer = await Promise.race([
       asked,
       new Promise((resolve) => { timer = setTimeout(() => resolve(null), FRAMING_WAIT_MS); }),
@@ -100,7 +101,9 @@ export function linkRefused(link) {
 export async function openLink(w, link, { origin = null } = {}) {
   const url = linkHref(link?.url);
   if (!url) return null;
-  const shown = { ...link, url };
+  // The frame opens the canonical address; the framing check asks about the
+  // address as the board stored it, so the server compares like with like.
+  const shown = { ...link, url, framingUrl: link.url ?? url };
   await lazySheet(sheetUrl);
   const wait = el('p', { class: 'hd-link__wait', attrs: { role: 'status' } });
   setText(wait, t('link.opening'));

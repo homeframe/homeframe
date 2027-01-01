@@ -14,7 +14,6 @@
 import { getPackages } from '../core/packages.js';
 import { setText } from '../core/dom.js';
 import { t } from '../core/i18n.js';
-import { linkHref } from '../core/custom-links.js';
 import { scopedBoard } from '../core/playing.js';
 import { isResting } from '../core/rest.js';
 import { heldStill } from '../core/snapshot.js';
@@ -53,6 +52,7 @@ export const deviceSheetsPart = lazyPart('device sheets', () => import('./window
 const DEVICE_DOMAINS = new Set(['vacuum', 'alarm_control_panel']);
 import { createWindowNav } from './window-nav.js';
 import { needsHouse } from '../core/health.js';
+import { featureOn } from '../core/features.js';
 import { sheetGate, sheetNotice } from './window-away.js';
 
 /** The next frame, or a timer where there are none. */
@@ -155,11 +155,11 @@ export function installOpen(w) {
     }
     if (tile.kind === 'open') {
       // An outside page on the tile itself: the same full-screen viewer a board
-      // link opens, with no board link or menu entry. Otherwise the tile opens
-      // its own part of the wall, as the menu opens it ("shopping").
-      if (tile.url) {
-        const url = linkHref(tile.url);
-        if (url) w.openLink?.({ label: tile.label ?? '', url });
+      // link opens, with no board link or menu entry. While custom links are
+      // off the server leaves the url out, and the tile opens its own part of
+      // the wall as before ("shopping").
+      if (tile.url && featureOn('custom_links')) {
+        w.openLink?.({ label: tile.label ?? '', url: tile.url });
         return;
       }
       if (tile.path) w.openPath?.(tile.path);

@@ -801,7 +801,10 @@ def canonical_link_url(raw: str) -> str:
         normalized += "/"
     if normalized.startswith("//") and not path.startswith("//"):
         normalized = f"/{normalized.lstrip('/')}"
-    return urlunsplit((scheme, host, normalized, parts.query, parts.fragment))
+    result = urlunsplit((scheme, host, normalized, parts.query, parts.fragment))
+    if len(result) > LINK_URL_MAX:
+        raise ValueError("That address is too long")
+    return result
 
 
 class CustomLink(BaseModel):

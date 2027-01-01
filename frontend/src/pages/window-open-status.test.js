@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { setFeaturesOff } from '../core/features.js';
 import { _resetLayers } from '../core/layer.js';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 import { closeAllDetails } from '../detail/screen.js';
@@ -24,6 +25,7 @@ beforeEach(() => {
 
 afterEach(() => {
   closeAllDetails();
+  setFeaturesOff(null);
   vi.useRealTimers();
   document.body.replaceChildren();
 });
@@ -51,8 +53,8 @@ describe('an open tile with its own outside url', () => {
   it('shows live status, opens the page on tap, and adds no menu entry', async () => {
     const { default: widget } = await import('./window.js');
     const linkFraming = vi.fn(async () => ({ frames: true }));
-    const url = 'https://Weather.Example';
-    const canonical = 'https://weather.example/';
+    const url = 'https://example.com/café';
+    const canonical = 'https://example.com/caf%C3%A9';
     const states = { 'weather.example_home': { state: 'cloudy', attributes: { temperature: 4.4 } } };
     const ctx = {
       states,
@@ -75,7 +77,7 @@ describe('an open tile with its own outside url', () => {
     expect(root.querySelector('.hd-win__tile--open').classList.contains('hd-win__tile--status')).toBe(true);
     root.querySelector('.hd-win__tile--open').click();
     for (let i = 0; i < 50 && !document.querySelector('iframe.hd-link__frame'); i += 1) await new Promise((r) => setTimeout(r, 5));
-    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, canonical);
+    expect(linkFraming).toHaveBeenCalledWith('home', null, window.location.origin, url);
     expect(document.querySelector('iframe.hd-link__frame').getAttribute('src')).toBe(canonical);
     // The tile opens the page itself, never the house menu.
     expect(document.querySelector('.hd-win__house')).toBeNull();
@@ -85,6 +87,32 @@ describe('an open tile with its own outside url', () => {
     for (let i = 0; i < 50 && !document.querySelector('[data-entry]'); i += 1) await new Promise((r) => setTimeout(r, 5));
     expect(document.querySelector('[data-entry]')).not.toBeNull();
     expect(document.querySelector('[data-entry^="link-"]')).toBeNull();
+    root._face?.destroy?.();
+    root._destroy?.();
+    root.remove();
+  });
+
+  it('does not open the page while custom links are off, and falls back to its path', async () => {
+    const { default: widget } = await import('./window.js');
+    const linkFraming = vi.fn(async () => ({ frames: true }));
+    setFeaturesOff(['custom_links']);
+    const root = widget.render({
+      states: {},
+      config: {
+        morning: false,
+        tiles: [
+          { kind: 'open', url: 'https://weather.example/', path: 'shopping', label: 'Weather' },
+        ],
+      },
+      dashboard: { id: 'home' },
+      callService: () => {},
+      api: { linkFraming },
+    });
+    document.body.append(root);
+    root.querySelector('.hd-win__tile--open').click();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(linkFraming).not.toHaveBeenCalled();
+    expect(document.querySelector('iframe.hd-link__frame')).toBeNull();
     root._face?.destroy?.();
     root._destroy?.();
     root.remove();

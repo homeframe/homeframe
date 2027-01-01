@@ -17,6 +17,32 @@ from homeframe.models.tiers import capabilities_for
 log = get_logger(__name__)
 
 
+def _without_open_tile_urls(record: dict) -> dict:
+    """The board without the outside page of any `open` tile, window and
+    handheld alike, while the custom links feature is off."""
+    pages = record.get("pages")
+    if not isinstance(pages, list):
+        return record
+    for page in pages:
+        if not isinstance(page, dict):
+            continue
+        for widget in page.get("widgets") or []:
+            config = widget.get("config") if isinstance(widget, dict) else None
+            if not isinstance(config, dict):
+                continue
+            handheld = config.get("handheld")
+            tile_lists = [config.get("tiles")]
+            if isinstance(handheld, dict):
+                tile_lists.append(handheld.get("tiles"))
+            for tiles in tile_lists:
+                if not isinstance(tiles, list):
+                    continue
+                for tile in tiles:
+                    if isinstance(tile, dict) and tile.get("kind") == "open":
+                        tile.pop("url", None)
+    return record
+
+
 class HelloMixin:
     """`PanelConnection`'s opening frames: the board, its profile, its rooms.
 
@@ -159,12 +185,13 @@ class HelloMixin:
             record = {**record, "arrange": arrange.resolve(record["arrange"], shape)}
         if record.get("custom_tiles"):
             record = {**record, "custom_tiles": self._custom_tiles()}
-        if record.get("links"):
-            # Custom links (#339): none while the feature is off.
-            from homeframe.api.custom_links import enabled as links_on
+        # Custom links (#339) and open tile urls: none while the feature is off.
+        from homeframe.api.custom_links import enabled as links_on
 
-            if not links_on(self._ctx):
+        if not links_on(self._ctx):
+            if record.get("links"):
                 record = {**record, "links": []}
+            record = _without_open_tile_urls(record)
         if not self._ctx.mealie_config.is_configured:
             # The household's own meal plan, when it is on, is Meals (#398).
             from homeframe.mealie import home_plan

@@ -126,6 +126,7 @@ def test_open_tile_url_accepts_http_and_https_and_keeps_path() -> None:
         "http://example.com/?access_token=abc",
         "http://example.com/#auth=abc",
         "https://example.com/" + "a" * 2048,
+        "https://" + "a" * 2040,
         "",
         123,
     ],

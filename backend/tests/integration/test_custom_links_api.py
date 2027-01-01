@@ -324,6 +324,72 @@ def test_framing_matches_open_tile_urls_in_canonical_form_and_checks_handheld_ti
     assert asked == ["https://weather.example/", "https://pollen.example/"]
 
 
+@pytest.mark.parametrize(
+    "raw",
+    [
+        "https://example.com/café",
+        "https://münchen.de/",
+        "https://example.com/?q=å",
+        "https://example.com/a/%2e%2e/b",
+        "https://example.com/a\\b",
+    ],
+)
+def test_framing_accepts_open_tile_url_forms_as_the_board_stored_them(
+    admin_client: AdminClient, monkeypatch, raw: str
+) -> None:
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Page", "url": raw}])
+    saved = admin_client.put("/api/dashboards/kitchen", json=body)
+    assert saved.status_code == 200, saved.text
+    stored = saved.json()["pages"][0]["widgets"][0]["config"]["tiles"][0]["url"]
+    _publish(admin_client)
+    _switch(admin_client)
+    asked: list[str] = []
+
+    async def headers_of(url: str):
+        asked.append(url)
+        return url, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    answer = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": stored, "origin": "http://homeframe.local:8080"},
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json() == {"frames": False}
+    assert asked == [stored]
+
+
+def test_open_tile_urls_are_not_served_while_custom_links_are_off(
+    connected: AdminClient,
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[
+            {"kind": "open", "label": "Weather", "url": "https://weather.example/", "path": "weather"}
+        ],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://pollen.example/"}
+                ],
+            }
+        },
+    )
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    off = _hello(connected.raw, "dashboard_id=kitchen")["dashboard"]
+    config = off["pages"][0]["widgets"][0]["config"]
+    assert "url" not in config["tiles"][0]
+    assert config["tiles"][0]["path"] == "weather"
+    assert "url" not in config["handheld"]["tiles"][0]
+    _switch(connected)
+    on = _hello(connected.raw, "dashboard_id=kitchen")["dashboard"]
+    config = on["pages"][0]["widgets"][0]["config"]
+    assert config["tiles"][0]["url"] == "https://weather.example/"
+    assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
+
+
 def test_framing_says_null_when_the_page_does_not_answer(
     admin_client: AdminClient, monkeypatch
 ) -> None:
@@ -394,6 +460,7 @@ def test_kid_and_guest_screens_drop_open_tile_urls(
     )
     assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
     _publish(connected)
+    _switch(connected)
     token = _wall(connected)
     _assign(connected, screens={"panel:kitchen": {"profile": profile}})
     with without_session(connected) as anon:

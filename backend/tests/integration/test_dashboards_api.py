@@ -177,6 +177,7 @@ def test_open_tile_url_is_saved_with_live_status_and_no_custom_link(
         "http://example.com/?access_token=abc",
         "http://example.com/#auth=abc",
         "https://example.com/" + "a" * 2048,
+        "https://" + "a" * 2040,
         "",
     ],
 )
