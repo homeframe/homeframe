@@ -48,6 +48,7 @@ import { motionProfile } from '../core/motion.js';
 import { decodeWithin } from '../core/picture-bg.js';
 import { isResting } from '../core/rest.js';
 import { photoLine } from '../core/photo-caption.js';
+import { Beat } from './frame-beat.js';
 import { createCorner } from './frame-corner.js';
 import { blurUrl, fitFor, inkFor, pageLevel, refOf, transitionFor } from './frame-look.js';
 import { Round, partnerFor } from './frame-order.js';
@@ -113,6 +114,8 @@ export function createFrameFace(ctx) {
   root.dataset.ink = 'light';
   doc?.documentElement?.classList.add('hd-display-only');
 
+  // When the photos change: on a beat, and where on it (#412).
+  const beat = new Beat();
   const round = new Round({ order: config.order ?? 'shuffle' });
   const aspects = new Map();
   /** A photo's width / height: the manifest's when it says, else decoded once. */
@@ -172,7 +175,7 @@ export function createFrameFace(ctx) {
       // photos nobody can see. Looked at again at the next dwell.
       if (isResting()) schedule();
       else advance(1);
-    }, w.interval);
+    }, beat.wait(w.interval));
   };
 
   async function loadPhotos() {
@@ -180,6 +183,10 @@ export function createFrameFace(ctx) {
     if (w.destroyed) return;
     const seconds = Number(body?.interval_seconds);
     if (seconds > 0) w.interval = Math.max(5, seconds) * 1000;
+    if (body) {
+      beat.offset = Number(body.offset_seconds) || 0;
+      beat.turn = body.turn ?? null;
+    }
     // null is "could not reach the server": keep turning what we have.
     if (Array.isArray(body?.photos)) {
       const listed = body.photos.filter((photo) => photo?.url);
@@ -277,7 +284,7 @@ export function createFrameFace(ctx) {
     const name = transitionFor(config.transition ?? 'crossfade', { motion, last: w.lastTransition });
     w.lastTransition = name;
     root.dataset.transition = name;
-    root.style.setProperty('--hd-frame-dwell', `${Math.round((w.interval + CHANGE_MS[name]) / 1000)}s`);
+    root.style.setProperty('--hd-frame-dwell', `${Math.round((beat.wait(w.interval) + CHANGE_MS[name]) / 1000)}s`);
     // A clip does not pan: it would jump from the moving poster to the still clip.
     if (name === 'kenburns' && !entry.video) {
       // A class removed and added in one frame does not restart its animation:
@@ -402,7 +409,7 @@ export function createFrameFace(ctx) {
       }
       else if (action === 'next') advance(1);
       else if (action === 'previous') advance(-1);
-      else if (action === 'photos') loadPhotos().then(() => { round.restart(); w.index = -1; advance(1); });
+      else if (action === 'photos') loadPhotos().then(() => { round.restart(); beat.restart(); w.index = -1; advance(1); });
       root.classList.toggle('is-paused', w.paused);
     }
   });

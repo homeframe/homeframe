@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from pydantic import ValidationError
 
 from homeframe.api.dashboards import require_window_board
+from homeframe.core import frames
 from homeframe.core.errors import Conflict, Invalid, NotFound
 from homeframe.models.panel import Room
 from homeframe.pictures.rules import RoomPhotos
@@ -30,6 +31,7 @@ def save(
     floor: str | int | None | object = KEEP,
     cameras: list[str] | object = KEEP,
     photos: RoomPhotos | None | object = KEEP,
+    spread_photos: bool | object = KEEP,
     main_screen: str | None | object = KEEP,
     edit: Edit | None = None,
 ) -> Room:
@@ -52,6 +54,8 @@ def save(
         if not photos.set:
             # Nothing chosen is no room photos: each screen shows its own.
             photos = None
+    if spread_photos is KEEP:
+        spread_photos = bool(existing and existing.spread_photos)
     if main_screen is KEEP:
         main_screen = existing.main_screen if existing else None
     elif main_screen and main_screen not in {s["id"] for s in screens_in(ctx, room_id)}:
@@ -65,6 +69,7 @@ def save(
     try:
         room = Room(id=room_id, name=name, occupancy_sources=occupancy_sources,
                     board_id=board_id, floor=floor, cameras=cameras, photos=photos,
+                    spread_photos=spread_photos,
                     main_screen=main_screen or None)
     except ValidationError as exc:
         raise Invalid(exc.errors()[0].get("msg", "Invalid room")) from exc
@@ -77,6 +82,10 @@ def save(
         for panel in ctx.panels.list():
             if getattr(panel, "frame", None) is not None:
                 ctx.directives.send(panel.id, {"type": "frame", "action": "photos"})
+    elif bool(existing and existing.spread_photos) != saved.spread_photos:
+        # Its own Frames start, or stop, taking turns (#412).
+        for panel in frames.frames_in(ctx, room_id):
+            ctx.directives.send(panel.id, {"type": "frame", "action": "photos"})
     # And where everyone is, which reads the room's sensors, floor and cameras.
     if ctx.where is not None:
         ctx.where.reload()

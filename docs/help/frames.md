@@ -125,6 +125,37 @@ that room's or screen's photos and rules from then on. A Frame still leaves
 out the people it leaves out, whoever's photos it follows, and each screen
 keeps its own pace and its own "No repeats" memory.
 
+### Several Frames side by side
+
+Frames that load together also change together. Two settings, both off until
+you set them, keep a wall of them from changing all at once:
+
+- **Spread pictures across the room's Frames** (**Rooms**, the room's row,
+  **Photos in this room → Change**) is the one for a photo wall. The room's
+  Frames change one after another, evenly spaced: with four Frames and a photo
+  every minute, one of them changes every 15 seconds. They go in the order of
+  their names, by the server's clock, so a Frame that restarts or wakes goes
+  back to its place. Each day the photos are dealt out between the Frames, so
+  no two show the same one, and the next day each Frame gets another's. Give
+  the Frames the same pace, or their changes drift past each other. With fewer
+  than two photos for each Frame there is nothing to deal, and they share
+  them all. So does a Frame whose own rules leave it fewer than two of its
+  photos. A Frame added to the room, or a changed album, is counted in within
+  fifteen minutes; until then two Frames can show the same photo.
+- **Change its photos later by** (on each screen's page, under **Photos**)
+  sets one screen by hand, and also works for a wall or tablet resting on its
+  photos. After the screen loads, or comes to rest on a full-screen photo
+  frame, its first change waits that much longer; every change after that
+  keeps the usual pace. It counts from that screen's own start, so a screen
+  that restarts alone starts its count again. A time longer than the pace
+  wraps around: 45 seconds later at a photo every 30 seconds is the same as 15.
+  A Frame in a room that spreads its pictures does not use it.
+
+After **Next photo** or a video clip, the photo that comes up stays for between
+half and one and a half times the pace, and the Frame is back in step.
+
+TVs keep their own timing: neither setting reaches them yet.
+
 ### Edits made in Immich
 
 A photo you cropped, turned or mirrored in Immich's editor shows on the

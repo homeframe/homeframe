@@ -15,6 +15,7 @@
 import { noteServiceCall } from './interactionlog.js';
 import { refusalWords } from './access.js';
 import { glassOf } from './arrange.js';
+import { noteServerTime } from './server-clock.js';
 import { FOLLOWS, screenWeather } from './weather-units.js';
 import { wsUrl } from '../core/base.js';
 
@@ -685,6 +686,7 @@ export class PanelConnection {
     const rtt = monoNow() - sent.mono;
     if (rtt < 0 || rtt > 5_000) return; // a slow answer measures nothing
     this.clockSkewMs = Math.round(sent.wall + rtt / 2 - message.now * 1000);
+    noteServerTime(message.now * 1000, rtt / 2);
   }
 
   /** Nothing came back: drop this socket ourselves rather than wait for TCP. */

@@ -983,6 +983,8 @@ export interface PanelInfo {
   /** Whose photos it shows (#122): "own", "room:<id>", "screen:<id>"; null is
    *  the usual (its own albums, else its room's, else its screensaver's). */
   photos_from?: string | null;
+  /** Seconds its first photo change waits beyond the usual pace after a load (#412); 0 is none. */
+  photo_offset_seconds?: number;
   /** The room it is in (one of the house's rooms, from Home Assistant's areas). */
   room_id?: string | null;
   /** The panel's screen policy — editable, applied by the agent within a minute. */

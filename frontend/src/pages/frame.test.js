@@ -74,6 +74,24 @@ describe('the Frame', () => {
     expect(shownSrc(face.root)).toBe('/api/wallpapers/img/u/b?size=hd');
   });
 
+  it('waits its start offset before the first change, then keeps the pace (#412)', async () => {
+    const api = makeApi([], {
+      getPhotoManifest: async () => ({ photos: photos('u_a', 'u_b', 'u_c'), interval_seconds: 10, offset_seconds: 4 }),
+    });
+    face = createFrameFace({ config: { order: 'album' }, api });
+    await settle();
+    await vi.advanceTimersByTimeAsync(13_900);
+    expect(shownSrc(face.root)).toContain('u/a');
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+    expect(shownSrc(face.root)).toContain('u/b');
+    await vi.advanceTimersByTimeAsync(9_800);
+    expect(shownSrc(face.root)).toContain('u/b');
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+    expect(shownSrc(face.root)).toContain('u/c');
+  });
+
   describe('photo rules (#122)', () => {
     it('walks the server\'s order, says what it shows, and asks again when the round is over', async () => {
       const reportPhotosShown = vi.fn(async () => ({ ok: true }));

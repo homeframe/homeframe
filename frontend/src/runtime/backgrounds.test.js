@@ -703,6 +703,24 @@ describe('the album pace', () => {
     await vi.advanceTimersByTimeAsync(2_000);
     expect(shown()).not.toBe(first);
     host.destroy();
+
+    // With the screen's start offset (#412) the first change waits that much
+    // more, and the next one comes an interval after it.
+    localStorage.clear();
+    const later = new BackgroundHost(target, { isNight: () => false });
+    later.apply({ kind: 'album', value: 'family', blur: 0, dim: 0, interval_seconds: 30, offset_seconds: 10 });
+    await vi.advanceTimersByTimeAsync(0);
+    const opening = shown();
+    await vi.advanceTimersByTimeAsync(39_000);
+    expect(shown()).toBe(opening);
+    await vi.advanceTimersByTimeAsync(2_000);
+    const second = shown();
+    expect(second).not.toBe(opening);
+    await vi.advanceTimersByTimeAsync(28_000);
+    expect(shown()).toBe(second);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(shown()).not.toBe(second);
+    later.destroy();
     if (hadDecode) HTMLImageElement.prototype.decode = before;
     else delete HTMLImageElement.prototype.decode;
     fetched.mockRestore();

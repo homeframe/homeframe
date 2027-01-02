@@ -75,12 +75,25 @@ async def manifest(
     # Worked out (and what the screen said kept) whatever the mode: the
     # admin's suggestions judge by it too.
     size, _source = frames.screen_size(ctx, panel, (w, h) if w and h else None)
-    if mode != "all":
-        refs = shape.choose(refs, shapes, mode, size, pair=pair)
+
+    def fitting(some: list[str]) -> list[str]:
+        return some if mode == "all" else shape.choose(some, shapes, mode, size, pair=pair)
+
+    today = date.today()
+    everything = (fitting(refs), drawn)
+    # A Frame taking turns with its room's others (#412) shows its own share of
+    # the photos, unless that leaves it nothing to change to.
+    turn = frames.turn_of(ctx, panel)
+    if turn is not None:
+        mine = await frames.turn_share(ctx, *turn, today.toordinal())
+        share = (fitting([r for r in refs if r in mine]), [r for r in drawn if r in mine])
+        if len(share[0]) + len(share[1]) >= 2:
+            everything = share
+    refs, drawn = everything
+    offset = panel.photo_offset_seconds if panel is not None else 0
     entries = with_clips(with_focus(with_aspect(with_edits(manifest_refs(refs + drawn), shapes),
                                                 shapes)), shapes)
     drawings.mark(entries, who, shapes)
-    today = date.today()
     birthdays: dict[str, str] = {}
     if options.rules.birthdays and options.order not in rotation.BY_DATE:
         birthdays = await library.immich_birthdays(today, options.leave_out)
@@ -93,6 +106,7 @@ async def manifest(
                   f"{e['url'].partition('&e=')[2]}{_memory_mark(e)}{_drawing_mark(e)}"
                   for e in entries)
          + f"@{interval}{'o' if ordered else ''}{'r' if report else ''}{'c' if caption else ''}"
+         + (f"s{turn[0]}/{len(turn[1])}" if turn else f"+{offset}")
          ).encode()
     ).hexdigest()[:32]
     etag = f'"album-{fingerprint}"'
@@ -112,7 +126,11 @@ async def manifest(
             "ordered": ordered, "report": report,
             # A resting wall's caption (its screensaver's; a Frame's is in
             # its corner settings).
-            "caption": caption}
+            "caption": caption,
+            # When its photos change (#412): so long after a load, or, in a room
+            # whose Frames take turns, its place among them by the server's clock.
+            "offset_seconds": offset,
+            "turn": {"place": turn[0], "of": len(turn[1])} if turn else None}
     return Response(
         content=json.dumps(body),
         media_type="application/json",
