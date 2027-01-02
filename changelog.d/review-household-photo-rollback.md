@@ -1,3 +1,0 @@
-- **Send a photo from Household and your phone's page:** Household → Send a message has **Send a photo** right below it (every screen, a room or one screen, with a caption), and a person's phone page has a **Send a photo** button of its own, not only in the ⋮ menu.
-- **Replace a device that's gone in one press:** Home's "uses a device that's gone" row for a tile opens that tile in Arrange with **Replace with…** open, offering the devices of the same kind named most like it. One press replaces it; Save and Publish as usual.
-- **Roll back shows the restored board at once:** after **Roll back**, the board editor reads the room's tiles and both previews again, so pressing Publish there can't put back what the rollback took away.
