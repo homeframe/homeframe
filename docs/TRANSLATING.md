@@ -57,6 +57,7 @@ The iPhone, iPad and Apple TV apps speak English, Arabic, German and Swedish, an
 - One thing has one name: take the web's or the Android apps' word for it. iOS's own menus and places are the exception. They are Apple's words in that language, as the iPhone User Guide has them ("Kontrollzentrum", "Kontrollcenter"), so notifications are "Mitteilungen" and "Notiser" there, not Android's "Benachrichtigungen" and "Aviseringar".
 - What Siri listens for is in `ios-app/Homeframe/<language>.lproj/AppShortcuts.strings`, by the English phrase. Arabic has none yet, so Siri hears the English phrases there.
 - To add a language: its words in every catalog, an `AppShortcuts.strings`, its tag in the project's `knownRegions`, and in `LANGUAGES` and `PLURALS` of `test_apple_strings.py`. That test fails for a string with no words in one of the languages, other placeholders than the English, a missing plural form, or an id the code uses and the catalog lacks.
+- To look for words that do not fit, `LanguageFlowTests` (iPhone and iPad) and `TVLanguageUITests` (Apple TV) walk a paired app in the language `TEST_RUNNER_HF_LANG` names and keep a picture of each screen; the end-to-end runs in [ios-app/README.md](../ios-app/README.md) say how to pair one and where the pictures go.
 
 ## US English, and British English
 
