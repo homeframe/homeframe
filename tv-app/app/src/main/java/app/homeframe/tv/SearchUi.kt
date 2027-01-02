@@ -295,6 +295,7 @@ fun SearchScreen(look: Look, activity: HomeActivity) {
                 Section("YouTube", look, Modifier.hiddenWhenCut(results, "yt")) {
                     HeroButton(stringResource(R.string.search_youtube, searched), look, modifier = Modifier.focusRequester(resultsFocus)) {
                         if (Demo.active) { Demo.wouldNow("YouTube would open on “$searched”"); return@HeroButton }
+                        if (!KidTime.mayLaunch(ctx, "com.google.android.youtube.tv")) return@HeroButton
                         val yt = Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube.tv").putExtra("query", searched)
                             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         runCatching { ctx.startActivity(yt) }

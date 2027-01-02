@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.focusRequester
@@ -45,7 +46,7 @@ import kotlinx.coroutines.delay
 
 /** What a kid's face says beside their name. */
 @Composable
-fun kidStateWords(kid: KidDay, leftS: Long?): String = when (KidTimeLogic.state(kid, KidTime.serverNow())) {
+fun kidStateWords(kid: KidDay, leftS: Long?): String = when (KidTimeLogic.state(kid, KidTime.serverNow(), leftS ?: kid.left_s.toLong())) {
     "free" -> stringResource(R.string.kid_time_no_limit)
     "chores" -> stringResource(R.string.kid_time_after_chores)
     "bedtime" -> stringResource(R.string.kid_time_bedtime)
@@ -67,6 +68,7 @@ fun KidTimeChip(look: Look, onOpen: () -> Unit) {
     HeroButton(words, look, Modifier.padding(top = 12.dp), onClick = onOpen)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun KidTimeScreen(look: Look, activity: HomeActivity) {
     val info by KidTime.info.collectAsState()
@@ -75,6 +77,7 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
     // "" the main card; "adult", "gate" or a number of minutes: the PIN pad for it
     var pinFor by remember { mutableStateOf("") }
     var offline by remember { mutableStateOf(false) }
+    var asked by remember { mutableIntStateOf(0) }
     val close = { KidTime.reason.value = null; activity.screen.value = "home" }
     androidx.activity.compose.BackHandler { if (pinFor.isNotEmpty()) pinFor = "" else close() }
     // an answer from before this screen opened is not this screen's
@@ -87,7 +90,14 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
         val (op, code) = answer ?: return@LaunchedEffect
         if (code.isEmpty() && op in setOf("viewer", "more", "gate")) { pinFor = ""; close() }
     }
-    val sent: (Boolean) -> Unit = { ok -> offline = !ok }
+    val sent: (Boolean) -> Unit = { ok -> offline = !ok; if (ok) asked++ }
+    // No answer: the connection is gone without a word, which takes a while to show
+    LaunchedEffect(asked) { if (asked > 0) { delay(ANSWER_MS); if (answer == null) offline = true } }
+    LaunchedEffect(answer) { if (answer != null) offline = false }
+    // Minutes added or the chores let go from a phone meanwhile: nothing to say here any more
+    rememberNow()
+    val over = kid != null && KidTimeLogic.passed(why, kid, KidTime.leftS(i) ?: 1L)
+    LaunchedEffect(over) { if (over && pinFor.isEmpty()) close() }
     val first = remember { FocusRequester() }
     Box(Modifier.fillMaxSize().background(look.veil(.8f)).padding(SAFE_X, SAFE_Y), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 1200.dp).glass(look).padding(40.dp, 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -159,12 +169,15 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
                     // Who's watching fans out from the first face (#373): everyone arrives from
                     // behind it, so the choice reads as one family of buttons, not a row that blinked in.
                     val fan = rememberFan()
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // (as many lines as the family takes: one line squeezed the last buttons, the
+                    // grown-up's among them, to nothing)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         i.people.take(8).forEachIndexed { n, one ->
                             Row(Modifier.fanned(fan, n), verticalAlignment = Alignment.CenterVertically) {
                                 KidFace(one, look)
                                 Spacer(Modifier.width(10.dp))
-                                HeroButton(stringResource(R.string.kid_time_chip, one.name, kidStateWords(one, null)), look,
+                                HeroButton(stringResource(R.string.kid_time_chip, one.name, kidStateWords(one, KidTime.leftOf(one.id))), look,
                                     if (n == 0) Modifier.focusRequester(first) else Modifier, primary = one.id == i.viewer) {
                                     if (one.pin && one.id != i.viewer) pinFor = KID_PIN + one.id else sent(KidTime.pick(one.id))
                                 }
@@ -182,7 +195,8 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
                         Spacer(Modifier.height(22.dp))
                         T(stringResource(R.string.kid_time_console), 22, look.sub)
                         Spacer(Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             gamers.forEach { one ->
                                 HeroButton(stringResource(R.string.kid_time_console_more, one.name, KidTimeLogic.MORE.first()), look) {
                                     pinFor = CONSOLE_PIN + one.id
@@ -204,7 +218,7 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
 
 /** How far the who's-watching fan has opened (0 stacked behind the first face, 1 open), and where each face rests. */
 internal class Fan(val open: Animatable<Float, AnimationVector1D>) {
-    val rest = mutableStateMapOf<Int, Float>()
+    val rest = mutableStateMapOf<Int, Offset>()
 }
 
 @Composable
@@ -225,15 +239,18 @@ internal const val FAN_MS = 220
  *  transform only: the row's layout (and its focus order) is the open row's from the start. */
 private fun Modifier.fanned(fan: Fan, index: Int): Modifier = this
     .zIndex(-index.toFloat())
-    .onPlaced { fan.rest[index] = it.positionInParent().x }
+    .onPlaced { fan.rest[index] = it.positionInParent() }
     .graphicsLayer {
         val open = fan.open.value
-        val first = fan.rest[0] ?: 0f
+        val first = fan.rest[0] ?: Offset.Zero
         val mine = fan.rest[index] ?: first
-        translationX = (first - mine) * (1f - open)
+        translationX = (first.x - mine.x) * (1f - open)
+        translationY = (first.y - mine.y) * (1f - open)
         alpha = if (index == 0) 1f else open
     }
 
+/** How long an answer may take (a PIN check takes the server a second or two) before the screen says so. */
+private const val ANSWER_MS = 10_000L
 /** The PIN pad's `pinFor` for picking a kid who has a PIN: this, then their id. */
 private const val KID_PIN = "kid:"
 /** The PIN pad's `pinFor` for a grown-up's console minutes (#367): this, then the kid's id. */

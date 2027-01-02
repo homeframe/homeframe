@@ -1063,11 +1063,12 @@ you need them.
 TV time for kids on Android TV runs the same way, by hand on the runner:
 `scripts/tv-kid-time-emulator.sh` (an Android 14 TV emulator,
 `tv-app/build-env/Dockerfile.emulator-tv`, with the TV app's debug build talking
-to `ios-app/tools/tv-standin.py`): the screen an app opened with nobody picked
-comes home to, the D-pad and the remote's number keys on the picker and PIN pad,
-the heads-up over another app (and the toast without the overlay), time running
-out mid-show, waking, and Arabic. Its checks and screenshots land in the folder
-it is given.
+to this tree's demo server): every way into an app with no time left, the picker
+and PIN pad by D-pad and number keys, sound that plays on behind Home, Live TV,
+the heads-up with and without its permission, waking, Arabic, the server away,
+and ten minutes of a show against the server's count. A small app of its own
+(`tv-app/scripts/standin-app`) stands in for the streaming apps. Its checks and
+screenshots land in the folder it is given; `STEPS="live away"` runs some.
 
 A schedule is not installed by these scripts. On a host whose clock is UTC,
 03:00 local falls on a different UTC hour in summer and in winter. Use one cron
