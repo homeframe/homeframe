@@ -1053,10 +1053,9 @@ class DoorbellMoment:
                 replies: list[str] | None = None, picture: str = "") -> int:
         if not decided.phones:
             return 0
-        from homeframe.messages.service import messages_of
-
         from homeframe.messages import world
         from homeframe.messages.door import RingPicture, door_note
+        from homeframe.messages.service import messages_of
 
         service = messages_of(self._ctx)
         sent = 0

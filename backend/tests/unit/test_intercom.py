@@ -867,7 +867,8 @@ def test_a_phones_notification_replies_while_the_door_rings(house) -> None:
     assert s.door_rings(call.id) and not s.door_taken(call.id)
     asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "No thanks"))
     assert speaker.said == [("No thanks", "person:person.sam")]
-    assert last(h.heard, "bedside")["door"]["said"] == {"text": "No thanks", "by": "Sam", "count": 1}
+    assert last(h.heard, "bedside")["door"]["said"] == {
+        "text": "No thanks", "by": "Sam", "count": 1}
     with pytest.raises(IntercomError) as soon:
         asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "No thanks"))
     assert soon.value.code == "too_soon"
