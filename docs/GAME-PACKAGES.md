@@ -136,7 +136,7 @@ Found a way through? Please report it privately: [Security](security.md).
 
 ## Backups
 
-The games you add are not in Homeframe's backup. Keep the `.hfgame` files, or get one back with **Export…** next to the game.
+The games you add are in Homeframe's [backup file](BACKUP-AND-RESTORE.md). A restore reads each one the way an import does and adds it only if its fingerprint is still the one in the backup, so an edited backup can't bring in a game an import would refuse. **Export…** next to a game saves its file by itself.
 
 ## Where the code is
 

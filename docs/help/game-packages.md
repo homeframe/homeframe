@@ -42,4 +42,4 @@ The details, and how to write a game of your own, are in [Games people write](..
 ## Something not right?
 
 - **"The game was stopped"**: it broke one of the sandbox's rules, or the screen's browser couldn't start it. The reason is next to the game under **Household → Chores → Games people made**. Try again, and if it keeps happening, remove the game and tell its author.
-- **A game is missing after restoring a backup**: the files aren't in the backup. Add them again. **Export…** saves a game's file so you have it.
+- **A game is missing after restoring a backup**: the restore says so when a game's copy in the backup was damaged or changed. Add it again from its file.
