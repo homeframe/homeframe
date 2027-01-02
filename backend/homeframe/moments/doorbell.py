@@ -837,7 +837,7 @@ class DoorbellMoment:
         if not again:
             self._ring_of[bell.entity_id] = uuid.uuid4().hex
         sent = self._phones(
-            bell, decided, title, replies=replies,
+            bell, decided, replies=replies,
             picture=bell.camera if settings.doorbell_phone_picture else "")
         log.info("doorbell_rang", entity=bell.entity_id, camera=bell.camera or None,
                  call=call.id if call is not None else None, rung=sorted(e.key for e in rung),
@@ -1023,7 +1023,7 @@ class DoorbellMoment:
                           words: str) -> str | None:
         """A quick reply pressed on `entity_id`'s notification of that `ring`:
         said as one pressed on a screen is. None when said, else why not
-        (messages/door.py `NOT_SAID`)."""
+        (messages/words.py `not_said`)."""
         from homeframe.intercom.calls import DOOR_REPLY_EVERY_SECONDS, IntercomError
 
         call_id = self.calls.get(bell.entity_id)
@@ -1049,10 +1049,11 @@ class DoorbellMoment:
             self._phone_said.pop(bell.entity_id, None)
         return why
 
-    def _phones(self, bell: Doorbell, decided: Plan, title: str, *,
+    def _phones(self, bell: Doorbell, decided: Plan, *,
                 replies: list[str] | None = None, picture: str = "") -> int:
         if not decided.phones:
             return 0
+        from homeframe.messages import words as phone_words
         from homeframe.messages import world
         from homeframe.messages.door import RingPicture, door_note
         from homeframe.messages.service import messages_of
@@ -1073,8 +1074,10 @@ class DoorbellMoment:
 
                 note = door_note(shared if cameras else None,
                                  list(replies or []) if answers else [], say, self._clock())
-                message = service.send(text=f"{title}.", person=entity_id, deliver="phone",
-                                       hours=PHONE_HOURS, sender=bell.name or "Doorbell",
+                tag = phone_words.person_tag(self._ctx, entity_id)
+                message = service.send(text=phone_words.at_the_door(tag, bell.place, bell.words),
+                                       person=entity_id, deliver="phone", hours=PHONE_HOURS,
+                                       sender=bell.name or phone_words.say(tag, "doorbell"),
                                        **({"door": note} if note is not None else {}))
                 kept.append(message.id)
                 sent += 1

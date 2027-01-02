@@ -103,10 +103,10 @@ async def _post(url: str, body: dict[str, Any], headers: dict[str, str]) -> tupl
         return response.status_code, reason
 
 
-def alert_payload(message: Message) -> dict[str, Any]:
+def alert_payload(ctx: Any, message: Message) -> dict[str, Any]:
     """What the phone shows: the same title and words as push.py's."""
     aps: dict[str, Any] = {
-        "alert": {"title": title_of(message), "body": message.text},
+        "alert": {"title": title_of(ctx, message), "body": message.text},
         "sound": "default",
         "category": CATEGORY,
         "thread-id": THREAD,
@@ -332,7 +332,7 @@ class ApnsService:
             return
         headers["apns-collapse-id"] = f"{TAG_PREFIX}{message.id}"
         headers["apns-expiration"] = str(int(message.expires_at))
-        if not await self._deliver(config, panel_id, alert_payload(message), headers):
+        if not await self._deliver(config, panel_id, alert_payload(self._ctx, message), headers):
             return
         sent = self._sent_map()
         sent.setdefault(message.id, [])

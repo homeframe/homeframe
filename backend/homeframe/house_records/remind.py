@@ -21,28 +21,18 @@ from typing import Any
 from homeframe.core.errors import ServiceError
 from homeframe.core.logging import get_logger
 from homeframe.house_records.store import Appliance, records_of
+from homeframe.messages import words as phone
 
 log = get_logger(__name__)
 
 EVERY_S = 3600.0
 FIRST_S = 120.0
-SENDER = "Household records"
 
 
-def _when(item: Appliance, today: date) -> str:
-    end = date.fromisoformat(item.warranty_ends)
-    left = (end - today).days
-    on = f"{end:%B} {end.day}"
-    if left == 0:
-        return "ends today"
-    if left == 1:
-        return f"ends tomorrow, {on}"
-    return f"ends in {left} days, on {on}"
-
-
-def words(item: Appliance, today: date) -> str:
+def words(item: Appliance, today: date, tag: str = "en-US") -> str:
     """'The warranty on the dishwasher ends in 30 days, on January 13.'"""
-    return f"The warranty on {item.name} {_when(item, today)}."
+    end = date.fromisoformat(item.warranty_ends)
+    return phone.warranty(tag, item.name, end, (end - today).days)
 
 
 def adults_with_phones(ctx: Any) -> list[str]:
@@ -72,9 +62,10 @@ def look(ctx: Any, today: date | None = None) -> int:
     for item in due:
         sent = False
         for person in adults:
+            tag = phone.person_tag(ctx, person)
             try:
-                messages_of(ctx).send(text=words(item, today), person=person, deliver="phone",
-                                      hours=72, sender=SENDER)
+                messages_of(ctx).send(text=words(item, today, tag), person=person,
+                                      deliver="phone", hours=72, sender=phone.say(tag, "records"))
                 sent = True
             except ServiceError as exc:
                 log.warning("house_records_reminder_failed", person=person, error=exc.detail)

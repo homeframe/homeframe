@@ -73,7 +73,7 @@ def _refused(ctx: Any, panel_id: str | None) -> str | None:
 def call_dinner(ctx: Any, *, panel: Any = None, person: str | None = None) -> Called:
     """Tell everyone at home dinner's ready, from `panel` (a screen) or by
     `person` (a phone signed in as them)."""
-    from homeframe.messages import world
+    from homeframe.messages import words, world
     from homeframe.messages.service import messages_of
 
     settings = moment_settings.load(ctx)
@@ -102,8 +102,12 @@ def call_dinner(ctx: Any, *, panel: Any = None, person: str | None = None) -> Ca
         placed = where.placement(entity_id).room if where is not None else None
         if room and placed == room:
             continue  # already here
+        # The household's own words as written; the ones it came with, in theirs.
+        text = settings.dinner_text
+        if text == moment_settings.DINNER_TEXT:
+            text = words.say(words.person_tag(ctx, entity_id), "dinner")
         try:
-            message = service.send(text=settings.dinner_text, person=entity_id,
+            message = service.send(text=text, person=entity_id,
                                    deliver="auto", hours=HOURS, sender=sender)
         except ServiceError as exc:
             log.info("dinner_not_sent", person=entity_id, error=exc.detail[:200])

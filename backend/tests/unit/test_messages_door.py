@@ -214,7 +214,7 @@ def test_a_button_is_for_a_few_minutes_and_an_unknown_one_says_nothing(tmp_path)
     assert said == [] and house.service.message(message.id).status == "showing"
     # The phone took the notification away: it says nothing came of it.
     told = house.ctx.ha.calls[-1]["service_data"]
-    assert told["message"] == door.NOT_SAID["over"]
+    assert told["message"] == "That ring is over. Nothing was said at the door."
     assert [a["title"] for a in told["data"]["actions"]] == ["Got it"]
     house.service.push._clock = lambda: 1000.0  # noqa: SLF001
     press(house, f"HOMEFRAME_DOOR_{message.id}_nope")
@@ -229,7 +229,7 @@ def test_a_speaker_that_did_not_take_it_can_be_tried_again(tmp_path) -> None:
     action = house.ctx.ha.calls[0]["service_data"]["data"]["actions"][0]["action"]
     press(house, action)
     told = house.ctx.ha.calls[-1]["service_data"]
-    assert told["message"] == door.NOT_SAID_ELSE
+    assert told["message"] == "The speaker at the door didn't take it. Nothing was said there."
     assert told["data"]["actions"][0]["action"] == action
     assert house.service.message(message.id).status == "showing"
     press(house, action)

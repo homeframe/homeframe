@@ -289,6 +289,17 @@ def words_of(data: dict[str, Any], language: str = "en") -> tuple[str, str]:
     return title, line
 
 
+def phone_line(data: dict[str, Any], tag: str) -> str:
+    """The same line on somebody's phone, in their language: the door's ring; an alert's
+    own words stay as the house was told them."""
+    door = data.get("door") if isinstance(data.get("door"), dict) else None
+    if door is not None and not door.get("test") and door.get("place"):
+        from homeframe.messages.words import at_the_door
+
+        return at_the_door(tag, str(door["place"]), str(door.get("name") or "").strip())
+    return words_of(data, tag.split("-")[0].lower())[1]
+
+
 def _alert_key(data: dict[str, Any]) -> str:
     from homeframe.tv.pubsub import chip_key
 
@@ -515,7 +526,8 @@ class OtherInput:
             if (kind, target, key) in self._told:
                 continue
             self._told[(kind, target, key)] = now
-            if await self._send(kind, target, setting, title, line, is_urgent, language):
+            if await self._send(kind, target, setting, title, line, is_urgent, language,
+                                phone=lambda tag: phone_line(data, tag)):
                 told.append((kind, target))
                 self.sent.append({"tv": tv_id, "key": key, "kind": kind, "target": target})
         log.info("tv_other_input_alert", tv=tv_id, key=key, urgent=is_urgent,
@@ -551,7 +563,9 @@ class OtherInput:
         line = render("tv_alert.try.line", language, {"tv": name})
         out = []
         for kind, target in targets({**DEFAULT, **setting}, True):
-            ok = await self._send(kind, target, setting, title, line, False, language)
+            ok = await self._send(
+                kind, target, setting, title, line, False, language,
+                phone=lambda tag: render("tv_alert.try.line", tag.split("-")[0], {"tv": name}))
             out.append({"kind": kind, "target": target, "ok": ok})
         log.info("tv_other_input_tried", tv=tv_id,
                  told=[f"{o['kind']}:{o['target']}:{'ok' if o['ok'] else 'failed'}" for o in out])
@@ -565,7 +579,8 @@ class OtherInput:
         return str(getattr(alert, "severity", "") or "")
 
     async def _send(self, kind: str, target: str, setting: dict[str, Any], title: str,
-                    line: str, is_urgent: bool, language: str = "en") -> bool:
+                    line: str, is_urgent: bool, language: str = "en", *,
+                    phone: Callable[[str], str] | None = None) -> bool:
         try:
             if kind == "notify":
                 return await self._notify(target, title, line)
@@ -579,8 +594,12 @@ class OtherInput:
                 return await self._call("light", "turn_on", {"flash": "short"},
                                         {"entity_id": target})
             if kind == "phone":
+                from homeframe.messages import words
                 from homeframe.messages.service import messages_of
 
+                # Their phone: their language, not the TV's.
+                if phone is not None:
+                    line = phone(words.person_tag(self._ctx, target))
                 messages_of(self._ctx).send(text=line, person=target, deliver="phone",
                                             hours=1, urgent=is_urgent, sender="Homeframe")
                 return True

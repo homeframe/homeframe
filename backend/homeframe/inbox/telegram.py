@@ -40,6 +40,7 @@ import httpx
 from homeframe.core.errors import Invalid
 from homeframe.core.logging import get_logger
 from homeframe.inbox.settings import TOKEN_PATTERN, settings_of
+from homeframe.messages.words import account_tag, house_tag, say
 from homeframe.panels.inbox import MAX_BYTES, inbox_of
 from homeframe.storage.json_store import RecordNotFound
 
@@ -60,20 +61,6 @@ DOWNLOAD_MAX = min(MAX_BYTES, 20 * 1024 * 1024)
 _FILE_PATH = re.compile(r"^[A-Za-z0-9_./-]{1,256}$")
 _PHOTO_TYPES = ("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic",
                 "image/heif", "image/avif", "application/pdf")
-
-WELCOME = ("This is a household's own Homeframe bot. To send things to it, ask for a "
-           "link code in Homeframe, then send /start and the code here.")
-LINKED = ("Linked as {name}. Photos, PDFs, links and messages you send here go to the "
-          "household inbox. Send /stop to unlink.")
-WRONG_CODE = "That code didn't work. Codes work once, for 15 minutes. Ask for a new one."
-TOO_MANY_TRIES = "Too many tries. Wait an hour, then ask for a new code."
-UNLINKED = "Unlinked. This chat no longer sends to the household inbox."
-ADDED = "Got it. It's in the household inbox."
-ADDED_READING = ("Got it. It's in the household inbox and being read. Nothing is added "
-                 "until someone approves it.")
-SLOW_DOWN = "That's a lot at once. Try again in a while."
-WHAT = "Send a photo, a PDF, a link or a message."
-
 
 class TelegramError(Exception):
     """Telegram said no, or did not answer. `code` is its error code (0: none)."""
@@ -366,19 +353,20 @@ class TelegramBot:
             # A stranger: told once an hour what this is, and nothing goes in.
             if time.monotonic() - self._told.get(chat_id, -7200.0) > 3600:
                 self._told[chat_id] = time.monotonic()
-                await api.reply(chat_id, WELCOME)
+                await api.reply(chat_id, say(house_tag(self._ctx), "chat_welcome_telegram"))
             return
+        tag = account_tag(self._ctx, user)
         if command in ("/stop", "/unlink"):
             self._unlink_chat(chat_id)
             self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.telegram_unlink",
                                    detail={"by": "telegram"})
-            await api.reply(chat_id, UNLINKED)
+            await api.reply(chat_id, say(tag, "chat_unlinked"))
             return
         if command:
-            await api.reply(chat_id, WHAT)
+            await api.reply(chat_id, say(tag, "chat_what"))
             return
         if not self._within(self._items, chat_id, ITEMS_PER_HOUR):
-            await api.reply(chat_id, SLOW_DOWN)
+            await api.reply(chat_id, say(tag, "chat_slow_down"))
             return
         try:
             record = await self._take(api, message, text, user)
@@ -386,7 +374,7 @@ class TelegramBot:
             await api.reply(chat_id, str(exc))
             return
         if record is None:
-            await api.reply(chat_id, WHAT)
+            await api.reply(chat_id, say(tag, "chat_what"))
             return
         self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.add",
                                target=record["id"],
@@ -396,17 +384,17 @@ class TelegramBot:
 
         service_of(self._ctx).added(record)
         reading = settings_of(self._ctx).get().auto_read and reader_for(self._ctx) is not None
-        await api.reply(chat_id, ADDED_READING if reading else ADDED)
+        await api.reply(chat_id, say(tag, "chat_added_reading" if reading else "chat_added"))
 
     async def _link(self, api: TelegramApi, chat_id: int, said: str) -> None:
         if not self._within(self._tries, chat_id, TRIES_PER_HOUR):
-            await api.reply(chat_id, TOO_MANY_TRIES)
+            await api.reply(chat_id, say(house_tag(self._ctx), "chat_too_many_tries"))
             return
         user_id = self._take_code(_clean_code(said))
         user = self._ctx.users.get(user_id) if user_id else None
         if user is None:
             log.info("inbox_telegram_code_refused")
-            await api.reply(chat_id, WRONG_CODE)
+            await api.reply(chat_id, say(house_tag(self._ctx), "chat_wrong_code"))
             return
         chats = {k: v for k, v in self._chats().items() if v.get("user") != user.id}
         chats[str(chat_id)] = {"user": user.id, "at": time.time()}
@@ -415,11 +403,13 @@ class TelegramBot:
         self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.telegram_link",
                                detail={"by": "telegram"})
         log.info("inbox_telegram_linked", user=user.id)
-        await api.reply(chat_id, LINKED.format(name=user.name or user.id))
+        await api.reply(
+            chat_id, say(account_tag(self._ctx, user), "chat_linked", name=user.name or user.id))
 
     async def _take(self, api: TelegramApi, message: dict[str, Any], text: str,
                     user: Any) -> dict[str, Any] | None:
         store = inbox_of(self._ctx)
+        tag = account_tag(self._ctx, user)
         who = {"by": f"user:{user.id}", "by_name": user.name or user.id, "via": "telegram"}
         caption = str(message.get("caption") or "").strip()
         photos = [p for p in message.get("photo") or [] if isinstance(p, dict)]
@@ -428,21 +418,22 @@ class TelegramBot:
         if photos:
             fitting = [p for p in photos if int(p.get("file_size") or 0) <= DOWNLOAD_MAX]
             if not fitting:
-                raise Invalid("That photo is larger than 20 MB.")
+                raise Invalid(say(tag, "chat_too_big"))
             file_id = str(max(fitting, key=lambda p: int(p.get("width") or 0)).get("file_id"))
         elif document is not None:
             if str(document.get("mime_type") or "") not in _PHOTO_TYPES:
-                raise Invalid("Only a photo or a PDF can go to the household inbox.")
+                raise Invalid(say(tag, "chat_only"))
             if int(document.get("file_size") or 0) > DOWNLOAD_MAX:
-                raise Invalid("That file is larger than 20 MB.")
+                raise Invalid(say(tag, "chat_too_big"))
             file_id, name = str(document.get("file_id") or ""), str(document.get("file_name")
                                                                     or "")
         if file_id:
             try:
                 data = await api.download(file_id)
             except TelegramError:
-                raise Invalid("Telegram didn't hand over that file. Try sending it again."
-                              ) from None
+                raise Invalid(say(tag, "chat_no_file", service="Telegram")) from None
+            except Invalid:
+                raise Invalid(say(tag, "chat_too_big")) from None
             return await asyncio.to_thread(store.add, data, name=name, note=caption, **who)
         if not text:
             return None

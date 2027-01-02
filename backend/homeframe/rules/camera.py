@@ -70,6 +70,7 @@ from homeframe.core.said import Said, and_list
 from homeframe.frigate.config import camera_label
 from homeframe.frigate.faces import FaceSighting
 from homeframe.frigate.faces import parse as parse_face
+from homeframe.messages import words
 from homeframe.models.rules import ContextRule
 from homeframe.tv.screen_watch import screen_on as tv_screen_on
 
@@ -620,8 +621,11 @@ class CameraRules:
                        {"message": spoken})
             extras.append(Said("announced", R + "extra.announced"))
         if extras_too and watch.notify_service:
+            # One phone: in its owner's language (messages/words.py).
+            tag = words.service_tag(ctx, watch.notify_service)
             self._call(rule, "notify", watch.notify_service.split(".", 1)[1], {
-                "title": title, "message": message,
+                "title": words.camera_seen(tag, sighting.label, place, title),
+                "message": words.time_of_day(ctx, tag, self._now(), message),
                 "data": {"image": f"/api/camera_proxy/camera.{shown}",
                          "tag": f"camera-{shown}", "group": f"camera-{shown}"},
             })

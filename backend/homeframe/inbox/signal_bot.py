@@ -41,6 +41,7 @@ from homeframe.core.errors import Invalid
 from homeframe.core.logging import get_logger
 from homeframe.inbox import telegram as tg
 from homeframe.inbox.settings import settings_of
+from homeframe.messages.words import account_tag, house_tag, say
 from homeframe.panels.inbox import inbox_of
 
 log = get_logger(__name__)
@@ -50,11 +51,6 @@ COLLECTION = "inbox_signal"
 POLL_SECONDS = 20
 _ATTACHMENT_ID = re.compile(r"^[A-Za-z0-9_.-]{1,128}$")
 _CODE = re.compile(rf"^[{tg.CODE_LETTERS}]{{{tg.CODE_LENGTH}}}$")
-
-WELCOME = ("This is a household's own Homeframe number. To send things to it, ask for a "
-           "link code in Homeframe, then send the code here.")
-WRONG_CODE = "That code didn't work. Codes work once, for 15 minutes. Ask for a new one."
-
 
 class SignalError(Exception):
     """signal-cli-rest-api said no, or did not answer. `code` is its HTTP status (0: none)."""
@@ -289,16 +285,17 @@ class SignalBot(tg.TelegramBot):
         if user is None:
             if time.monotonic() - self._told.get(key, -7200.0) > 3600:  # type: ignore[call-overload]
                 self._told[key] = time.monotonic()  # type: ignore[index]
-                await api.reply(to, WELCOME)
+                await api.reply(to, say(house_tag(self._ctx), "chat_welcome_signal"))
             return
+        tag = account_tag(self._ctx, user)
         if command in ("/stop", "/unlink") and len(words) == 1:
             self._unlink_chat(key)
             self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.signal_unlink",
                                    detail={"by": "signal"})
-            await api.reply(to, tg.UNLINKED)
+            await api.reply(to, say(tag, "chat_unlinked"))
             return
         if not self._within(self._items, key, tg.ITEMS_PER_HOUR):  # type: ignore[arg-type]
-            await api.reply(to, tg.SLOW_DOWN)
+            await api.reply(to, say(tag, "chat_slow_down"))
             return
         try:
             record = await self._take(api, data, text, user)
@@ -306,7 +303,7 @@ class SignalBot(tg.TelegramBot):
             await api.reply(to, str(exc))
             return
         if record is None:
-            await api.reply(to, tg.WHAT)
+            await api.reply(to, say(tag, "chat_what"))
             return
         self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.add",
                                target=record["id"],
@@ -316,17 +313,17 @@ class SignalBot(tg.TelegramBot):
 
         service_of(self._ctx).added(record)
         reading = settings_of(self._ctx).get().auto_read and reader_for(self._ctx) is not None
-        await api.reply(to, tg.ADDED_READING if reading else tg.ADDED)
+        await api.reply(to, say(tag, "chat_added_reading" if reading else "chat_added"))
 
     async def _link_key(self, api: SignalApi, key: str, to: str, said: str) -> None:
         if not self._within(self._tries, key, tg.TRIES_PER_HOUR):  # type: ignore[arg-type]
-            await api.reply(to, tg.TOO_MANY_TRIES)
+            await api.reply(to, say(house_tag(self._ctx), "chat_too_many_tries"))
             return
         user_id = self._take_code(tg._clean_code(said))  # noqa: SLF001
         user = self._ctx.users.get(user_id) if user_id else None
         if user is None:
             log.info("inbox_signal_code_refused")
-            await api.reply(to, WRONG_CODE)
+            await api.reply(to, say(house_tag(self._ctx), "chat_wrong_code"))
             return
         chats = {k: v for k, v in self._chats().items() if v.get("user") != user.id}
         chats[key] = {"user": user.id, "at": time.time()}
@@ -335,23 +332,26 @@ class SignalBot(tg.TelegramBot):
         self._ctx.audit.record(actor=f"user:{user.id}", action="inbox.signal_link",
                                detail={"by": "signal"})
         log.info("inbox_signal_linked", user=user.id)
-        await api.reply(to, tg.LINKED.format(name=user.name or user.id))
+        await api.reply(
+            to, say(account_tag(self._ctx, user), "chat_linked", name=user.name or user.id))
 
     async def _take(self, api: SignalApi, data: dict[str, Any], text: str,  # type: ignore[override]
                     user: Any) -> dict[str, Any] | None:
         store = inbox_of(self._ctx)
+        tag = account_tag(self._ctx, user)
         who = {"by": f"user:{user.id}", "by_name": user.name or user.id, "via": "signal"}
         attachments = [a for a in data.get("attachments") or [] if isinstance(a, dict)]
         if attachments:
             first = attachments[0]  # one item per message, like Telegram
             if str(first.get("contentType") or "") not in tg._PHOTO_TYPES:  # noqa: SLF001
-                raise Invalid("Only a photo or a PDF can go to the household inbox.")
+                raise Invalid(say(tag, "chat_only"))
             try:
                 got = await api.download(str(first.get("id") or ""),
                                          int(first.get("size") or 0))
             except SignalError:
-                raise Invalid("Signal didn't hand over that file. Try sending it again."
-                              ) from None
+                raise Invalid(say(tag, "chat_no_file", service="Signal")) from None
+            except Invalid:
+                raise Invalid(say(tag, "chat_too_big")) from None
             name = str(first.get("filename") or "")
             return await asyncio.to_thread(store.add, got, name=name, note=text, **who)
         if not text:
