@@ -1,6 +1,6 @@
 {
   "admin.air.title": "Luft, Pollen und UV",
-  "admin.air.hint": "Eine ruhige Zeile auf den Bildschirmen, nur wenn es zählt: schlechte Luft draußen oder in einem Raum, viele Pollen, starke Sonne. Aus deinen Home-Assistant-Sensoren.",
+  "admin.air.hint": "Eine ruhige Zeile auf den Bildschirmen, nur wenn es zählt: schlechte Luft draußen oder in einem Raum, viele Pollen, starke Sonne. Aus deinen Home-Assistant-Sensoren. Der Eintrag Luftqualität im Menü öffnet die aktuellen Messwerte.",
   "admin.air.help": "So funktioniert es",
   "admin.air.on": "Luft, Pollen und UV auf den Bildschirmen zeigen",
   "admin.air.sensors.title": "Sensoren",

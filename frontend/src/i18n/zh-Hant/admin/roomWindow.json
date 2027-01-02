@@ -1,0 +1,8 @@
+{
+  "admin.roomWindow.outsidePage": "開啟外部頁面",
+  "admin.roomWindow.outsidePageAddress": "{label} 的位址",
+  "admin.roomWindow.addOpenTile": "新增一個開啟頁面的磁磚",
+  "admin.roomWindow.addOpenTileHint": "一個開啟 Home Assistant、附加元件或其他網站頁面的磁磚。給它一個名稱和位址。",
+  "admin.roomWindow.newOpenTile": "外部頁面",
+  "admin.roomWindow.fixTiles": "發佈前請修正此磚塊的位址。"
+}

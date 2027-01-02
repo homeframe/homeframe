@@ -716,11 +716,11 @@ class NamedPages(BaseModel):
         return value
 
 
-#: How many custom links a board may have (#339): a row of the house menu each.
+#: How many custom links a board may have (#339): a link an open tile may name.
 MAX_CUSTOM_LINKS = 12
 #: The longest address a custom link may hold.
 LINK_URL_MAX = 2048
-#: The pictures a custom link can wear in the menu (frontend/src/core/icons.js
+#: The pictures a custom link can wear (frontend/src/core/icons.js
 #: draws them). Picked from a list in the board editor, never typed.
 LinkIcon = Literal[
     "link", "home", "chart", "list", "calendar", "checkboxMarked", "tune", "food",
@@ -775,8 +775,64 @@ def check_link_url(raw: str) -> str:
     return value
 
 
+def canonical_link_url(raw: str) -> str:
+    """The address in the form a browser's URL.href gives it, so the server
+    and the screen compare the same string (frontend core/custom-links.js
+    linkHref): lower-case scheme, an IDNA host, the default port dropped, an
+    empty path as `/`, backslash as slash, dot segments resolved (including
+    percent-encoded dots), and non-ASCII percent-encoded. Refused values raise
+    ValueError."""
+    from urllib.parse import quote, urlsplit, urlunsplit
+
+    import idna
+
+    parts = urlsplit(check_link_url(raw))
+    scheme = parts.scheme.lower()
+    raw_host = parts.hostname or ""
+    if ":" in raw_host:
+        host = f"[{raw_host.lower()}]"
+    else:
+        try:
+            host = idna.encode(raw_host, uts46=True).decode("ascii")
+        except idna.IDNAError as exc:
+            raise ValueError("That address has a bad site in it") from exc
+    port = parts.port
+    if port is not None and not (
+        (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
+    ):
+        host = f"{host}:{port}"
+    path = (parts.path or "/").replace("\\", "/")
+    if not path.startswith("/"):
+        path = f"/{path}"
+    segments: list[str] = []
+    raw_segments = path.split("/")[1:]
+    for index, segment in enumerate(raw_segments):
+        low = segment.lower()
+        single = segment == "." or low == "%2e"
+        double = segment == ".." or low in ("%2e%2e", ".%2e", "%2e.")
+        last = index == len(raw_segments) - 1
+        if double:
+            if segments:
+                segments.pop()
+            if last:
+                segments.append("")
+        elif single:
+            if last:
+                segments.append("")
+        else:
+            segments.append(segment)
+    normalized = "/" + "/".join(segments)
+    path = quote(normalized, safe="/:@!$&'()*+,;=-._~%")
+    query = quote(parts.query, safe="/?:@!$&'()*+,;=-._~%")
+    fragment = quote(parts.fragment, safe="/?:@!$&'()*+,;=-._~%#")
+    result = urlunsplit((scheme, host, path, query, fragment))
+    if len(result) > LINK_URL_MAX:
+        raise ValueError("That address is too long")
+    return result
+
+
 class CustomLink(BaseModel):
-    """A page the household opens from a board's menu (#339): a Home Assistant
+    """A page the household opens from a board's tile (#339): a Home Assistant
     app's own page (an add-on's, a panel's), or any site, shown full screen
     with a close in the corner (frontend/src/pages/window-link.js). Kid and
     Guest screens leave it off unless the household ticks them
@@ -970,7 +1026,7 @@ class Dashboard(BaseModel):
     # Named pages of tiles (#305): Home, Cameras, Kids, with a rail or tabs.
     # Off by default (None): left out of the record, which is stored as it was.
     named_pages: NamedPages | None = None
-    # Custom links (#339): pages opened from the board's menu, full screen.
+    # Custom links (#339): pages opened from the board's tiles, full screen.
     # Left out of the record while empty: a board without one is stored as it was.
     links: list[CustomLink] = Field(default_factory=list, max_length=MAX_CUSTOM_LINKS)
     pages: list[Page] = Field(default_factory=list, max_length=MAX_PAGES)
@@ -1028,6 +1084,37 @@ class Dashboard(BaseModel):
                 raise ValueError(f"Duplicate page id: {page.id!r}")
             seen.add(page.id)
         return pages
+
+    @model_validator(mode="after")
+    def _valid_open_tile_urls(self) -> Dashboard:
+        """An `open` tile's `url` is an address a screen opens, so it follows
+        the same rules as a custom link (`check_link_url`): http or https only,
+        a site named, no name, password or secret in it. A tile without `url`
+        keeps opening its `path` as before."""
+        for page in self.pages:
+            for widget in page.widgets:
+                if not isinstance(widget.config, dict):
+                    continue
+                tile_lists = [widget.config.get("tiles")]
+                handheld = widget.config.get("handheld")
+                if isinstance(handheld, dict):
+                    tile_lists.append(handheld.get("tiles"))
+                for tiles in tile_lists:
+                    if not isinstance(tiles, list):
+                        continue
+                    for tile in tiles:
+                        if not isinstance(tile, dict) or tile.get("kind") != "open":
+                            continue
+                        raw = tile.get("url")
+                        if raw is None:
+                            continue
+                        if not isinstance(raw, str):
+                            raise ValueError("An open tile's url must be a web address")
+                        try:
+                            tile["url"] = canonical_link_url(raw)
+                        except ValueError as exc:
+                            raise ValueError(f"Open tile url: {exc}") from exc
+        return self
 
     def to_record(self) -> dict[str, Any]:
         record = self.model_dump(mode="json")

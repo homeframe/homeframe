@@ -1,4 +1,6 @@
 {
+  "admin.network.embed.label": "Webbplatser som en tavla får bädda in",
+  "admin.network.embed.hint": "Kommaavskilda värdnamn för webbsidebrickan och brickor som öppnar en extern sida, till exempel recipes.example.com eller example.com:8443.",
   "admin.network.haAddress": "Home Assistant: {url}.",
   "admin.network.haNotConnected": "inte ansluten än (Anslutningar)"
 }

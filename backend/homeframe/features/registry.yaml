@@ -1366,10 +1366,11 @@ features:
       it was.
     standalone: full
     summary: >-
-      Add links to a board's menu: a Home Assistant app's own page or any
-      site, opened full screen with a close button in the corner, or shown on
-      the board itself as a tile or a page of its own. Kid and Guest screens
-      show only the links you choose for them.
+      Add outside pages to a board's open tiles, or show a link on the board
+      as a tile or a page of its own: a Home Assistant app's own page or any
+      site, opened full screen with a close button in the corner. The menu
+      shows only Homeframe's own pages. Kid and Guest screens show only the
+      links you choose for them.
     devices: [wall, tablet, phone]
     enable:
       admin: "Features → Custom links, then Design → Boards → a board → Settings → Links"
@@ -1701,7 +1702,7 @@ features:
     maturity: beta
     maturity_note: "Built and unit-tested; not yet run in a real house. The screens say when the air outside or in a room is bad, the pollen is high or the UV is strong, from your Home Assistant sensors, and the morning brief says the day's. Sensors named in unusual ways may not be found; add them by hand. Report anything odd on GitHub."
     standalone: "no"
-    summary: A calm line on the screens only when it matters (bad air, high pollen, strong sun, a stuffy, damp or dry room), the day's in the morning brief, and an alert you can turn on when the air turns bad. Off until you turn it on.
+    summary: A calm line on the screens only when it matters (bad air, high pollen, strong sun, a stuffy, damp or dry room), the day's in the morning brief, an alert you can turn on when the air turns bad, and an Air quality screen in the menu with the outdoor air, pollen, UV and indoor air readings. Off until you turn it on.
     devices: [wall, tablet, phone, tv]
     builds_on: [weather]
     enable:

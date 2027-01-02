@@ -1,4 +1,6 @@
 {
+  "admin.network.embed.label": "Sites a board may embed",
+  "admin.network.embed.hint": "Comma-separated hosts for the web page tile and tiles that open an outside page, for example recipes.example.com or example.com:8443.",
   "admin.network.haAddress": "Home Assistant: {url}.",
   "admin.network.haNotConnected": "not connected yet (Connections)",
   "admin.network.hosts.used": "Used so far: {names}",

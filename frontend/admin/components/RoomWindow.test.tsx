@@ -1,17 +1,20 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ roomWindow: vi.fn(), publishRoomWindow: vi.fn(), windowTemplates: vi.fn(), previewRoomWindow: vi.fn() }));
+const mocks = vi.hoisted(() => ({ roomWindow: vi.fn(), publishRoomWindow: vi.fn(), windowTemplates: vi.fn(), previewRoomWindow: vi.fn(), features: vi.fn() }));
 vi.mock('../api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../api')>();
   return { ...real, api: { ...real.api, ...mocks } };
 });
 
 import { RoomWindow, panelShows } from './RoomWindow';
+import { _setFeatures } from './features/useFeatures';
 import { registerCatalog } from '../../src/core/i18n.js';
 import adminWords from '../../src/i18n/en/admin';
 
 registerCatalog('en', adminWords);
+
+afterEach(() => _setFeatures(null));
 
 const PLAN = {
   room: { id: 'kitchen', name: 'Kitchen' },
@@ -33,6 +36,8 @@ describe('a room’s window in the admin', () => {
   beforeEach(() => {
     mocks.roomWindow.mockReset();
     mocks.roomWindow.mockResolvedValue(PLAN);
+    mocks.features.mockResolvedValue({ features: [], mode: 'full' });
+    _setFeatures(null);
     mocks.windowTemplates.mockResolvedValue({ templates: [
       { id: 'kitchen', name: 'Kitchen', description: 'Timers and music first.' },
       { id: 'kids', name: "Kids' room", description: 'Simple.' },
@@ -93,6 +98,8 @@ describe('the preview of picks not published yet (#332)', () => {
   beforeEach(() => {
     mocks.roomWindow.mockReset();
     mocks.roomWindow.mockResolvedValue({ ...PLAN, exists: true });
+    mocks.features.mockResolvedValue({ features: [], mode: 'full' });
+    _setFeatures(null);
     mocks.windowTemplates.mockResolvedValue({ templates: [] });
     mocks.previewRoomWindow.mockReset();
     mocks.previewRoomWindow.mockResolvedValue({
@@ -122,6 +129,182 @@ describe('the preview of picks not published yet (#332)', () => {
     // Put back as published: no preview call needed, the screens' board again.
     fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[2]!);
     await waitFor(() => expect(frame()?.getAttribute('src')).not.toContain('draft=1'));
+  });
+});
+
+describe('an open tile\'s outside page in the tile editor', () => {
+  const OPEN_PLAN = {
+    ...PLAN,
+    exists: true,
+    candidates: [
+      { key: 'lights', kind: 'light', label: 'Kitchen lights', entity: 'light.kitchen', entities: ['light.a'] },
+      { key: 'kept:1', kind: 'open', label: 'Weather' },
+    ],
+    pick: {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        { key: 'kept:1', label: 'Weather' },
+      ],
+      scenes: [],
+    },
+  };
+  const preview = { board_id: 'kitchen-window', window: { tiles: [] }, arrange: null, named_pages: null, entity_ids: [] };
+
+  beforeEach(() => {
+    mocks.roomWindow.mockReset();
+    mocks.publishRoomWindow.mockReset();
+    mocks.publishRoomWindow.mockResolvedValue({ ok: true, board_id: 'kitchen-window', version: 1, assigned: ['kitchen'] });
+    mocks.windowTemplates.mockResolvedValue({ templates: [] });
+    mocks.previewRoomWindow.mockReset();
+    mocks.previewRoomWindow.mockResolvedValue(preview);
+    mocks.features.mockResolvedValue({ features: [], mode: 'full' });
+    _setFeatures(null);
+  });
+
+  const featureOff = {
+    mode: 'full',
+    features: [{ id: 'custom_links', name: 'Custom links', enabled: false, standalone: 'full', maturity: 'stable', summary: '', needs: [] }],
+  } as never;
+
+  it('ticks the choice, checks the address and publishes it on the open tile', async () => {
+    mocks.roomWindow.mockResolvedValue(OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    const box = (await screen.findByLabelText('Opens an outside page')) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.change(screen.getByLabelText('Address for Weather'), { target: { value: 'https://weather.example/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        { key: 'kept:1', label: 'Weather', url: 'https://weather.example/' },
+      ],
+      scenes: [],
+      assign: true,
+    }));
+  });
+
+  it('blocks publish with the same words as a link when the address is missing or wrong', async () => {
+    mocks.roomWindow.mockResolvedValue(OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    fireEvent.click(await screen.findByLabelText('Opens an outside page'));
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText("Type the page's address.")).toBeTruthy();
+    expect(screen.getByText("Fix the tile's address before publishing.")).toBeTruthy();
+    expect(mocks.publishRoomWindow).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/Address for Weather/), { target: { value: 'ftp://weather.example' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText('Use an address that starts with http:// or https://.')).toBeTruthy();
+    expect(mocks.publishRoomWindow).not.toHaveBeenCalled();
+  });
+
+  it('turns the choice off and sends null to remove the address', async () => {
+    mocks.roomWindow.mockResolvedValue({
+      ...OPEN_PLAN,
+      pick: { tiles: [{ key: 'lights', label: 'Kitchen lights' }, { key: 'kept:1', label: 'Weather', url: 'https://weather.example/' }], scenes: [] },
+    });
+    render(<RoomWindow roomId="kitchen" />);
+    const box = (await screen.findByLabelText('Opens an outside page')) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    expect((screen.getByLabelText('Address for Weather') as HTMLInputElement).value).toBe('https://weather.example/');
+    fireEvent.click(box);
+    expect(screen.queryByLabelText('Address for Weather')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        { key: 'kept:1', label: 'Weather', url: null },
+      ],
+      scenes: [],
+      assign: true,
+    }));
+  });
+
+  it('hides the outside page choice and the new-tile button while custom links are off', async () => {
+    _setFeatures(featureOff);
+    mocks.roomWindow.mockResolvedValue(OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    expect(await screen.findByLabelText('Label for kept:1')).toBeTruthy();
+    expect(screen.queryByLabelText('Opens an outside page')).toBeNull();
+    expect(screen.queryByLabelText('Address for Weather')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a tile that opens a page' })).toBeNull();
+  });
+
+  const NO_OPEN_PLAN = {
+    ...OPEN_PLAN,
+    candidates: [
+      { key: 'lights', kind: 'light', label: 'Kitchen lights', entity: 'light.kitchen', entities: ['light.a'] },
+    ],
+    pick: { tiles: [{ key: 'lights', label: 'Kitchen lights' }], scenes: [] },
+  };
+
+  it('adds a new open tile on a board that has none, with its name and address', async () => {
+    mocks.roomWindow.mockResolvedValue(NO_OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a tile that opens a page' }));
+    fireEvent.change(screen.getByLabelText('Label for open:1'), { target: { value: 'Recipes' } });
+    fireEvent.change(screen.getByLabelText('Address for Recipes'), { target: { value: 'https://recipes.example/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        { key: 'open:1', label: 'Recipes', url: 'https://recipes.example/' },
+      ],
+      scenes: [],
+      assign: true,
+    }));
+  });
+
+  it('refuses a new open tile whose address is missing until one is typed', async () => {
+    mocks.roomWindow.mockResolvedValue(NO_OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a tile that opens a page' }));
+    fireEvent.change(screen.getByLabelText('Label for open:1'), { target: { value: 'Recipes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText("Type the page's address.")).toBeTruthy();
+    expect(screen.getByText("Fix the tile's address before publishing.")).toBeTruthy();
+    expect(mocks.publishRoomWindow).not.toHaveBeenCalled();
+  });
+
+  it('shows and keeps the state of two open tiles when publishing', async () => {
+    mocks.roomWindow.mockResolvedValue({
+      ...OPEN_PLAN,
+      candidates: [
+        { key: 'lights', kind: 'light', label: 'Kitchen lights', entity: 'light.kitchen', entities: ['light.a'] },
+        { key: 'kept:1', kind: 'open', label: 'Weather', path: 'link:weather', icon: 'weather', status_entity: 'weather.home', url: 'https://weather.example/' },
+        { key: 'kept:2', kind: 'open', label: 'Pollen', path: 'link:pollen', icon: 'fan', status_entity: 'sensor.example_pollen' },
+      ],
+      pick: {
+        tiles: [
+          { key: 'lights', label: 'Kitchen lights' },
+          { key: 'kept:1', label: 'Weather', path: 'link:weather', icon: 'weather', status_entity: 'weather.home', url: 'https://weather.example/' },
+          { key: 'kept:2', label: 'Pollen', path: 'link:pollen', icon: 'fan', status_entity: 'sensor.example_pollen' },
+        ],
+        scenes: [],
+      },
+    });
+    render(<RoomWindow roomId="kitchen" />);
+    const boxes = (await screen.findAllByLabelText('Opens an outside page')) as HTMLInputElement[];
+    expect(boxes).toHaveLength(2);
+    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
+    expect((screen.getByLabelText('Address for Weather') as HTMLInputElement).value).toBe('https://weather.example/');
+    expect(screen.getByLabelText('Label for kept:2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        {
+          key: 'kept:1', label: 'Weather', path: 'link:weather', icon: 'weather',
+          status_entity: 'weather.home', url: 'https://weather.example/',
+        },
+        {
+          key: 'kept:2', label: 'Pollen', path: 'link:pollen', icon: 'fan',
+          status_entity: 'sensor.example_pollen', url: null,
+        },
+      ],
+      scenes: [],
+      assign: true,
+    }));
   });
 });
 

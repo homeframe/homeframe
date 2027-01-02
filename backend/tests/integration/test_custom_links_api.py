@@ -49,6 +49,11 @@ def _switch(admin: AdminClient, on: bool = True) -> None:
     assert done.status_code == 200, done.text
 
 
+def _allow(admin: AdminClient, hosts: str) -> None:
+    saved = admin.put("/api/setup/network", json={"allowed_embed_hosts": hosts})
+    assert saved.status_code == 200, saved.text
+
+
 @pytest.fixture(autouse=True)
 def _fresh_answers() -> Iterator[None]:
     custom_links._kept.clear()
@@ -233,6 +238,184 @@ def test_framing_reads_the_pages_own_headers(admin_client: AdminClient, monkeypa
     assert bad.status_code == 422
 
 
+def test_framing_reads_an_open_tiles_url_without_a_custom_link(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/dashboard"
+    body = window_board(
+        "kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}]
+    )
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+
+    async def headers_of(asked: str):
+        assert asked == url
+        return asked, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    # Off: the framing route is closed, as it is for a custom link.
+    assert admin_client.get(
+        "/api/links/framing", params={"board": "kitchen", "url": url}
+    ).status_code == 404
+    _switch(admin_client)
+    _allow(admin_client, "weather.example")
+    other = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
+    )
+    assert other.status_code == 200, other.text
+    assert other.json() == {"allowed": True, "frames": False}
+    same = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": url, "origin": "https://weather.example"},
+    )
+    assert same.status_code == 200, same.text
+    assert same.json() == {"allowed": True, "frames": True}
+    # Only an address one of the board's own open tiles names is ever read.
+    assert (
+        admin_client.get(
+            "/api/links/framing",
+            params={"board": "kitchen", "url": "https://other.example/"},
+        ).status_code
+        == 404
+    )
+    assert (
+        admin_client.get(
+            "/api/links/framing", params={"board": "kitchen", "link": "darts", "url": url}
+        ).status_code
+        == 422
+    )
+    assert (
+        admin_client.get("/api/links/framing", params={"board": "kitchen"}).json()["detail"]
+        == "Give a link or a url"
+    )
+
+
+def test_framing_matches_open_tile_urls_in_canonical_form_and_checks_handheld_tiles(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[{"kind": "open", "label": "Weather", "url": "HTTPS://Weather.Example:443"}],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://Pollen.Example:443"},
+                ],
+            }
+        },
+    )
+    saved = admin_client.put("/api/dashboards/kitchen", json=body)
+    assert saved.status_code == 200, saved.text
+    config = saved.json()["pages"][0]["widgets"][0]["config"]
+    assert config["tiles"][0]["url"] == "https://weather.example/"
+    assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
+    _publish(admin_client)
+    _switch(admin_client)
+    _allow(admin_client, "weather.example,pollen.example")
+    asked: list[str] = []
+
+    async def headers_of(url: str):
+        asked.append(url)
+        return url, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    for url in ("https://weather.example/", "https://pollen.example/"):
+        answer = admin_client.get(
+            "/api/links/framing",
+            params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
+        )
+        assert answer.status_code == 200, answer.text
+        assert answer.json() == {"allowed": True, "frames": False}
+    assert asked == ["https://weather.example/", "https://pollen.example/"]
+
+
+@pytest.mark.parametrize(
+    ("raw", "browser"),
+    [
+        ("https://example.com/café", "https://example.com/caf%C3%A9"),
+        ("https://münchen.de/", "https://xn--mnchen-3ya.de/"),
+        ("https://example.com/?q=å", "https://example.com/?q=%C3%A5"),
+        ("https://example.com/a/%2e%2e/b", "https://example.com/b"),
+        ("https://example.com/a\\b", "https://example.com/a/b"),
+    ],
+)
+def test_framing_checks_open_tile_urls_in_the_browser_form_the_frame_opens(
+    admin_client: AdminClient, monkeypatch, raw: str, browser: str
+) -> None:
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Page", "url": raw}])
+    saved = admin_client.put("/api/dashboards/kitchen", json=body)
+    assert saved.status_code == 200, saved.text
+    stored = saved.json()["pages"][0]["widgets"][0]["config"]["tiles"][0]["url"]
+    assert stored == browser
+    _publish(admin_client)
+    _switch(admin_client)
+    _allow(admin_client, browser.split("/")[2])
+    asked: list[str] = []
+
+    async def headers_of(url: str):
+        asked.append(url)
+        return url, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    answer = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": browser, "origin": "http://homeframe.local:8080"},
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json() == {"allowed": True, "frames": False}
+    assert asked == [browser]
+
+
+def test_switching_custom_links_reloads_screens(
+    admin_client: AdminClient, app, monkeypatch
+) -> None:
+    reloads: list[bool] = []
+    monkeypatch.setattr(
+        app.state.ctx.directives, "reload_all", lambda **_: reloads.append(True) or 0
+    )
+    _switch(admin_client, True)
+    _switch(admin_client, False)
+    assert reloads == [True, True]
+
+
+def test_open_tile_urls_are_not_served_while_custom_links_are_off(
+    connected: AdminClient,
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[
+            {
+                "kind": "open",
+                "label": "Weather",
+                "url": "https://weather.example/",
+                "path": "weather",
+            }
+        ],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://pollen.example/"}
+                ],
+            }
+        },
+    )
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    off = _hello(connected.raw, "dashboard_id=kitchen")["dashboard"]
+    config = off["pages"][0]["widgets"][0]["config"]
+    assert "url" not in config["tiles"][0]
+    assert config["tiles"][0]["path"] == "weather"
+    assert "url" not in config["handheld"]["tiles"][0]
+    _switch(connected)
+    on = _hello(connected.raw, "dashboard_id=kitchen")["dashboard"]
+    config = on["pages"][0]["widgets"][0]["config"]
+    assert config["tiles"][0]["url"] == "https://weather.example/"
+    assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
+
+
 def test_framing_says_null_when_the_page_does_not_answer(
     admin_client: AdminClient, monkeypatch
 ) -> None:
@@ -249,6 +432,71 @@ def test_framing_says_null_when_the_page_does_not_answer(
         params={"board": "kitchen", "link": "upkeep", "origin": "http://homeframe.local:8080"},
     )
     assert answer.json() == {"frames": None}
+
+
+def test_a_kid_and_guest_screen_may_not_ask_about_an_open_tile_url(
+    connected: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/dashboard"
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}])
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    _switch(connected)
+    token = _wall(connected)
+
+    async def headers_of(url: str):
+        return url, [], []
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    headers = {"X-Panel-Token": token}
+    for profile in ("kid", "guest"):
+        _assign(connected, screens={"panel:kitchen": {"profile": profile}})
+        with without_session(connected) as anon:
+            hidden = anon.get(
+                "/api/links/framing",
+                params={"board": "kitchen", "url": url},
+                headers=headers,
+            )
+        assert hidden.status_code == 404, hidden.text
+    _assign(connected, screens={"panel:kitchen": {"profile": "adult"}})
+    with without_session(connected) as anon:
+        allowed = anon.get(
+            "/api/links/framing", params={"board": "kitchen", "url": url}, headers=headers
+        )
+    assert allowed.status_code == 200, allowed.text
+
+
+@pytest.mark.parametrize(
+    ("profile", "dropped"), [("kid", True), ("guest", True), ("adult", False)]
+)
+def test_kid_and_guest_screens_drop_open_tile_urls(
+    connected: AdminClient, profile: str, dropped: bool
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[{"kind": "open", "label": "Weather", "url": "https://weather.example/"}],
+        config={
+            "handheld": {
+                "entity": "binary_sensor.example_tablet_plug",
+                "tiles": [
+                    {"kind": "open", "label": "Pollen", "url": "https://pollen.example/"},
+                ],
+            }
+        },
+    )
+    assert connected.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(connected)
+    _switch(connected)
+    token = _wall(connected)
+    _assign(connected, screens={"panel:kitchen": {"profile": profile}})
+    with without_session(connected) as anon:
+        dashboard = _hello(anon, f"dashboard_id=kitchen&token={token}")["dashboard"]
+    config = dashboard["pages"][0]["widgets"][0]["config"]
+    assert ("url" not in config["tiles"][0]) is dropped
+    assert ("url" not in config["handheld"]["tiles"][0]) is dropped
+    if not dropped:
+        assert config["tiles"][0]["url"] == "https://weather.example/"
+        assert config["handheld"]["tiles"][0]["url"] == "https://pollen.example/"
 
 
 def test_a_kid_screen_may_not_ask_about_a_link_it_does_not_show(
@@ -427,3 +675,117 @@ def test_the_editor_asks_whether_a_site_may_be_framed(
     # Admins only: a screen or a visitor may not make the server read an address.
     with without_session(admin_client) as anon:
         assert anon.post("/api/links/check", json=body).status_code in (401, 403)
+
+
+def test_a_tile_page_is_gated_by_the_embed_hosts_list(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/page"
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}])
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+    _switch(admin_client)
+    asked: list[str] = []
+
+    async def headers_of(asked_url: str):
+        asked.append(asked_url)
+        return asked_url, [], ["SAMEORIGIN"]
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    params = {"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"}
+    # An empty list refuses every outside page from a tile and reads nothing.
+    refused = admin_client.get("/api/links/framing", params=params)
+    assert refused.status_code == 200, refused.text
+    assert refused.json() == {"allowed": False}
+    assert asked == []
+    # Adding the host applies on the next tap; the page still refuses framing.
+    _allow(admin_client, "WEATHER.EXAMPLE")
+    allowed = admin_client.get("/api/links/framing", params=params)
+    assert allowed.status_code == 200, allowed.text
+    assert allowed.json() == {"allowed": True, "frames": False}
+    assert asked == [url]
+    # Removing it blocks the next tap again, without a screen reload.
+    _allow(admin_client, "")
+    assert admin_client.get("/api/links/framing", params=params).json() == {"allowed": False}
+
+
+def test_a_tile_page_host_checks_the_port_and_case(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example:8443/page"
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}])
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+    _switch(admin_client)
+
+    async def headers_of(asked_url: str):
+        return asked_url, [], []
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    params = {"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"}
+    _allow(admin_client, "weather.example")
+    assert admin_client.get("/api/links/framing", params=params).json() == {"allowed": False}
+    _allow(admin_client, "Weather.Example:8443")
+    answer = admin_client.get("/api/links/framing", params=params)
+    assert answer.status_code == 200, answer.text
+    assert answer.json() == {"allowed": True, "frames": True}
+
+
+def test_an_allowed_tile_page_that_does_not_answer_has_no_frames(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    url = "https://weather.example/page"
+    body = window_board("kitchen", tiles=[{"kind": "open", "label": "Weather", "url": url}])
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+    _switch(admin_client)
+    _allow(admin_client, "weather.example")
+
+    async def headers_of(asked_url: str):
+        return None
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    answer = admin_client.get(
+        "/api/links/framing",
+        params={"board": "kitchen", "url": url, "origin": "http://homeframe.local:8080"},
+    )
+    assert answer.status_code == 200, answer.text
+    assert answer.json() == {"allowed": True, "frames": None}
+
+
+def test_a_board_link_opened_from_a_tile_is_gated_and_a_menu_link_is_not(
+    admin_client: AdminClient, monkeypatch
+) -> None:
+    body = window_board(
+        "kitchen",
+        tiles=[{"kind": "open", "label": "Weather", "path": "link:weather"}],
+        links=[{"id": "weather", "label": "Weather", "url": "https://weather.example/"}],
+    )
+    assert admin_client.put("/api/dashboards/kitchen", json=body).status_code == 200
+    _publish(admin_client)
+    _switch(admin_client)
+    asked: list[str] = []
+
+    async def headers_of(asked_url: str):
+        asked.append(asked_url)
+        return asked_url, [], []
+
+    monkeypatch.setattr(custom_links, "_headers_of", headers_of)
+    # A menu custom link keeps its accepted behavior: no address list check.
+    menu = admin_client.get(
+        "/api/links/framing", params={"board": "kitchen", "link": "weather"}
+    )
+    assert menu.status_code == 200, menu.text
+    assert menu.json() == {"frames": True}
+    assert asked == ["https://weather.example/"]
+    # The same board link opened from an open tile is gated by the list.
+    tile = admin_client.get(
+        "/api/links/framing", params={"board": "kitchen", "link": "weather", "tile": 1}
+    )
+    assert tile.json() == {"allowed": False}
+    _allow(admin_client, "weather.example")
+    tile_allowed = admin_client.get(
+        "/api/links/framing", params={"board": "kitchen", "link": "weather", "tile": 1}
+    )
+    assert tile_allowed.status_code == 200, tile_allowed.text
+    assert tile_allowed.json() == {"allowed": True, "frames": True}

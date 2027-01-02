@@ -17,5 +17,11 @@
   "admin.roomWindow.preview.changesTitle": "{name}'s board with your changes, not published yet",
   "admin.roomWindow.preview.changes": "With your changes. The screens get them when you publish.",
   "admin.roomWindow.preview.toDesign": "Look and layout in Design",
-  "admin.roomWindow.unsaved": "this room’s tiles and scenes"
+  "admin.roomWindow.unsaved": "this room’s tiles and scenes",
+  "admin.roomWindow.outsidePage": "Opens an outside page",
+  "admin.roomWindow.outsidePageAddress": "Address for {label}",
+  "admin.roomWindow.addOpenTile": "Add a tile that opens a page",
+  "admin.roomWindow.addOpenTileHint": "A tile that opens a page in Home Assistant, an add-on or another site. Give it a name and its address.",
+  "admin.roomWindow.newOpenTile": "Outside page",
+  "admin.roomWindow.fixTiles": "Fix the tile's address before publishing."
 }

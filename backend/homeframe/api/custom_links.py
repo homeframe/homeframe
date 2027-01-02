@@ -1,4 +1,4 @@
-"""Custom links (#339): pages opened full screen from a board's menu.
+"""Custom links (#339): pages opened full screen from a board's tiles.
 
 The links themselves are the board's (`Dashboard.links`,
 models/dashboard.py), saved, published and rolled back with it, and handed
@@ -40,7 +40,7 @@ from homeframe.core.logging import get_logger
 from homeframe.features.gates import feature_on
 from homeframe.ha.errors import HAError, HANotConnected
 from homeframe.ha.urls import is_supervisor
-from homeframe.models.dashboard import LINK_URL_MAX, check_link_url
+from homeframe.models.dashboard import LINK_URL_MAX, canonical_link_url, check_link_url
 
 log = get_logger(__name__)
 
@@ -134,37 +134,115 @@ async def framing_of(url: str, origin: str | None) -> bool | None:
     return answer
 
 
+def _open_tile_urls(dashboard: Any) -> set[str]:
+    """Every outside page an `open` tile on the board names, in the canonical
+    form the screen asks about (dashboard.py `canonical_link_url`). Both the
+    window's tiles and the tablet's handheld tiles are checked."""
+    if dashboard is None:
+        return set()
+    urls: set[str] = set()
+    for page in dashboard.pages:
+        for widget in page.widgets:
+            if not isinstance(widget.config, dict):
+                continue
+            tile_lists = [widget.config.get("tiles")]
+            handheld = widget.config.get("handheld")
+            if isinstance(handheld, dict):
+                tile_lists.append(handheld.get("tiles"))
+            for tiles in tile_lists:
+                if not isinstance(tiles, list):
+                    continue
+                for tile in tiles:
+                    if (
+                        isinstance(tile, dict)
+                        and tile.get("kind") == "open"
+                        and isinstance(tile.get("url"), str)
+                    ):
+                        try:
+                            urls.add(canonical_link_url(tile["url"]))
+                        except ValueError:
+                            continue
+    return urls
+
+
 @router.get("/framing")
 async def link_framing(
     board: str = Query(min_length=1, max_length=64),
-    link: str = Query(min_length=1, max_length=32),
+    link: str | None = Query(default=None, min_length=1, max_length=32),
+    url: str | None = Query(default=None, min_length=1, max_length=2048),
     origin: str | None = Query(default=None, max_length=300),
+    tile: bool = Query(default=False),
     ctx: AppContext = Depends(get_context),
     viewer: User | object = Depends(require_viewer),
 ) -> dict[str, bool | None]:
-    """Whether a board's link may be shown in a frame on `origin` (the asking
-    screen's): `frames` is true, false (the page refuses: the screen says so
-    with its address) or null (it could not be told: the screen shows it)."""
+    """Whether a board's link, or an outside page named by one of its `open`
+    tiles, may be shown in a frame on `origin` (the asking screen's): `frames`
+    is true, false (the page refuses: the screen says so with its address) or
+    null (it could not be told: the screen shows it). A `url` is only checked
+    when one of the board's own open tiles names that address (both compared in
+    canonical form), so the server never reads a page the caller chose.
+
+    A page opened from an open tile (its own `url`, or `tile=1` for a board
+    link its `path` names) must also have its host in the server-owned
+    `allowed_embed_hosts` list: `allowed` says whether it is, before `frames`
+    is asked. Every page opened from a tile is gated by that list; the house
+    menu shows only Homeframe's own pages."""
+    if link is None and url is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Give a link or a url")
+    if link is not None and url is not None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "Give a link or a url, not both"
+        )
     _require_on(ctx)
     if origin is not None and not framing.ORIGIN_RE.match(origin):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not an origin")
     # The published board's, else its draft's (the board editor's preview).
+    boards = (ctx.dashboards.get_published(board), ctx.dashboards.get_draft(board))
+    permissions = getattr(ctx, "permissions", None)
+    policies = permissions.policies_for(caller_of(viewer)) if permissions is not None else None
+    if url is not None:
+        try:
+            wanted = canonical_link_url(url)
+        except ValueError:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link") from None
+        if not any(wanted in _open_tile_urls(found) for found in boards):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
+        # What this caller's screen may not show, it may not ask about either.
+        if permissions is not None and policies:
+            sample = {
+                "pages": [
+                    {
+                        "widgets": [
+                            {"type": "window", "config": {"tiles": [
+                                {"kind": "open", "url": wanted}
+                            ]}}
+                        ]
+                    }
+                ]
+            }
+            shown = permissions.board_for(policies, sample)
+            kept = shown["pages"][0]["widgets"][0]["config"]["tiles"]
+            if not kept or kept[0].get("url") != wanted:
+                raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
+        if not framing.host_listed(wanted, ctx.settings.allowed_embed_hosts_list):
+            return {"allowed": False}
+        return {"allowed": True, "frames": await framing_of(wanted, origin)}
     entry = None
-    for found in (ctx.dashboards.get_published(board), ctx.dashboards.get_draft(board)):
+    for found in boards:
         entry = next((one for one in (found.links if found else []) if one.id == link), None)
         if entry is not None:
             break
     if entry is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
     # What this caller's screen may not show, it may not ask about either.
-    permissions = getattr(ctx, "permissions", None)
-    if permissions is not None:
-        policies = permissions.policies_for(caller_of(viewer))
-        shown = (
-            permissions.board_for(policies, {"links": [entry.model_dump()]}) if policies else None
-        )
-        if shown is not None and not shown.get("links"):
+    if permissions is not None and policies:
+        shown = permissions.board_for(policies, {"links": [entry.model_dump()]})
+        if not shown.get("links"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
+    if tile:
+        if not framing.host_listed(entry.url, ctx.settings.allowed_embed_hosts_list):
+            return {"allowed": False}
+        return {"allowed": True, "frames": await framing_of(entry.url, origin)}
     return {"frames": await framing_of(entry.url, origin)}
 
 

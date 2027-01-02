@@ -658,5 +658,6 @@
   "window.note.lightHold": "ライトを長押しすると明るさを調整できます",
   "confirm.erase": "1文字消す",
   "confirm.clear": "クリア",
-  "confirm.pinPad": "PIN の数字キー"
+  "confirm.pinPad": "PIN の数字キー",
+  "window.menu.air": "空気質"
 }

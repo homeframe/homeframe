@@ -15,17 +15,38 @@
 import { Fragment, useEffect, useRef, useState, type MutableRefObject } from 'react';
 
 import { api, ApiError, type BoardTemplate, type RoomWindowPlan, type RoomWindowPreview, type WindowCandidate } from '../api';
-import { Button, Check, ChipButton, Empty, EmptyState, Input, Note, Select, Status, Table } from './ui/ad';
+import { Button, Check, ChipButton, Empty, EmptyState, Field, Input, Note, Select, Status, Table } from './ui/ad';
 import { useUnsaved } from '../hooks/useUnsavedGuard';
 import { BOARD_TILES, WALL_ROW } from '../../src/core/arrange.js';
+import { LINK_URL_MAX, linkUrlProblem } from '../../src/core/custom-links.js';
 import { DEVICE_DOMAINS, kindsFor } from '../../src/core/device-tiles.js';
 import { isolate } from '../../src/core/format.js';
 import { t } from '../../src/core/i18n.js';
 import { EntityPicker } from './EntityPicker';
 import { DevicePreview, StageStrip, type Stage } from './ui/DevicePreview';
+import { isOn, useFeatures } from './features/useFeatures';
 
-/** `kind`, `kinds`: a device picked from the list (`device:<entity>`), the kind of tile it is and the ones it could be. */
-type Pick = { key: string; label: string; kind?: string; kinds?: string[] };
+/** `kind`, `kinds`: a device picked from the list (`device:<entity>`), the kind of
+ *  tile it is and the ones it could be. `open`, `path`, `icon`, `statusEntity`,
+ *  `url`: an `open` tile, its own state and its outside page (null: none). */
+type Pick = {
+  key: string; label: string; kind?: string; kinds?: string[]; open?: boolean;
+  path?: string; icon?: string; statusEntity?: string; url?: string | null;
+};
+
+/** A candidate as a pick: an `open` tile keeps its own state and outside page. */
+function pickOfCandidate(c: WindowCandidate): Pick {
+  const pick: Pick = { key: c.key, label: c.label };
+  if (c.kind === 'open') {
+    pick.kind = 'open';
+    pick.open = true;
+    pick.url = typeof c.url === 'string' ? c.url : null;
+    if (typeof c.path === 'string') pick.path = c.path;
+    if (typeof c.icon === 'string') pick.icon = c.icon;
+    if (typeof c.status_entity === 'string') pick.statusEntity = c.status_entity;
+  }
+  return pick;
+}
 type Feedback = { tone: 'busy' | 'ok' | 'error'; message: string } | null;
 
 /** A board holds pages of the room's row (core/arrange.js): six to a page, four pages at most. */
@@ -48,6 +69,17 @@ function picksOf(plan: RoomWindowPlan): Pick[] {
       pick.kind = candidate.kind;
       pick.kinds = candidate.kinds?.length ? candidate.kinds : [candidate.kind];
     }
+    if (candidate?.kind === 'open' || tile.path !== undefined || tile.status_entity !== undefined || tile.url !== undefined) {
+      pick.kind = 'open';
+      pick.open = true;
+      pick.url = typeof tile.url === 'string' ? tile.url : (typeof candidate?.url === 'string' ? candidate.url : null);
+      const path = tile.path ?? candidate?.path;
+      const icon = tile.icon ?? candidate?.icon;
+      const status = tile.status_entity ?? candidate?.status_entity;
+      if (typeof path === 'string') pick.path = path;
+      if (typeof icon === 'string') pick.icon = icon;
+      if (typeof status === 'string') pick.statusEntity = status;
+    }
     return pick;
   });
 }
@@ -63,8 +95,21 @@ export function panelShows(panel: RoomWindowPlan['panels'][number], boardId: str
   return t(shown ? 'admin.roomWindow.shows.other' : 'admin.roomWindow.shows.nothing');
 }
 
-/** The pick as the server takes it: a device's tile says its kind. */
-const tilesOf = (picks: Pick[]) => picks.map(({ key, label, kind }) => (key.startsWith(DEVICE) ? { key, label, kind } : { key, label }));
+/** The pick as the server takes it: a device's tile says its kind, an open
+ *  tile its own state and outside page (null removes it). */
+const tilesOf = (picks: Pick[]) => picks.map(({ key, label, kind, open, url, path, icon, statusEntity }) => {
+  if (key.startsWith(DEVICE)) return { key, label, kind };
+  if (open || url !== undefined) {
+    return {
+      key, label,
+      ...(path !== undefined ? { path } : {}),
+      ...(icon !== undefined ? { icon } : {}),
+      ...(statusEntity !== undefined ? { status_entity: statusEntity } : {}),
+      url,
+    };
+  }
+  return { key, label };
+});
 
 function describe(candidate: WindowCandidate | undefined): string {
   if (!candidate) return '';
@@ -92,6 +137,9 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
   const [assign, setAssign] = useState(true);
   const [status, setStatus] = useState<Feedback>(null);
   const [saving, setSaving] = useState(false);
+  const [tried, setTried] = useState(false);
+  const catalog = useFeatures();
+  const linksOn = isOn(catalog, 'custom_links');
   const [templates, setTemplates] = useState<BoardTemplate[]>([]);
   /** The template the current pick came from; its settings go with the publish. */
   const [template, setTemplate] = useState<string | null>(null);
@@ -140,7 +188,10 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [roomId, read]);
 
-  const said = (list: Pick[]) => JSON.stringify(list.map(({ key, label, kind }) => [key, label, kind ?? null]));
+  const said = (list: Pick[]) => JSON.stringify(list.map(({ key, label, kind, url, path, icon, statusEntity }) => [
+    key, label, kind ?? null, url ?? null, path ?? null, icon ?? null, statusEntity ?? null,
+  ]));
+  const urlProblemOf = (pick: Pick) => (pick.open && typeof pick.url === 'string' ? linkUrlProblem(pick.url) : null);
   const dirty = plan !== null && (
     said(picks) !== said(picksOf(plan))
     || JSON.stringify(scenes) !== JSON.stringify(plan.pick.scenes)
@@ -174,6 +225,20 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
   const byKey = new Map(plan.candidates.map((c) => [c.key, c]));
   const unpicked = plan.candidates.filter((c) => !picks.some((p) => p.key === c.key));
 
+  /** A new open tile on the board: its name and address are filled in below. */
+  const addOpenTile = () => setPicks((current) => {
+    if (current.length >= MAX_TILES) return current;
+    let n = 1;
+    while (current.some((pick) => pick.key === `open:${n}`)) n += 1;
+    return [...current, {
+      key: `open:${n}`,
+      label: t('admin.roomWindow.newOpenTile'),
+      kind: 'open',
+      open: true,
+      url: '',
+    }];
+  });
+
   const move = (index: number, by: number) => setPicks((current) => {
     const next = [...current];
     const [item] = next.splice(index, 1);
@@ -183,6 +248,11 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
   });
 
   async function publish() {
+    if (picks.some((pick) => urlProblemOf(pick))) {
+      setTried(true);
+      setStatus({ tone: 'error', message: t('admin.roomWindow.fixTiles') });
+      return;
+    }
     setSaving(true);
     setStatus({ tone: 'busy', message: 'Publishing…' });
     try {
@@ -276,6 +346,40 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
                       setPicks((current) => current.map((p, at) => (at === index ? { ...p, label } : p)));
                     }}
                   />
+                  {pick.open && linksOn ? (
+                    <div className="mt-2xs grid gap-2xs">
+                      <Check
+                        label={t('admin.roomWindow.outsidePage')}
+                        checked={pick.url != null}
+                        onChange={(event) => {
+                          const url = event.target.checked ? '' : null;
+                          setPicks((current) => current.map((p, at) => (at === index ? { ...p, url } : p)));
+                        }}
+                      />
+                      {pick.url != null ? (
+                        <Field
+                          label={t('admin.roomWindow.outsidePageAddress', { label: isolate(pick.label) })}
+                          error={tried && urlProblemOf(pick) ? t(`admin.customLinks.bad.${urlProblemOf(pick)}`) : undefined}
+                        >
+                          <Input
+                            mono
+                            type="url"
+                            inputMode="url"
+                            autoCapitalize="off"
+                            spellCheck={false}
+                            dir="ltr"
+                            value={pick.url}
+                            maxLength={LINK_URL_MAX}
+                            placeholder="https://"
+                            onChange={(event) => {
+                              const url = event.target.value;
+                              setPicks((current) => current.map((p, at) => (at === index ? { ...p, url } : p)));
+                            }}
+                          />
+                        </Field>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </td>
                 <td className="hda-dim hda-small">
                   {(pick.kinds?.length ?? 0) > 1 ? (
@@ -314,7 +418,7 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
               key={c.key}
               disabled={picks.length >= MAX_TILES}
               title={describe(c)}
-              onClick={() => setPicks((current) => [...current, { key: c.key, label: c.label }])}
+              onClick={() => setPicks((current) => [...current, pickOfCandidate(c)])}
             >
               + <bdi>{c.label}</bdi>
             </ChipButton>
@@ -341,6 +445,17 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
         />
         <span className="hda-dim hda-small">{t('admin.roomWindow.addDeviceHint')}</span>
       </div>
+
+      {linksOn && (
+        <div className="grid gap-2xs">
+          <div>
+            <Button onClick={addOpenTile} disabled={picks.length >= MAX_TILES}>
+              {t('admin.roomWindow.addOpenTile')}
+            </Button>
+          </div>
+          <span className="hda-dim hda-small">{t('admin.roomWindow.addOpenTileHint')}</span>
+        </div>
+      )}
 
       <h4 className="mt-xs mb-0 font-semibold">Scenes</h4>
       {plan.scenes.length === 0 ? <Empty nothingToDo>This room has no scenes in Home Assistant.</Empty> : (

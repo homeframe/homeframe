@@ -20,9 +20,20 @@ At least one of these in Home Assistant:
 1. In the admin, open **Settings**, then **Calendars & weather**, and find **Air, pollen and UV**.
 2. Tick **Show air, pollen and UV on the screens**.
 3. Check the list under **Sensors**: it shows what Homeframe found, each with its reading now.
-4. Choose **Save**.
+4. Choose **Save**. The screens reload on their own.
 
-You can also turn it on under **Features** (**Air quality, pollen and UV**).
+You can also turn it on under **Features** (**Air quality, pollen and UV**). If the feature is not listed there, switch on **Show beta features** or search for it in **Find a feature**.
+
+## The Air quality screen
+
+While the feature is on, the screen's menu (⋮) has an **Air quality** item (Luftkvalitet in Swedish). It opens Homeframe's own air quality screen, with four readings on one page:
+
+- **Outdoor air** — its band and the US AQI, for example **Good · AQI 42**.
+- **Pollen** — its level word, from **None** to **Very high**.
+- **UV** — its band and the UV index, for example **High · UV 6**.
+- **Indoor air** — the worst room's band, AQI and room name, for example **Moderate · AQI 65 · Kitchen**. If there is no room name, it shows the band and AQI alone.
+
+What each reading means follows the bands above and the household's limits. When the air outside is bad, the pollen is high or the UV is strong, the screen says the same line as the glance. When a reading is missing right now, it says **No reading right now**, and the other readings still show. **Back** returns to the menu or screen you came from; Back again returns to your board as you left it. The screen follows the switch: turn the feature off and the item leaves the menu.
 
 ## How Homeframe finds your sensors
 
@@ -90,4 +101,4 @@ It clears by itself when the air is better again. If you dismiss it, it does not
 
 ## Turn it off
 
-Untick **Show air, pollen and UV on the screens** and choose **Save**, or turn it off under **Features**. Your sensors and levels are kept for when you turn it back on.
+Untick **Show air, pollen and UV on the screens** and choose **Save**, or turn it off under **Features**. The screens reload on their own. The **Air quality** item leaves the menu. Your sensors and levels are kept for when you turn it back on.

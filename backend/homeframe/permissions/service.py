@@ -1138,6 +1138,7 @@ class Permissions:
         # (permissions/boards.py): not a lock, the alarm, a garage door, a
         # gate or a door, on any board.
         # One a live, confirmed grant names (#126) is shown, as it is used.
+        kid = any(policy.profile == "kid" for policy in policies)
         guest = any(policy.profile == "guest" for policy in policies)
         from homeframe.permissions.boards import doors_granted
 
@@ -1193,6 +1194,14 @@ class Permissions:
                 for key, value in list(config.items()):
                     if key != "locks":
                         config[key] = _without(value, gone)
+                # An open tile's outside page is a link Homeframe cannot see into:
+                # a Kid or Guest screen does not get it unless the household later
+                # adds a box like a custom link's.
+                if widget.get("type") == "window" and (kid or guest):
+                    _drop_open_tile_urls(config.get("tiles"))
+                    handheld = config.get("handheld")
+                    if isinstance(handheld, dict):
+                        _drop_open_tile_urls(handheld.get("tiles"))
                 if guest:
                     widget["config"] = _unnamed(config, gone)
         for key in ("ambient", "chrome"):
@@ -1201,8 +1210,6 @@ class Permissions:
         # Custom links (#339) open pages Homeframe cannot see into: a Kid or
         # Guest screen shows only the ones the household ticked for it.
         if out.get("links"):
-            kid = any(policy.profile == "kid" for policy in policies)
-            guest = any(policy.profile == "guest" for policy in policies)
             out["links"] = [
                 link for link in out["links"]
                 if isinstance(link, dict)
@@ -1361,6 +1368,15 @@ def _unnamed(value: Any, gone: Any, depth: int = 0) -> Any:
     if isinstance(value, list):
         return [_unnamed(item, gone, depth + 1) for item in value]
     return value
+
+
+def _drop_open_tile_urls(tiles: Any) -> None:
+    """Remove the outside page from an `open` tile (Kid and Guest screens)."""
+    if not isinstance(tiles, list):
+        return
+    for tile in tiles:
+        if isinstance(tile, dict) and tile.get("kind") == "open":
+            tile.pop("url", None)
 
 
 def _without(value: Any, gone: Any, depth: int = 0) -> Any:

@@ -45,12 +45,14 @@ from homeframe.ha.cameras import frigate_twin, house_cameras
 from homeframe.hdhomerun.service import hdhomerun_of
 from homeframe.models.dashboard import (
     ENTITY_ID_RE,
+    LINK_URL_MAX,
     MAX_BOARD_TILES,
     MAX_TILES,
     Background,
     Dashboard,
     Page,
     WidgetInstance,
+    canonical_link_url,
     collect_entity_ids,
 )
 from homeframe.models.panel import Room
@@ -222,6 +224,8 @@ async def _has_energy(ctx: AppContext) -> bool:
 
 #: A device picked from the list, not one of the room's own candidates.
 DEVICE_PREFIX = "device:"
+#: A new open tile from the tile editor, before the board has one.
+OPEN_PREFIX = "open:"
 
 
 def device_candidate(
@@ -365,6 +369,14 @@ def _keep_unmatched(
             # An `open` tile's part of the wall (a first board's shopping list):
             # without it, a republish kept a tile that opened nothing.
             path=tile.get("path") if isinstance(tile.get("path"), str) else None,
+            # An `open` tile's outside page, kept when the room's tiles are made again.
+            url=tile.get("url") if isinstance(tile.get("url"), str) else None,
+            status_entity=(
+                tile.get("status_entity")
+                if isinstance(tile.get("status_entity"), str)
+                else None
+            ),
+            icon=tile.get("icon") if isinstance(tile.get("icon"), str) else None,
         )
         plan["_objects"].append(kept)
         plan["candidates"].append(kept.to_dict())
@@ -398,6 +410,16 @@ def _matches(candidate: dict[str, Any], tile: dict[str, Any]) -> bool:
         return bool(
             set(candidate.get("entities", [])) & set(tile.get("entities") or [tile.get("entity")])
         )
+    if kind == "open":
+        # Two open tiles on one board (two board links, two outside pages) are
+        # two tiles: they are told apart by what they open and their label, not
+        # by an entity neither of them has.
+        label = str(tile.get("label") or tile.get("entity") or "Tile")
+        return (
+            candidate.get("path") == tile.get("path")
+            and candidate.get("url") == tile.get("url")
+            and candidate.get("label") == label
+        )
     return candidate.get("entity") == tile.get("entity")
 
 
@@ -418,7 +440,15 @@ def _pick_from(
                 None,
             )
             if match:
-                picks.append({"key": match["key"], "label": tile.get("label")})
+                picked = {"key": match["key"], "label": tile.get("label")}
+                if match.get("kind") == "open":
+                    # The tile's own state travels with the pick: the editor
+                    # shows it, and a save keeps it even when the board no
+                    # longer holds the tile.
+                    for name in ("path", "icon", "status_entity", "url"):
+                        if isinstance(tile.get(name), str):
+                            picked[name] = tile[name]
+                picks.append(picked)
             else:
                 unmatched.append(tile.get("label") or tile.get("entity") or tile.get("kind"))
         if picks:
@@ -519,6 +549,12 @@ class TilePick(BaseModel):
     # A device picked from the list (`key` is `device:<entity>`): which kind of
     # tile it is (core/device_tiles.py); none, the one it suits best.
     kind: str | None = Field(default=None, max_length=16)
+    # An `open` tile's own state; absent leaves it as it was, null clears it.
+    path: str | None = Field(default=None, max_length=255)
+    icon: str | None = Field(default=None, max_length=64)
+    status_entity: str | None = Field(default=None, max_length=255)
+    # An `open` tile's outside page; null removes it, absent leaves it as it was.
+    url: str | None = Field(default=None, max_length=LINK_URL_MAX)
 
 
 class WindowPick(BaseModel):
@@ -713,6 +749,47 @@ async def compose_board(
             plan["_objects"].remove(have)
         plan["_objects"].append(made)
         objects[made.key] = made
+    # An `open` tile as the tile editor saved it: its own state travels with
+    # the pick. A sent value is kept (the url checked and canonical), null
+    # clears it, and a pick the board no longer explains is rebuilt from what
+    # the editor saw rather than dropped.
+    for pick in tiles:
+        sent = [
+            field
+            for field in ("path", "icon", "status_entity", "url")
+            if field in pick.model_fields_set
+        ]
+        new_open = pick.key.startswith(OPEN_PREFIX)
+        if not sent and not new_open:
+            continue
+        candidate = objects.get(pick.key)
+        if candidate is not None and candidate.kind != "open":
+            if pick.url is not None:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT,
+                    "Only an open tile can open an outside page",
+                )
+            continue
+        if candidate is None:
+            if not new_open and not any(getattr(pick, field) is not None for field in sent):
+                continue
+            candidate = Candidate(key=pick.key, kind="open", label=pick.label or "Open")
+            plan["_objects"].append(candidate)
+            objects[pick.key] = candidate
+        if "url" in sent:
+            if pick.url is None:
+                candidate.url = None
+            else:
+                try:
+                    candidate.url = canonical_link_url(pick.url)
+                except ValueError as exc:
+                    raise HTTPException(
+                        status.HTTP_422_UNPROCESSABLE_CONTENT, f"Open tile url: {exc}"
+                    ) from exc
+        for field in ("path", "icon", "status_entity"):
+            if field in sent:
+                value = getattr(pick, field)
+                setattr(candidate, field, value if isinstance(value, str) and value else None)
     scenes_by_id = {s["entity"]: s for s in plan["scenes"]}
     # When it is night here (a bedroom: from drowsy on): the template chosen, else the one
     # the room's name suggests ("Bedroom", "Primary suite").

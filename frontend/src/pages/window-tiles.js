@@ -96,10 +96,10 @@ function sensorValue(s, entityId = '') {
  * with the tile's own icon. Compact: the tile still opens what its own control
  * opens.
  */
-function statusValue(tile, s, entityId) {
+function statusValue(tile, s, entityId, fallback = '—') {
   const compact = true;
   const own = tile.icon ?? TILE_ICON[tile.kind] ?? 'sensor';
-  if (!s || s.state === 'unavailable' || s.state === 'unknown') return { value: '—', compact, icon: own };
+  if (!s || s.state === 'unavailable' || s.state === 'unknown') return { value: fallback, compact, icon: own };
   if (String(entityId).startsWith('weather.')) {
     const temp = s.attributes?.temperature;
     const value = temp !== undefined && temp !== null && Number.isFinite(Number(temp)) ? `${Math.round(temp)}°` : '';
@@ -333,9 +333,11 @@ export function tileValue(tile, states, ctx = {}) {
     }
     case 'page':
       return { value: tile.value ?? tr('window.tile.openPage') };
-    case 'open':
-      if (tile.status_entity) return statusValue(tile, states?.[tile.status_entity], tile.status_entity);
-      return { value: tile.value ?? tr('window.tile.openPage') };
+    case 'open': {
+      const fallback = tile.value ?? tr('window.tile.openPage');
+      if (tile.status_entity) return statusValue(tile, states?.[tile.status_entity], tile.status_entity, fallback);
+      return { value: fallback };
+    }
     case 'messages': {
       // How many messages wait for this screen (window-messages.js).
       const count = Number(ctx.messages) || 0;

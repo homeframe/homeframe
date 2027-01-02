@@ -658,5 +658,6 @@
   "window.note.lightHold": "長按燈可調整亮度",
   "confirm.erase": "刪除",
   "confirm.clear": "清除",
-  "confirm.pinPad": "PIN 數字鍵盤"
+  "confirm.pinPad": "PIN 數字鍵盤",
+  "window.menu.air": "空氣品質"
 }

@@ -52,6 +52,7 @@ export const deviceSheetsPart = lazyPart('device sheets', () => import('./window
 const DEVICE_DOMAINS = new Set(['vacuum', 'alarm_control_panel']);
 import { createWindowNav } from './window-nav.js';
 import { needsHouse } from '../core/health.js';
+import { featureOn } from '../core/features.js';
 import { sheetGate, sheetNotice } from './window-away.js';
 
 /** The next frame, or a timer where there are none. */
@@ -153,8 +154,17 @@ export function installOpen(w) {
       return;
     }
     if (tile.kind === 'open') {
-      // A part of the wall's own, as the menu opens it ("shopping").
-      if (tile.path) w.openPath?.(tile.path);
+      // An outside page on the tile itself: the same full-screen viewer a board
+      // link opens, with no board link or menu entry. While custom links are
+      // off the server leaves the url out, and the tile opens its own part of
+      // the wall as before ("shopping").
+      if (tile.url && featureOn('custom_links')) {
+        w.openLink?.({ label: tile.label ?? '', url: tile.url }, { fromTile: true });
+        return;
+      }
+      // A board link opened from a tile is gated by the address list too; other
+      // parts of the wall ignore the option.
+      if (tile.path) w.openPath?.(tile.path, { fromTile: true, title: tile.label });
       return;
     }
     if (tile.kind === 'messages') {

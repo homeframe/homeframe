@@ -707,14 +707,8 @@
   "air.outside.pollen": "Mycket pollen ute i dag",
   "chores.screen.paused": "{what} · pausad",
   "chores.internet.counting": "Räknar nu: {device}",
-  "link.opening": "Öppnar sidan",
-  "link.frame": "{name}, en sida från en annan webbplats",
-  "link.refused.title": "Den här sidan kan inte visas här",
-  "link.refused.why": "Sidan låter bara sina egna sidor visa den. Öppna den i en webbläsare på en telefon eller dator, eller ändra inställningarna på sidan så att andra sidor får visa den.",
-  "link.address": "Adress",
-  "link.haName": "Home Assistant",
-  "link.refused.help": "Hjälp: Länkar säger vad du ska ändra för en {app}-sida.",
   "confirm.erase": "Radera",
   "confirm.clear": "Rensa",
-  "confirm.pinPad": "Sifferknappar för PIN"
+  "confirm.pinPad": "Sifferknappar för PIN",
+  "window.menu.air": "Luftkvalitet"
 }

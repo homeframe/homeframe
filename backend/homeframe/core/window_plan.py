@@ -58,6 +58,11 @@ class Candidate:
     picked: bool = False
     # A part of the wall's own an `open` tile opens ("shopping"), kept as it was.
     path: str | None = None
+    # An outside page an `open` tile opens directly, kept as it was.
+    url: str | None = None
+    # An `open` tile's live status entity and picture, kept as they were.
+    status_entity: str | None = None
+    icon: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -82,6 +87,12 @@ class Candidate:
             tile["picked"] = True
         if self.path:
             tile["path"] = self.path
+        if self.url:
+            tile["url"] = self.url
+        if self.status_entity:
+            tile["status_entity"] = self.status_entity
+        if self.icon:
+            tile["icon"] = self.icon
         return tile
 
 

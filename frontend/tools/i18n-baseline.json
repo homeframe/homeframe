@@ -1,5 +1,5 @@
 {
- "total": 1477,
+ "total": 1476,
  "files": {
   "admin/api/http.ts": 3,
   "admin/App.tsx": 5,
@@ -23,7 +23,7 @@
   "admin/components/HouseTrips.tsx": 17,
   "admin/components/Ignored.tsx": 13,
   "admin/components/NamedRow.tsx": 1,
-  "admin/components/Network.tsx": 33,
+  "admin/components/Network.tsx": 32,
   "admin/components/PanelConsole.tsx": 3,
   "admin/components/Panels.tsx": 1,
   "admin/components/pc/PcPaths.tsx": 30,

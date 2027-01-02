@@ -49,7 +49,7 @@ function Harness({ start = [], spy }: { start?: CustomLink[]; spy: (links: Custo
 }
 
 const last = (spy: ReturnType<typeof vi.fn>) => spy.mock.calls.at(-1)![0] as CustomLink[];
-const rows = () => within(screen.getByRole('list', { name: 'Links in the menu' })).getAllByRole('listitem');
+const rows = () => within(screen.getByRole('list', { name: 'Links on this board' })).getAllByRole('listitem');
 
 beforeEach(() => {
   vi.clearAllMocks();

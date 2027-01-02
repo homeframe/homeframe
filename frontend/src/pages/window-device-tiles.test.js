@@ -7,6 +7,7 @@ import { pinClock } from '../../test-clock.js';
 import { tileValue } from './window-tiles.js';
 import { PAGE_RETURN_MS, SWIPE_PX } from './window-pages.js';
 import { alarmSheet, vacuumSheet } from './window-device-sheets.js';
+import { formatMoney } from '../widgets/energy.js';
 
 /* Tiles for any device (core/device-tiles.js), quiet until it matters, and a
  * board with more tiles than its row: a second page, a swipe away. */
@@ -74,7 +75,9 @@ describe('what each kind of tile says', () => {
 
   it('energy: today’s use and cost, as the energy card says them', () => {
     const summary = { configured: true, consumption: { today: 12.44, week: 80, unit: 'kWh' }, cost: { today: 3.1, week: 20, currency: 'USD' } };
-    expect(tileValue({ kind: 'energy' }, {}, { energy: summary })).toEqual({ value: '12.4', unit: ' kWh · $3.10' });
+    // The cost takes the machine's money format ($3.10 on en-US, US$3.10 on en-GB).
+    const money = formatMoney(3.1, 'USD');
+    expect(tileValue({ kind: 'energy' }, {}, { energy: summary })).toEqual({ value: '12.4', unit: ` kWh · ${money}` });
     expect(tileValue({ kind: 'energy' }, {}, { energy: { configured: false } })).toEqual({ value: 'Not set up' });
     expect(tileValue({ kind: 'energy' }, {}, { energy: null })).toEqual({ value: '—' });
   });

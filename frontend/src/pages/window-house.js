@@ -22,7 +22,9 @@ export const calendarPart = lazyPart('calendar', () => import('./window-calendar
 
 /* The weather and people sheets (window-house-sheets.js), on demand too (#321):
  * opened by a person from the house menu, fetched ahead in idle time. */
-export const houseSheetsPart = lazyPart('weather and people', () => import('./window-house-sheets.js'));
+export const houseSheetsPart = lazyPart('weather and people', () => import('./window-house-sheets.js')
+  // Its words with it, in this screen's language (ondemand.json).
+  .then(async (module) => { await module.ready(); return module; }));
 
 /* The event editor (window-event.js) is code loaded on demand (issue 75): it is
  * opened by a person, from a calendar sheet, and most screens never are. Fetched

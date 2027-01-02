@@ -362,6 +362,52 @@ def notices(
     return out
 
 
+def screen_readings(
+    readings: Iterable[Reading], limits: Limits, *, daylight: bool = True
+) -> dict[str, Any]:
+    """The current reading for each group of the air quality screen: outdoor
+    air, pollen, UV and indoor air, each with its value and band, or None when
+    the house has no reading for it; and the notices now from the household's
+    limits (`notices`)."""
+    readings = list(readings)
+
+    def worst(measures: tuple[str, ...], outdoor: bool) -> Reading | None:
+        found = [
+            r for r in readings if r.sensor.measure in measures and r.sensor.outdoor == outdoor
+        ]
+        return max(found, key=lambda r: r.value, default=None)
+
+    def aqi_group(reading: Reading | None) -> dict[str, Any] | None:
+        if reading is None:
+            return None
+        out: dict[str, Any] = {"aqi": round(reading.value), "band": aqi_band(reading.value)}
+        if not reading.sensor.outdoor and reading.sensor.room:
+            out["room"] = reading.sensor.room
+        return out
+
+    pollen = max(
+        (r for r in readings if r.sensor.measure == "pollen"), key=lambda r: r.value, default=None
+    )
+    uv = max((r for r in readings if r.sensor.measure == "uv"), key=lambda r: r.value, default=None)
+    return {
+        "outdoor": aqi_group(worst(("aqi", "pm25"), True)),
+        "indoor": aqi_group(worst(("aqi", "pm25"), False)),
+        "pollen": (
+            None
+            if pollen is None
+            else {
+                "value": int(pollen.value),
+                "band": POLLEN_LEVELS[int(pollen.value)],
+                "pollen": pollen_kind(pollen.sensor.entity_id, pollen.sensor.name),
+            }
+        ),
+        "uv": None
+        if uv is None
+        else {"value": round(uv.value, 1), "band": uv_band(uv.value)},
+        "notices": notices(readings, limits, daylight=daylight),
+    }
+
+
 #: A kid's screen's "outside today" (#371), from the day's lines: play inside
 #: (bad air outside), a hat and sunscreen (strong sun), or lots of pollen.
 OUTSIDE_HINTS = (("outdoor", "inside"), ("uv", "sun"), ("pollen", "pollen"))

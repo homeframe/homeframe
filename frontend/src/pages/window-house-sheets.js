@@ -11,8 +11,15 @@ import { conditionLabel, weatherIcon } from '../core/weather.js';
 import { alertDetails, alertsOf, healthLevelsOf, levelsDetails } from '../core/weather-alerts.js';
 import { faceCircle, hasNumber, row, rowLevel, rowName, rowOpen, rows, section } from './window-parts.js';
 import { formatLocale, t } from '../core/i18n.js';
+import { ondemandWords } from '../core/ondemand-words.js';
 import { gameLine } from '../core/games.js';
+import { airText } from './window-air.js';
 import { DAY_MS, midnight } from './window-house.js';
+
+/** The words of the air quality screen (i18n/<tag>/ondemand.json), in this screen's language. */
+export function ready() {
+  return ondemandWords();
+}
 
 /** "Today", "Tomorrow", "Friday 30 Oct". */
 export function dayName(day, now = new Date()) {
@@ -98,6 +105,39 @@ export function weatherSheet(weatherId, forecast, dayLine, openDay = null) {
     }));
   };
   return { title: 'Weather', icon: 'weather', wide: true, sections: [now, official, days, levelsPart], paint };
+}
+
+/** The air quality screen (backend air/levels.py `screen_readings`, api/air.py
+ *  `GET /api/air/readings`): outdoor air, pollen, UV and indoor air, each with
+ *  its value and what it means, or that the reading is missing right now. */
+export function airSheet(data) {
+  const noticeOf = (kind) => (Array.isArray(data?.notices) ? data.notices.find((n) => n?.kind === kind) : null);
+  const said = (kind, reading, words) => {
+    if (!reading) return t('air.screen.missing');
+    const notice = noticeOf(kind);
+    const line = notice ? airText(notice) : '';
+    return line || words(reading);
+  };
+  const aqiWords = (reading) => t('air.screen.aqi', {
+    band: t(`air.screen.aqiBand.${reading.band ?? 'good'}`), aqi: Number(reading.aqi) || 0,
+  });
+  const rowsOf = [
+    ['outdoor', t('air.screen.outdoor'), data?.outdoor, aqiWords],
+    ['pollen', t('air.screen.pollen'), data?.pollen,
+      (reading) => t(`air.screen.pollenBand.${reading.band ?? 'none'}`)],
+    ['uv', t('air.screen.uv'), data?.uv,
+      (reading) => t('air.screen.uvValue', { band: t(`air.screen.uvBand.${reading.band ?? 'low'}`), uv: Number(reading.value) || 0 })],
+    ['indoor', t('air.screen.indoor'), data?.indoor,
+      (reading) => (reading.room
+        ? t('air.screen.aqiRoom', { band: t(`air.screen.aqiBand.${reading.band ?? 'good'}`), aqi: Number(reading.aqi) || 0, room: isolate(reading.room) })
+        : aqiWords(reading))],
+  ];
+  const list = rows(rowsOf.map(([kind, label, reading, words]) => {
+    const level = rowLevel();
+    level.textContent = said(kind, reading, words);
+    return row([rowName(label), level], ['hd-win__row--solo']);
+  }));
+  return { title: t('window.menu.air'), icon: 'leaf', wide: true, sections: [list], paint: () => {} };
 }
 
 /** "Home since 3:12 PM", "Away", "At Work since 9:02 AM". */

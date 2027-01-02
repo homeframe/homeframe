@@ -17,5 +17,11 @@
   "admin.roomWindow.preview.changesTitle": "Das Board von {name} mit deinen Änderungen, noch nicht veröffentlicht",
   "admin.roomWindow.preview.changes": "Mit deinen Änderungen. Die Bildschirme bekommen sie, wenn du veröffentlichst.",
   "admin.roomWindow.preview.toDesign": "Aussehen und Layout unter Design",
-  "admin.roomWindow.unsaved": "die Kacheln und Szenen dieses Raums"
+  "admin.roomWindow.unsaved": "die Kacheln und Szenen dieses Raums",
+  "admin.roomWindow.outsidePage": "Öffnet eine externe Seite",
+  "admin.roomWindow.outsidePageAddress": "Adresse für {label}",
+  "admin.roomWindow.addOpenTile": "Kachel hinzufügen, die eine Seite öffnet",
+  "admin.roomWindow.addOpenTileHint": "Eine Kachel, die eine Seite in Home Assistant, einem Add-on oder einer anderen Website öffnet. Gib ihr einen Namen und eine Adresse.",
+  "admin.roomWindow.newOpenTile": "Externe Seite",
+  "admin.roomWindow.fixTiles": "Korrigiere die Adresse der Kachel, bevor du veröffentlichst."
 }

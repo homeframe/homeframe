@@ -693,14 +693,7 @@
   "air.outside.pollen": "Lots of pollen outside today",
   "chores.screen.paused": "{what} · paused",
   "chores.internet.counting": "Counting now: {device}",
-  "link.opening": "Opening the page",
-  "link.frame": "{name}, a page from another site",
-  "link.refused.title": "This page can't be shown here",
-  "link.refused.why": "The site only lets its own pages show it. Open it in a browser on a phone or a computer, or change the site's settings so other pages may show it.",
-  "link.address": "Address",
-  "link.haName": "Home Assistant",
   "web.failed": "The page isn't answering. It tries again in a while.",
-  "link.refused.help": "Help: Custom links says what to change for a {app} page.",
   "window.tile.messagesNone": "None",
   "window.tile.messagesNote": "No messages right now. Messages sent from the admin or a phone show here.",
   "window.tile.notSetUp": "Not set up",
@@ -720,5 +713,6 @@
   "confirm.clear": "Clear",
   "confirm.pinPad": "PIN number pad",
   "guestStay.menu": "Guest staying",
-  "guestStay.menuOn": "Guest staying · on"
+  "guestStay.menuOn": "Guest staying · on",
+  "window.menu.air": "Air quality"
 }

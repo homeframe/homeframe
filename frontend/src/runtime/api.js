@@ -603,6 +603,22 @@ export function createApi() {
     },
 
     /**
+     * The air quality screen's readings (backend air/levels.py `screen_readings`):
+     * outdoor air, pollen, UV and indoor air, each with its value and band or
+     * null when missing, and the notices now; null with the feature off or when
+     * it cannot be read.
+     */
+    async airReadings() {
+      if (!featureOn('air_quality')) return null;
+      try {
+        const body = await getJson('/api/air/readings');
+        return body && typeof body === 'object' ? body : null;
+      } catch {
+        return null;
+      }
+    },
+
+    /**
      * Packages as the screens say them now (backend deliveries/service.py `view`):
      * `{ on, today, delivered, delivered_count, on_the_way, porch }`, or null
      * with the feature off or when it cannot be read.
@@ -871,8 +887,8 @@ export function createApi() {
     dinnerReady: () => postJson('/api/moments/dinner', {}),
     /* A Guest screen's Wi-Fi card (backend api/moments.py). */
     wifi: () => getJson('/api/moments/wifi', {}, 10_000),
-    /** Whether a board's custom link may be shown in a frame here (#339, backend api/custom_links.py). */
-    linkFraming: (board, link, origin) => getJson('/api/links/framing', { board, link, origin }, 6_000),
+    /** Whether a board's custom link, or an open tile's outside page, may be shown in a frame here (#339, backend api/custom_links.py). */
+    linkFraming: (board, link, origin, url, tile) => getJson('/api/links/framing', link ? { board, link, origin, ...(tile ? { tile: 1 } : {}) } : { board, url, origin }, 6_000),
     /** A quick reply at the door (#211): the ring's `door.replies[reply]`, said at its speaker. */
     intercomDoorReply: (id, reply) => postJson(`/api/intercom/calls/${encodeURIComponent(id)}/door-reply`, { reply }),
     intercomAction: (id, action) => postJson(`/api/intercom/calls/${encodeURIComponent(id)}/${action}`, {}),

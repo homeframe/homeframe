@@ -364,6 +364,79 @@ def test_the_wall_hears_the_air_now_and_the_brief_the_day(monkeypatch: pytest.Mo
     assert asyncio.run(air.for_brief()) == []
 
 
+def test_the_screen_shows_the_four_groups_or_which_one_is_missing() -> None:
+    readings = [
+        Reading(Sensor("sensor.airnow_aqi", "aqi", True), 162.0),
+        Reading(Sensor("sensor.kitchen_pm25", "pm25", False, room="Kitchen"), 154.0),
+        Reading(Sensor("sensor.grass_pollen", "pollen", True, name="Grass pollen"), 4.0),
+        Reading(Sensor("sensor.current_uv_index", "uv", True), 6.5),
+    ]
+    view = levels.screen_readings(readings, Limits())
+    assert view == {
+        "outdoor": {"aqi": 162, "band": "unhealthy"},
+        "indoor": {"aqi": 154, "band": "unhealthy", "room": "Kitchen"},
+        "pollen": {"value": 4, "band": "high", "pollen": "grass"},
+        "uv": {"value": 6.5, "band": "high"},
+        "notices": [
+            {"kind": "outdoor", "band": "unhealthy", "aqi": 162},
+            {"kind": "indoor", "band": "unhealthy", "aqi": 154, "room": "Kitchen"},
+            {"kind": "pollen", "band": "high", "pollen": "grass"},
+            {"kind": "uv", "band": "high", "uv": 6},
+        ],
+    }
+    # One reading: the other groups are missing, not an error.
+    only_pollen = levels.screen_readings(
+        [Reading(Sensor("sensor.pollen", "pollen", True), 2.0)], Limits()
+    )
+    assert only_pollen == {
+        "outdoor": None,
+        "indoor": None,
+        "pollen": {"value": 2, "band": "low", "pollen": ""},
+        "uv": None,
+        "notices": [],
+    }
+    # The household's limits decide the notices, and daylight keeps UV out at night.
+    view = levels.screen_readings(
+        [Reading(Sensor("sensor.outdoor_aqi", "aqi", True), 120.0)],
+        Limits(outdoor_aqi=151),
+    )
+    assert view["outdoor"] == {"aqi": 120, "band": "sensitive"}
+    assert view["notices"] == []
+    assert levels.screen_readings(
+        [Reading(Sensor("sensor.current_uv_index", "uv", True), 9.0)],
+        Limits(),
+        daylight=False,
+    )["notices"] == []
+
+
+def test_the_service_serves_the_screen_and_is_off_with_the_feature(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    states = {
+        "sensor.airnow_aqi": {"state": "40"},
+        "sensor.kitchen_pm25": {"state": "60", "attributes": {"unit_of_measurement": "µg/m³"}},
+        "sensor.current_uv_index": {"state": "1"},
+        "sun.sun": {"state": "above_horizon"},
+    }
+    air, _ = _service(monkeypatch, states)
+    view = asyncio.run(air.screen())
+    assert view["on"] is True
+    assert view["outdoor"] == {"aqi": 40, "band": "good"}
+    assert view["indoor"] == {"aqi": 154, "band": "unhealthy", "room": "Kitchen"}
+    assert view["uv"] == {"value": 1.0, "band": "low"}
+    assert view["pollen"] is None
+    assert [n["kind"] for n in view["notices"]] == ["indoor"]
+    off, _ = _service(monkeypatch, states, on=False)
+    assert asyncio.run(off.screen()) == {
+        "on": False,
+        "outdoor": None,
+        "pollen": None,
+        "uv": None,
+        "indoor": None,
+        "notices": [],
+    }
+
+
 def test_off_says_nothing_and_holds_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     air, ctx = _service(monkeypatch, {"sensor.airnow_aqi": {"state": "250"}}, on=False)
     assert asyncio.run(air.now()) == []

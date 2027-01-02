@@ -292,7 +292,7 @@ Add tiles other people wrote to a board. Each one runs in a sandbox, sees only t
 
 ### Custom links (`custom_links`)
 
-Add links to a board's menu: a Home Assistant app's own page or any site, opened full screen with a close button in the corner. Kid and Guest screens show only the links you choose for them.
+Add outside pages to a board's open tiles: a Home Assistant app's own page or any site, opened full screen with a close button in the corner. The menu is unchanged and shows only Homeframe's own pages. Kid and Guest screens show only the links you choose for them.
 
 - **Tier:** Optional · **Shows on:** wall, tablet, phone
 - **Without Home Assistant:** Works fully
@@ -571,7 +571,7 @@ Pick the weekday the trash goes out, with recycling every week or every other we
 
 ### Air quality, pollen and UV (`air_quality`)
 
-A calm line on the screens only when it matters (bad air, high pollen, strong sun, a stuffy, damp or dry room), the day's in the morning brief, and an alert you can turn on when the air turns bad. Off until you turn it on.
+A calm line on the screens only when it matters (bad air, high pollen, strong sun, a stuffy, damp or dry room), the day's in the morning brief, an alert you can turn on when the air turns bad, and an Air quality screen in the menu with the outdoor air, pollen, UV and indoor air readings. Off until you turn it on.
 
 - **Tier:** Optional · **Shows on:** wall, tablet, phone, tv
 - **Without Home Assistant:** Needs Home Assistant

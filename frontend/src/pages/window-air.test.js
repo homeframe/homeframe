@@ -3,10 +3,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { getLocale, registerCatalog, setLocale } from '../core/i18n.js';
 import german from '../i18n/de/screens.json';
+import germanOnDemand from '../i18n/de/ondemand.json';
 import arabic from '../i18n/ar/screens.json';
+import arabicOnDemand from '../i18n/ar/ondemand.json';
 import japanese from '../i18n/ja/screens.json';
+import japaneseOnDemand from '../i18n/ja/ondemand.json';
 import chinese from '../i18n/zh/screens.json';
+import chineseOnDemand from '../i18n/zh/ondemand.json';
 import traditional from '../i18n/zh-Hant/screens.json';
+import traditionalOnDemand from '../i18n/zh-Hant/ondemand.json';
 import { airLines, airText } from './window-air.js';
 import { installGlance } from './window-glance.js';
 
@@ -84,23 +89,26 @@ describe('the leftovers (#371)', () => {
   });
 
   it('has the words in every language, not English', async () => {
-    const keys = Object.keys(german).filter((k) => k.startsWith('air.'));
-    expect(keys).toHaveLength(19);
-    for (const catalog of [arabic, japanese, chinese, traditional]) {
+    const merged = (screens, onDemand) => ({ ...screens, ...onDemand });
+    const germanAll = merged(german, germanOnDemand);
+    const keys = Object.keys(germanAll).filter((k) => k.startsWith('air.'));
+    expect(keys).toHaveLength(44);
+    for (const catalog of [merged(arabic, arabicOnDemand), merged(japanese, japaneseOnDemand),
+      merged(chinese, chineseOnDemand), merged(traditional, traditionalOnDemand)]) {
       for (const key of keys) expect(catalog[key], key).toBeTruthy();
     }
-    registerCatalog('de', german);
+    registerCatalog('de', germanAll);
     await setLocale('de');
     expect(airText({ kind: 'dry', humidity: 24 })).toBe('Trockene Luft drinnen (24 %), Luftbefeuchter an');
     expect(airText({ kind: 'outside', hint: 'inside' })).toBe('Heute drinnen spielen');
-    registerCatalog('ja', japanese);
+    registerCatalog('ja', merged(japanese, japaneseOnDemand));
     await setLocale('ja');
     expect(airText({ kind: 'pollen', band: 'high', pollen: 'tree' })).toBe('今日は樹木の花粉が多い');
     expect(airText({ kind: 'uv', band: 'high', uv: 7 })).toBe('紫外線強い（7）、日焼け止めを');
-    registerCatalog('zh', chinese);
+    registerCatalog('zh', merged(chinese, chineseOnDemand));
     await setLocale('zh');
     expect(airText({ kind: 'outdoor', band: 'unhealthy', aqi: 160 })).toBe('空气不健康，请关窗 · AQI 160');
-    registerCatalog('zh-Hant', traditional);
+    registerCatalog('zh-Hant', merged(traditional, traditionalOnDemand));
     await setLocale('zh-Hant');
     expect(airText({ kind: 'outside', hint: 'sun' })).toBe('出門戴帽子、擦防曬');
   });

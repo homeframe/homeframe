@@ -658,5 +658,6 @@
   "window.note.lightHold": "长按灯可调节亮度",
   "confirm.erase": "删除",
   "confirm.clear": "清除",
-  "confirm.pinPad": "PIN 数字键盘"
+  "confirm.pinPad": "PIN 数字键盘",
+  "window.menu.air": "空气质量"
 }

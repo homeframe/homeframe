@@ -1,6 +1,6 @@
 {
   "admin.air.title": "Air, pollen and UV",
-  "admin.air.hint": "A calm line on the screens only when it matters: bad air outside or in a room, high pollen, strong sun. From your Home Assistant sensors.",
+  "admin.air.hint": "A calm line on the screens only when it matters: bad air outside or in a room, high pollen, strong sun. From your Home Assistant sensors. The Air quality item in the menu opens the current readings.",
   "admin.air.help": "How it works",
   "admin.air.on": "Show air, pollen and UV on the screens",
   "admin.air.sensors.title": "Sensors",

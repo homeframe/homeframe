@@ -1,4 +1,6 @@
 {
+  "admin.network.embed.label": "Websites, die ein Board einbetten darf",
+  "admin.network.embed.hint": "Kommagetrennte Hosts für die Webseiten-Kachel und Kacheln, die eine externe Seite öffnen, zum Beispiel recipes.example.com oder example.com:8443.",
   "admin.network.haAddress": "Home Assistant: {url}.",
   "admin.network.haNotConnected": "noch nicht verbunden (Verbindungen)",
   "admin.network.hosts.used": "Bisher genutzt: {names}",
