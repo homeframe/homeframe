@@ -361,6 +361,41 @@ async def test_an_app_whose_page_does_not_last_is_sent_it_when_back(tmp_path) ->
     assert len(urls()) == 2
 
 
+async def test_a_restart_nobody_saw_still_gets_its_page(tmp_path) -> None:
+    """#415: a tablet back within seconds is online at both looks; what shows it
+    restarted is that the page it had open is gone."""
+    panels, directives, mqtt, transport, bridge = _driver(tmp_path)
+    panels.create("hall", "Hall", kind="kiosk", kiosk_app="wallpanel",
+                  kiosk_ref="wallpanel/mywallpanel")
+    bridge.store_url("hall", "http://hf.example.com/panel?token=t")
+    for topic, payload in recorded("wallpanel")["messages"].items():
+        mqtt.on_message(topic, payload)
+
+    def sent() -> int:
+        return sum(
+            "url" in json.loads(p) for t, p, _ in transport.published
+            if t == "wallpanel/mywallpanel/command"
+        )
+
+    await bridge.poll_once()
+    page_gone = directives.subscribe("hall", lambda _d: None, kind="browser")
+    for _ in range(30):
+        await bridge.poll_once()
+    assert sent() == 1  # Its page is open: left alone.
+
+    page_gone()
+    await bridge.poll_once()
+    assert sent() == 2
+    await bridge.poll_once()
+    assert sent() == 2  # Time to open it.
+    # It was still starting and missed it: again, then ever more rarely.
+    await bridge.poll_once()
+    assert sent() == 3
+    for _ in range(60):
+        await bridge.poll_once()
+    assert sent() <= 10
+
+
 async def test_an_unknown_screen_state_is_sent_once_per_change(tmp_path) -> None:
     """Panel Assistant-style: no reading of its own, so the decision is sent
     on change and not every tick."""
