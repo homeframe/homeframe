@@ -692,6 +692,14 @@ def kitchenpi(h):
     return h.service.screen_end(h.ctx.panels.get("kitchenpi"))
 
 
+def test_a_ring_carries_the_doors_own_name_for_a_screen_in_another_language(house) -> None:
+    """#332: `place` is English; a German screen says `name`, or its own word for the door."""
+    with_pages(house)
+    ring(house, name="Front Door")
+    door = last(house.heard, "kitchenpi")["door"]
+    assert (door["place"], door["name"]) == ("the front door", "Front Door")
+
+
 def test_the_doorbell_rings_every_screen_and_phone_with_the_camera(house) -> None:
     s, h = house.service, house
     with_pages(h)

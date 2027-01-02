@@ -128,6 +128,9 @@ def album_users(ctx: AppContext, album_id: str) -> list[str]:
     for panel in ctx.panels.list():
         if getattr(panel, "frame", None) is not None and album_id in panel.frame.albums:
             using.append(f"the {panel.name} Frame")
+    from homeframe.art_tv.model import store_of as art_tvs_of
+
+    using += [f"the {tv.name} Frame TV" for tv in art_tvs_of(ctx).tvs() if album_id in tv.albums]
     for board in ctx.dashboards.list_drafts():
         backgrounds = (board.background, board.background.night_variant)
         if any(b and b.kind == "album" and album_id in b.value.split(",") for b in backgrounds):

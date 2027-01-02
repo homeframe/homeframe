@@ -5,6 +5,7 @@
   "admin.featureWhere.alerts": "Automations → Alerts (built-in rules are on from the start)",
   "admin.featureWhere.photos": "Design → Screensavers; Design → Pictures",
   "admin.featureWhere.synology_albums": "Settings → Connections → Synology Photos; then Design → Pictures → An album from a link",
+  "admin.featureWhere.frame_tv_art": "Design → Pictures → Samsung Frame TVs",
   "admin.featureWhere.send_photo": "People → Accounts (each person can send from their phone)",
   "admin.featureWhere.notes": "Household → Messages → Notes",
   "admin.featureWhere.night_mode": "Design → Night; each screen's Night and resting",
@@ -38,6 +39,7 @@
   "admin.featureWhere.car": "on from Home Assistant's car; Screens → the TV → Home screen → What the info lines read → Car",
   "admin.featureWhere.blinds": "on when the room has blinds; limits under Rooms → Travel limits",
   "admin.featureWhere.thermostat": "Rooms → a room → Tiles & scenes → Climate",
+  "admin.featureWhere.heating_schedule": "Rooms → Heating schedule",
   "admin.featureWhere.vacuum": "Rooms → a room → Tiles & scenes → Add a device",
   "admin.featureWhere.energy": "Rooms → a room → Tiles & scenes → Energy",
   "admin.featureWhere.rules": "Automations → Rules",
@@ -95,5 +97,7 @@
   "admin.featureWhere.library_rows": "Screens → the TV → Home screen → Extras → Jellyfin and Emby rows (the server itself: Settings → Connections → Jellyfin or Emby)",
   "admin.featureWhere.twitch_live": "Screens → the TV → Home screen → Extras → Twitch: Live now (the channels: Home Assistant's Twitch integration)",
   "admin.featureWhere.game_mode": "Features → Game mode and playing now; Screens → the TV → Buttons → Game mode",
-  "admin.featureWhere.party_games": "Features → Games, then Household → Chores → Games for what a quiz pays"
+  "admin.featureWhere.party_games": "Features → Games, then Household → Chores → Games for what a quiz pays",
+  "admin.featureWhere.game_packages": "Features → Games people made, then Household → Chores → Games people made",
+  "admin.featureWhere.guest_staying": "Automations → Ready-made → A guest staying over"
 }

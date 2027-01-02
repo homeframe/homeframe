@@ -2,8 +2,10 @@
 
 A $20 to $60 ESP32 touch panel on the wall as a **room remote**: the time, the
 date, the weather, the alert of the moment, and the room's main controls.
-Homeframe writes the [ESPHome](https://esphome.io) configuration for it, from
-the room it already knows; you install it from ESPHome.
+Homeframe writes the [ESPHome](https://esphome.io) configuration for it, and
+you install it from ESPHome, once: after that the screen takes the room's
+lights, names, language, colors and brightness from Homeframe while it runs
+([what takes an install](#what-changes-by-itself-and-what-takes-an-install)).
 
 Everything below is under **Screens → Add a screen → Small touchscreen** in
 the admin. It is the optional feature `esp_touchscreens`
@@ -27,7 +29,8 @@ What has been done so far:
 - The 2.8" cheap yellow display (all three versions) and the M5Stack Tab5
   were added on 2026-12-13 the same way: checked, and a full room's config
   **compiled, not yet run on a real board** (sizes below).
-- All six were compiled again with ESPHome 2026.12.2 on 2026-12-21.
+- Every board was compiled again with ESPHome 2026.12.2 on 2027-01-02, for the
+  config as it is now.
 - **The Guition 4" works on a real board**: an owner installed it on
   2026-12-20 (ESPHome 2026.12.1) and the picture, the clock, an alert and the
   buttons draw as they should ([#286](https://github.com/homeframe/homeframe/issues/286)).
@@ -36,6 +39,11 @@ What has been done so far:
   orientation (USB-C on the left) and touch, which lands under the finger.
   That was a test page with the same display, touch and backlight blocks, not
   yet a full Homeframe room.
+- **Changing a running screen (#398) has not been run on a real board.** The
+  config changed a great deal for it on 2027-01-02. It was compiled for every
+  board, and drawn by ESPHome on a computer against a demo house, where
+  settings were changed while it ran ([below](#firmware-size)). The reports
+  above are of the config before that.
 - **The others have not been reported yet**, and we do not own any of them.
   The pins are copied from the sources below, not measured.
 
@@ -144,8 +152,7 @@ and keeps **−**, the setpoint and **+**.
   fit its button (it is not broken in the middle).
 - **The theme.** The screen wears its room's theme (or the house's): the
   background, the buttons, the text and the accent color, and the corners.
-  They are the `substitutions` at the top of the config, so they are easy to
-  change by hand too.
+  A new theme reaches the screen within a minute.
 
 ### At night
 
@@ -160,8 +167,9 @@ house that has not said when it sleeps: 23:00 to 06:00).
 | At night, in use | 15% |
 | At night, untouched for 30 seconds | off, until the next touch (which only wakes it) |
 
-A critical alert turns it back on. The levels and the 30 seconds are
-`substitutions` in the config.
+A critical alert turns it back on. The levels and the 30 seconds are in the
+screen's **Settings**. A screen nobody has touched goes dark when night
+begins, and comes back dimmed in the morning.
 
 ### Languages
 
@@ -172,62 +180,74 @@ marks, and "Light 1" for a light whose name it cannot draw) come from the
 same words the e-ink displays use.
 
 The fonts are bitmaps made when ESPHome builds the firmware, so the config
-names every letter the screen may draw, and nothing more:
+names every letter the screen may draw. Every alphabet is in every config, so a
+new name or another language shows without a new install; Chinese, Japanese and
+Korean have too many characters for that:
 
 | Text | Font | What goes in |
 |---|---|---|
-| Latin, Greek, Cyrillic | Inter | the core sets, Greek and Cyrillic only when a name uses them |
-| Arabic | Noto Sans Arabic | in an Arabic house, the whole alphabet in its joined forms (about 150 glyphs, so an alert in any Arabic words shows); elsewhere, only the forms the names use |
-| Hebrew | Noto Sans Hebrew | the letters the names use |
-| Chinese, Japanese, Korean | Noto Sans SC, TC, JP or KR | only the characters the names use: a name with Hangul is drawn Korean, one with kana Japanese, the rest Chinese (Traditional in Taiwan, Hong Kong and Macau) |
+| Latin, Greek, Cyrillic | Inter | the Latin core set, the Greek and Cyrillic letters |
+| Arabic | Noto Sans Arabic | the whole alphabet in its joined forms (about 150 glyphs), twice: beside Inter's digits, and with Noto's own for an Arabic house's lines |
+| Hebrew | Noto Sans Hebrew | the alphabet |
+| Chinese, Japanese, Korean | Noto Sans SC, TC, JP or KR | only the characters the names, and the house's language, used when the config was written: a name with Hangul is drawn Korean, one with kana Japanese, the rest Chinese (Traditional in Taiwan, Hong Kong and Macau) |
+
+A name that later needs a Chinese, Japanese or Korean character the firmware
+has not got is said plainly ("Light 1"), and a screen switched to Chinese or
+Japanese speaks English, until the config is installed again. The screen's row
+in the admin says so.
 
 Right-to-left text uses LVGL's own bidi and Arabic joining, which ESPHome
-leaves off; the config turns them on (`build_flags`) only when the screen
-needs them. In an Arabic house the page is mirrored: the clock on the right
+leaves off; the config turns them on (`build_flags`). In an Arabic house the page is mirrored: the clock on the right
 of a wide panel, the lines aligned right, the buttons in right-to-left order.
 A right-to-left name in an English house finds its own direction.
 
-Firmware size (the `.bin`, ESPHome 2026.11.3, compiled on 2026-12-12):
+### Firmware size
 
-| Sample room | Guition 4848S040 | Sunton 8048S043C |
-|---|---|---|
-| A full room in English (as before) | 1,271,427 bytes | 1,243,679 bytes |
-| The same room in an Arabic house (the whole alphabet, bidi and joining on) | 1,298,243 bytes (+26.8 KB) | 1,270,543 bytes (+26.9 KB) |
-| Rooms named in Chinese and Japanese (25 characters) | 1,275,715 bytes (+4.3 KB) | 1,247,959 bytes (+4.3 KB) |
+The app and the static RAM, as ESPHome 2026.12.2 (ESP-IDF 6.1.1) reports them,
+for a full room in English. Before is the config Homeframe wrote until
+2027-01-02, with the room built in; now is the general page that takes the room
+while it runs, with every alphabet:
 
-Each board has an 8 MB app partition, so even the Arabic one uses about 16% of it.
+| Board | App before | App now | Of | Static RAM before | Static RAM now | Of |
+|---|---|---|---|---|---|---|
+| Guition 4848S040 | 1,267,290 (15.6%) | 1,470,258 (18.1%) | 8,126,464 | 116,562 (34.1%) | 118,626 (34.7%) | 341,760 |
+| Sunton 8048S043C | 1,241,451 (15.3%) | 1,473,271 (18.1%) | 8,126,464 | 115,355 (33.8%) | 117,451 (34.4%) | 341,760 |
+| LCDwiki ES3C28P | 1,212,281 (14.9%) | 1,339,133 (16.5%) | 8,126,464 | 115,061 (33.7%) | 117,125 (34.3%) | 341,760 |
+| CYD ILI9341 | 1,203,745 (65.6%) | 1,330,741 (72.5%) | 1,835,008 | 51,814 (28.7%) | 53,886 (29.8%) | 180,736 |
+| CYD ST7789 | 1,203,733 (65.6%) | 1,330,729 (72.5%) | 1,835,008 | 51,814 (28.7%) | 53,886 (29.8%) | 180,736 |
+| CYD ILI9342 | 1,203,761 (65.6%) | 1,330,757 (72.5%) | 1,835,008 | 51,814 (28.7%) | 53,886 (29.8%) | 180,736 |
+| M5Stack Tab5 | 1,353,195 (16.7%) | 1,740,391 (21.4%) | 8,126,464 | 94,140 (14.4%) | 96,212 (14.7%) | 655,360 |
 
-The boards added on 2026-12-13 (ESPHome 2026.11.3, compiled that day):
+In bytes. The language no longer changes it: the CYD's Arabic house was
+1,224,453 bytes (66.7%) and is 1,330,901 (72.5%). Rooms named in Chinese and
+Japanese add about 14 KB (73.3%).
 
-| Sample room | CYD ILI9341 | CYD ST7789 | CYD ILI9342 | M5Stack Tab5 |
-|---|---|---|---|---|
-| A full room in English | 1,191,520 bytes | 1,191,520 bytes | 1,191,536 bytes | 1,366,592 bytes |
-| The same room in an Arabic house | 1,210,224 bytes (+18.7 KB) | not compiled | not compiled | 1,415,760 bytes (+49.2 KB) |
-
-The CYD's 4 MB of flash gives each of its two app partitions 1.75 MB, so the
-Arabic config uses about 66% of one; the Tab5 has 7.75 MB, about 17% used.
-The CYD has no PSRAM: LVGL's draw buffer (a quarter of the screen, 38 KB) and
-everything else live in its internal RAM.
-
-The CYD again on 2026-12-23, with ESPHome 2026.12.2 (ESP-IDF 6.1.1), compiled
-for the real ESP32 (the three versions differ by a few bytes):
-
-| Sample room (CYD ILI9341) | App (of 1,835,008 bytes) | Static RAM (of 180,736 bytes) |
-|---|---|---|
-| A full room in English | 1,203,481 bytes (65.6%) | 51,774 bytes (28.6%: 16,702 data, 34,912 zeroed) |
-| The same room in an Arabic house | 1,224,189 bytes (66.7%) | 51,702 bytes (28.6%) |
-
-That leaves about 129 KB of internal RAM for the heap when the board starts,
-which Wi-Fi, LVGL's 38 KB draw buffer, the Home Assistant API and the HTTP
-request share at run time. It compiles and the numbers fit; whether it runs
+The CYD is the tight one: it has no PSRAM, so Wi-Fi, LVGL's draw buffer (a
+quarter of the screen, 38 KB), the Home Assistant API, the HTTP requests and
+the room's own data (at most 3.6 KB as text, somewhat more once read) share
+what its static RAM leaves. It compiles and the numbers fit; whether it runs
 smoothly with all of them at once is something only a real board can say.
 
-**What was checked without a board** (2026-12-23): every CYD layout (a full
+**Changing a running screen was checked without a board** (2027-01-02): the
+config was built by ESPHome for its `host` platform and drawn in an SDL window,
+asking a demo house's server, with a small program standing in for Home
+Assistant. A CYD (320×240) had its room, language (German, Swedish, three kinds
+of Arabic, and Chinese, which falls back to English), brightness and rest time
+changed while it ran, a room taken away, and buttons pressed through the
+server; then the server was stopped: the buttons went straight to Home
+Assistant, the screen was restarted and kept its page, and it picked the server
+up again when it was back. The Guition (480×480) had its theme, language and
+room changed, and showed an alert; the Sunton (800×480) and the Tab5 (720×1280)
+their language and room. The backlight is a line in a log there, and memory,
+Wi-Fi, flash and touch are a computer's, not a board's.
+
+
+**How the layouts were checked without a board** (2026-12-23): every CYD layout (a full
 room, one light, no lights, nothing, long names, no Home Assistant, Arabic,
 Chinese, Japanese, mixed scripts) was drawn by ESPHome itself on a computer
 (its `host` platform with an SDL window at 320×240, the same LVGL page,
-fonts and scripts), as it comes and upside down. That found and fixed four
-things:
+fonts and scripts), as it comes and upside down. That, and the run above,
+found and fixed six things:
 
 - the clock and the thermostat's number were drawn in LVGL's dark default
   text color;
@@ -241,7 +261,14 @@ things:
   further right than it measures it, so the first letter of the date and
   the weather was cut at the screen's edge. Those lines keep a space of
   padding on the right;
-- a one-word name a little too wide for its button was broken mid-word. A test runs ESPHome's own touch arithmetic on the
+- a one-word name a little too wide for its button was broken mid-word;
+- LVGL draws a panel in strips and leaves out a line whose font's height ends
+  above the strip, so Arabic letters, which hang lower, lost their feet where a
+  strip began. The config says those fonts are taller;
+- a time in Western digits in a right-to-left house was drawn back to front
+  (14:05 as 05:14). It starts with a left-to-right mark now.
+
+A test runs ESPHome's own touch arithmetic on the
 config: with the calibration from ESPHome's xpt2046 page, the calibration's
 corners land on the screen's corners, the other way round when the screen
 is mounted upside down. What it cannot say is whether your board's touch
@@ -307,9 +334,6 @@ what Homeframe does about it, and what stays out of reach:
   words and digits). The wall screens, phones and the apps draw them fine;
   only the small ESP32 touchscreens cannot.
 
-After a room's names change, download and install the config again: the new
-letters have to be built into the firmware.
-
 ## Add one
 
 You need the [ESPHome add-on](help/esphome.md) (or `esphome` on a computer)
@@ -325,17 +349,64 @@ and a USB cable for the first install.
 3. In ESPHome, make a new device, paste the config, and install it over USB.
 4. Home Assistant finds the device. Add it, then open **Settings → Devices &
    services → ESPHome**, the device's **Configure**, and turn on **Allow the
-   device to perform Home Assistant actions**. **Until this is on, the buttons
-   do nothing**: Home Assistant ignores what the screen asks for.
+   device to perform Home Assistant actions**. The buttons go through
+   Homeframe and work without it, but when Homeframe does not answer the
+   screen asks Home Assistant itself, and that needs this.
 
-The config is written from the room as it is at that moment. After you change
-the room's lights, scenes, board or theme, get the config again from the
-screen's row (**Config** or **Download config**; its keys stay `!secret`) and
-install it again, over Wi-Fi this time. A screen's **Settings** change its
-room and its language; both are written into the config (the buttons, the
-clock's 12- or 24-hour format), so the page says to download and install it
-again. **New key** retires the old key.
-Nothing on this page sends anything to a device.
+**New key** retires the old key: put the new line in ESPHome's secrets and
+install the config again. Nothing on this page sends anything to a device.
+
+### What changes by itself, and what takes an install
+
+The config is the same whatever the room is: one page with a fixed set of
+places (the clock, the date, the weather, the line for a game, the air or a
+package, the alert, the Lights button and its slider, six buttons, the
+thermostat's row). What goes in each place is data the screen gets from
+Homeframe with its once-a-minute request, whenever it differs from what it
+has. It keeps the last one in its flash, so it starts with the right room
+when Homeframe is away.
+
+| You change | Takes an install? |
+|---|---|
+| The room, or its board's lights, scenes, thermostat or speaker, and their order | No |
+| A light's, scene's or room's name | No (but see Chinese, Japanese and Korean below) |
+| The language, the 12- or 24-hour clock, right to left | No; **yes** for Chinese and Japanese, whose characters are in the config |
+| The theme: colors and corners | No |
+| The brightness in use, left alone and at night, and when it rests | No |
+| A Sports tile, the air or Packages turned on or off | No |
+| A name with Chinese, Japanese or Korean characters it does not have | **Yes**, to draw them |
+| How it is mounted | **Yes**: the picture and the touch are turned by the display's and the touch chip's own set-up |
+| Another board | **Yes**: remove the screen and add the new one |
+| The screen's key, or the server's address | **Yes**: they are how it finds and proves itself to the server |
+| Home Assistant added to the house, or removed | **Yes**: its connection is part of the firmware |
+| The house's time zone | **Yes** |
+| A new feature of the firmware itself | **Yes**, when the admin says a newer config has more |
+
+The screen's row says when its config has to be installed again, and why. A
+screen with a config from before this (Homeframe cannot send it anything new)
+works exactly as it did, and its row says it **runs an older config**: every
+change waits for an install, until it has had one.
+
+**A light, speaker or thermostat it did not have before** shows at once and
+can be switched at once, but Home Assistant is told which states to send only
+as a device starts. So the screen restarts itself, once, for a few seconds,
+when nobody is using it and it is not night; until then the new button does
+not light up when the light is on.
+
+### What a press does
+
+A press goes to Homeframe (`POST /api/esp/device/<id>/press`, with the
+screen's key), which checks it against the controls that screen has now, then
+calls Home Assistant the way a wall's press is called. Anything else is
+refused: another room's light, an action that is not for its kind. A screen
+only ever gets lights, scenes, a speaker and a thermostat; locks, garage doors
+and the alarm are not things it can have or ask for.
+
+**When Homeframe does not answer**, the screen calls Home Assistant itself, as
+the screens before this always did (that is what step 4 turns on). The nine
+actions it can call are written in the config, each only on an entity of its
+own kind. What it is sent is data: names, colors, numbers and entity ids, never
+a lambda, YAML or an action, and it leaves out whatever it does not know.
 
 ### Mounted upside down
 
@@ -350,10 +421,10 @@ offered: they change the layout's size and the touch for them is not proven.
 
 ### Without Home Assistant
 
-An ESPHome device can only call Home Assistant, so in a house without it the
-screen has no buttons: it shows the time, the date, the weather and the alert
-of the moment, larger. The admin says this before you add one, and the config
-has no `api:` block.
+The screen's buttons are Home Assistant's lights, scenes and thermostats, so in
+a house without it the screen has none: it shows the time, the date, the
+weather and the alert of the moment, larger. The admin says this before you
+add one, and the config has no `api:` block.
 
 ## Health
 
@@ -365,6 +436,8 @@ under **Screens** and on Home:
 - **Needs attention** when its Wi-Fi is weak (−80 dBm or worse);
 - **Offline** after five minutes of silence.
 
+Under it, the row says when the config has to be installed again.
+
 Its row shows its Wi-Fi signal and its ESPHome version. Its key is checked the
 way every device key is: only a hash is stored, and it never travels in an
 address.
@@ -372,11 +445,25 @@ address.
 ## For developers
 
 `backend/homeframe/esp/`: `boards.py` (the hardware definitions and their
-sources), `config.py` (the config, a function of a `Spec`; every size in
-pixels), `controls.py` (the room's controls from its board), `state.py` (the
+sources), `spec.py` (what a screen is made from, a `Spec`), `layout.py` (every
+size in pixels, and how a name fits its button), `slots.py` (the document of
+what goes in the places, and what the firmware says it was built with),
+`config.py` (the config, a function of a `Spec`), `controls.py` (the room's controls from its board), `state.py` (the
 once-a-minute answer, from the same `gather` the e-ink faces use), `models.py`
 and `store.py` (records in the `esp_screens` collection, `kind: "esp"`),
 `samples.py` (the made-up rooms). The routes are `api/esp_screens.py`.
+
+**The document** (`slots.py` `document`) is JSON with a shape number (`v`), a
+revision (`rev`), the room, the clock, the colors, the backlight and the
+entities. The screen names its config in `X-Homeframe-Config` and its
+document's revision in `X-Homeframe-Slots`; the state answer has `slots` only
+when the first is there and the second is not the current one, so a config from
+before is answered as it always was. At most 3,680 bytes are sent (it has 3,840
+bytes in flash, 16 pieces of 240). Everything in it has a default on the screen,
+and a part it does not know is left alone, so **adding** to it needs nothing;
+raise `SLOTS_VERSION` only if an older firmware would do the wrong thing with
+it, and `CONFIG_VERSION` when `config.py` gains something worth an install (the
+admin then offers it).
 
 Check the configs with ESPHome's own checker (docker, python3 and the network):
 

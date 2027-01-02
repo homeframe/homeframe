@@ -5,6 +5,7 @@
   "admin.featureName.alerts": "التنبيهات",
   "admin.featureName.photos": "الصور والشاشات في وضع الراحة",
   "admin.featureName.synology_albums": "صور من Synology Photos",
+  "admin.featureName.frame_tv_art": "الصور على تلفزيونات Samsung Frame",
   "admin.featureName.send_photo": "إرسال صورة إلى شاشة",
   "admin.featureName.notes": "ملاحظات العائلة ورسائلها",
   "admin.featureName.night_mode": "الشاشات ليلًا",
@@ -38,6 +39,7 @@
   "admin.featureName.car": "السيارة على الشاشات",
   "admin.featureName.blinds": "الستائر والمرآب",
   "admin.featureName.thermostat": "التدفئة والتبريد",
+  "admin.featureName.heating_schedule": "جدول التدفئة",
   "admin.featureName.vacuum": "المكنسة الآلية",
   "admin.featureName.energy": "استهلاك الطاقة",
   "admin.featureName.rules": "القواعد",
@@ -95,5 +97,7 @@
   "admin.featureName.library_rows": "صفوف Jellyfin وEmby على أجهزة التلفاز",
   "admin.featureName.twitch_live": "صف «مباشر الآن» من Twitch على أجهزة التلفاز",
   "admin.featureName.game_mode": "وضع الألعاب ومن يلعب الآن",
-  "admin.featureName.party_games": "الألعاب"
+  "admin.featureName.party_games": "الألعاب",
+  "admin.featureName.game_packages": "ألعاب صنعها آخرون",
+  "admin.featureName.guest_staying": "ضيف يبيت"
 }

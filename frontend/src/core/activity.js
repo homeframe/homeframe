@@ -87,7 +87,7 @@ export function createActivity(doc = document, {
   const readingAwake = () => [...(doc.querySelectorAll?.('[data-hd-awake]') ?? [])]
     .some((n) => n.isConnected && !n.hidden && !n.closest('.is-parked, [hidden], .is-closing'));
 
-  const surfaceOpen = () => {
+  const surfaceOpen = (returning = true) => {
     // The surface arbiter's answer first (core/surface-manager.js): a page, a
     // sheet or a detail screen open, or covered by a popup and coming back.
     try {
@@ -101,7 +101,8 @@ export function createActivity(doc = document, {
     // hd-has-detail, so a reload could land on somebody reading one. The window
     // closes its sheets when the panel rests, so this cannot hold forever. A
     // parked sheet (pages/window-park.js) is in the document but not open.
-    if (doc.querySelector?.('.hd-win__overlay:not(.is-closing):not(.is-parked)')) return true;
+    const open = '.hd-win__overlay:not(.is-closing):not(.is-parked)';
+    if (doc.querySelector?.(returning ? open : `${open}:not([data-hd-returns])`)) return true;
     const kbd = doc.querySelector?.('.hd-kbd');
     return Boolean(kbd && !kbd.hidden && kbd.isConnected);
   };
@@ -117,11 +118,15 @@ export function createActivity(doc = document, {
 
   const sinceTouched = (t) => t - Math.max(lastInputAt, openedAt ?? -Infinity);
 
-  /** A finger down, text being typed, or something open and recently touched. */
-  const inTask = () => {
+  /** A finger down, text being typed, or something open and recently touched.
+   *  `returning: false` leaves out a card the house raised that a redrawn board
+   *  raises again by itself (a message; pages/window-attention.js marks it
+   *  `data-hd-returns`): nothing of a person's is lost under it. */
+  const inTask = ({ returning = true } = {}) => {
     if (pressed > 0) return true;
     const t = now();
     if (typing() && t - lastInputAt < typingIdleMs) return true;
+    if (!returning && !surfaceOpen(false)) return false;
     if (!surfaceOpen()) {
       openedAt = null;
       return false;

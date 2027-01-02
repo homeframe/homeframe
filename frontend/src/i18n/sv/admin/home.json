@@ -28,6 +28,7 @@
   "admin.home.setup.skipped": "{count, plural, one {Ett valfritt steg} other {# valfria steg}} hoppades över under inställningen",
   "admin.home.setup.skippedDetail": "{steps}. Ställ in {count, plural, one {det} other {dem}} när du vill.",
   "admin.home.recommended.one": "Slå på {name}",
+  "admin.home.recommended.setUp": "Ställ in {name}",
   "admin.home.readError": "Kunde inte läsa skärmarna: {error}. Försöker igen var 30:e sekund.",
   "admin.home.looking": "Tittar på huset…",
   "admin.home.allWorking": "Allt fungerar",

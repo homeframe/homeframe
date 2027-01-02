@@ -58,7 +58,7 @@ export const connectionsApi = {
   getHaConnection: () => request<HaConnection>('GET', '/api/setup/ha'),
   /** Sign in with Home Assistant: where to send the browser; it comes back to `back`. */
   startHaSignIn: (base_url: string, back: 'guide' | 'settings') =>
-    request<{ authorize_url: string }>('POST', '/api/setup/ha/oauth/start', { base_url, back }),
+    request<{ ok: true; authorize_url: string } | ({ ok: false } & Pick<HaTestResult, 'reason'>)>('POST', '/api/setup/ha/oauth/start', { base_url, back }),
   /** Clears the stored address and token and stops the socket. */
   forgetHa: () => request<{ ok: boolean }>('DELETE', '/api/setup/ha'),
 };

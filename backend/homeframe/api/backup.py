@@ -65,7 +65,7 @@ from anyio import to_thread
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from homeframe.api import backup_more, backup_tiles
+from homeframe.api import backup_games, backup_more, backup_tiles
 from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
@@ -139,6 +139,8 @@ class RestoreRequest(BaseModel):
     tv_icons: list[dict[str, Any]] | None = None
     # The installed custom tiles' code (api/backup_tiles.py): only ever added.
     custom_tiles: list[dict[str, Any]] | None = None
+    # The games people made (api/backup_games.py): only ever added, like the tiles.
+    game_packages: list[dict[str, Any]] | None = None
     # Refuse to overwrite an instance that already has content unless asked.
     replace: bool = False
 
@@ -236,6 +238,7 @@ def build_export(ctx: AppContext) -> dict:
         "notes": backup_more.export_notes(),
         "tv_icons": backup_more.export_icons(),
         "custom_tiles": backup_tiles.export_tiles(ctx),
+        "game_packages": backup_games.export_games(ctx),
         "media": _media_manifest(ctx),
         "note": (
             "Credentials are deliberately excluded. After restoring, re-enter the "
@@ -378,7 +381,8 @@ async def restore(
         for name in (
             "profiles", "dashboards", "published", "rooms", "panels", "rules",
             "alerts", "groups", "people", "config", "screensavers", "tvs", "albums",
-            "album_photos", "collections", "notes", "tv_icons", "custom_tiles", "deleted",
+            "album_photos", "collections", "notes", "tv_icons", "custom_tiles",
+            "game_packages", "deleted",
         )
     }
     restored_collections: list[str] = []
@@ -525,6 +529,8 @@ async def restore(
             backup_more.restore_icons(body.tv_icons, counts, problems)
         if body.custom_tiles is not None:
             backup_tiles.restore_tiles(ctx, body.custom_tiles, counts, problems)
+        if body.game_packages is not None:
+            backup_games.restore_games(ctx, body.game_packages, counts, problems)
 
         # Records that promise bytes the volume backup has not brought yet: named,
         # so the operator copies the directories rather than finding out from a

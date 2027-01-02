@@ -18,7 +18,7 @@ import { formatTime, isolate } from '../core/format.js';
 import { t } from '../core/i18n.js';
 import { setIntercomCall, setIntercomMissed, setIntercomOverview } from '../core/intercom.js';
 // The doorbell's words, with whichever of its two parts arrives first.
-import '../runtime/doorbell-words.js';
+import { doorPlace } from '../runtime/doorbell-words.js';
 // The intercom's own, the same way.
 import { intercomWords, refusalLine } from '../runtime/intercom-words.js';
 import { chip, chips, label, row, rowLevel, rowName, switchButton } from './window-parts.js';
@@ -43,9 +43,11 @@ function personHint(room) {
 
 /** A missed call's chip: who, when, and that it came in quiet hours. Pure. */
 export function missedLine(entry) {
-  const name = isolate(entry.from?.name ?? '');
   const time = formatTime(new Date(entry.at_ms));
-  if (fromDoor(entry)) return t(entry.why === 'quiet' ? 'doorbell.missed.quiet' : 'doorbell.missed.entry', { place: name, time });
+  if (fromDoor(entry)) {
+    return t(entry.why === 'quiet' ? 'doorbell.missed.quiet' : 'doorbell.missed.entry', { place: doorPlace(entry.from?.name), time });
+  }
+  const name = isolate(entry.from?.name ?? '');
   return t(entry.why === 'quiet' ? 'intercom.missed.quiet' : 'intercom.missed.entry', { name, time });
 }
 
@@ -105,7 +107,7 @@ export function intercomSheet(w) {
 
   async function look(entry) {
     const frigate = w.live.frigate;
-    const place = isolate(entry.from?.name ?? '');
+    const place = doorPlace(entry.from?.name);
     const time = formatTime(new Date(entry.at_ms));
     let found = null;
     try {

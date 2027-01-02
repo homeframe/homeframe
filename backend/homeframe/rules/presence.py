@@ -66,7 +66,9 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
@@ -203,6 +205,14 @@ class PresenceResolver:
         # until its own answer moves (`hold`). Reconnecting onto it (the page
         # navigates there) must not send it straight back.
         self._held: dict[str, tuple[str, str | None]] = {}
+        # A screen's move is decided and sent in one piece. An admin's save runs
+        # on a worker thread while the watcher and a page's connect run on the
+        # event loop: apart, two of them sent the same new board, or a watcher
+        # that had read the old one sent it after the new (#413). Re-entrant:
+        # a directive's handler may ask about boards itself.
+        self._move_lock = threading.RLock()
+        # panel id -> (how many moves it has been sent, the last one's board).
+        self._moves: dict[str, tuple[int, str]] = {}
         self._monotonic = time.monotonic
 
     # --- resolution (pure reads) -------------------------------------------
@@ -526,6 +536,62 @@ class PresenceResolver:
         is republished, and `panel.dashboard_id` no longer says so."""
         return dict(self._shown)
 
+    # --- moving a screen: decided and sent in one piece ---------------------
+
+    def moves_sent(self, panel_id: str) -> int:
+        """How many moves this panel has been sent. Read it *before* saving a
+        change, and hand it to `send_own_board` afterwards."""
+        return self._moves.get(panel_id, (0, ""))[0]
+
+    def _move(self, panel_id: str, dashboard_id: str) -> int:
+        """Send the move. The caller holds `_move_lock`."""
+        self._shown[panel_id] = dashboard_id
+        self._moves[panel_id] = (self.moves_sent(panel_id) + 1, dashboard_id)
+        return self._directives.reassign(panel_id, dashboard_id)
+
+    def send_own_board(self, panel_id: str, *, since: int) -> str | None:
+        """Its board, room or use changed: send the panel the board it has now.
+
+        `since` is `moves_sent` from before the change was saved. The watcher
+        or the panel's own reconnect may see the saved change first and send
+        this very move; it is not sent again. Returns the board, or None when
+        the panel has none."""
+        with self._move_lock:
+            panel = self._panels.get(panel_id)
+            resolved = self.resolve_for_panel(panel) if panel is not None else None
+            if not resolved:
+                return None
+            count, last = self._moves.get(panel_id, (0, ""))
+            if count > since and last == resolved:
+                self._shown[panel_id] = resolved
+            else:
+                self._move(panel_id, resolved)
+            return resolved
+
+    def move_to(self, panel_id: str, dashboard_id: str) -> bool:
+        """Send the panel to this board unless it is the one it shows."""
+        with self._move_lock:
+            if self._shown.get(panel_id) == dashboard_id:
+                return False
+            self._move(panel_id, dashboard_id)
+            return True
+
+    def catch_up(
+        self, panel_id: str, opened: str, told: Callable[[], str | None]
+    ) -> None:
+        """A page connected showing `opened`: send it to the panel's own board
+        when that is another. What was sent while the page was away reached no
+        socket, so only what this very page has been told (`told`) counts."""
+        with self._move_lock:
+            panel = self._panels.get(panel_id)
+            if panel is None or self.held_board(panel) == opened:
+                # Held: a rule or the automation API sent it here, for a while.
+                # The page opening that board is the move arriving.
+                return
+            wanted = self.resolve_for_panel(panel)
+            if wanted and wanted != opened and told() != wanted:
+                self._move(panel_id, wanted)
+
     # --- watching (rides the existing state stream) ------------------------
 
     async def start(self) -> None:
@@ -599,16 +665,19 @@ class PresenceResolver:
         fan-out reads `currently_shown`.
         """
         moved = 0
-        for panel in self._panels.list():
-            if panel.id not in self._shown:
-                continue
-            if self.held_board(panel) is not None:
-                # Sent to a board for a while, and its own answer is the same:
-                # it stays where it was sent.
-                continue
-            resolved = self.resolve_for_panel(panel)
-            if resolved and resolved != self._shown[panel.id]:
-                self._shown[panel.id] = resolved
-                moved += self._directives.reassign(panel.id, resolved)
-                log.info("presence_moved_panel", panel=panel.id, dashboard=resolved)
+        for panel_id in [panel.id for panel in self._panels.list()]:
+            with self._move_lock:
+                # Read again under the lock: a board saved since the list was
+                # read must not be answered with the one before it.
+                panel = self._panels.get(panel_id)
+                if panel is None or panel_id not in self._shown:
+                    continue
+                if self.held_board(panel) is not None:
+                    # Sent to a board for a while, and its own answer is the
+                    # same: it stays where it was sent.
+                    continue
+                resolved = self.resolve_for_panel(panel)
+                if resolved and resolved != self._shown[panel_id]:
+                    moved += self._move(panel_id, resolved)
+                    log.info("presence_moved_panel", panel=panel_id, dashboard=resolved)
         return moved

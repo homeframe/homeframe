@@ -106,7 +106,7 @@ WITHHELD_ATTRIBUTES = frozenset({
 _REORDERING = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
 
 
-def _plain_text(value: str) -> str:
+def plain_text(value: str) -> str:
     for char in value:
         if char in _REORDERING or unicodedata.category(char) in ("Cc", "Zl", "Zp"):
             raise ValueError(
@@ -140,7 +140,7 @@ class Slot(BaseModel):
     @field_validator("label")
     @classmethod
     def _label(cls, value: str) -> str:
-        return _plain_text(value)
+        return plain_text(value)
 
     @field_validator("domains")
     @classmethod
@@ -197,7 +197,7 @@ class Words(BaseModel):
     @field_validator("name", "description")
     @classmethod
     def _text(cls, value: str | None) -> str | None:
-        return None if value is None else _plain_text(value)
+        return None if value is None else plain_text(value)
 
     @field_validator("labels")
     @classmethod
@@ -205,7 +205,7 @@ class Words(BaseModel):
         for label in value.values():
             if not 1 <= len(label) <= 60:
                 raise ValueError("A label must be 1 to 60 characters")
-            _plain_text(label)
+            plain_text(label)
         return value
 
 
@@ -229,7 +229,7 @@ class Manifest(BaseModel):
     @field_validator("name", "description", "author", "license")
     @classmethod
     def _text(cls, value: str) -> str:
-        return _plain_text(value)
+        return plain_text(value)
 
     @field_validator("api")
     @classmethod
@@ -291,15 +291,16 @@ class Manifest(BaseModel):
         return out
 
 
-def _sentence(error: ValidationError) -> str:
+def sentence(error: ValidationError) -> str:
     first = error.errors()[0]
     where = ".".join(str(part) for part in first.get("loc", ()))
     message = str(first.get("msg", "is not valid")).removeprefix("Value error, ")
     return f"{where}: {message}" if where else message
 
 
-def parse(raw: bytes | str | dict[str, Any]) -> Manifest:
-    """The manifest, checked; ManifestError says what is wrong in one sentence."""
+def read_object(raw: bytes | str | dict[str, Any], schema: str) -> dict[str, Any]:
+    """manifest.json as an object that says it is `schema` (a tile's, or a
+    game's: games/packages/manifest.py); the fields are the model's to check."""
     if isinstance(raw, bytes | str):
         if len(raw) > MAX_MANIFEST_BYTES:
             raise ManifestError("manifest.json is bigger than 16 KB.")
@@ -310,9 +311,15 @@ def parse(raw: bytes | str | dict[str, Any]) -> Manifest:
             raise ManifestError("manifest.json is not JSON.") from exc
     if not isinstance(raw, dict):
         raise ManifestError("manifest.json must be an object.")
-    if raw.get("schema") != SCHEMA:
-        raise ManifestError(f'manifest.json must say "schema": "{SCHEMA}".')
+    if raw.get("schema") != schema:
+        raise ManifestError(f'manifest.json must say "schema": "{schema}".')
+    return raw
+
+
+def parse(raw: bytes | str | dict[str, Any]) -> Manifest:
+    """The manifest, checked; ManifestError says what is wrong in one sentence."""
+    found = read_object(raw, SCHEMA)
     try:
-        return Manifest.model_validate(raw)
+        return Manifest.model_validate(found)
     except ValidationError as exc:
-        raise ManifestError(f"manifest.json: {_sentence(exc)}") from exc
+        raise ManifestError(f"manifest.json: {sentence(exc)}") from exc

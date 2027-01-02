@@ -119,5 +119,15 @@
   "admin.moments.morning.kitchenRoomHint": "The room whose screen shows the morning brief.",
   "admin.moments.morning.lightsOffMinutesHint": "How long the room stays empty before its lights go off.",
   "admin.moments.wifi.ssidHint": "The guest network's name, as phones list it.",
-  "admin.moments.wifi.securityHint": "How the network is locked. Most home networks use WPA."
+  "admin.moments.wifi.securityHint": "How the network is locked. Most home networks use WPA.",
+  "admin.moments.guestStay.title": "A guest staying over",
+  "admin.moments.guestStay.hint": "Someone sleeping in a spare room or the office: while that room's \"Guest staying\" switch is on, nothing Homeframe does by itself turns its lights on, and \"all lights on\" leaves it out. A tap, asking by voice and its own switch still work. It turns itself off the next morning at 11 unless moved.",
+  "admin.moments.guestStay.rooms": "Rooms that offer it",
+  "admin.moments.guestStay.roomsHint": "The switch shows on these rooms' screens, on the phones, by voice and as a switch per room in Home Assistant.",
+  "admin.moments.guestStay.noRooms": "No rooms yet. Rooms come from Home Assistant's areas.",
+  "admin.moments.guestStay.now": "Guests staying now",
+  "admin.moments.guestStay.until": "{room}: until {time}",
+  "admin.moments.guestStay.open": "{room}: until it is turned off",
+  "admin.moments.guestStay.save": "Save rooms",
+  "admin.moments.guestStay.saved": "Saved"
 }

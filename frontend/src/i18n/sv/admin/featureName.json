@@ -37,6 +37,7 @@
   "admin.featureName.car": "Bilen på skärmarna",
   "admin.featureName.blinds": "Persienner och garage",
   "admin.featureName.thermostat": "Värme och kyla",
+  "admin.featureName.heating_schedule": "Värmeschema",
   "admin.featureName.vacuum": "Robotdammsugare",
   "admin.featureName.energy": "Energianvändning",
   "admin.featureName.rules": "Regler",
@@ -93,5 +94,7 @@
   "admin.featureName.library_rows": "Jellyfin- och Emby-rader på TV",
   "admin.featureName.twitch_live": "Twitch-raden Live nu på TV",
   "admin.featureName.game_mode": "Spelläge och spelas nu",
-  "admin.featureName.party_games": "Spel"
+  "admin.featureName.party_games": "Spel",
+  "admin.featureName.frame_tv_art": "Foton på Samsung Frame-tv",
+  "admin.featureName.game_packages": "Spel som andra gjort"
 }

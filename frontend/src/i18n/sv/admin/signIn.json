@@ -1,5 +1,20 @@
 {
   "admin.signIn.ingress.title": "Ladda om den här sidan",
   "admin.signIn.ingress.line": "Home Assistant loggar in dig här. Ladda om den här sidan för att fortsätta.",
-  "admin.signIn.ingress.reload": "Ladda om den här sidan"
+  "admin.signIn.ingress.reload": "Ladda om den här sidan",
+  "admin.signIn.first.title": "Välkommen",
+  "admin.signIn.first.intro": "Ingen har något konto här än. Skapa det första: det kan ändra allt, så ge det ett lösenord som du förvarar säkert. Sedan kommer installationen.",
+  "admin.signIn.first.username": "Användarnamn",
+  "admin.signIn.first.usernameHint": "Bokstäver (a–z), siffror, _ och -.",
+  "admin.signIn.first.usernameBad": "Börja med en bokstav (a–z) eller siffra, sedan bokstäver, siffror, _ eller -.",
+  "admin.signIn.first.name": "Ditt namn",
+  "admin.signIn.first.nameHint": "Så hälsar Homeframe på dig. Valfritt.",
+  "admin.signIn.first.password": "Lösenord",
+  "admin.signIn.first.passwordHint": "Minst {count} tecken.",
+  "admin.signIn.first.passwordMore": "{count} till",
+  "admin.signIn.first.again": "Lösenordet igen",
+  "admin.signIn.first.mismatch": "De stämmer inte överens.",
+  "admin.signIn.first.create": "Skapa konto",
+  "admin.signIn.first.creating": "Skapar…",
+  "admin.signIn.first.failed": "Det gick inte att skapa kontot"
 }

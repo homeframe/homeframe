@@ -10,6 +10,7 @@ import type { DashboardSummary } from '../api';
 import { CalendarFeed } from './CalendarFeed';
 import { ConnectionsPage } from './connections/ConnectionsPage';
 import { CoverLimits } from './CoverLimits';
+import { HeatingSchedule } from './HeatingSchedule';
 import { Groups } from './Groups';
 import { Home } from './Home';
 import { Features } from './features/Features';
@@ -138,8 +139,9 @@ export function SettingsSection({
       return <Screens dashboards={dashboards} tab={tab} route={route} go={go} onProfilesChanged={onProfilesChanged} />;
     case 'rooms':
       // A room's blinds' travel limits are a fact about its hardware.
-      // Light groups are rooms' business (#358), not people's.
-      return <><Rooms focus={route[0]} drawer={route[1]} template={route[2]} /><Groups /><CoverLimits /></>;
+      // Light groups are rooms' business (#358), not people's. So is a
+      // thermostat's weekly schedule (#398).
+      return <><Rooms focus={route[0]} drawer={route[1]} template={route[2]} /><Groups /><CoverLimits /><HeatingSchedule /></>;
     case 'people':
       return tab === 'where' ? <><DependencyBadge feature="room_presence" /><Where /></>
         : tab === 'accounts' ? <Users dashboards={dashboards} />

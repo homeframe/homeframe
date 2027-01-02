@@ -487,4 +487,22 @@
     <string name="pin_offer_again">Fråga mig igen nästa gång</string>
     <string name="pin_settings_how">Av. Skriv din PIN-kod när appen ber om den, så erbjuder den detta.</string>
     <string name="pin_settings_detail">Bara för din egen PIN-kod. Det stängs av om du ändrar din PIN-kod eller lägger till ett fingeravtryck eller ansikte på den här enheten.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">Borta: %1$s</string>
+    <string name="household_unknown">Okänt vem som är hemma</string>
+    <string name="where_title">Hemma eller borta</string>
+    <string name="where_short">Ditt hem kan veta om du är hemma, och appen kan öppnas på den flik du valt för hemma eller borta.</string>
+    <string name="where_turn_on">Berätta för mitt hem om jag är hemma</string>
+    <string name="where_ask">Berätta för ditt hem om du är hemma?</string>
+    <string name="where_how">Den här telefonen känner av det via ditt hemnätverk och säger ett ord till din egen Homeframe-server: hemma eller borta. Den läser eller skickar aldrig var du är, och bara det senaste ordet sparas.</string>
+    <string name="where_who">De som bor hemma hos dig ser det i Homeframe-appen, men inte gäster. Det låser aldrig upp, öppnar eller stänger av något. Bara du kan slå på det, och när du stänger av raderas det.</string>
+    <string name="where_limits">Med mobildata räknas den här telefonen som borta, även hemma. När ett VPN är på kan den inte avgöra det.</string>
+    <string name="where_yes">Slå på</string>
+    <string name="where_on_home">På. Ditt hem visar dig som hemma.</string>
+    <string name="where_on_away">På. Ditt hem visar dig som borta.</string>
+    <string name="where_on_unknown">På. Den här telefonen kan inte avgöra det än.</string>
+    <string name="where_no_public">Ditt hem har ingen adress utifrån, så den här telefonen kan inte säga att du har gått. Du slutar visas som hemma ungefär två timmar senare.</string>
+    <string name="where_turn_off">Stäng av och radera</string>
+    <string name="where_off_waiting">Av. Din server raderar det den har nästa gång den här telefonen når den.</string>
+    <string name="where_ha">Home Assistant säger redan om du är hemma, så den här telefonen behöver inte göra det.</string>
 </resources>

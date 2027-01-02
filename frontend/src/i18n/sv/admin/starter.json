@@ -1,7 +1,7 @@
 {
   "admin.starter.title.room": "{room}s starttavla",
   "admin.starter.title.house": "Husets tavla",
-  "admin.starter.lead.room": "Skapad från det Home Assistant har i {room}. Du kan ändra allt senare under Rum → Rutor och scener.",
+  "admin.starter.lead.room": "Färdig för {room}. Du kan ändra allt senare under Rum → Rutor och scener.",
   "admin.starter.lead.house": "För en skärm som inte står i ett rum: hela huset i korthet.",
   "admin.starter.loading": "Tar fram tavlan från Home Assistant…",
   "admin.starter.unreachable": "Home Assistant svarar inte, så tavlan kan inte tas fram än. Kontrollera anslutningen under Inställningar och försök igen.",
@@ -18,7 +18,6 @@
   "admin.starter.for_room": "För det här rummet",
   "admin.starter.note.timers": "Timers först: starta en med ett tryck.",
   "admin.starter.note.recipes": "Recept från Mealie finns i menyn.",
-  "admin.starter.note.recipes_off": "Recept visas i menyn när Mealie är anslutet.",
   "admin.starter.note.calendar_full": "De närmaste timmarna och dagens händelser i korthet.",
   "admin.starter.note.bedside": "En sängklocka med nästa alarm under.",
   "admin.starter.note.night": "Dämpas till djupt rött på natten.",

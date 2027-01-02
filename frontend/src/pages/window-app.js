@@ -36,6 +36,7 @@ const ICONS = {
   minus: { d: 'M5 12h7M12 12h7', stroke: true },
 };
 import { friendlyName, isolate } from '../core/format.js';
+import { featureOn } from '../core/features.js';
 import { t } from '../core/i18n.js';
 import { lockPageScroll, trackPageScroll } from '../core/scroll-lock.js';
 import { getSurfaceManager } from '../core/surface-manager.js';
@@ -43,7 +44,7 @@ import { coverAt, getMusicMode, onMusicMode, roomsIn } from '../core/music-mode.
 import { getMessages, onMessages } from '../core/messages.js';
 import { prefersReducedMotion } from '../core/motion.js';
 import { canOpenAppSettings } from '../core/app-bridge.js';
-import { capabilities, cornerOwner, haptic, knownCapabilities, openQuickAdd, setQuickButton, share } from '../core/native.js';
+import { appWhere, capabilities, cornerOwner, haptic, knownCapabilities, onAppWhere, openQuickAdd, setQuickButton, share } from '../core/native.js';
 import { onHaAway } from '../core/health.js';
 import { idsOf, snapshotFor } from './window-common.js';
 import { optimistic, stateWords } from './window-parts.js';
@@ -53,6 +54,8 @@ import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer, miniSource } from './window-phone-player.js';
 import { createMusicModeController } from './music-mode/controller.js';
 import { openMusicMode } from './music-mode/open.js';
+import { guestRoomFor, untilWords } from './window-guest-stay.js';
+import { getGuestStay, onGuestStay } from '../core/guest-stay.js';
 import { choresFor, eventLine, phoneCameras, phoneLayout, quickTiles, roomSummary, whoIsHome } from './window-phone.js';
 
 /** Each tab kind's glyph and words. */
@@ -76,6 +79,8 @@ const ROOM_LIGHTS_MAX = 12;
 const QUEUE_MAX = 15;
 /** A pull this far down the top of a page refreshes it. */
 const PULL_PX = 72;
+/** Back in front after this long, where its person is (and who is home) is asked again. */
+const WHERE_AFTER_MS = 5 * 60_000;
 /** An edit is kept this long after the last change. */
 const SAVE_MS = 700;
 
@@ -137,6 +142,15 @@ export function installApp(w, doc = globalThis.document, given = {}) {
 
   let layout = given.layout;
   const info = { kid: Boolean(given.person?.kid), sections: given.sections ?? [], templates: given.templates ?? [], tabKinds: given.tab_kinds ?? Object.keys(TAB_LOOK), maxTabs: given.max_tabs ?? 5, preview: Boolean(given.preview) };
+  // Home or away (#400): the phone's own app first, then what the server
+  // answered (Home Assistant, or what this phone said last), then the board's.
+  let where = (info.preview ? null : appWhere(win) ?? given.where) ?? context;
+  // Who is home by their phones; this phone's own word is newer than the server's answer.
+  const withMine = (list) => (list ?? []).map((p) => (p.me && appWhere(win) ? { ...p, where: appWhere(win) } : p));
+  let house = withMine(given.house);
+  let unsure = given.unsure === true;
+  // They went somewhere themselves since the app came to the front: nothing moves under them.
+  let settled = false;
   const timers = [];
   const cleanups = [];
   const controller = createMusicModeController({ api: w.live.api, notify: (text) => w.showNote?.(text, 'warning') });
@@ -272,6 +286,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   }
 
   function push(spec) {
+    settled = true;
     remember();
     const screen = makeScreen({ ...spec, large: false });
     stacks.get(current).push(screen);
@@ -310,6 +325,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
 
   function selectTab(id, { fromTap = false } = {}) {
     if (!layout.tabs.some((tab) => tab.id === id)) return;
+    if (fromTap) settled = true;
     if (fromTap && id === current) {
       // The tab in front tapped again: back to its top, as an app does.
       const stack = stacks.get(current);
@@ -355,7 +371,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     stacks.clear();
     if (pagesHandle) { pagesHandle.end(); pagesHandle = null; }
     buildTabs();
-    const keep = layout.tabs.some((tab) => tab.id === current) ? current : firstTab(layout, context);
+    const keep = layout.tabs.some((tab) => tab.id === current) ? current : firstTab(layout, where);
     current = null;
     selectTab(keep);
   }
@@ -464,6 +480,33 @@ export function installApp(w, doc = globalThis.document, given = {}) {
       if (domain === 'cover') setText(end[0], isOn(st) ? t('app.close') : t('app.open'));
     }
     screen.paints.push(paint);
+    return r.node;
+  }
+
+  /** A room's "Guest staying" switch (#410): its end on the line under it; the
+   *  room's page (Everything in this room) moves the end. */
+  function guestRow(roomId, room, screen) {
+    const stay = () => getGuestStay().find((r) => r.id === roomId);
+    const sw = toggle(t('guestStay.title'), () => {
+      const on = !stay()?.on;
+      setSwitch(sw, on);
+      sendJson('PUT', `/api/guest-stay/${encodeURIComponent(roomId)}`, { on }).catch((error) => {
+        w.showNote?.(error?.detail?.error ?? t('guestStay.failed'), 'warning');
+        paint();
+      });
+    });
+    const r = row({ glyph: 'sleep', name: t('guestStay.title'), open: () => w.openRoom?.(room, null), end: [sw], chevron: false, key: `guest-stay:${roomId}` });
+    function paint() {
+      const now = stay();
+      setSwitch(sw, Boolean(now?.on));
+      setText(r.subNode, now?.on ? untilWords(now.until) : t('guestStay.off'));
+    }
+    screen.paints.push(paint);
+    let shown = false;
+    const off = onGuestStay(() => {
+      if (r.node.isConnected) { shown = true; paint(); } else if (shown) off();
+    });
+    paint();
     return r.node;
   }
 
@@ -585,6 +628,23 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     });
   }
 
+  /** The heating schedule's pieces in the app's look (detail/heating.js `kit`, #398). */
+  const scheduleKit = {
+    section: (title, children) => group(title, children),
+    choice: (label, options, current, onPick) => el('div', {
+      class: 'hd-app__chips',
+      attrs: { role: 'group', 'aria-label': label },
+      children: options.map(([value, words]) => el('button', {
+        class: 'hd-app__chip',
+        attrs: { type: 'button', 'data-control': '', 'aria-pressed': String(value === current) },
+        text: words,
+        on: { click: () => { haptic('light', win); onPick(value); } },
+      })),
+    }),
+    step: (glyph, label, onPress) => button(glyph, () => { haptic('light', win); onPress(); }, 'is-quiet', label),
+    action: (words, onPress, primary = false, label = null) => button(words, onPress, primary ? null : 'is-quiet', label),
+  };
+
   function climateSheet(id) {
     openSheet({
       title: nameOf(id),
@@ -608,7 +668,14 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const down = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.cooler') }, children: [iconEl(ICONS.minus, { size: 30 })], on: { click: () => step(-1) } });
         const up = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.warmer') }, children: [iconEl(ICONS.plus, { size: 30 })], on: { click: () => step(1) } });
         const modes = el('div', { class: 'hd-app__chips', attrs: { role: 'group', 'aria-label': t('app.mode') } });
-        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes,
+        // The weekly schedule (#398), in a house that turned it on: its code then, not at start.
+        const schedule = el('div', { class: 'hd-app__schedule' });
+        if (featureOn('heating_schedule')) {
+          import('../detail/heating.js')
+            .then((module) => module.mountHeatingSchedule(schedule, id, { kit: scheduleKit }))
+            .catch(() => {});
+        }
+        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes, schedule,
           group('', [row({ glyph: 'tune', name: t('app.moreControls'), open: () => { sheetOpen?.close(true); w.openEntity?.(id); } }).node]));
         paints.push((states) => {
           const st = states?.[id];
@@ -674,8 +741,14 @@ export function installApp(w, doc = globalThis.document, given = {}) {
       const who = el('p', { class: 'hd-app__who' });
       const quiet = w.quietNode ? el('div', { class: 'hd-app__quiet', children: [w.quietNode] }) : null;
       screen.paints.push((states) => {
-        const people = (idsOf(config.people) ?? []).map((id) => ({ id, state: states?.[id]?.state }));
-        setText(who, whoIsHome(people, (p) => w.personName?.(p.id, states?.[p.id]) ?? p.id));
+        const people = [
+          ...(idsOf(config.people) ?? []).map((id) => ({ id, state: states?.[id]?.state })),
+          // Those whose own phone says it (#400), where Home Assistant doesn't.
+          ...house.map((p) => ({ name: p.name, state: p.where === 'home' ? 'home' : 'not_home' })),
+        ];
+        // Somebody isn't known to be home or away: who is out, never "Nobody's home".
+        const guess = unsure && !people.some((p) => p.state === 'home');
+        setText(who, guess ? house.map((p) => t('phone.out', { name: isolate(p.name) })).join(' · ') : whoIsHome(people, (p) => p.name ?? w.personName?.(p.id, states?.[p.id]) ?? p.id));
       });
       return el('section', { class: 'hd-app__status', children: [quiet, who].filter(Boolean) });
     },
@@ -1020,6 +1093,8 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const media = (room.media ?? []).map((m) => m.entity).filter(Boolean);
         if (media.length) parts.push(group(t('app.section.speakers'), media.map((id, i) => entityRow(id, screen, { name: room.media[i].label || null }))));
         if (room.fans?.length) parts.push(group(t('app.fans'), room.fans.map((id) => entityRow(id, screen))));
+        const guest = guestRoomFor(room, w.live.registry);
+        if (guest) parts.push(group('', [guestRow(guest.id, room, screen)]));
         parts.push(group('', [row({ glyph: 'tune', name: t('app.everythingInRoom'), open: () => w.openRoom?.(room, null) }).node]));
         if (list.length > 1) {
           const prev = list[(at - 1 + list.length) % list.length];
@@ -1350,7 +1425,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     pull.classList.add('is-busy');
     const screen = top();
     briefOnce(true);
-    Promise.allSettled([controller.refresh(), ...(screen?.refresh ?? []).map((fn) => fn())]).then(() => {
+    Promise.allSettled([controller.refresh(), askWhere(), ...(screen?.refresh ?? []).map((fn) => fn())]).then(() => {
       pull.classList.remove('is-busy');
       if (screen) for (const paint of screen.paints) paint(w.live.states ?? {});
     });
@@ -1385,6 +1460,45 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     win.removeEventListener?.('resize', onTurn);
   });
 
+  /* --- home or away (#400): the tab for where they are, if they have not gone anywhere yet --- */
+  function follow(next) {
+    if (released || info.preview || (next !== 'home' && next !== 'away') || next === where) return;
+    where = next;
+    // A remount (a republish) starts from here, not from the boot's answer.
+    given.where = next;
+    house = house.map((p) => (p.me ? { ...p, where: next } : p));
+    given.house = house;
+    paintPhone(w.live.states ?? {});
+    if (settled || depth() > 0 || sheetOpen || scrollY() > 0) return;
+    selectTab(firstTab(layout, where));
+  }
+  async function askWhere() {
+    const got = info.preview ? null : await w.live.api?.appLayout?.();
+    if (!got || released) return;
+    house = withMine(got.house);
+    unsure = got.unsure === true;
+    Object.assign(given, { house, unsure });
+    follow(appWhere(win) ?? got.where);
+    paintPhone(w.live.states ?? {});
+  }
+  cleanups.push(onAppWhere((next) => {
+    follow(next);
+    // Just turned on: who is home is asked for once the server was told.
+    if (!info.preview && !house.some((p) => p.me)) timers.push(setTimeout(() => askWhere().catch(() => {}), 4000));
+  }, win));
+  let hiddenAt = 0;
+  const onVisible = () => {
+    if (doc.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      settled = false;
+    } else if (hiddenAt && Date.now() - hiddenAt > WHERE_AFTER_MS) {
+      hiddenAt = 0;
+      askWhere().catch(() => {});
+    }
+  };
+  doc?.addEventListener?.('visibilitychange', onVisible);
+  cleanups.push(() => doc?.removeEventListener?.('visibilitychange', onVisible));
+
   /* --- paint and release ---------------------------------------------------- */
   function paintPhone(states) {
     const screen = top();
@@ -1411,7 +1525,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   }
 
   buildTabs();
-  selectTab(firstTab(layout, context));
+  selectTab(firstTab(layout, where));
   Object.assign(w, { paintPhone, releasePhone, appLayout: () => layout });
 }
 

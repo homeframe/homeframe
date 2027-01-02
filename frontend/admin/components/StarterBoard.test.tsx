@@ -9,7 +9,7 @@ vi.mock('../api', async (importOriginal) => {
   return { ...real, api: { ...real.api, ...mocks } };
 });
 
-import { registerCatalog } from '../../src/core/i18n.js';
+import { registerCatalog, setLocale } from '../../src/core/i18n.js';
 import adminWords from '../../src/i18n/en/admin';
 import { StarterBoard } from './StarterBoard';
 
@@ -18,7 +18,7 @@ registerCatalog('en', adminWords);
 const PREVIEW = {
   scope: 'room', room: { id: 'kitchen', name: 'Kitchen' }, board_id: 'kitchen-window', kind: 'kitchen', template: 'kitchen',
   tiles: [{ kind: 'timer', label: 'Timer' }, { kind: 'light', label: 'Kitchen lights' }], scenes: ['Bright', 'Relax'],
-  notes: ['timers', 'recipes_off', 'doors_status'],
+  notes: ['timers', 'doors_status'],
   house: { weather: true, calendars: 1, people: 2, doors: 2, cameras: 1 },
   state: 'none', current_board: null, choice: null, accepted: false, can_make: true,
 };
@@ -42,11 +42,32 @@ describe('a starter board', () => {
     expect(await screen.findByText('Kitchen’s screens now show this board.')).toBeTruthy();
   });
 
+  it('says the names Homeframe gave in the admin\'s language, and the household\'s as they are (#332)', async () => {
+    await setLocale('de');
+    try {
+      mocks.starterPreview.mockResolvedValue({ ...PREVIEW, tiles: [{ kind: 'list', label: 'Shopping list' }, { kind: 'light', label: 'Kitchen lights' }] });
+      render(<StarterBoard scope="kitchen" />);
+      expect(await screen.findByText('Kitchen lights')).toBeTruthy();
+      expect(screen.getByText('Einkaufsliste')).toBeTruthy();
+      expect(screen.queryByText('Shopping list')).toBeNull();
+    } finally {
+      await setLocale('en-US');
+    }
+  });
+
   it('Start blank makes the blank board', async () => {
     render(<StarterBoard scope="kitchen" />);
     await screen.findByText('Kitchen lights');
     fireEvent.click(screen.getByRole('button', { name: 'Start blank' }));
     await waitFor(() => expect(mocks.makeStarter).toHaveBeenCalledWith('kitchen', 'blank'));
+  });
+
+  it('the board in use is not offered again, so Next is the one thing to press', async () => {
+    mocks.starterPreview.mockResolvedValue({ ...PREVIEW, state: 'starter', accepted: true, choice: 'starter' });
+    render(<StarterBoard scope="kitchen" />);
+    expect(await screen.findByText('In use')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Use this board' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy();
   });
 
   it('a board somebody made or changed is kept, with no way to replace it', async () => {

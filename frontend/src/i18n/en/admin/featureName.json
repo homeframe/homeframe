@@ -5,6 +5,7 @@
   "admin.featureName.alerts": "Alerts",
   "admin.featureName.photos": "Photos and resting screens",
   "admin.featureName.synology_albums": "Photos from Synology Photos",
+  "admin.featureName.frame_tv_art": "Photos on Samsung Frame TVs",
   "admin.featureName.send_photo": "Send a photo to a screen",
   "admin.featureName.notes": "Family notes and messages",
   "admin.featureName.night_mode": "Screens at night",
@@ -38,6 +39,7 @@
   "admin.featureName.car": "Car on the screens",
   "admin.featureName.blinds": "Blinds and garage",
   "admin.featureName.thermostat": "Heating and cooling",
+  "admin.featureName.heating_schedule": "Heating schedule",
   "admin.featureName.vacuum": "Robot vacuum",
   "admin.featureName.energy": "Energy use",
   "admin.featureName.rules": "Rules",
@@ -95,5 +97,7 @@
   "admin.featureName.library_rows": "Jellyfin and Emby rows on TVs",
   "admin.featureName.twitch_live": "Twitch Live now row on TVs",
   "admin.featureName.game_mode": "Game mode and playing now",
-  "admin.featureName.party_games": "Games"
+  "admin.featureName.party_games": "Games",
+  "admin.featureName.game_packages": "Games people made",
+  "admin.featureName.guest_staying": "Guest staying over"
 }

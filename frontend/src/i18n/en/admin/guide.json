@@ -1,7 +1,7 @@
 {
   "admin.guide.step.have": "What do you have?",
   "admin.guide.screen.add": "Add a screen",
-  "admin.guide.welcome.ha": "most of what the screens show comes from it. No Home Assistant? Say so on that step.",
+  "admin.guide.welcome.ha": "most of what the screens show comes from it. No Home Assistant? Say so on that step, and go on without it.",
   "admin.guide.rooms.none.title": "Home Assistant has no areas yet",
   "admin.guide.rooms.none.why": "Areas are how a screen knows it’s “the kitchen one”. Add them in Home Assistant (Settings → Areas, labels & zones), then come back. You can skip this for now.",
   "admin.guide.rooms.none.action": "How to add areas",
@@ -59,6 +59,7 @@
   "admin.guide.loading": "Loading setup…",
   "admin.guide.title": "Guided setup",
   "admin.guide.steps": "Setup steps",
+  "admin.guide.steps.all": "Show every step",
   "admin.guide.stepDone": "(done)",
   "admin.guide.back": "Back",
   "admin.guide.skip": "Skip",
@@ -167,5 +168,8 @@
   "admin.guide.more.sources": "Your calendars and the weather for your town.",
   "admin.guide.more.pictures": "Your own photos, for when the screens rest.",
   "admin.guide.done.hosts": "{count, plural, one {Homeframe now answers only to this name. Your screens use it:} other {Homeframe now answers only to these names. Your screens use them:}}",
-  "admin.guide.done.hostsEdit": "Change the names"
+  "admin.guide.done.hostsEdit": "Change the names",
+  "admin.guide.screen.another": "Add another screen",
+  "admin.guide.screen.opening": "Opening its board…",
+  "admin.guide.done.ideaSolo": "One idea for next: put your calendars and your town’s weather on it."
 }

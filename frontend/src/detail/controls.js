@@ -247,7 +247,7 @@ function sliderField(label, { format = (value) => `${Math.round(value)}%`, ...op
  * @param {(option: string) => void} onPick
  * @param {(option: string) => string} [format] how the option is spelled
  */
-function chipPicker(label, options, current, onPick, format = (option) => String(option)) {
+export function chipPicker(label, options, current, onPick, format = (option) => String(option)) {
   return el('div', {
     class: 'hd-pickchips',
     attrs: { role: 'group', 'aria-label': label },

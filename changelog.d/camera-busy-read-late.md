@@ -1,0 +1,1 @@
+- **House cameras:** when another program has a screen's camera, the screen now always says so, and no longer sometimes gives up on a working video encoder.

@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "شخص ما عند {place}",
   "doorbell.ring.named": "{name} عند {place}",
   "doorbell.ring.namedMany": "{names} عند {place}",
+  "doorbell.theDoor": "الباب",
   "doorbell.who.package": "طرد عند الباب",
   "doorbell.test": "رنّة تجريبية",
   "doorbell.missed.none": "لا توجد صورة لتلك اللحظة",

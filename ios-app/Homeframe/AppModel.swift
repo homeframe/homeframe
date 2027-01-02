@@ -247,6 +247,8 @@ final class AppModel: ObservableObject {
     func unpair() {
         screen?.stop()
         if liveSockets { RoomFeatures.forgetAll() }
+        // While there is still a key to ask the server with.
+        PersonalRuntime.shared.phoneWhere?.unpaired()
         store.clear()
         settingsShown = false
         pinAsked = false

@@ -103,7 +103,7 @@ export function doorbellRing({ id = 'demo-doorbell', now = Date.now() } = {}) {
     ring_seconds: 60,
     audio: 'native',
     video: { send: false, receive: false, upside_down: false },
-    door: { place, camera: DOOR_CAMERA, who: null, by: null, test: false, silent: false, rings: 1 },
+    door: { place, name: 'Front Door', camera: DOOR_CAMERA, who: null, by: null, test: false, silent: false, rings: 1 },
   };
 }
 

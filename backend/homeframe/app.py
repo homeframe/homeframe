@@ -209,10 +209,22 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from homeframe.internet.service import internet_time_of
 
     await internet_time_of(ctx).start()
+    # Guest staying over (guest_stay/, #410): the one timer that ends a kept stay.
+    from homeframe.guest_stay.service import guest_stays_of
+
+    await guest_stays_of(ctx).start_timer()
     # Game mode and playing now (consoles/playing.py, #342): opt-in; idle while off.
     from homeframe.consoles.playing import game_play_of
 
     await game_play_of(ctx).start()
+    # The heating schedule (heating/, #398): opt-in; holds nothing and reads nothing while off.
+    from homeframe.heating.service import heating_of
+
+    await heating_of(ctx).start()
+    # Photos on Samsung Frame TVs (art_tv/, #398): opt-in; no TV is looked at while off.
+    from homeframe.art_tv.service import art_tvs_of
+
+    await art_tvs_of(ctx).start()
     # The trip countdown (trips/): reads the travel calendars on its own clock.
     from homeframe.trips.service import trips_of
 
@@ -408,7 +420,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await chores_of(ctx).stop()
         await console_time_of(ctx).stop()
         await internet_time_of(ctx).stop()
+        await guest_stays_of(ctx).stop()
         await game_play_of(ctx).stop()
+        await heating_of(ctx).stop()
+        await art_tvs_of(ctx).stop()
         await trips_of(ctx).stop()
         await leave_of(ctx).stop()
         await air_of(ctx).stop()

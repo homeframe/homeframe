@@ -34,6 +34,7 @@ export function wireNavigation(rt) {
    * for as long as a screen happens to be left open. */
   const mountGate = createMountGate(document, {
     busy: () => activity.inTask(),
+    busyForWords: () => activity.inTask({ returning: false }),
     onFree: (fn) => surfaces.onChange(() => { if (!surfaces.busy()) fn(); }),
   });
   // Every reload goes through here: idle-gated, jittered when house-wide,

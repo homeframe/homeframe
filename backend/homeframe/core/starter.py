@@ -281,8 +281,8 @@ def _notes(
     tiles = config.get("tiles") or []
     if any(t.get("kind") == "timer" for t in tiles):
         notes.append("timers")
-    if kind == "kitchen":
-        notes.append("recipes" if mealie else "recipes_off")
+    if kind == "kitchen" and mealie:
+        notes.append("recipes")
     if config.get("glance") == "full":
         notes.append("calendar_full")
     if config.get("face") == "bedside":
@@ -775,9 +775,7 @@ def _assign_room(ctx: AppContext, room_id: str, name: str, board_id: str) -> lis
         if (panel.room_id or "") != room_id or panel.dashboard_id:
             continue
         resolved = ctx.presence.resolve(board_id)
-        if ctx.presence.currently_shown().get(panel.id) != resolved:
-            ctx.presence.note_shown(panel.id, resolved)
-            ctx.directives.reassign(panel.id, resolved)
+        if ctx.presence.move_to(panel.id, resolved):
             moved.append(panel.id)
     return moved
 
@@ -813,10 +811,9 @@ async def ensure_for_panel(
             made = await make(ctx, HOUSE, "starter", admin=admin, request=request, accepted=False)
         if ctx.dashboards.get_published(HOUSE_BOARD) is None:
             return None
+        before = ctx.presence.moves_sent(panel_id)
         ctx.panels.update(panel_id, {"dashboard_id": HOUSE_BOARD})
-        resolved = ctx.presence.resolve(HOUSE_BOARD)
-        ctx.presence.note_shown(panel_id, resolved)
-        ctx.directives.reassign(panel_id, resolved)
+        ctx.presence.send_own_board(panel_id, since=before)
         return made
     except Exception as exc:  # noqa: BLE001 - the screen is adopted either way
         log.warning("starter_board_failed", panel=panel_id, error=str(exc)[:200])

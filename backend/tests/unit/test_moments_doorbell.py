@@ -458,6 +458,7 @@ def test_a_test_ring_is_marked_and_tells_no_phone_and_no_tv_unless_asked(monkeyp
                       "place": "the door", "skipped": [], "tvs": []}
     [door] = ctx.calls.doors
     assert (door["test"], door["silent"], door["only"]) == (True, True, "kitchen-wall")
+    assert door["name"] == ""  # no name of its own: each screen says "the door" in its language
     assert door["anyway"] is False
     moment.test_ring(screen="kitchen-wall", anyway=True)
     assert ctx.calls.doors[-1]["anyway"] is True

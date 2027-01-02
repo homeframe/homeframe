@@ -453,4 +453,22 @@
     <string name="pin_offer_again">Ask me again next time</string>
     <string name="pin_settings_how">Off. Type your PIN when the app asks for it, and it offers this.</string>
     <string name="pin_settings_detail">Only for your own PIN. It turns itself off if you change your PIN, or add a fingerprint or face on this device.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">Out: %1$s</string>
+    <string name="household_unknown">Not known who\'s home</string>
+    <string name="where_title">Home or away</string>
+    <string name="where_short">Your house can know whether you’re home, and the app can open on the tab you chose for home or away.</string>
+    <string name="where_turn_on">Tell my house if I’m home</string>
+    <string name="where_ask">Tell your house if you’re home?</string>
+    <string name="where_how">This phone works it out from your home network and tells your own Homeframe server one word: home or away. It never reads or sends where you are, and only the last word is kept.</string>
+    <string name="where_who">The people in your house see it in the Homeframe app; guests don’t. It never unlocks, opens or turns off anything. Only you can turn it on, and turning it off deletes it.</string>
+    <string name="where_limits">On mobile data this phone counts as away, even at home. While a VPN is on, it can’t tell.</string>
+    <string name="where_yes">Turn on</string>
+    <string name="where_on_home">On. Your house shows you as home.</string>
+    <string name="where_on_away">On. Your house shows you as away.</string>
+    <string name="where_on_unknown">On. This phone can’t tell yet.</string>
+    <string name="where_no_public">Your house has no address away from home, so this phone can’t say that you left. You stop showing as home about two hours later.</string>
+    <string name="where_turn_off">Turn off and delete</string>
+    <string name="where_off_waiting">Off. Your server deletes what it has the next time this phone reaches it.</string>
+    <string name="where_ha">Home Assistant already says whether you’re home, so this phone doesn’t need to.</string>
 </resources>

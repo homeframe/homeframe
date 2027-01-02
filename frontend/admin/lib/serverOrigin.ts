@@ -19,10 +19,12 @@ import { isLoopbackHost } from './loopback';
 let asked: Promise<string> | null = null;
 
 export function serverOrigin(): Promise<string> {
-  if (!basePath() && !isLoopbackHost(window.location.hostname)) return Promise.resolve(window.location.origin);
+  // Read now: the answer may come after the page is gone.
+  const { hostname, origin } = window.location;
+  if (!basePath() && !isLoopbackHost(hostname)) return Promise.resolve(origin);
   asked ??= request<{ origin: string | null }>('GET', '/api/server/address')
-    .then((answer) => answer.origin ?? window.location.origin)
-    .catch(() => window.location.origin);
+    .then((answer) => answer.origin ?? origin)
+    .catch(() => origin);
   return asked;
 }
 

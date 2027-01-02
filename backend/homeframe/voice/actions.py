@@ -66,6 +66,8 @@ INTENTS: dict[str, str] = {
     "grant": "HomeframeGrantAccess",
     # A grown-up pausing or resuming a kid's internet (#345, voice/internet.py).
     "internet": "HomeframePauseInternet",
+    # A room's "Guest staying" switch (#410, voice/guest_stay.py).
+    "guest_stay": "HomeframeGuestStaying",
 }
 #: What `show` can put on a screen, as it is said back.
 VIEWS: dict[str, str] = {
@@ -420,6 +422,7 @@ class VoiceActions:
             "clear": self._clear,
             "grant": self._grant,
             "internet": self._internet,
+            "guest_stay": self._guest_stay,
         }[action]
         who, policy = self._policy(body)
         answer = await handler(body, caller, who, policy)
@@ -458,6 +461,14 @@ class VoiceActions:
             return self._refused(asked, who, policy, intent)
 
         return await internet_by_voice(self._ctx, body, caller, policy, refuse)
+
+    async def _guest_stay(self, body: dict[str, Any], caller: Caller, who: str | None,
+                          policy: Any) -> dict[str, Any]:
+        """"Guest mode on in the office" (#410): voice/guest_stay.py."""
+        from homeframe.voice.guest_stay import guest_stay_by_voice
+
+        return guest_stay_by_voice(self._ctx, body, caller, here=self._here(body),
+                                   held=policy is not None)
 
     def _camera(self, said: str) -> tuple[str | None, str]:
         """(Frigate's name, what to call it) for a camera as said: its name

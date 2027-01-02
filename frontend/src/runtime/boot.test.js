@@ -942,6 +942,24 @@ describe('createMountGate', () => {
     expect(fn).toHaveBeenCalledOnce();
   });
 
+  it('new words do not wait for a card the house raised, only for a person (#332)', () => {
+    vi.useFakeTimers();
+    const host = document.createElement('div');
+    let person = true;
+    const gate = createMountGate(host, { busy: () => true, busyForWords: () => person, recheckMs: 15_000 });
+    const words = vi.fn();
+    const hello = vi.fn();
+    gate.run('words', words, { words: true });
+    gate.run('hello', hello);
+    expect(words).not.toHaveBeenCalled(); // somebody is reading a page of their own
+    person = false;
+    vi.advanceTimersByTime(15_000);
+    expect(words).toHaveBeenCalledOnce();
+    expect(hello).not.toHaveBeenCalled(); // everything else still waits for the card
+    gate.run('language', words, { words: true });
+    expect(words).toHaveBeenCalledTimes(2); // at once, with only the card up
+  });
+
   it('notices by itself when the task stops counting (left open, untouched)', () => {
     // busy() can end without anything closing (core/activity.js: open but
     // untouched for minutes); the gate looks again rather than waiting out

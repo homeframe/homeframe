@@ -35,7 +35,14 @@ from homeframe.eink.words import (
 )
 from homeframe.esp.config import POLL_SECONDS
 from homeframe.esp.models import EspScreen
-from homeframe.esp.text import ScreenWords, lv_order, region_of, screen_text, sent_scripts
+from homeframe.esp.text import (
+    ScreenWords,
+    cjk_missing,
+    lv_order,
+    region_of,
+    screen_text,
+    sent_scripts,
+)
 
 log = get_logger(__name__)
 
@@ -47,6 +54,22 @@ MAX_WEATHER, MAX_ALERT, MAX_DATE, MAX_SPORTS = 48, 96, 40, 48
 def screen_locale(ctx, screen: EspScreen) -> str:
     """The screen's language: its own choice, else the house's."""
     return str(house_locale(ctx.appearance.get(), screen=screen.locale))
+
+
+def words_missing(screen: EspScreen, locale: str) -> bool:
+    """A screen whose config was installed in another language, now asked for
+    Chinese or Japanese: its firmware has no characters for the days and the
+    weather, and takes them only from a new install (#398)."""
+    if not screen.live or not is_cjk(locale):
+        return False
+    return cjk_missing(screen_glyphs(western_digits(locale)), screen.held)
+
+
+def shown_locale(ctx, screen: EspScreen) -> str:
+    """The language it can be spoken to in now: its own, or English until the
+    config that brings that language's characters is installed."""
+    locale = screen_locale(ctx, screen)
+    return "en-US" if words_missing(screen, locale) else locale
 
 
 def western_digits(tag: str) -> str:
@@ -130,9 +153,16 @@ def at_the_door(ctx, locale: str) -> bool:
 
 
 async def state_for(ctx, screen: EspScreen, now: datetime | None = None) -> dict[str, Any]:
+    return (await read_state(ctx, screen, now))[0]
+
+
+async def read_state(ctx, screen: EspScreen, now: datetime | None = None,
+                     ) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """What the screen is told, and Home Assistant's states as that was read
+    from them (None when it did not answer)."""
     now = now or datetime.now()
     # In the house's own digits: Arabic-Indic ones where it writes them.
-    locale = screen_locale(ctx, screen)
+    locale = shown_locale(ctx, screen)
     out: dict[str, Any] = {
         "date": sent(date_line(now, locale), MAX_DATE, locale), "weather": "", "alert": "",
         "critical": False, "night": by_the_clock(now), "poll": POLL_SECONDS,
@@ -144,7 +174,7 @@ async def state_for(ctx, screen: EspScreen, now: datetime | None = None) -> dict
         gathered = await gather(ctx, draft, now, cjk=True)
     except Exception as exc:  # noqa: BLE001 - the screen still gets its date
         log.info("esp_state_unread", screen_id=screen.id, error=str(exc))
-        return out
+        return out, None
     out["weather"] = weather_line(gathered.face.weather, locale)
     live = sorted((a for a in gathered.alerts if a.due_in is None),
                   key=lambda a: -SEVERITY_RANK.get(a.severity, -1))
@@ -168,4 +198,4 @@ async def state_for(ctx, screen: EspScreen, now: datetime | None = None) -> dict
             out["sports"] = sent(said, MAX_SPORTS, locale)
     if gathered.presence.asleep is not None:
         out["night"] = bool(gathered.presence.asleep)
-    return out
+    return out, gathered.raw

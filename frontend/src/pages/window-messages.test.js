@@ -63,6 +63,24 @@ describe('messages on the attention card', () => {
     root._destroy();
   });
 
+  it('comes back by itself on a redrawn board, so it says so; with a popup on it, it does not (#332)', async () => {
+    const { root, messagesMod } = await mount({});
+    messagesMod.setMessages([forSam]);
+    vi.advanceTimersByTime(400);
+    const overlay = () => root.querySelector('.hd-win__overlay.is-attention:not(.is-closing)');
+    expect(overlay().dataset.hdReturns).toBe('');
+    root._destroy();
+    root.remove();
+    // The board drawn again, the message still waiting: its card is up again.
+    const { default: widget } = await import('./window.js');
+    const again = widget.render({ states: {}, config: { tiles: [] }, api: {}, callService: () => {} });
+    document.body.append(again);
+    vi.advanceTimersByTime(400);
+    expect(card(again).textContent).toContain('The package is here');
+    again._destroy();
+    again.remove();
+  });
+
   it('a private one says who it is for, and Show asks for its words', async () => {
     const api = { showMessage: vi.fn(async () => ({ text: 'Your results came' })), messageSeen: vi.fn(async () => ({})) };
     const { root, messagesMod } = await mount(api);

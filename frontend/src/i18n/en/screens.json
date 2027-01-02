@@ -537,6 +537,7 @@
   "window.state.dry": "Dry",
   "window.state.fan_only": "Fan",
   "window.tile.open": "{count} open",
+  "window.tile.listEmpty": "Empty",
   "window.tile.tvSound": "TV sound",
   "window.tile.playing": "playing",
   "window.tile.ready": "Ready",
@@ -557,6 +558,13 @@
   "window.tileName.fan": "Fan",
   "window.tileName.vacuum": "Vacuum",
   "window.tileName.timer": "Timer",
+  "window.tileName.shopping": "Shopping list",
+  "window.tileName.messages": "Messages",
+  "window.tileName.weather": "Weather",
+  "window.tileName.calendar": "Calendar",
+  "window.tileName.photos": "Photos",
+  "window.greeting.morning": "Good morning",
+  "window.greeting.morningName": "Good morning, {name}",
   "window.weather.clear": "clear",
   "window.weather.cloudy": "cloudy",
   "window.weather.foggy": "foggy",
@@ -710,5 +718,7 @@
   "window.note.lightHold": "Press and hold a light for its brightness",
   "confirm.erase": "Erase",
   "confirm.clear": "Clear",
-  "confirm.pinPad": "PIN number pad"
+  "confirm.pinPad": "PIN number pad",
+  "guestStay.menu": "Guest staying",
+  "guestStay.menuOn": "Guest staying · on"
 }

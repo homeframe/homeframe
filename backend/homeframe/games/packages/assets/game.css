@@ -1,0 +1,9 @@
+
+/* A game fills a whole screen or a phone, where a tile is a card: bigger words,
+   room to press, and a phone's page may be longer than the phone. */
+:root { font-size: clamp(16px, 2.6vmin, 44px); }
+html, body { overflow: auto; }
+#tile { height: auto; min-height: 100%; padding: 0.5rem; }
+.hf-text { white-space: normal; overflow-wrap: anywhere; }
+.hf-button { min-height: 3.25rem; }
+.hf-button.is-grow { align-items: center; text-align: center; }

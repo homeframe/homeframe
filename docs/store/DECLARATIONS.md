@@ -91,6 +91,24 @@ tablet). Android 9 to 11:
 a location; Data safety stays "location: not collected". The setup screen's
 "Nearby Bluetooth devices" row is its prominent disclosure.
 
+**Home or away (phones, #400)** needs no location permission as shipped: it goes
+by the home network. What Google Play would ask for before the app could use the
+phone's location instead (checked 2027-01):
+
+- **While the app is open** (`ACCESS_FINE_LOCATION` on Android 12 and later): the
+  precise location declaration in App content, which every app with that
+  permission must complete: which features need it, and why approximate location
+  or the one-time location button is not enough
+  ([policy](https://support.google.com/googleplay/android-developer/answer/17033915)).
+  Data safety then says location is used.
+- **While it is closed** (`ACCESS_BACKGROUND_LOCATION`): the background location
+  declaration as well, for one feature: why it needs the background, and a video
+  of 30 seconds or less that shows the in-app disclosure, the permission being
+  given and the feature working in the background. The disclosure is shown in
+  normal use, says "location" and that it is used when the app is closed. The
+  privacy policy must cover it, in the listing and in the app. Then a review
+  ([requirements](https://support.google.com/googleplay/android-developer/answer/9799150)).
+
 ## Full-screen intent (tablet)
 
 Play Console → **Full-screen intent permission**: the app's core use is

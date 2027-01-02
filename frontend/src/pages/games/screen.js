@@ -21,11 +21,15 @@ import { t } from '../../core/i18n.js';
 import { gameSocket, joinUrl, shortAddress } from './io.js';
 import { VIEWS, optionLabel, optionWords } from './catalog.js';
 import { face } from './parts.js';
+import { runsGames } from '../../core/game-frame.js';
+import { gameAbout, gameName, packagedScreen } from './packaged.js';
 import * as hg from './parts.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** Games that go a question or a turn at a time: the screen's Next moves on (the quiz has Finish now). */
 const STEPPED = new Set(['trivia', 'photos', 'sketch']);
+/** Why a game is shown and not offered, where it isn't the guest screen. */
+const WHY = { no_photos: 'games.why.no_photos', no_sandbox: 'games.why.no_sandbox' };
 
 /** An SVG of the join code (the `qrcode` package, fetched only here). */
 export async function qrSvg(text, loadQr = () => import('qrcode')) {
@@ -63,12 +67,13 @@ export function ranked(players = []) {
 }
 
 /**
- * @param {object} deps `pass()` → a screen token; `socket` (./io.js
+ * @param {object} deps `canRun()` → whether this page can run a game somebody else
+ *   wrote (core/game-frame.js); `pass()` → a screen token; `socket` (./io.js
  *   gameSocket, for tests); `origin` (where phones join); `loadQr` (tests);
  *   `onEnded()` when the socket gave up for good (the pass was refused)
  * @returns {{ node: HTMLElement, start(): void, destroy(): void, _state(): object }}
  */
-export function createGameScreen({ pass, socket = gameSocket, origin = globalThis.location?.origin ?? '', loadQr, onEnded = () => {} } = {}) {
+export function createGameScreen({ pass, socket = gameSocket, origin = globalThis.location?.origin ?? '', loadQr, onEnded = () => {}, canRun = runsGames } = {}) {
   let conn = null;
   let status = 'connecting';
   let games = null; // the catalog, from `idle`
@@ -84,6 +89,8 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
   const root = hg.frame('div', { attrs: { 'data-surface': 'screen' } });
 
   const send = (msg) => conn?.send(msg);
+  const packaged = packagedScreen({ send });
+  let runs = false; // this screen is the one that runs it
   const button = (key, text, onClick, { primary = false, disabled = false } = {}) => hg.btn('button', {
     class: [primary ? 'is-primary' : null],
     attrs: { type: 'button', disabled }, dataset: { key }, text,
@@ -93,17 +100,21 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
   function take(msg) {
     if (gone || !msg) return;
     if (msg.type === 'idle') {
-      games = (msg.games ?? []).filter((g) => VIEWS[g.id]);
+      games = (msg.games ?? []).filter((g) => VIEWS[g.id] || g.package);
       session = null;
       view = null;
     } else if (msg.type === 'state') {
       session = msg.session;
       view = msg.view;
+      runs = msg.runs === true;
       picked = null;
     } else if (msg.type === 'refused') {
       failed = msg.code;
     } else if (msg.type === 'ended') {
       session = null;
+    } else if (msg.type === 'run' || msg.type === 'input') {
+      packaged.take(msg);
+      return;
     }
     draw();
   }
@@ -124,7 +135,7 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
         ],
       }));
       return [
-        hg.heading('h3', { text: t(`games.${picked}.name`) }),
+        hg.heading('h3', { attrs: { dir: 'auto' }, text: gameName(manifest) }),
         ...groups,
         el('div', { class: 'hd-games__actions', children: [
           button('open', t('games.open'), () => send({ type: 'open', game: picked, options: chosen }), { primary: true }),
@@ -139,8 +150,8 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
         attrs: { type: 'button', disabled: !g.offered }, dataset: { key: `game-${g.id}` },
         on: { click: () => { picked = g.id; chosen = {}; failed = null; draw(); } },
         children: [
-          hg.name('span', { text: t(`games.${g.id}.name`) }),
-          hg.sub('span', { text: g.offered ? t(`games.${g.id}.about`) : t(g.why === 'no_photos' ? 'games.why.no_photos' : 'games.notHere') }),
+          hg.name('span', { attrs: { dir: 'auto' }, text: gameName(g) }),
+          hg.sub('span', { attrs: { dir: 'auto' }, text: g.offered ? gameAbout(g) : t(WHY[g.why] ?? 'games.notHere') }),
         ],
       })) }),
     ];
@@ -186,16 +197,16 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
   }
 
   function drawSession() {
-    const name = t(`games.${session.game}.name`);
-    const parts = [hg.heading('h3', { text: name })];
+    const parts = [hg.heading('h3', { attrs: { dir: 'auto' }, text: gameName(session) })];
     if (session.phase === 'lobby') {
       parts.push(qr(), players(), el('div', { class: 'hd-games__actions', children: [
         button('start', t('games.start'), () => send({ type: 'start' }), { primary: true, disabled: !(session.players ?? []).length }),
         button('back', t('games.back'), () => send({ type: 'end' })),
       ] }));
     } else if (session.phase === 'playing') {
-      const module = VIEWS[session.game];
-      parts.push(module.shared(view, { session }), el('div', { class: 'hd-games__actions', children: [
+      const shown = session.package
+        ? packaged.nodes(session, view, runs) : [VIEWS[session.game].shared(view, { session })];
+      parts.push(...shown, el('div', { class: 'hd-games__actions', children: [
         STEPPED.has(session.game)
           ? button('next', t('games.next'), () => send({ type: 'next' }), { primary: true })
           : button('finish', t('games.finish'), () => send({ type: 'next' })),
@@ -235,9 +246,11 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
     }
     const error = session?.error ?? failed;
     if (error) parts.push(hg.note('p', { class: 'is-error', attrs: { role: 'alert' }, text: t(`games.error.${error}`) }));
+    if (!(session?.package && session.phase === 'playing')) packaged.close();
     if (session) parts.push(...drawSession());
     else if (games) parts.push(...drawPick());
-    root.replaceChildren(...parts);
+    // In place: a game's sandboxed frame taken out and put back would start over.
+    hg.placeChildren(root, parts);
     root.dataset.phase = session?.phase ?? (picked ? 'setup' : 'pick');
     root.dataset.game = session?.game ?? picked ?? '';
     const again = focusKey ? root.querySelector(`[data-key="${focusKey}"]`) : null;
@@ -260,7 +273,7 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
       }
       if (gone) return;
       conn = socket({
-        hello: { screen: token },
+        hello: { screen: token, packages: canRun() },
         onMessage: take,
         onStatus: (next) => {
           status = next === 'ended' ? 'open' : next;
@@ -275,6 +288,7 @@ export function createGameScreen({ pass, socket = gameSocket, origin = globalThi
     },
     destroy() {
       gone = true;
+      packaged.close();
       conn?.close();
     },
     _state: () => ({ status, games, session, view, picked, chosen }),

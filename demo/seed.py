@@ -148,8 +148,9 @@ def _rooms(c: httpx.Client) -> None:
 #: are a beta that runs other people's code and stays off in Safari and in the
 #: apps' web views, so a demo with them on would show a house nobody gets by
 #: default; Features shows them off with their "switch on" button, as a new
-#: house does (docs/CUSTOM-TILES.md, "Testing a tile", switches them on).
-LEFT_OFF = frozenset({"custom_tiles"})
+#: house does (docs/CUSTOM-TILES.md, "Testing a tile", switches them on). Games
+#: people made (#355) the same: other people's code, a person's own switch.
+LEFT_OFF = frozenset({"custom_tiles", "game_packages"})
 
 
 def _features(c: httpx.Client) -> None:

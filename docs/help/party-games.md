@@ -85,6 +85,10 @@ When you open it, pick the **Words** (**Kids** for the easiest ones, such as a c
 
 Pick how many questions and whether to **Ask about** the year, the place or both. Scoring is the same as Household trivia: faster right answers score more.
 
+### Games people made
+
+You can add games other people wrote, from a file. They're off until you turn on **Games people made**, and they never pay points or TV time. See [Games people made](game-packages.md).
+
 ## What the Kids' quiz pays
 
 Out of the box the quiz pays nothing. Under Household → Chores → **Games**, a grown-up can set:

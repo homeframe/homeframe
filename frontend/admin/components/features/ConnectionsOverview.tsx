@@ -63,7 +63,7 @@ const ADMIN_PAGE: Record<string, string> = {
   calendar_links: '#/settings/sources', calendar_accounts: '#/settings/sources',
   open_meteo: '#/settings/sources', weather_services: '#/settings/sources', homeframe_lists: '#/settings/sources',
   raspberry_pi: '#/screens/add/pi', android_tablet: '#/screens/add', android_tv: '#/screens/add',
-  eink_device: '#/screens/add', esp_touch_panel: '#/screens/add',
+  eink_device: '#/screens/add', esp_touch_panel: '#/screens/add', samsung_frame_tv: '#/design/pictures',
   trusted_network: '#/settings/network', reverse_proxy: '#/settings/network', forward_auth: '#/settings/network',
 };
 

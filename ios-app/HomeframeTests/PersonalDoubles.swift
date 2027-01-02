@@ -67,6 +67,24 @@ final class PersonalServer: @unchecked Sendable {
                 HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: nil)!)
     }
 
+    /// Home or away as the server keeps it (backend panels/phone_where.py): one word, or nothing.
+    var whereOn = false
+    var whereState: String?
+    var whereRefusal: (Int, [String: Any])?
+
+    private func whereRoute(_ call: Call) -> (Int, [String: Any]) {
+        if call.method == "POST" {
+            if let whereRefusal { return whereRefusal }
+            guard Set(call.body.keys).isSubset(of: ["on", "state"]) else { return (422, ["detail": "extra"]) }
+            if let on = call.body["on"] as? Bool {
+                whereOn = on
+                whereState = nil
+            }
+            if whereOn, let state = call.body["state"] as? String { whereState = state }
+        }
+        return (200, ["on": whereOn, "state": whereState ?? NSNull(), "by": whereOn ? "phone" : NSNull()])
+    }
+
     private func route(_ call: Call) -> (Int, [String: Any]) {
         guard call.headers["X-Panel-Token"] == validToken else { return (401, ["detail": "no"]) }
         switch call.path {
@@ -75,6 +93,7 @@ final class PersonalServer: @unchecked Sendable {
         case "/api/agent/personal/push": return pushAnswer
         case "/api/agent/personal/share": return shareAnswer
         case "/api/agent/personal/favorite": return favoriteAnswer
+        case "/api/agent/personal/where": return whereRoute(call)
         case "/api/agent/personal/quick": return quickAnswer
         case "/api/agent/personal/inbox": return inboxAnswer
         case "/api/agent/tile":

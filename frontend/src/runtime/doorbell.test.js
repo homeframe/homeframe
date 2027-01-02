@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { clearIntercomCall, getIntercom, setIntercomCall, setIntercomOverview } from '../core/intercom.js';
+import { setLocale } from '../core/i18n.js';
 import { eventAt, intercomSheet, missedLine } from '../pages/window-intercom.js';
 import { dingKey, DOOR_SAID_MS, doorLine, doorNote, doorReplies } from './doorbell.js';
 import { createIntercom, DOOR_WATCH_EVENT } from './intercom.js';
@@ -80,6 +81,18 @@ describe('the doorbell rings on the glass', () => {
     expect(doorLine(ring({ state: 'ended', reason: 'cancelled' }))).toBe('');
     // A call between rooms is not the door's to say.
     expect(doorLine({ ...ring(), mode: 'live' })).toBe('');
+  });
+
+  it('names the door in the screen\'s language: the household\'s own name, or its word for the door (#332)', async () => {
+    onTestFinished(() => setLocale('en-US'));
+    await setLocale('de');
+    const line = (door) => strip(doorLine(withDoor(door)));
+    expect(line({ place: 'the door', name: '' })).toBe('Haustür: Jemand ist da');
+    expect(line({ place: 'the front door', name: 'Front Door' })).toBe('Front Door: Jemand ist da');
+    // A server before `name`: never "the door" inside a German sentence.
+    expect(line({ place: 'the door' })).toBe('Haustür: Jemand ist da');
+    await setLocale('en-US');
+    expect(line({ place: 'the front door', name: 'Front Door' })).toBe('Someone is at the front door');
   });
 
   it('marks a test ring, and chimes once per press unless it is a silent test', () => {

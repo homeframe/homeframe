@@ -354,14 +354,20 @@ export function crashGuard(placement, storage, now = Date.now) {
  * @param {(reason: string) => void} o.onStop  called once, when the tile is stopped
  * @param {() => object} [o.context]  `{ size, locale, theme }` as of now
  * @param {() => void} [o.onProven]  the tile answered its first ping
+ * @param {object} [o.extra]  what else this frame may say and is told (a game's,
+ *   core/game-frame.js): `check(raw)` answers `{ ok, message }` for a message of
+ *   its own kind (null for any other), `receive(message)` takes a good one,
+ *   `init()` is added to the first message down, `ready()` is called after it
+ * @param {number} [o.most]  messages from the frame in the window, above which it is a flood
  * @param {() => boolean} [o.attached]  whether the tile's frame is on the glass now;
  *   while it is not (the row swapped, the page hidden), a missing answer is not counted
  */
 export function createBridge({
   placement, port, callService, onStop, context = () => ({}), onProven = () => {}, attached = () => true,
+  extra = null, most = BUDGET.messages,
   now = Date.now, setTimer = (fn, ms) => setTimeout(fn, ms), clearTimer = (id) => clearTimeout(id),
 }) {
-  const messages = createBudget(BUDGET.messages, BUDGET.messagesWindowMs, now);
+  const messages = createBudget(most, BUDGET.messagesWindowMs, now);
   const calls = createBudget(BUDGET.calls, BUDGET.callsWindowMs, now);
   const slots = isObject(placement.slots) ? placement.slots : {};
   const sent = new Map();
@@ -447,7 +453,8 @@ export function createBridge({
       sent.set(name, JSON.stringify(entities[name]));
     }
     const { size = 'm', locale = 'en', theme = {} } = context();
-    post({ type: 'init', api: API, tile: { id: placement.tile, version: placement.version ?? '' }, size, locale, theme, entities });
+    post({ type: 'init', api: API, tile: { id: placement.tile, version: placement.version ?? '' }, size, locale, theme, entities, ...extra?.init?.() });
+    extra?.ready?.();
     pingTimer = setTimer(ping, BUDGET.pingMs);
     return undefined;
   }
@@ -481,6 +488,12 @@ export function createBridge({
     receive(raw) {
       if (stopped) return;
       if (!messages.take()) return stop('flood');
+      const own = extra?.check(raw);
+      if (own) {
+        if (!own.ok || !greeted) return strike();
+        extra.receive(own.message);
+        return undefined;
+      }
       const checked = checkMessage(raw, placement);
       if (!checked.ok) {
         if (checked.why === 'not_allowed' && greeted) {
@@ -512,6 +525,10 @@ export function createBridge({
       for (const name of Object.keys(slots)) dirty.add(name);
       flushTimer ??= setTimer(flush, BUDGET.stateMs);
     },
+    /** One more message down, of the kinds `extra` brings; nothing before the frame said hello. */
+    send(message) {
+      if (greeted) post(message);
+    },
     /** The tile's size or the theme changed. */
     context() {
       if (!greeted) return;
@@ -528,6 +545,10 @@ export function createBridge({
     },
     get stopped() {
       return stopped;
+    },
+    /** The frame said hello and was told where it is. */
+    get greeted() {
+      return greeted;
     },
   };
 }

@@ -492,4 +492,22 @@
     <string name="pin_offer_again">اسألني مجددًا في المرة القادمة</string>
     <string name="pin_settings_how">متوقف. اكتب رمز PIN عندما يطلبه التطبيق، وسيعرض عليك ذلك.</string>
     <string name="pin_settings_detail">لرمز PIN الخاص بك فقط. يتوقف تلقائيًا إذا غيّرت رمز PIN أو أضفت بصمة إصبع أو وجهًا على هذا الجهاز.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">خارج البيت: %1$s</string>
+    <string name="household_unknown">لا يُعرف من في البيت</string>
+    <string name="where_title">في البيت أو خارجه</string>
+    <string name="where_short">يمكن لبيتك أن يعرف إن كنت فيه، ويمكن للتطبيق أن يُفتح على التبويب الذي اخترته للبيت أو لخارجه.</string>
+    <string name="where_turn_on">إخبار بيتي إن كنت فيه</string>
+    <string name="where_ask">هل تريد إخبار بيتك إن كنت فيه؟</string>
+    <string name="where_how">يعرف هذا الهاتف ذلك من شبكة بيتك، ويخبر خادم Homeframe الخاص بك بكلمة واحدة: في البيت أو خارجه. لا يقرأ مكانك ولا يرسله أبدًا، ولا يُحفظ إلا آخر كلمة.</string>
+    <string name="where_who">يراه أهل بيتك في تطبيق Homeframe، ولا يراه الضيوف. لا يفتح قفلًا ولا بابًا ولا يوقف أي شيء أبدًا. أنت وحدك من يمكنه تشغيله، وإيقافه يحذفه.</string>
+    <string name="where_limits">عند استخدام بيانات الجوال يُعد هذا الهاتف خارج البيت حتى لو كنت فيه. ولا يمكنه أن يعرف أثناء تشغيل VPN.</string>
+    <string name="where_yes">تشغيل</string>
+    <string name="where_on_home">قيد التشغيل. يظهر لبيتك أنك فيه.</string>
+    <string name="where_on_away">قيد التشغيل. يظهر لبيتك أنك خارجه.</string>
+    <string name="where_on_unknown">قيد التشغيل. لا يستطيع هذا الهاتف أن يعرف بعد.</string>
+    <string name="where_no_public">ليس لبيتك عنوان من خارجه، لذلك لا يستطيع هذا الهاتف أن يقول إنك غادرت. يتوقف ظهورك في البيت بعد نحو ساعتين.</string>
+    <string name="where_turn_off">إيقاف وحذف</string>
+    <string name="where_off_waiting">متوقف. يحذف خادمك ما لديه في المرة القادمة التي يصل إليه فيها هذا الهاتف.</string>
+    <string name="where_ha">يخبر Home Assistant بالفعل إن كنت في البيت، فلا حاجة إلى أن يفعل هذا الهاتف ذلك.</string>
 </resources>

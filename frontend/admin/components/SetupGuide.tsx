@@ -33,6 +33,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import {
   api,
@@ -50,7 +51,7 @@ import {
 import { freeId } from '../lib/ids';
 import { useServerOrigin } from '../lib/serverOrigin';
 import { tvHub } from '../tvhub';
-import { CONNECTION_STEPS, SETUP_GROUPS, SETUP_STEPS, asked, setupStep, type SetupStep } from '../lib/setupSteps';
+import { CONNECTION_STEPS, SETUP_GROUPS, SETUP_STEPS, asked, setupGroupLabel, setupStep, type SetupStep } from '../lib/setupSteps';
 import { t } from '../../src/core/i18n.js';
 import { WhatYouHave, type HaveSaver } from './guide/WhatYouHave';
 import { forgetGuide, rememberGuide } from './guide/BackToSetup';
@@ -490,20 +491,41 @@ function useFirstScreen(active: boolean, poll: boolean, paired: string | null, r
  * fills the code in below. The room is the one just chosen. The other kinds
  * (a Pi, the tablet app, a TV) are one link away.
  */
-function ScreenStep({ room, roomName, connected, onPaired }: {
+function ScreenStep({ room, roomName, paired, connected, onPaired }: {
   room: string | null;
   roomName: string;
+  /** The screen this guide paired, if it has (its id). */
+  paired: string | null;
   connected: FirstScreen | null | undefined;
   onPaired: (paired: PairClaimed) => void;
 }) {
   const origin = useServerOrigin();
   const codes = waitingWithCode(useWaiting(true));
   const [handed, setHanded] = useState<Handed | undefined>(undefined);
+  /** Paired here just now: it is on its way, so nothing is asked for again. */
+  const [opening, setOpening] = useState('');
   const others = [
     { href: '#/screens/add/pi', label: t('admin.guide.screen.pi') },
     { href: '#/screens/add/tablet', label: t('admin.guide.screen.tablet') },
     { href: '#/screens/add/tv', label: t('admin.guide.screen.tv') },
   ];
+  // The step is done: what to open and the code form would only ask for another.
+  if (connected && connected.id === paired) {
+    return (
+      <div className="grid gap-sm">
+        <Status status={{ tone: 'ok', message: t('admin.guide.screen.connected', { name: isolate(connected.name) }) }} />
+        <a className="justify-self-start" href="#/screens/add" onClick={rememberGuide}>{t('admin.guide.screen.another')}</a>
+      </div>
+    );
+  }
+  if (opening) {
+    return (
+      <div className="grid gap-sm">
+        <Status status={{ tone: 'busy', message: `${t('admin.pair.isPaired', { name: isolate(opening) })} ${t('admin.guide.screen.opening')}` }} />
+        <button type="button" className="hda-link justify-self-start" onClick={() => setOpening('')}>{t('admin.guide.screen.another')}</button>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-sm">
       <p className="m-0">
@@ -524,7 +546,7 @@ function ScreenStep({ room, roomName, connected, onPaired }: {
           ))}
         </ul>
       ) : null}
-      <PairByCode key={handed?.code ?? 'typed'} handed={handed} room={room ?? undefined} boardLater onPaired={onPaired} />
+      <PairByCode key={handed?.code ?? 'typed'} handed={handed} room={room ?? undefined} boardLater onPaired={(claimed) => { if (claimed.kind !== 'tv') setOpening(claimed.name); onPaired(claimed); }} />
       <p className="hda-dim hda-small m-0">
         {t('admin.guide.screen.other')}{' '}
         {others.map((other, at) => (
@@ -544,11 +566,11 @@ function ScreenStep({ room, roomName, connected, onPaired }: {
 }
 
 /** The screen's ready-made board: shown, kept or swapped for a blank one. */
-function BoardStep({ scope, roomName }: { scope: string; roomName: string }) {
+function BoardStep({ scope, roomName, onScreen }: { scope: string; roomName: string; onScreen: boolean }) {
   return (
     <div className="grid gap-sm">
       <p className="m-0">{roomName ? t('admin.guide.board.intro', { room: isolate(roomName) }) : t('admin.guide.board.introHouse')}</p>
-      <StarterBoard key={scope} scope={scope} />
+      <StarterBoard key={scope} scope={scope} onScreen={onScreen} />
     </div>
   );
 }
@@ -657,10 +679,12 @@ const MORE: SetupStepId[] = ['rooms', 'people', 'have', 'sources', 'pictures'];
 
 /**
  * Done: the screen works, and keeps working if this is where they stop. One
- * idea for next (the kids' chores), and the rest of setup, each a step to
- * open when wanted.
+ * idea for next (the kids' chores; without Home Assistant the calendars and the
+ * weather, which the board has none of yet), and the rest of setup, each a step
+ * to open when wanted.
  */
-function DoneStep({ roomName, marks, shown, go, hosts }: {
+function DoneStep({ roomName, marks, shown, go, hosts, standalone }: {
+  standalone: boolean;
   roomName: string;
   marks: Marks;
   shown: (step: SetupStep) => boolean;
@@ -669,7 +693,9 @@ function DoneStep({ roomName, marks, shown, go, hosts }: {
   hosts?: string[];
 }) {
   const [idea, setIdea] = useState(true);
-  const extras = MORE.map(setupStep).filter(shown);
+  // Without Home Assistant nothing has filled the calendars and the weather: first.
+  const sourcesNext = standalone && marks.sources?.state !== 'done';
+  const extras = (sourcesNext ? [...new Set<SetupStepId>(['sources', ...MORE])] : MORE).map(setupStep).filter(shown);
   return (
     <div className="grid gap-md">
       <p className="m-0">{roomName ? t('admin.guide.done.set', { room: isolate(roomName) }) : t('admin.guide.done.setNoRoom')}</p>
@@ -682,9 +708,11 @@ function DoneStep({ roomName, marks, shown, go, hosts }: {
       ) : null}
       {idea ? (
         <div className="hda-surface grid gap-sm">
-          <p className="m-0">{t('admin.guide.done.idea')}</p>
+          <p className="m-0">{t(sourcesNext ? 'admin.guide.done.ideaSolo' : 'admin.guide.done.idea')}</p>
           <div className="hda-row flex-wrap gap-sm">
-            <a className="hda-btn hda-btn--primary" href="#/household/chores">{t('admin.guide.done.showMe')}</a>
+            {sourcesNext
+              ? <Button variant="primary" onClick={() => go('sources')}>{t('admin.guide.done.showMe')}</Button>
+              : <a className="hda-btn hda-btn--primary" href="#/household/chores">{t('admin.guide.done.showMe')}</a>}
             <Button variant="quiet" onClick={() => setIdea(false)}>{t('admin.guide.done.notNow')}</Button>
           </div>
         </div>
@@ -728,6 +756,9 @@ export function SetupGuide() {
   const [status, setStatus] = useState<Feedback>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** On a phone the step list is one line until it is opened. */
+  const [listOpen, setListOpen] = useState(false);
+  const listToggle = useRef<HTMLButtonElement>(null);
   const moved = useRef(false);
   /** The "What do you have?" answers: which connection steps are asked (null: all). */
   const [have, setHave] = useState<Set<string> | null>(null);
@@ -851,6 +882,13 @@ export function SetupGuide() {
     go(after?.id ?? returnTo(), 'done');
   };
 
+  /** A step picked from the list: a phone's list closes, and the focus is never left on what it hid. */
+  const pickStep = (target: SetupStepId) => {
+    setListOpen(false);
+    if (listOpen && target === step) listToggle.current?.focus();
+    else go(target);
+  };
+
   const startOver = async () => {
     const sure = await confirmDialog({
       title: t('admin.guide.over.confirm'),
@@ -928,10 +966,10 @@ export function SetupGuide() {
       case 'room': return (
         <RoomStep rooms={rooms} saved={room} saver={roomSaver} onReady={setRoomReady} onConnect={() => go('have')} onMade={loadRooms} />
       );
-      case 'screen': return <ScreenStep room={room} roomName={roomName} connected={firstScreen} onPaired={screenPaired} />;
-      case 'board': return <BoardStep scope={screenRoom ?? 'house'} roomName={roomName} />;
+      case 'screen': return <ScreenStep room={room} roomName={roomName} paired={paired} connected={firstScreen} onPaired={screenPaired} />;
+      case 'board': return <BoardStep scope={screenRoom ?? 'house'} roomName={roomName} onScreen={firstScreen?.kind === 'screen'} />;
       case 'try': return <TryStep screen={firstScreen} roomName={roomName} standalone={standalone} />;
-      case 'done': return <DoneStep roomName={firstScreen ? roomName : ''} marks={marks} shown={shown} go={(id) => go(id)} hosts={progress?.hosts} />;
+      case 'done': return <DoneStep roomName={firstScreen ? roomName : ''} marks={marks} shown={shown} go={(id) => go(id)} hosts={progress?.hosts} standalone={standalone} />;
       case 'rooms': return <RoomsStep />;
       case 'people': return <PeopleStep />;
       case 'have': return <WhatYouHave saver={saver} onSaved={() => undefined} standalone={standalone} />;
@@ -949,8 +987,40 @@ export function SetupGuide() {
       hint={t('admin.guide.savedAsYouGo')}
       actions={<Button size="sm" variant="quiet" onClick={() => void startOver()}>{t('admin.guide.over.button')}</Button>}
     >
-      <nav aria-label={t('admin.guide.steps')}>
-        <ol className="m-0 flex list-none flex-wrap gap-xs p-0">
+      <nav
+        aria-label={t('admin.guide.steps')}
+        className="hda-steps"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !listOpen) return;
+          setListOpen(false);
+          listToggle.current?.focus();
+        }}
+      >
+        {/* A phone (#332): the step it is on and a slim bar; the chips took
+            three rows above every step. Pressed, the whole list, to go back. */}
+        <button
+          ref={listToggle}
+          type="button"
+          className="hda-steps__now"
+          aria-expanded={listOpen}
+          aria-controls="setup-steps"
+          onClick={() => setListOpen((open) => !open)}
+        >
+          <span>
+            <span className="hda-sr-only">{t('admin.guide.steps.all')}: </span>
+            {extra ? setupGroupLabel(current.group) : `${groupIndex + 1}. ${setupGroupLabel(current.group)}`}
+          </span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+        <span className="hda-steps__bar" aria-hidden="true">
+          {counted.map((group) => (
+            <span
+              key={group.id}
+              data-state={group.id === current.group ? 'now' : groupState(group.id) === 'done' ? 'done' : undefined}
+            />
+          ))}
+        </span>
+        <ol id="setup-steps" className="hda-steps__list" data-open={listOpen || undefined}>
           {groups.map((group, at) => {
             const state = group.id === 'more' ? null : groupState(group.id);
             const first = SETUP_STEPS.find((entry) => entry.group === group.id && shown(entry))
@@ -962,7 +1032,7 @@ export function SetupGuide() {
                   tone={state === 'done' ? 'ok' : 'plain'}
                   pressed={group.id === current.group}
                   aria-current={group.id === current.group ? 'step' : undefined}
-                  onClick={() => go(target.id)}
+                  onClick={() => pickStep(target.id)}
                 >
                   {group.id === 'more' ? group.label : `${at + 1}. ${group.label}`}
                   {state === 'done' ? <span className="hda-sr-only"> {t('admin.guide.stepDone')}</span> : null}

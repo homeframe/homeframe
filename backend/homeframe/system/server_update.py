@@ -54,6 +54,8 @@ InstallPath = Literal["addon", "docker", "source", "demo"]
 #: GitHub `owner/repository`, filled by scripts/set-owner.sh at publish time;
 #: a release image also carries it (HOMEFRAME_REPOSITORY, release.yml).
 REPOSITORY = "homeframe/homeframe"
+#: How many times a check follows a repository that moved.
+MOVES_MAX = 3
 # Spelled in two pieces so scripts/set-owner.sh, which fills the line above,
 # leaves this one alone. (Written whole, it was filled too, and the published
 # build then took every repository naming the owner for "not published".)
@@ -137,7 +139,18 @@ async def fetch_latest(
         transport=transport,
         headers={"User-Agent": USER_AGENT, "Accept": "application/vnd.github+json"},
     ) as client:
-        response = await client.get(f"{API}/repos/{repo}/releases/latest")
+        address = httpx.URL(f"{API}/repos/{repo}/releases/latest")
+        response = await client.get(address)
+        # A repository that moved answers with its new address. Followed on
+        # GitHub's own API only: anywhere else is not an answer about releases.
+        for _ in range(MOVES_MAX):
+            if not response.has_redirect_location:
+                break
+            there = address.join(response.headers["location"])
+            if (there.scheme, there.netloc) != (address.scheme, address.netloc):
+                break  # refused below, as any redirect
+            address = there
+            response = await client.get(address)
     if response.status_code == 404:
         raise LookupError("No release has been published yet.")
     response.raise_for_status()

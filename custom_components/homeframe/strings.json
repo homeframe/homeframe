@@ -204,6 +204,9 @@
     "switch": {
       "paused": {
         "name": "Paused"
+      },
+      "guest_staying": {
+        "name": "Guest staying in {room}"
       }
     }
   },

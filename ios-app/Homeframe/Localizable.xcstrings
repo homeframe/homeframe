@@ -4699,6 +4699,474 @@
         }
       }
     },
+    "where.closed": {
+      "comment": "The third step's switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أيضًا عندما يكون التطبيق مغلقًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also while the app is closed"
+          }
+        }
+      }
+    },
+    "where.closed.denied": {
+      "comment": "\"Always\" was refused.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يسمح iOS بالموقع «دائمًا»، لذلك يعمل هذا فقط والتطبيق مفتوح. لتغييره، اختر «الموقع» ثم «دائمًا»."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS didn’t allow location “Always”, so this works only while the app is open. To change it, choose Location, then Always."
+          }
+        }
+      }
+    },
+    "where.closed.why": {
+      "comment": "Under the third step's switch, before iOS asks.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يخبر iOS التطبيق فقط عندما تصل إلى البيت أو تغادره، فيعرف بيتك دون أن تفتح التطبيق. ويتطلب ذلك اختيار «دائمًا» في سؤال iOS."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS tells the app only when you come home or leave, so your house knows without you opening it. It needs “Always” in iOS’s question."
+          }
+        }
+      }
+    },
+    "where.homeAssistant": {
+      "comment": "Instead of the switch: Home Assistant reports this person.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يخبر Home Assistant بالفعل إن كنت في البيت، فلا حاجة إلى أن يفعل هذا الجهاز ذلك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home Assistant already says whether you’re home, so this device doesn’t need to."
+          }
+        }
+      }
+    },
+    "where.how": {
+      "comment": "The page, before the switch: how it works and what is sent.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يعرف هذا الجهاز ذلك من شبكة بيتك، ويخبر خادم Homeframe الخاص بك بكلمة واحدة: في البيت أو خارجه. لا يُحفظ إلا آخر كلمة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device works it out from your home network and tells your own Homeframe server one word: home or away. Only the last word is kept."
+          }
+        }
+      }
+    },
+    "where.limits": {
+      "comment": "The page, before the switch: what it can get wrong.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عند استخدام بيانات الجوال يُعد هذا الجهاز خارج البيت حتى لو كنت فيه، إلا إذا استخدمت موقعه أيضًا. ولا يمكن معرفة ذلك من الشبكة أثناء تشغيل VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On mobile data this device counts as away, even at home, unless you also use its location. While a VPN is on, the network can’t tell."
+          }
+        }
+      }
+    },
+    "where.noPublic": {
+      "comment": "The house has no address from outside.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ليس لبيتك عنوان من خارجه، لذلك لا يستطيع هذا الجهاز أن يقول إنك غادرت. يتوقف ظهورك في البيت بعد نحو ساعتين."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your house has no address away from home, so this device can’t say that you left. You stop showing as home about two hours later."
+          }
+        }
+      }
+    },
+    "where.off": {
+      "comment": "The row: home or away is turned off.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متوقف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "where.offDeletes": {
+      "comment": "Under the switch while on.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يؤدي إيقافه إلى حذف ما لدى خادمك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning it off deletes what your server has."
+          }
+        }
+      }
+    },
+    "where.offWaiting": {
+      "comment": "Turned off while the server was away.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يحذف خادمك ما لديه في المرة القادمة التي يصل إليه فيها هذا الجهاز."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your server deletes what it has the next time this device reaches it."
+          }
+        }
+      }
+    },
+    "where.on": {
+      "comment": "The row: home or away is turned on.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مُشغَّل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "where.place.denied": {
+      "comment": "Location was refused.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يُسمح لتطبيق Homeframe باستخدام موقع هذا الجهاز. وتبقى شبكة بيتك كافية."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Homeframe may not use this device’s location. Your home network still works."
+          }
+        }
+      }
+    },
+    "where.place.forget": {
+      "comment": "Undo the second step.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "نسيان مكان البيت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forget where home is"
+          }
+        }
+      }
+    },
+    "where.place.here": {
+      "comment": "The second step's button, pressed at home.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أنا في البيت الآن: تذكّر هذا المكان"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’m at home now: remember this place"
+          }
+        }
+      }
+    },
+    "where.place.on": {
+      "comment": "The second step is on.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ينظر مرة واحدة عند فتح التطبيق."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looks once when you open the app."
+          }
+        }
+      }
+    },
+    "where.place.rough": {
+      "comment": "No good fix.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يستطع هذا الجهاز تحديد مكانه بدقة. تأكد من تشغيل «الموقع الدقيق» لتطبيق Homeframe، ثم حاول مجددًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device couldn’t tell exactly where it is. Check that Precise Location is on for Homeframe, then try again."
+          }
+        }
+      }
+    },
+    "where.place.title": {
+      "comment": "The heading over the second step.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "موقع هذا الجهاز"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device’s location"
+          }
+        }
+      }
+    },
+    "where.place.why": {
+      "comment": "Under the second step's button, before iOS asks.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختياري. يتذكر التطبيق مكان بيتك على هذا الجهاز فقط، وينظر مرة واحدة في كل مرة تفتحه. لا يُرسل موقعك أبدًا. يسألك iOS أولًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. The app remembers where home is on this device only, and looks once each time you open it. Your location is never sent. iOS asks you first."
+          }
+        }
+      }
+    },
+    "where.short": {
+      "comment": "Under the row: what it is for.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يمكن لبيتك أن يعرف إن كنت فيه، ويمكن للتطبيق أن يُفتح على التبويب الذي اخترته للبيت أو لخارجه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your house can know whether you’re home, and the app can open on the tab you chose for home or away."
+          }
+        }
+      }
+    },
+    "where.showsAway": {
+      "comment": "Under the switch: what the house sees now.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يظهر لبيتك أنك خارجه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your house shows you as away."
+          }
+        }
+      }
+    },
+    "where.showsHome": {
+      "comment": "Under the switch: what the house sees now.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يظهر لبيتك أنك فيه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your house shows you as home."
+          }
+        }
+      }
+    },
+    "where.showsNothing": {
+      "comment": "Under the switch: nothing is known yet.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يستطيع هذا الجهاز أن يعرف بعد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device can’t tell yet."
+          }
+        }
+      }
+    },
+    "where.title": {
+      "comment": "Settings: the page about home or away, and its row.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "في البيت أو خارجه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home or away"
+          }
+        }
+      }
+    },
+    "where.turnOn": {
+      "comment": "The switch.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إخبار بيتي إن كنت فيه"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tell my house if I’m home"
+          }
+        }
+      }
+    },
+    "where.unreachable": {
+      "comment": "Turning it on failed: no answer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe. حاول مجددًا في البيت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach your Homeframe server. Try again at home."
+          }
+        }
+      }
+    },
+    "where.who": {
+      "comment": "The page, before the switch: who sees it, and what it never does.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يراه أهل بيتك في تطبيق Homeframe، ولا يراه الضيوف. لا يفتح قفلًا ولا بابًا ولا يوقف أي شيء أبدًا. أنت وحدك من يمكنه تشغيله."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The people in your house see it in the Homeframe app; guests don’t. It never unlocks, opens or turns off anything. Only you can turn it on."
+          }
+        }
+      }
+    },
     "widget.allDay": {
       "comment": "A next event with no time of day.",
       "extractionState": "manual",
@@ -5131,6 +5599,24 @@
         }
       }
     },
+    "widget.household.out": {
+      "comment": "The household widget: who is out, where the others are not known; %@ is their names.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "خارج البيت: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out: %@"
+          }
+        }
+      }
+    },
     "widget.household.title": {
       "comment": "The household widget's heading.",
       "extractionState": "manual",
@@ -5145,6 +5631,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Household"
+          }
+        }
+      }
+    },
+    "widget.household.unknown": {
+      "comment": "The household widget: nobody's whereabouts are known.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يُعرف من في البيت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not known who’s home"
           }
         }
       }

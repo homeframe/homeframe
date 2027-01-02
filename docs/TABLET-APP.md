@@ -419,8 +419,15 @@ Homeframe to set up". Offline, the sheets offer what the server last said
 (`Prefs.quickChoices`); before the first answer, Quick add offers every kind
 and the message sheet asks to be opened once while connected.
 
-Not a replacement for the Home Assistant Companion app: no location, no
-sensors, no presence. The person's presence still comes from Home Assistant.
+Not a replacement for the Home Assistant Companion app: no location and no
+sensors. The person's presence comes from Home Assistant where it knows it;
+where it doesn't, the person can let the app say home or away from the home
+network (`PhoneWhere.kt`, off until they turn it on, no location permission:
+[Home and away](APP-MODE.md#home-and-away)). Checked in an Android 14
+phone emulator: turned on, home; the home address gone and another one
+answering, still home at the first look and away at the second, with the board
+on the away tab; then home again. Not checked: mobile data (the emulator had
+none) and any real phone.
 
 ## Install and update
 
