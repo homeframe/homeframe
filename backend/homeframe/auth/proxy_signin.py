@@ -50,7 +50,7 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.requests import cookie_parser
 from starlette.responses import Response
 
-from homeframe.auth.csrf import CSRF_COOKIE_NAME, generate_token
+from homeframe.auth.csrf import CSRF_COOKIE_NAME, keep_token
 from homeframe.auth.users import User
 from homeframe.core.forwarded import peer_host
 from homeframe.core.logging import get_logger
@@ -400,13 +400,11 @@ class ProxySignInMiddleware:
                 cookie_name, token, max_age=settings.session_seconds,
                 httponly=True, samesite="lax", secure=secure, path="/",
             )
-            if not cookies.get(CSRF_COOKIE_NAME):
-                csrf = generate_token()
-                cookies[CSRF_COOKIE_NAME] = csrf
-                jar.set_cookie(
-                    CSRF_COOKIE_NAME, csrf, max_age=settings.session_seconds,
-                    httponly=False, samesite="lax", secure=secure, path="/",
-                )
+            # Kept alive with each renewal, or it would run out under a session
+            # that goes on (#414).
+            cookies[CSRF_COOKIE_NAME] = keep_token(
+                jar, cookies.get(CSRF_COOKIE_NAME), secure=secure
+            )
             set_cookies = [v for k, v in jar.raw_headers if k == b"set-cookie"]
         elif drop:
             cookies.pop(cookie_name, None)

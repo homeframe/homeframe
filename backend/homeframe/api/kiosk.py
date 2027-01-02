@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
-from homeframe.core.screen_url import screen_base
+from homeframe.core.screen_url import screen_link_base
 from homeframe.kiosk import adopt, apps, freekiosk_find
 from homeframe.models.panel import ID_PATTERN, ScreenPolicy
 
@@ -128,7 +128,7 @@ async def kiosk_adopt(
         room_id=body.room_id,
         dashboard_id=body.dashboard_id,
         screen=body.screen,
-        base_url=screen_base(request, ctx),
+        base_url=screen_link_base(request, ctx),
         actor=admin.id,
         request=request,
         password=body.password or None,

@@ -46,6 +46,12 @@ from homeframe.models.panel import (
 
 log = get_logger(__name__)
 
+#: An app that is online while none of our pages is open on it is sent its page
+#: at these looks, then every `PAGE_MISSING_EVERY`: it may still have been
+#: starting the first time, and it may be asleep.
+PAGE_MISSING_AT = (2, 4, 8, 16)
+PAGE_MISSING_EVERY = 20
+
 #: A screen that keeps not answering is asked less often: 1, 2, 4 … ticks, capped.
 BACKOFF_CAP_TICKS = 10
 
@@ -90,6 +96,8 @@ class KioskBridge:
         self._unsubscribes: dict[str, Callable[[], None]] = {}
         #: panel id -> whether the last look found it online (absent: not looked yet).
         self._online: dict[str, bool] = {}
+        #: panel id -> looks in a row with no page of ours open (0: one was open).
+        self._pageless: dict[str, int] = {}
         self._failures: dict[str, int] = {}
         self._skip: dict[str, int] = {}
         #: panel id -> the screen decision last sent where the app does not report it.
@@ -148,7 +156,7 @@ class KioskBridge:
         if unsubscribe is not None:
             unsubscribe()
         self._unfollow(panel)
-        for memory in (self._online, self._failures, self._skip, self._applied,
+        for memory in (self._online, self._pageless, self._failures, self._skip, self._applied,
                        self._day_brightness):
             memory.pop(panel.id, None)
         self._dimmed.discard(panel.id)
@@ -340,10 +348,24 @@ class KioskBridge:
                 return
             log.warning("kiosk_page_wandered", panel=panel.id, app=panel.kiosk_app)
             await adapter.set_url(expected, durable=True)
-        elif came_back and not adapter.app.durable_url:
+        elif not adapter.app.durable_url and self._page_missing(panel.id, came_back):
             # It cannot say where it is, and its page does not survive a
-            # restart: back from away, it may be on its own start page.
+            # restart: it may be on its own start page.
             await adapter.set_url(expected, durable=True)
+
+    def _page_missing(self, panel_id: str, came_back: bool) -> bool:
+        """Whether to send the page now: back from away, or online with no page
+        of ours connected. The second is what catches a restart that fits
+        between two looks, which never showed the app offline (#415)."""
+        if came_back:
+            self._pageless[panel_id] = 1
+            return True
+        if self._directives.has_browser(panel_id):
+            self._pageless[panel_id] = 0
+            return False
+        before = self._pageless.get(panel_id, 1)
+        looks = self._pageless[panel_id] = before + 1
+        return before == 0 or looks in PAGE_MISSING_AT or looks % PAGE_MISSING_EVERY == 0
 
     async def _reconcile(self, adapter: KioskAdapter, panel: Panel, status: KioskStatus) -> None:
         desired = self._screens.desired_state(panel)

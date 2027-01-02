@@ -162,17 +162,29 @@ def test_an_admin_opened_as_localhost_tells_screens_its_network_address(
 ) -> None:
     """#387: the address and the QR for a new screen said localhost, the screen itself."""
     import homeframe.announce as announce
-    from homeframe.api import admin
+    from homeframe.core import screen_url
 
     monkeypatch.setattr(announce, "lan_addresses", lambda: ["192.0.2.7"])
-    monkeypatch.setattr(admin, "DOCKERENV", tmp_path / "no-dockerenv")
+    monkeypatch.setattr(screen_url, "DOCKERENV", tmp_path / "no-dockerenv")
     # One client (one event loop for the app); each host signed in on its own.
     with TestClient(app) as c:
         said = _address(c, "http://localhost:8080")
         assert said == {"origin": "http://192.0.2.7:8080", "ingress": False, "loopback": True}
+        # So does the link of a new token, which a kiosk app is then sent (#415).
+        signed = c.post(
+            "http://localhost:8080/api/auth/login",
+            json={"username": "owner", "password": "an-owners-long-password"},
+        )
+        made = c.post(
+            "http://localhost:8080/api/panels", json={"id": "hall", "name": "Hall"},
+            headers={"X-CSRF-Token": signed.json()["csrf_token"]},
+        )
+        assert made.status_code in (200, 201), made.text
+        port = app.state.ctx.settings.port
+        assert made.json()["kiosk_url"].startswith(f"http://192.0.2.7:{port}/panel?")
         # In a container on Docker's network its own addresses are no use to a screen.
         (tmp_path / "dockerenv").touch()
-        monkeypatch.setattr(admin, "DOCKERENV", tmp_path / "dockerenv")
+        monkeypatch.setattr(screen_url, "DOCKERENV", tmp_path / "dockerenv")
         monkeypatch.setattr(announce, "lan_addresses", lambda: ["172.17.0.2"])
         assert _address(c, "http://127.0.0.1:8080")["origin"] is None
         # Opened by its network address: that one, as before.

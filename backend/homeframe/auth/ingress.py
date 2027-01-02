@@ -44,7 +44,7 @@ from typing import Any
 from starlette.requests import cookie_parser
 from starlette.responses import Response
 
-from homeframe.auth.csrf import CSRF_COOKIE_NAME, generate_token
+from homeframe.auth.csrf import CSRF_COOKIE_NAME, keep_token
 from homeframe.auth.users import User
 from homeframe.core.forwarded import peer_host
 from homeframe.core.logging import get_logger
@@ -181,33 +181,33 @@ class IngressMiddleware:
                 user = linked_account(ctx, ha_id, name, display)
             except (StorageError, ValueError) as exc:
                 log.warning("ingress_account_failed", error=str(exc))
-        if user is None or (
-            session is not None
+        good = (
+            user is not None
+            and session is not None
             and session.user_id == user.id
             and session.token_version == user.token_version
             and time.time() - session.issued_at < SESSION_SECONDS
-        ):
+        )
+        if user is None or (good and cookies.get(CSRF_COOKIE_NAME)):
             await self.app(scope, receive, send)
             return
 
-        token = ctx.sessions.issue(user.id, user.token_version)
-        cookies[cookie_name] = token
+        secure = scope.get("scheme") in ("https", "wss")
         jar = Response()
-        # Path "/": the ingress prefix is per Home Assistant session and
-        # changes, and the cookie stays on Home Assistant's origin either way.
-        jar.set_cookie(cookie_name, token, max_age=SESSION_SECONDS, httponly=True,
-                       samesite="lax", secure=scope.get("scheme") in ("https", "wss"), path="/")
-        if not cookies.get(CSRF_COOKIE_NAME):
-            csrf = generate_token()
-            cookies[CSRF_COOKIE_NAME] = csrf
-            jar.set_cookie(CSRF_COOKIE_NAME, csrf, max_age=SESSION_SECONDS, httponly=False,
-                           samesite="lax", secure=scope.get("scheme") in ("https", "wss"), path="/")
+        if not good:
+            token = ctx.sessions.issue(user.id, user.token_version)
+            cookies[cookie_name] = token
+            # Path "/": the ingress prefix is per Home Assistant session and
+            # changes, and the cookie stays on Home Assistant's origin either way.
+            jar.set_cookie(cookie_name, token, max_age=SESSION_SECONDS, httponly=True,
+                           samesite="lax", secure=secure, path="/")
+            log.info("ingress_signin", user_id=user.id)
+        cookies[CSRF_COOKIE_NAME] = keep_token(jar, cookies.get(CSRF_COOKIE_NAME), secure=secure)
         set_cookies = [v for k, v in jar.raw_headers if k == b"set-cookie"]
         headers = [(k, v) for k, v in headers if k != b"cookie"]
         jarred = "; ".join(f"{k}={v}" for k, v in cookies.items())
         headers.append((b"cookie", jarred.encode("latin1")))
         scope["headers"] = headers
-        log.info("ingress_signin", user_id=user.id)
 
         if scope["type"] != "http":
             await self.app(scope, receive, send)

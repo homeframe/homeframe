@@ -34,3 +34,18 @@ def tokens_match(cookie_token: str | None, header_token: str | None) -> bool:
     if not cookie_token or not header_token:
         return False
     return secrets.compare_digest(cookie_token, header_token)
+
+
+#: The token is no sign-in, so it may outlive every session: one that ends
+#: first leaves a signed-in browser whose every write is refused (#414).
+COOKIE_SECONDS = 400 * 24 * 3600
+
+
+def keep_token(jar, held: str | None, *, secure: bool) -> str:
+    """Put the CSRF cookie in `jar`: the one the browser holds, kept alive, or a
+    new one. Returns it. For sign-ins made and renewed on the way in (Home
+    Assistant's sidebar, a proxy), where no page is there to ask again."""
+    token = held or generate_token()
+    jar.set_cookie(CSRF_COOKIE_NAME, token, max_age=COOKIE_SECONDS, httponly=False,
+                   samesite="lax", secure=secure, path="/")
+    return token
