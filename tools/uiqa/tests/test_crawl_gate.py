@@ -411,6 +411,20 @@ class Invariants(unittest.TestCase):
         result = {"surfaces": {"board": {"audit": audit}}, "edges": [], "cut": True}
         self.assertEqual(gate.judge("kitchen", result), [f"FIT board: cut by its box {json.dumps(audit['cut'])}"])
 
+    def test_a_web_page_shown_as_a_page_of_the_board_is_judged_as_the_board(self):
+        # #398: the living-room tablet's board has a web page as a page of its
+        # own; pressing its tab, what fills the glass is judged in every set,
+        # in the plain look and in Clear and Mono in larger text, cut text red.
+        names = {v["name"] for v in gate.WEB_PAGES}
+        self.assertEqual(names, {"web-page-plain", "web-page-larger-clear", "web-page-larger-mono"})
+        for set_name in ("fast", "full"):
+            got = {v["name"] for v in gate.SETS[set_name]["variants"]["livingtab"]}
+            self.assertLessEqual(names, got, set_name)
+        for v in gate.WEB_PAGES:
+            self.assertTrue(v["cut"])
+            self.assertEqual(gate.variant_sequences("livingtab", gate.SETS["fast"], v), ["web-page-fit"])
+        self.assertIn("web-page-fit", sequences.SEQUENCES)
+
     def test_pause_on_the_now_playing_card_moving_a_button_is_red(self):
         # The Dec 27 review: "Paused ·" widened the card's words and slid its
         # buttons 65 px. The kitchen (its speaker plays, `music=1`), in every set.

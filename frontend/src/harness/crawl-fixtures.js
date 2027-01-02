@@ -70,6 +70,13 @@ const WALL_TILES = [
 const CRAWL_LINKS = [
   { id: 'upkeep', label: 'Maintenance and repairs', url: 'https://example.com/a-long-path/to-the-maintenance-app?view=all-the-things', icon: 'list' },
 ];
+/** Links shown on the board itself (#398, pages/window-web.js): a tile and a
+ * page of the board, both of sites that refuse to be shown here (apiFor
+ * `linkFraming`), so the crawl reads the honest message on the tile and the page. */
+const CRAWL_WEB_LINKS = [
+  { id: 'radar', label: 'Weather radar', url: 'https://radar.example.com/loop?zoom=8', icon: 'leaf', show: 'tile', refresh: 15 },
+  { id: 'energy', label: 'House energy', url: 'http://grafana.local:3000/d/house-energy?kiosk', icon: 'chart', show: 'page' },
+];
 
 /** Boards by name: the config, the device it is served to, its tier. */
 /* The starting layouts as the server has them (backend core/app_layout.py TEMPLATES;
@@ -110,7 +117,8 @@ export const BOARDS = {
     config: { ...COMMON, face: 'bedside', job: 'bedside', glance: 'full', rest: 'photo', menu_hide: ['recipes', 'meals', 'shopping', 'chores'], tiles: WALL_TILES.slice(0, 4) },
     tier: 'standard',
   },
-  livingtab: { config: { ...COMMON, glance: 'full', tiles: WALL_TILES }, tier: 'standard' },
+  // Its links (#398): a weather radar as a tile, an energy dashboard as a page of the board.
+  livingtab: { config: { ...COMMON, glance: 'full', tiles: WALL_TILES }, tier: 'standard', links: CRAWL_WEB_LINKS },
   phone: { config: { ...COMMON, phone: { context: 'home', cameras: ['front', 'yard'] } }, tier: 'standard', held: 'phone', links: CRAWL_LINKS },
   'phone-away': { config: { ...COMMON, menu_hide: ['recipes', 'meals', 'chores'], phone: { context: 'away', cameras: ['front'] } }, tier: 'standard', held: 'phone' },
   // Someone's own app (pages/window-app.js, docs/APP-MODE.md): the phone above as

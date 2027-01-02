@@ -19,6 +19,12 @@ export const MAX_LINKS = 12;
 export const LINK_LABEL_MAX = 32;
 /** The longest address (the server's LINK_URL_MAX). */
 export const LINK_URL_MAX = 2048;
+/** Where a link shows besides the menu (#398, the server's LinkShow): a tile, or a page of the board. */
+export const LINK_SHOWS = ['menu', 'tile', 'page'];
+/** How often a tile or a page loads its site again, in minutes; 0 never (the server's LinkRefresh). */
+export const LINK_REFRESHES = [0, 5, 15, 30, 60, 360, 1440];
+/** How many links a board may show as a tile or a page (the server's MAX_FRAMED_LINKS). */
+export const MAX_FRAMED = 3;
 /** Query keys that carry a secret; an address with one is refused (the server's `_SECRET_KEYS`). */
 const SECRET_KEYS = new Set(['access_token', 'api_password', 'password', 'auth', 'authsig']);
 
@@ -61,7 +67,9 @@ export function linkHref(raw) {
  * The board's links as the menu draws them: each with an id, a name and an
  * address a frame may open, the picture one of LINK_ICONS (else `link`).
  * @param {object | null | undefined} dashboard
- * @returns {{ id: string, label: string, url: string, icon: string }[]}
+ * `show` says where else it is (`menu`: only there), `refresh` how often a
+ * tile or a page loads it again, in minutes.
+ * @returns {{ id: string, label: string, url: string, icon: string, show: string, refresh: number }[]}
  */
 export function linksOf(dashboard) {
   const links = Array.isArray(dashboard?.links) ? dashboard.links : [];
@@ -74,8 +82,24 @@ export function linksOf(dashboard) {
     const url = linkHref(link.url);
     if (!id || !label || !url || seen.has(id)) continue;
     seen.add(id);
-    out.push({ id, label, url, icon: LINK_ICONS.includes(link.icon) ? link.icon : 'link' });
+    out.push({
+      id, label, url,
+      icon: LINK_ICONS.includes(link.icon) ? link.icon : 'link',
+      show: LINK_SHOWS.includes(link.show) ? link.show : 'menu',
+      refresh: LINK_REFRESHES.includes(link.refresh) ? link.refresh : 0,
+    });
     if (out.length >= MAX_LINKS) break;
   }
   return out;
+}
+
+/**
+ * The board's tiles with its links shown as a tile (#398) after them, each
+ * `{ kind: 'web', link, label, web }` (keyed by its link, core/arrange.js),
+ * so the arrangement's order, size and rules apply to it as to any tile.
+ */
+export function withLinkTiles(config = {}, dashboard = null) {
+  const tiles = linksOf(dashboard).filter((link) => link.show === 'tile')
+    .map((link) => ({ kind: 'web', link: link.id, label: link.label, web: link }));
+  return tiles.length ? { ...config, tiles: [...(config.tiles ?? []), ...tiles] } : config;
 }

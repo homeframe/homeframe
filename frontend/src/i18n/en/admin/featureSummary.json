@@ -12,7 +12,7 @@
   "admin.featureSummary.backup": "Export the whole setup to a file and restore it on a new server.",
   "admin.featureSummary.community_gallery": "Browse boards and themes other people shared, try them in the demo, and install one in a click. Reads one list from the Homeframe website.",
   "admin.featureSummary.custom_tiles": "Add tiles other people wrote to a board. Each one runs in a sandbox, sees only the things you choose for it and can do only what you approve. Locks, garage doors and alarms are never reachable.",
-  "admin.featureSummary.custom_links": "Add links to a board's menu: a Home Assistant app's own page or any site, opened full screen with a close button in the corner. Kid and Guest screens show only the links you choose for them.",
+  "admin.featureSummary.custom_links": "Add links to a board's menu: a Home Assistant app's own page or any site, opened full screen with a close button in the corner, or shown on the board itself as a tile or a page of its own. Kid and Guest screens show only the links you choose for them.",
   "admin.featureSummary.wall_screens": "A Raspberry Pi behind a monitor or touchscreen becomes a wall screen that turns off, wakes on touch and is managed from the admin.",
   "admin.featureSummary.tablet_app": "An Android tablet becomes a screen that turns off, wakes when you walk up or look at it, and looks after its battery.",
   "admin.featureSummary.battery_care": "Keeps an always-plugged-in tablet between about 40 and 80 percent and warns about heat or a failing battery.",

@@ -283,6 +283,7 @@ nav:
       - Boards and tiles:
           - Custom tiles: help/custom-tiles.md
           - Custom links: help/custom-links.md
+          - Web pages on a board: help/web-pages.md
           - Gallery: gallery/index.md
           - Installing from the gallery: help/community-gallery.md
       - Network and sign-in:

@@ -363,6 +363,11 @@ BIG_CAMS = [{"name": name, "query": f"photo=1{theme}", "crawl": False, "sequence
             for name, theme in (("plain", ""), ("clear", "&theme=clear"))]
 # Games (#355): the shared screen's states (sequences.py GAME_SEQUENCES) on the
 # tablet, and the new games in Arabic and in larger text on the kitchen's wall.
+# The living-room tablet's web page as a page of the board (#398): in the
+# stylesheet's look and in Clear and Mono in larger text, cut text failing.
+WEB_PAGES = [{"name": f"web-page-{name}", "query": f"photo=1{extra}", "cut": True, "crawl": False,
+              "sequences": list(SEQ.WEB_PAGE_SEQUENCES)}
+             for name, extra in (("plain", ""), ("larger-clear", "&text=larger&theme=clear"), ("larger-mono", "&text=larger&theme=mono"))]
 GAMES = {"name": "games", "query": "photo=1", "crawl": False, "sequences": list(SEQ.GAME_SEQUENCES)}
 GAMES_RTL = {"name": "games-rtl", "query": "photo=1&locale=ar", "dir": "rtl", "crawl": False,
              "sequences": SEQ.GAMES_NEW}
@@ -393,7 +398,7 @@ SETS = {
              "variants": {"*": [BASE], "kitchen": [BASE, COLD, LARGE_TEXT, PSEUDO, RTL, SCREEN_LANGUAGE, KID, GUEST_MUSIC, CHORES_HOUSE, ARRANGED, ARRANGED_RTL,
                                                    GAMES_RTL, GAMES_LARGER, *LARGE_STRIP, MUSIC_PAUSE],
                           "phone": [BASE, LARGE_TEXT, RTL], "app": [BASE, RTL], "app-land": [BASE],
-                          "livingtab": [STAGE, REDUCED, RTL, GAMES, *LARGE_STRIP], "standalone": [BASE, FAMILY_CALENDAR, FAMILY_MONTH, FAMILY_RTL, FAMILY_LARGE, *FAMILY_VIEWS],
+                          "livingtab": [STAGE, REDUCED, RTL, GAMES, *LARGE_STRIP, *WEB_PAGES], "standalone": [BASE, FAMILY_CALENDAR, FAMILY_MONTH, FAMILY_RTL, FAMILY_LARGE, *FAMILY_VIEWS],
                           "frame": [BASE, ROTATED], "pocket": [BASE, ARRANGED, GAMES], **PANELS},
              "sequences": {"kitchen": [*SEQ.FAST, *SEQ.GAME_SEQUENCES], "phone": SEQ.PHONE_FAST}},
     # Every board in the day with a photo, the kitchen in every state of the matrix.
@@ -403,7 +408,7 @@ SETS = {
                           "kitchen": [*MATRIX, EDGE, COLD, STAGE, LARGE_TEXT, LARGE_EDGE, REDUCED, RTL,
                                       SCREEN_LANGUAGE, ROTATED, KID, GUEST_MUSIC, CHORES_HOUSE, ARRANGED, ARRANGED_RTL,
                                       GAMES_RTL, GAMES_LARGER, *LARGE_STRIP, MUSIC_PAUSE],
-                          "livingtab": [BASE, EDGE, STAGE, LARGE_TEXT, LARGE_EDGE, PSEUDO, REDUCED, RTL, GAMES, *LARGE_STRIP],
+                          "livingtab": [BASE, EDGE, STAGE, LARGE_TEXT, LARGE_EDGE, PSEUDO, REDUCED, RTL, GAMES, *LARGE_STRIP, *WEB_PAGES],
                           "phone": [BASE, EDGE, LARGE_TEXT, LARGE_EDGE, REDUCED, RTL, GUEST_MUSIC],
                           "phone-away": [BASE, EDGE, LARGE_TEXT, LARGE_EDGE, RTL],
                           "app": [BASE, EDGE, LARGE_TEXT, LARGE_EDGE, REDUCED, RTL],

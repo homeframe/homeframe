@@ -144,8 +144,8 @@ describe('a board with named pages', () => {
     expect(current(root)).toBe(2);
     tabs(root)[2].dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
     expect(current(root)).toBe(0);
-    expect(tabs(root)[0].getAttribute('tabindex')).toBe('0');
-    expect(tabs(root)[1].getAttribute('tabindex')).toBe('-1');
+    // Each page is in the Tab order too, as the screens' other tabs are (the crawl's keyboard walk).
+    for (const tab of tabs(root)) expect(tab.tabIndex).toBe(0);
   });
 
   it('a rail when the board says so, its arrows up and down', async () => {

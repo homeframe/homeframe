@@ -80,6 +80,7 @@ import { rememberBootLook } from '../core/boot-look.js';
 import { everyMinute } from '../core/minute.js';
 import { arrangeConfig } from '../core/arrange.js';
 import { withCustomTiles } from '../core/custom-tiles.js';
+import { withLinkTiles } from '../core/custom-links.js';
 import { onAlerts } from '../core/alerts.js';
 import { onMessages } from '../core/messages.js';
 import { onNotes } from '../core/notes.js';
@@ -198,7 +199,8 @@ function createWindowFace(ctx) {
   // order, pins, hidden ones, sizes and rules. No arrangement: this very config.
   // The board's custom tiles (#42, core/custom-tiles.js) join the room's, then
   // the arrangement places them like any tile.
-  const config = arrangeConfig(withCustomTiles(ctx.config ?? {}, ctx.dashboard?.custom_tiles), ctx.dashboard?.arrange);
+  // And its links shown as a tile (#398, core/custom-links.js), the same way.
+  const config = arrangeConfig(withLinkTiles(withCustomTiles(ctx.config ?? {}, ctx.dashboard?.custom_tiles), ctx.dashboard), ctx.dashboard?.arrange);
   const timeNode = el('span');
   const ampmNode = el('small');
   const dateNode = el('div', { class: 'hd-win__date' });

@@ -32,6 +32,7 @@ import { energyTileValue } from './window-energy.js';
 import { deviceSheetsPart } from './window-open.js';
 import { installPages } from './window-pages.js';
 import { namedPagesOf, sortOntoPages } from '../core/named-pages.js';
+import { linksOf } from '../core/custom-links.js';
 import { ALARMING_CLASSES, ALARM_LOUD, appliancePhase, keepMemory, keptMemory, lockNeedsLook, powerText, watts } from '../core/device-tiles.js';
 
 const TILE_ICON = {
@@ -455,6 +456,20 @@ export function installTiles(w) {
       if (tile.when) Object.assign(made, { rule: tile.when, shown: null, noSince: null });
       return made;
     }
+    /* A web page (#398, pages/window-web.js): a card under the tile's name that
+     * says it is opening until its own chunk lands and the page loads in it. */
+    if (tile.kind === 'web') {
+      const body = el('div', { class: 'hd-win__web-body', children: [el('p', { class: 'hd-win__web-wait', text: tr('link.opening') })] });
+      const node = el('div', {
+        class: ['hd-win__tile', 'hd-win__tile--web', SIZED.has(tile.size) ? `hd-win__tile--size-${tile.size}` : null],
+        attrs: { 'data-web-tile': tile.link },
+        children: [el('div', { class: 'hd-win__tile-label', children: [glyph(tile.web.icon), el('span', { text: tile.label, attrs: { ...NAME } })] }), body],
+      });
+      const made = { tile, node, body, rule: tile.when ?? null, shown: null, noSince: null };
+      made.custom = { paint: () => made.web?.paint(), destroy: () => { made.gone = true; made.web?.destroy(); } };
+      import('./window-web.js').then((m) => { if (!made.gone) (made.web = m.webTile(made, w)).paint(); }, console.error);
+      return made;
+    }
     // The tap a swipe to another page ends on is not a press (window-pages.js),
     // even on a tile the page turn has already taken off the glass.
     // An icon changed on a screen (#307): this screen's, else the board's for all.
@@ -490,6 +505,16 @@ export function installTiles(w) {
   w.sections = w.named
     ? sortOntoPages(allowed, w.named).map((list, index) => ({ ...w.named.pages[index], pages: rowPages(list) }))
     : [{ pages: rowPages(allowed) }];
+  /* Links shown as a page of the board (#398, pages/window-web.js), after its
+   * named pages; a board without any gets tabs, its tiles on Home. */
+  const webPages = linksOf(w.live?.dashboard).filter((link) => link.show === 'page');
+  if (webPages.length) {
+    if (!w.named) {
+      w.named = { nav: 'tabs', pages: [] };
+      Object.assign(w.sections[0], { id: 'home', name: tr('tiles.namedPages.home'), icon: 'home' });
+    }
+    w.sections.push(...webPages.map((link) => ({ id: `link-${link.id}`, name: link.label, icon: null, web: link, pages: [[]] })));
+  }
   w.section = 0;
   w.pages = w.sections[0].pages;
   w.roomTiles = w.sections.flatMap((section) => section.pages.flat());
@@ -728,6 +753,8 @@ export function installTiles(w) {
     if (w.changed('tiles', w.tiles === w.handTiles ? 'hand' : `room:${w.section}:${w.page}`)) {
       tilesNode.replaceChildren(...shown.map((t) => t.node));
       tilesNode.classList.toggle('is-sized', sized());
+      // A web page off the glass now lets its site go (#398, window-web.js).
+      for (const t of w.roomTiles) t.web?.paint();
     }
   }
 

@@ -348,7 +348,13 @@ export interface CustomLink {
   kids?: boolean;
   /** Shown on Guest screens too (off by default). */
   guests?: boolean;
+  /** Also on the board itself (#398): a tile, or a page of its own; absent: the menu only. */
+  show?: LinkShow;
+  /** How often a tile or a page loads the site again, in minutes; 0 or absent: never. */
+  refresh?: number;
 }
+/** Where a custom link shows (#398, src/core/custom-links.js LINK_SHOWS). */
+export type LinkShow = 'menu' | 'tile' | 'page';
 
 export interface Dashboard {
   id: string;

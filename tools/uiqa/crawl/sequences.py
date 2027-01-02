@@ -448,6 +448,13 @@ SEQUENCES.update(MUSIC_SEQUENCES)
 # text, contrast) with no walk: a look's fit on one glass (gate.py LARGE_STRIP).
 BOARD_SEQUENCES = {"board-fit": ([], [js("0", 200)], {"where": None, "record": True})}
 SEQUENCES.update(BOARD_SEQUENCES)
+# A web page shown as a page of the board (#398, pages/window-web.js): the
+# board's last page tab pressed, and what fills the glass then recorded and
+# judged as the board is (fit, cut, text, contrast). The crawl's sites refuse
+# to be framed (crawl-fixtures.js), so it is the honest message on the page.
+WEB_PAGE_SEQUENCES = {"web-page-fit": ([], [js("document.querySelector('.hd-win__nav-tab:last-child')?.click(); 0", 800)],
+                                       {"where": None, "record": True})}
+SEQUENCES.update(WEB_PAGE_SEQUENCES)
 
 
 def run_one(crawl, name: str) -> dict:

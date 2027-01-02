@@ -11,6 +11,11 @@ and, on a Kid or Guest screen, only where the household ticked them
   headers. The screen names the board and the link, never an address, so the
   server only ever reads pages the household put on a board; nothing of the
   page is passed on, only True, False or None. Answers are kept a few minutes.
+- `POST /api/links/check`: the same answer for an address an admin is
+  writing (#398), asked as the board editor keeps a link shown as a tile or a
+  page, so a site that refuses to be framed is said there, plainly, with the
+  menu offered instead. Admins only, and only an address a link may hold
+  (`check_link_url`): never a way around a site's refusal, only a reading of it.
 - `GET /api/links/ha-panels`: Home Assistant's sidebar pages (its dashboards,
   add-ons' and integrations' own pages), offered in the board editor beside a
   typed address. Never a token in the address: a page of Home Assistant's
@@ -25,6 +30,7 @@ from typing import Any
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pydantic import BaseModel, Field
 
 from homeframe.auth.deps import caller_of, get_context, require_admin, require_viewer
 from homeframe.auth.users import User
@@ -34,6 +40,7 @@ from homeframe.core.logging import get_logger
 from homeframe.features.gates import feature_on
 from homeframe.ha.errors import HAError, HANotConnected
 from homeframe.ha.urls import is_supervisor
+from homeframe.models.dashboard import LINK_URL_MAX, check_link_url
 
 log = get_logger(__name__)
 
@@ -159,6 +166,31 @@ async def link_framing(
         if shown is not None and not shown.get("links"):
             raise HTTPException(status.HTTP_404_NOT_FOUND, "No such link")
     return {"frames": await framing_of(entry.url, origin)}
+
+
+class FramingCheck(BaseModel):
+    url: str = Field(min_length=1, max_length=LINK_URL_MAX)
+    # The admin page's own origin: the screens are served from it too.
+    origin: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/check")
+async def check_framing(
+    body: FramingCheck,
+    ctx: AppContext = Depends(get_context),
+    _admin: User = Depends(require_admin),
+) -> dict[str, bool | None]:
+    """Whether the page at `url` may be shown in a frame on `origin`: true,
+    false (it refuses: the editor says so and offers the menu) or null (it
+    could not be told from here: the screen tries it)."""
+    _require_on(ctx)
+    if body.origin is not None and not framing.ORIGIN_RE.match(body.origin):
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Not an origin")
+    try:
+        url = check_link_url(body.url)
+    except ValueError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    return {"frames": await framing_of(url, body.origin)}
 
 
 def _browser_base(ctx: AppContext, config: dict[str, Any] | None) -> str:

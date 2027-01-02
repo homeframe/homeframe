@@ -12,4 +12,6 @@ export interface HaPanel {
 export const customLinksApi = {
   /** Home Assistant's sidebar pages that are an app's or a dashboard's own, by title. */
   haPanels: () => request<{ panels: HaPanel[]; base: string }>('GET', '/api/links/ha-panels'),
+  /** Whether the site at `url` lets this origin show it in a frame (#398): true, false, or null when it can't be told. */
+  linkCheck: (url: string, origin: string | null) => request<{ frames: boolean | null }>('POST', '/api/links/check', { url, origin }),
 };

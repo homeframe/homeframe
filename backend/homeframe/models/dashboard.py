@@ -730,6 +730,17 @@ LinkIcon = Literal[
 #: password or a Home Assistant token is never written into a board, shown on a
 #: screen's "can't be shown" message or sent to the page in a referrer.
 _SECRET_KEYS = frozenset({"access_token", "api_password", "password", "auth", "authsig"})
+#: Where a custom link shows (#398): only in the menu, or also as a tile on the
+#: board, or also as a page of the board of its own (beside its named pages).
+#: A tile or a page holds the site in a frame on the board itself
+#: (frontend/src/pages/window-web.js); the menu row stays either way.
+LinkShow = Literal["menu", "tile", "page"]
+#: How often a tile or a page loads its site again, in minutes; 0 never (the
+#: site keeps itself current, as a Home Assistant dashboard does).
+LinkRefresh = Literal[0, 5, 15, 30, 60, 360, 1440]
+#: How many links one board may show as a tile or a page: each is a whole site
+#: running on the screen, the heaviest thing a board can hold (a Pi wall).
+MAX_FRAMED_LINKS = 3
 
 
 def check_link_url(raw: str) -> str:
@@ -778,6 +789,9 @@ class CustomLink(BaseModel):
     # Off by default: a link opens a page Homeframe cannot see into.
     kids: bool = False
     guests: bool = False
+    # Also on the board itself (#398): a tile, or a page of its own.
+    show: LinkShow = "menu"
+    refresh: LinkRefresh = 0
 
     @field_validator("label")
     @classmethod
@@ -1000,6 +1014,9 @@ class Dashboard(BaseModel):
             if link.id in seen:
                 raise ValueError(f"Two links are called {link.id!r}")
             seen.add(link.id)
+        framed = sum(1 for link in value if link.show != "menu")
+        if framed > MAX_FRAMED_LINKS:
+            raise ValueError(f"A board shows up to {MAX_FRAMED_LINKS} links as a tile or a page")
         return value
 
     @field_validator("pages")
@@ -1033,6 +1050,12 @@ class Dashboard(BaseModel):
             record.pop("named_pages", None)
         if not record.get("links"):
             record.pop("links", None)
+        # A link only in the menu is stored as it was before tiles and pages (#398).
+        for link in record.get("links") or ():
+            if link.get("show") == "menu":
+                link.pop("show", None)
+            if not link.get("refresh"):
+                link.pop("refresh", None)
         return record
 
     @property

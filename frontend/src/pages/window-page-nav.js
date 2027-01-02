@@ -10,8 +10,8 @@
  * - `tabs`: a row along the foot under the tiles, short on an 800x480 glass.
  *   A phone-sized glass always draws tabs: a rail would eat its width.
  *
- * A tablist: the arrow keys move along it (a keyboard, a TV's remote in a
- * browser), Home and End to its ends; the page follows the focus. Off the dock
+ * A tablist: Tab reaches each page, the arrow keys move along it (a keyboard,
+ * a TV's remote in a browser), Home and End to its ends; the page follows the focus. Off the dock
  * (the house remote's own tiles) and in media mode it stands aside with the
  * dots (runtime/css: `is-handheld`, `is-media`).
  */
@@ -61,7 +61,8 @@ export function installPageNav(w, { sections, nav = 'tabs', go }) {
       : el('span', { class: 'hd-win__nav-icon hd-win__nav-letter', text: Array.from(section.name ?? '?')[0] ?? '?', attrs: { 'aria-hidden': 'true' } });
     const button = el('button', {
       class: 'hd-win__nav-tab',
-      attrs: { type: 'button', role: 'tab', 'aria-selected': index === 0 ? 'true' : 'false', tabindex: index === 0 ? '0' : '-1' },
+      // Every page in the Tab order, as the screens' other tabs are: a remote's Tab reaches each.
+      attrs: { type: 'button', role: 'tab', 'aria-selected': index === 0 ? 'true' : 'false' },
       children: [mark, el('span', { class: 'hd-win__nav-name', text: section.name ?? '' })],
     });
     button.addEventListener('click', () => go(index));
@@ -99,7 +100,6 @@ export function installPageNav(w, { sections, nav = 'tabs', go }) {
     buttons.forEach((button, index) => {
       const on = index === current;
       button.setAttribute('aria-selected', on ? 'true' : 'false');
-      button.setAttribute('tabindex', on ? '0' : '-1');
       button.classList.toggle('is-current', on);
     });
   }

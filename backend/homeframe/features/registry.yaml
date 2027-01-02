@@ -1336,8 +1336,9 @@ features:
     standalone: full
     summary: >-
       Add links to a board's menu: a Home Assistant app's own page or any
-      site, opened full screen with a close button in the corner. Kid and
-      Guest screens show only the links you choose for them.
+      site, opened full screen with a close button in the corner, or shown on
+      the board itself as a tile or a page of its own. Kid and Guest screens
+      show only the links you choose for them.
     devices: [wall, tablet, phone]
     enable:
       admin: "Features → Custom links, then Design → Boards → a board → Settings → Links"
