@@ -58,5 +58,9 @@
   "admin.gallery.gamesWithdrawn": "{count, plural, one {The gallery withdrew # game added here. It can’t be played any more.} other {The gallery withdrew # games added here. They can’t be played any more.}} See Household → Chores → Games people made.",
   "admin.gallery.games.none": "No reviewed games in the gallery yet. You can add one from a file under Household → Chores → Games people made.",
   "admin.gallery.games.off": "Turn on Games and Games people made under Features to see games here.",
-  "admin.gallery.games.yours": "See your games"
+  "admin.gallery.games.yours": "See your games",
+  "admin.gallery.games.refused.mismatch": "This game isn’t the one the gallery’s maintainers signed, so it wasn’t opened and nothing was added.",
+  "admin.gallery.games.refused.too_big": "This game’s file is bigger than a game can be, so it wasn’t downloaded.",
+  "admin.gallery.games.refused.withdrawn": "The gallery withdrew this game, so it can’t be added.",
+  "admin.gallery.games.refused.changed": "The gallery changed this game since you opened this page. Go back and open it again."
 }

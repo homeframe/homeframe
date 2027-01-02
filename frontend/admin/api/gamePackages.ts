@@ -52,6 +52,11 @@ export function localizeGame(game: GamePackage, tag: string = getLocale()): Game
   return words ? { ...game, name: words.name || game.name, description: words.description || game.description, changes: words.changes || game.changes } : game;
 }
 
+/** What was looked at, the game and the one whose place it takes both in the admin's language. */
+export const localizeFound = (out: InspectedGame): InspectedGame => ({
+  ...out, game: localizeGame(out.game), replaces: out.replaces ? localizeGame(out.replaces) : out.replaces,
+});
+
 const BASE = '/api/games/packages';
 
 export const gamePackagesApi = {
@@ -59,7 +64,7 @@ export const gamePackagesApi = {
     .then((out) => ({ ...out, games: out.games.map((game) => localizeGame(game)) })),
   /** What a file is; adds nothing. */
   inspect: (file: Blob) => requestBytes<InspectedGame>(`${BASE}/inspect`, file)
-    .then((out) => ({ ...out, game: localizeGame(out.game) })),
+    .then(localizeFound),
   /** Add the file, if it is still the one with this fingerprint. */
   install: (file: Blob, hash: string) =>
     requestBytes<{ game: GamePackage; new: boolean }>(`${BASE}?hash=${encodeURIComponent(hash)}`, file)

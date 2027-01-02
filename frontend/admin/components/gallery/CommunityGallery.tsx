@@ -238,7 +238,7 @@ function InstallEntry({ id, go }: { id: string; go: (path: string) => void }) {
           ? api.reviewGalleryTile(id).then((out) => live && setTile(out))
           : api.stageGalleryEntry(id).then((out) => live && setStaged(out));
       })
-      .catch((cause: ApiError) => live && setError(cause.message));
+      .catch((cause: ApiError) => live && setError(refusal(cause)));
     return () => { live = false; };
   }, [id]);
 
@@ -256,6 +256,14 @@ function InstallEntry({ id, go }: { id: string; go: (path: string) => void }) {
       <Status status={error ? { tone: 'error', message: error } : { tone: 'busy', message: t('admin.gallery.fetching') }} />
     </div>
   );
+}
+
+const REFUSED = ['mismatch', 'too_big', 'withdrawn', 'changed'];
+
+/** Why a game was refused, in the reader's language where the server named the reason (backend api/gallery.py `Refused`). */
+function refusal(cause: ApiError): string {
+  const code = (cause.detail as { code?: string } | undefined)?.code;
+  return code && REFUSED.includes(code) ? t(`admin.gallery.games.refused.${code}`) : cause.message;
 }
 
 function InstallTile({ id, found, go, back }: {
@@ -303,7 +311,7 @@ function InstallGame({ id, found, house, go }: { id: string; found: InspectedGam
       setDone(true);
       setStatus({ tone: 'ok', message: t('admin.gamePackages.added', { name: isolate(game.name) }) });
     } catch (cause) {
-      setStatus({ tone: 'error', message: (cause as ApiError).message });
+      setStatus({ tone: 'error', message: refusal(cause as ApiError) });
     }
   };
 

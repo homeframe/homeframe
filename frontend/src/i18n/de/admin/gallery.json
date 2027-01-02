@@ -58,5 +58,9 @@
   "admin.gallery.gamesWithdrawn": "{count, plural, one {Die Galerie hat # hier hinzugefügtes Spiel zurückgezogen. Es kann nicht mehr gespielt werden.} other {Die Galerie hat # hier hinzugefügte Spiele zurückgezogen. Sie können nicht mehr gespielt werden.}} Siehe Haushalt → Aufgaben → Spiele von anderen.",
   "admin.gallery.games.none": "Noch keine geprüften Spiele in der Galerie. Du kannst eins aus einer Datei hinzufügen: Haushalt → Aufgaben → Spiele von anderen.",
   "admin.gallery.games.off": "Schalte unter Funktionen „Spiele“ und „Spiele von anderen“ ein, um hier Spiele zu sehen.",
-  "admin.gallery.games.yours": "Deine Spiele ansehen"
+  "admin.gallery.games.yours": "Deine Spiele ansehen",
+  "admin.gallery.games.refused.mismatch": "Dieses Spiel ist nicht das, was die Maintainer der Galerie signiert haben. Es wurde nicht geöffnet und nichts hinzugefügt.",
+  "admin.gallery.games.refused.too_big": "Die Datei dieses Spiels ist größer, als ein Spiel sein darf. Sie wurde nicht heruntergeladen.",
+  "admin.gallery.games.refused.withdrawn": "Die Galerie hat dieses Spiel zurückgezogen. Es kann nicht hinzugefügt werden.",
+  "admin.gallery.games.refused.changed": "Die Galerie hat dieses Spiel geändert, seit du diese Seite geöffnet hast. Geh zurück und öffne es noch einmal."
 }

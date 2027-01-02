@@ -1,5 +1,5 @@
 name: Submit to the gallery
-description: Share a board or theme for the community gallery, without opening a pull request yourself.
+description: Share a board, a theme or a game for the community gallery, without opening a pull request yourself.
 title: "Gallery: "
 labels: ["gallery"]
 body:
@@ -14,6 +14,7 @@ body:
       options:
         - A board
         - A theme
+        - A game
     validations:
       required: true
   - type: input
@@ -49,17 +50,19 @@ body:
     id: files
     attributes:
       label: The files
-      description: Drag in the zip from "Export for the gallery" (the .homeframe file and gallery.json) and the preview picture.
+      description: Drag in the zip from "Export for the gallery" (the .homeframe file and gallery.json) and the preview picture. A game: a zip of its source/ folder (manifest.json, screen.js, phone.js) and a picture.
     validations:
       required: true
   - type: dropdown
     id: license
     attributes:
       label: License
-      description: CC0 lets anyone use it for anything. CC BY asks them to credit you.
+      description: CC0 lets anyone use it for anything. CC BY asks them to credit you. MIT and Apache-2.0 are for games.
       options:
         - CC0-1.0
         - CC-BY-4.0
+        - MIT
+        - Apache-2.0
     validations:
       required: true
   - type: checkboxes
@@ -71,5 +74,7 @@ body:
           required: true
         - label: Nothing personal is in it or in the picture: no names, rooms or streets from a real home, no addresses, entity ids, network addresses or photos of a real home. The preview shows the demo house.
           required: true
-        - label: It doesn't imitate a brand's name, logo or look.
+        - label: It doesn't imitate a brand's name, logo or look, and a game isn't a copy of one that is sold.
+          required: true
+        - label: A game is fine for a child of any age, with no violence, gambling, ads, tracking or personal questions. (Nothing to check for a board or a theme; tick it.)
           required: true

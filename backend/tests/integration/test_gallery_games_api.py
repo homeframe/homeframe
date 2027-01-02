@@ -196,7 +196,7 @@ def test_bytes_that_are_not_the_signed_ones_are_refused(admin_client, stand: Sta
     # Other code under the signed name, the list's checksum put right.
     stand.serve(game(screen=b"other();\n").to_zip())
     out = review(admin_client)
-    assert out.status_code == 422 and "signed" in out.json()["detail"]
+    assert out.status_code == 422 and out.json()["code"] == "mismatch"
     assert install(admin_client, stand.one.hash).status_code == 422
     # The signed file, but not the one the list's checksum names.
     stand.publish(game())
@@ -221,6 +221,7 @@ def test_a_file_too_big_is_not_downloaded(admin_client, stand: Stand) -> None:
     stand.serve(b"x" * (256 * 1024 + 1))
     out = review(admin_client)
     assert out.status_code == 422 and "bigger than 256 KB" in out.json()["detail"]
+    assert out.json()["code"] == "too_big"
     assert FILE not in stand.paths
     # Nor is more read than the list said there is.
     stand.publish(game())
@@ -231,7 +232,8 @@ def test_a_file_too_big_is_not_downloaded(admin_client, stand: Stand) -> None:
 
 
 def test_only_what_was_looked_at_is_added(admin_client, stand: Stand) -> None:
-    assert install(admin_client, "ab" * 32).status_code == 409
+    other = install(admin_client, "ab" * 32)
+    assert other.status_code == 409 and other.json()["code"] == "changed"
     assert admin_client.post("/api/gallery/odd-socks/stage", json={}).status_code == 422
     assert admin_client.post("/api/gallery/odd-socks/tile", json={}).status_code in (404, 409)
     assert added(admin_client) == []

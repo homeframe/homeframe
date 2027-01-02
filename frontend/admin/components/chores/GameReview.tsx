@@ -52,7 +52,7 @@ export function GameReview({ found, busy, house, onInstall, onCancel }: {
   const revoked = found.revoked ?? null;
   const update = Boolean(replaces && newer(game.version, replaces.version));
   return (
-    <section className="grid min-w-0 gap-sm" aria-labelledby={id} data-game-review={gallery ? 'gallery' : 'file'}>
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-sm" aria-labelledby={id} data-game-review={gallery ? 'gallery' : 'file'}>
       <div className="flex min-w-0 flex-wrap items-center gap-x-sm gap-y-xs">
         <h3 id={id} className="m-0 text-md font-[650]">
           {t(update ? 'admin.gamePackages.review.updateTitle' : 'admin.gamePackages.review.title', { name: isolate(game.name) })}
@@ -88,10 +88,10 @@ export function GameReview({ found, busy, house, onInstall, onCancel }: {
         </div>
       </div>
 
-      <p className={QUIET}>
+      <p className={`${QUIET} [overflow-wrap:anywhere]`}>
         {sentence('admin.gamePackages.review.hash', { hash: <Id>{game.hash}</Id> })}
-        {gallery ? <><br />{t('admin.customTiles.review.hashGallery')}</> : null}
       </p>
+      {gallery ? <p className={QUIET}>{t('admin.customTiles.review.hashGallery')}</p> : null}
       {revoked ? <Note tone="alert">{t('admin.gamePackages.review.revoked', { reason: withdrawnWhy(revoked) })}</Note> : null}
       {!revoked && found.installed ? <Note>{t('admin.gamePackages.review.already')}</Note> : null}
       <Note>{t(gallery ? 'admin.gamePackages.review.reviewedNote' : 'admin.gamePackages.review.fileNote')}</Note>

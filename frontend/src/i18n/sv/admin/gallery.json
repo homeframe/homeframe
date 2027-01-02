@@ -58,5 +58,9 @@
   "admin.gallery.gamesWithdrawn": "{count, plural, one {Galleriet drog tillbaka # spel som är tillagt här. Det går inte längre att spela.} other {Galleriet drog tillbaka # spel som är tillagda här. De går inte längre att spela.}} Se Hushåll → Sysslor → Spel som andra gjort.",
   "admin.gallery.games.none": "Inga granskade spel i galleriet än. Du kan lägga till ett från en fil under Hushåll → Sysslor → Spel som andra gjort.",
   "admin.gallery.games.off": "Slå på Spel och Spel som andra gjort under Funktioner för att se spel här.",
-  "admin.gallery.games.yours": "Visa dina spel"
+  "admin.gallery.games.yours": "Visa dina spel",
+  "admin.gallery.games.refused.mismatch": "Det här spelet är inte det som galleriets ansvariga har signerat, så det öppnades inte och inget lades till.",
+  "admin.gallery.games.refused.too_big": "Spelets fil är större än ett spel får vara, så den laddades inte ner.",
+  "admin.gallery.games.refused.withdrawn": "Galleriet har dragit tillbaka det här spelet, så det kan inte läggas till.",
+  "admin.gallery.games.refused.changed": "Galleriet har ändrat spelet sedan du öppnade sidan. Gå tillbaka och öppna det igen."
 }

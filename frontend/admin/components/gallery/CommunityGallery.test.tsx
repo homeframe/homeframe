@@ -362,9 +362,9 @@ describe('games from the gallery', () => {
 
   it('says why a game that isn’t the signed one wasn’t opened', async () => {
     mocks.galleryEntries.mockResolvedValue(GAME_LISTING);
-    mocks.reviewGalleryGame.mockRejectedValue(new ApiError('This game doesn’t match what the gallery’s maintainers signed, so it wasn’t opened and nothing was installed.', 422));
+    mocks.reviewGalleryGame.mockRejectedValue(new ApiError('This game doesn’t match what the gallery’s maintainers signed, so it wasn’t opened and nothing was installed.', 422, { code: 'mismatch' }));
     render(<CommunityGallery route={['gallery', 'odd-socks']} go={go} />);
-    expect(await screen.findByText(/doesn’t match what the gallery’s maintainers signed/)).toBeTruthy();
+    expect(await screen.findByText(/isn’t the one the gallery’s maintainers signed/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add this game' })).toBeNull();
   });
 });

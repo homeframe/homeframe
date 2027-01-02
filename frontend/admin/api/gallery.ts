@@ -6,7 +6,7 @@
 
 import { request } from './http';
 import type { Staged } from './packages';
-import { localizeGame, type GamePackage, type InspectedGame } from './gamePackages';
+import { localizeFound, localizeGame, type GamePackage, type InspectedGame } from './gamePackages';
 
 export interface GalleryEntry {
   id: string;
@@ -77,7 +77,7 @@ export const galleryApi = {
   /** A game, downloaded and checked against the maintainers' signature; adds nothing. */
   reviewGalleryGame: (id: string) =>
     request<InspectedGame>('POST', `/api/gallery/${encodeURIComponent(id)}/game`, {})
-      .then((out) => ({ ...out, game: localizeGame(out.game) })),
+      .then(localizeFound),
   /** Add exactly the fingerprint the admin reviewed. */
   installGalleryGame: (id: string, fingerprint: string) =>
     request<{ game: GamePackage; new: boolean }>('POST', `/api/gallery/${encodeURIComponent(id)}/game/install`, { fingerprint })

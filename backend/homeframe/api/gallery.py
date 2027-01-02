@@ -59,6 +59,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Path, Request, Response, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from homeframe.api.features import gates_of
@@ -507,10 +508,26 @@ CODE: dict[str, Code] = {
 }
 
 
-def _refused(what: str) -> str:
-    return (
+class Refused(HTTPException):
+    """A refusal with a word for it, so the admin can say it in the reader's
+    language (`_answered`); the sentence is for anything else that asks."""
+
+    def __init__(self, code: str, status_code: int, detail: str) -> None:
+        super().__init__(status_code, detail)
+        self.code = code
+
+
+def _answered(refused: Refused) -> JSONResponse:
+    return JSONResponse(
+        {"detail": refused.detail, "code": refused.code}, status_code=refused.status_code
+    )
+
+
+def _mismatch(what: str) -> Refused:
+    return Refused(
+        "mismatch", status.HTTP_422_UNPROCESSABLE_CONTENT,
         f"This {what} doesn't match what the gallery's maintainers signed, so it wasn't opened "
-        "and nothing was installed."
+        "and nothing was installed.",
     )
 
 
@@ -532,10 +549,10 @@ async def _checked(
         # Before anything is downloaded: the claim must carry the signature.
         if not signed(entry):
             log.warning(f"gallery_{kind}_unsigned", entry=entry.id)
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, _refused(kind))
+            raise _mismatch(kind)
         if entry.package.size > code.most:
-            raise HTTPException(
-                status.HTTP_422_UNPROCESSABLE_CONTENT,
+            raise Refused(
+                "too_big", status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"This {code.name} is bigger than {code.most // 1024} KB, the most a {kind} can "
                 "be, so it wasn't downloaded.",
             )
@@ -559,15 +576,15 @@ async def _checked(
         or (entry.game is not None and entry.game.facts() != game_facts(package.manifest))
     ):
         log.warning(f"gallery_{kind}_mismatch", entry=entry.id)
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, _refused(kind))
+        raise _mismatch(kind)
     store = code.store(ctx)
     if kind == "game":
         _withdraw_games(ctx, gallery)
     elif gallery.revoked:
         store.revoke(gallery.revoked)
     if store.revoked(package.hash) is not None:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
+        raise Refused(
+            "withdrawn", status.HTTP_409_CONFLICT,
             f"The community gallery withdrew this {kind}, so it can't be added.",
         )
     return entry, package
@@ -650,10 +667,13 @@ async def review_game(
     ctx: AppContext = Depends(get_context),
     _admin: User = Depends(require_admin),
     _on: None = Depends(require_on),
-) -> dict[str, Any]:
+) -> Any:
     from homeframe.api.game_packages import looked  # noqa: PLC0415 - one way only
 
-    entry, package = await _checked(request, ctx, entry_id, CODE["game"])
+    try:
+        entry, package = await _checked(request, ctx, entry_id, CODE["game"])
+    except Refused as refused:
+        return _answered(refused)
     log.info("gallery_game_reviewed", entry=entry.id, hash=package.hash)
     return {**looked(ctx, package), "gallery": _gallery_facts(entry)}
 
@@ -666,15 +686,18 @@ async def install_game(
     ctx: AppContext = Depends(get_context),
     admin: User = Depends(require_admin),
     _on: None = Depends(require_on),
-) -> dict[str, Any]:
+) -> Any:
     from homeframe.api.game_packages import keep  # noqa: PLC0415 - one way only
 
-    entry, package = await _checked(request, ctx, entry_id, CODE["game"])
-    if package.hash != body.fingerprint:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "The gallery has changed this game since you reviewed it. Review it again.",
-        )
+    try:
+        entry, package = await _checked(request, ctx, entry_id, CODE["game"])
+        if package.hash != body.fingerprint:
+            raise Refused(
+                "changed", status.HTTP_409_CONFLICT,
+                "The gallery has changed this game since you reviewed it. Review it again.",
+            )
+    except Refused as refused:
+        return _answered(refused)
     assert entry.game is not None
     return keep(ctx, package, admin,
                 signature={"key": entry.game.key, "signature": entry.game.signature})
