@@ -5,6 +5,7 @@
   "admin.featureWhere.alerts": "الأتمتة → التنبيهات (القواعد المدمجة مفعّلة من البداية)",
   "admin.featureWhere.photos": "التصميم → شاشات التوقف؛ التصميم → الصور",
   "admin.featureWhere.synology_albums": "الإعدادات → الاتصالات → Synology Photos؛ ثم التصميم → الصور → ألبوم من رابط",
+  "admin.featureWhere.frame_tv_art": "التصميم → الصور → تلفزيونات Samsung Frame",
   "admin.featureWhere.send_photo": "الأشخاص → الحسابات (يستطيع كل شخص الإرسال من هاتفه)",
   "admin.featureWhere.notes": "الأسرة → الرسائل → الملاحظات",
   "admin.featureWhere.night_mode": "التصميم → الليل؛ «الليل والاستراحة» في كل شاشة",

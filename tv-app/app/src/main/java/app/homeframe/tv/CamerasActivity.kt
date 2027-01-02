@@ -81,6 +81,11 @@ object CameraUrls {
     fun snapshot(base: String, camera: String, height: Int): String? =
         base(if (fromHa(camera)) HUB_CAMERAS else base)?.let { "$it/$camera/latest.webp?h=$height" }
 
+    /** [url] as asked for at [now]: never the same address twice. A reverse proxy in front of
+     *  Frigate that caches pictures (Nginx Proxy Manager's "Cache Assets" keeps them 30 minutes,
+     *  whatever Frigate says) answered every TV with one old frame, under LIVE. */
+    fun fresh(url: String, now: Long): String = "$url${if ('?' in url) '&' else '?'}_=$now"
+
     /** go2rtc's RTSP restream of [camera] ([suffix]: "_sub", "_tv", "_main"). A Home Assistant
      *  camera's live video is Home Assistant's own HLS, relayed by the hub whatever the Frigate
      *  connection (tv/frigate_proxy.py); one Home Assistant cannot stream fails to start, and the
@@ -635,7 +640,7 @@ fun Snapshot(url: String?, modifier: Modifier, scale: androidx.compose.ui.layout
         while (true) {
             val b = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching {
-                    snapHttp.newCall(okhttp3.Request.Builder().url(url).build()).execute().use { r ->
+                    snapHttp.newCall(okhttp3.Request.Builder().url(CameraUrls.fresh(url, System.currentTimeMillis())).build()).execute().use { r ->
                         if (!r.isSuccessful) null
                         else r.body?.bytes()?.let { android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size) }
                             ?.let { it to PictureAge.parse(r.header(PictureAge.HEADER)) }

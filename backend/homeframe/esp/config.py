@@ -1,4 +1,5 @@
-"""The ESPHome config of a room remote: one fixed layout, sized for the board.
+"""The ESPHome config of a room remote: one fixed page, sized for the board,
+whose places are filled while it runs.
 
 What the screen shows (ESPHome's LVGL component, LVGL 9):
 
@@ -6,165 +7,99 @@ What the screen shows (ESPHome's LVGL component, LVGL 9):
   household's game of the moment (a board with a Sports tile, #316) and the alert
   of the moment (from this server, once a minute: GET /api/esp/device/<id>/state,
   with the screen's key in an `X-Homeframe-Key` header);
-  the room's controls, through ESPHome's native Home Assistant API: a Lights
-  button and a brightness slider, up to six tiles (lights, scenes, play/pause)
-  and the thermostat's setpoint. A house without Home Assistant gets the
-  time, date, weather and alert only: there is nothing for a button to call.
+  the room's controls: a Lights button and a brightness slider, up to six
+  tiles (lights, scenes, play/pause) and the thermostat's setpoint. Their
+  states come through ESPHome's native Home Assistant API. A house without
+  Home Assistant gets the time, date, weather and alert only.
 
-Every size is computed here in pixels, so the layout is the same on every
-board and a test can add the heights up. Nothing here imports the server: the
-config is a function of a `Spec`, which api/esp_screens.py fills from the house
-and scripts/esphome-check.sh fills with made-up rooms for ESPHome's own checker.
+Nothing about the room is compiled in (#398). Which entities the places show,
+their names, the clock's format, the language's direction, the theme, the
+backlight and the rest time are a JSON document (slots.py), held in the global
+`slots`. The config brings the document of the day it was written; the state
+answer brings another when the house has changed; the last one is kept in flash
+(`slot_store`), so a screen that starts with the server away shows its room.
+What stays compiled is what the hardware and the build decide: the board, how
+it is mounted, the key and the server's address, the time zone, whether there
+is a Home Assistant, and which Chinese, Japanese and Korean characters the
+fonts hold (`slots.config_tag` tells the server).
+
+Every press goes to this server (POST /api/esp/device/<id>/press), which checks
+it against what the screen may control. Only when the server does not answer
+does the screen call Home Assistant itself, and then only the few actions
+written out in `_call_home`, on an entity of the kind each is for.
+
+Which entities Home Assistant sends states for is said once, when the device
+starts: a screen sent a light it does not follow yet shows and switches it at
+once, and restarts itself while nobody is using it to follow its state.
+
+Every size is computed in pixels (layout.py), so the layout is the same on
+every board and a test can add the heights up. Nothing here imports the server:
+the config is a function of a `Spec` (spec.py), which api/esp_screens.py fills
+from the house and scripts/esphome-check.sh fills with made-up rooms.
 
 The backlight follows the house: at night (the room's night setting, as the
-e-ink displays read it) it dims, and after `idle_timeout` without a touch it
-goes dark until the next touch; by day it only dims. A critical alert wakes it.
+e-ink displays read it) it dims, and after the rest time without a touch it
+goes dark until the next touch; by day it only dims. A critical alert lights it.
 """
 
 from __future__ import annotations
 
 import json
-import math
 import re
 import unicodedata
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from urllib.parse import urlsplit
 
+from homeframe.esp import slots
 from homeframe.esp.boards import BOARDS, ESPHOME_VERSION, Board
+from homeframe.esp.layout import (
+    MIN_NAME_W,
+    Layout,
+    fitted,
+    layout_for,
+    needs,
+    noto_drop,
+)
+from homeframe.esp.spec import (
+    MAX_LABEL,
+    MAX_TILES,
+    MAX_WATCHED_LIGHTS,
+    Climate,
+    Controls,
+    Light,
+    Media,
+    Palette,
+    Scene,
+    Spec,
+    label,
+    labelled,
+    numbered,
+    tiles_of,
+)
 from homeframe.esp.text import (
-    ARABIC,
     ARABIC_DIGITS,
-    CJK,
-    CYRILLIC,
-    GREEK,
+    ARABIC_LETTERS,
+    ARABIC_NEUTRALS,
+    CLOCK_ARABIC,
+    CLOCK_LATIN,
+    CYRILLIC_LETTERS,
+    GREEK_LETTERS,
+    HEBREW_LETTERS,
     LRM,
-    RTL,
-    ScreenWords,
-    extra_glyphs,
-    has,
+    cjk_glyphs,
     house_cjk_family,
-    indic_name,
-    ligatured,
-    lv_shape,
-    needs_bidi,
-    needs_joining,
     screen_text,
-    within,
 )
 
 KEY_HEADER = "x-homeframe-key"
+#: What the firmware is, and which document it has (slots.py), in every request.
+CONFIG_HEADER, SLOTS_HEADER = "x-homeframe-config", "x-homeframe-slots"
 #: How often the screen asks for its state, in seconds.
 POLL_SECONDS = 60
-MAX_LIGHT_TILES = 3
-MAX_SCENE_TILES = 3
-MAX_TILES = 6
-#: How many lights the Lights button watches to know whether any is on.
-MAX_WATCHED_LIGHTS = 4
-MAX_LABEL = 24
-#: The narrowest the thermostat's name is shown, in pixels.
-MIN_NAME_W = 48
-#: ESPHome places each glyph by its own font file's ascender (font/__init__.py,
-#: 2026.12), on the line of the font's first file. Noto Sans Arabic's ascender
-#: is 1374/1000 of an em and Inter's 1984/2048, so in an Inter font its glyphs
-#: come out about 0.4 em low, and LVGL cuts their feet at the label's bottom.
-#: A label drawn in Noto Sans Arabic is lifted back (`_lift`).
-NOTO_ARABIC_ASCENT = (1374, 1000)
-INTER_ASCENT = (1984, 2048)
-
-@dataclass(frozen=True)
-class Light:
-    entity: str
-    label: str
-
-
-@dataclass(frozen=True)
-class Scene:
-    entity: str
-    label: str
-
-
-@dataclass(frozen=True)
-class Climate:
-    entity: str
-    label: str
-    step: float = 0.5
-    low: float = 7.0
-    high: float = 35.0
-
-
-@dataclass(frozen=True)
-class Media:
-    entity: str
-    label: str
-
-
-@dataclass(frozen=True)
-class Controls:
-    """The room's controls, most used first (controls.py picks them)."""
-
-    lights: tuple[Light, ...] = ()
-    scenes: tuple[Scene, ...] = ()
-    climate: Climate | None = None
-    media: Media | None = None
-
-    def __bool__(self) -> bool:
-        return bool(self.lights or self.scenes or self.climate or self.media)
-
-
-@dataclass(frozen=True)
-class Palette:
-    """The screen's theme, as six colors and a corner (`0xRRGGBB`, pixels)."""
-
-    bg: int = 0x101418
-    surface: int = 0x1E252D
-    text: int = 0xF2F4F6
-    dim: int = 0x9AA5B1
-    accent: int = 0x4C9FFF
-    accent_ink: int = 0x0B1622
-    alert: int = 0xD92D20
-    alert_ink: int = 0xFFFFFF
-    warn: int = 0xB54708
-    radius: int = 12
-
-
-@dataclass(frozen=True)
-class Spec:
-    id: str
-    name: str
-    model: str
-    server: str
-    #: What the screen calls its room, above the date.
-    room: str = ""
-    hour12: bool = True
-    #: False in a house without Home Assistant: no API, no controls.
-    home_assistant: bool = True
-    controls: Controls = field(default_factory=Controls)
-    palette: Palette = field(default_factory=Palette)
-    version: str = ""
-    #: The house's zone by its tz-database name; None leaves it to ESPHome,
-    #: which uses the zone of the computer that builds the config.
-    timezone: str | None = None
-    #: The words the screen says itself, in the house's language.
-    words: ScreenWords = field(default_factory=ScreenWords)
-    #: How the screen is mounted: 0, or 180 for upside down (esp/boards.py `rotations`).
-    rotation: int = 0
-    #: The room's board has a Sports tile (#316): a line for the game of the
-    #: moment under the weather, empty and hidden while no team plays.
-    sports: bool = False
-    #: The house shows the air, pollen and UV (#371): the same line says the
-    #: air's most pressing line while no team plays, hidden while both are quiet.
-    air: bool = False
-    #: The house shows packages (#372): the same line says a package at the door
-    #: or today's deliveries, after a game, hidden while there is nothing.
-    packages: bool = False
-
-    @property
-    def moment(self) -> bool:
-        """The screen has the line of the moment under the weather: the game,
-        else the air (its widget and its text keep the game's ids, so a screen
-        flashed for the game shows the air or the packages with no new config)."""
-        return self.sports or self.air or self.packages
-
+#: The entity a follower has until the document names one: Home Assistant has none of it.
+NO_ENTITY = "sensor.homeframe_not_used"
+#: The preference the document is kept under, its first piece's number.
+STORE_KEY = 0x48460398
 
 # --- names -----------------------------------------------------------------------
 
@@ -192,37 +127,6 @@ def valid_server(url: str) -> str:
     if not re.match(r"^[A-Za-z0-9.\-\[\]:]+$", parts.netloc):
         raise ValueError("The server address has characters a device cannot use")
     return f"{parts.scheme}://{parts.netloc}"
-
-
-# --- text the screen can draw: esp/text.py ----------------------------------------------
-
-
-def label(text: str, fallback: str, words: ScreenWords | None = None,
-          limit: int = MAX_LABEL) -> str:
-    """A name as the screen draws it: its letters, the word Allah as its
-    ligature, and in a house that writes Arabic-Indic digits, its numbers in
-    them (esp/text.py). `fallback` is said when nothing of it can be drawn."""
-    indic = bool(words and words.indic)
-    kept = ligatured(screen_text(text, limit, indic=indic))
-    if not kept:
-        return fallback
-    return indic_name(kept) if indic else kept
-
-
-def numbered(template: str, number: int, words: ScreenWords) -> str:
-    """"Light 2", with the number as the house writes it."""
-    said = template.format(number=number)
-    return indic_name(said) if words.indic else said
-
-
-def _glyphsets(texts: list[str]) -> list[str]:
-    sets = ["GF_Latin_Core"]
-    joined = "".join(texts)
-    if has(joined, GREEK):
-        sets.append("GF_Greek_Core")
-    if has(joined, CYRILLIC):
-        sets.append("GF_Cyrillic_Core")
-    return sets
 
 
 # --- a small YAML writer -----------------------------------------------------------
@@ -294,145 +198,7 @@ def _color(value: int) -> Raw:
     return Raw(f"0x{value & 0xFFFFFF:06X}")
 
 
-# --- the layout, in pixels ---------------------------------------------------------
-
-
-@dataclass(frozen=True)
-class Layout:
-    """Where everything goes on a `width` x `height` panel.
-
-    Landscape panels put the clock on the left and the controls on the right;
-    the rest stack them. With no controls the clock has the whole screen.
-    """
-
-    width: int
-    height: int
-    controls: bool
-    landscape: bool
-    pad: int
-    gap: int
-    clock_font: int
-    body_font: int
-    big_font: int
-    icon_font: int
-    info_w: int
-    info_h: int
-    clock_h: int
-    line_h: int
-    alert_h: int
-    pane_w: int
-    pane_h: int
-    row_h: int
-    tile_w: int
-    #: The lines the date and the weather may each wrap to (2 on a small panel,
-    #: whose narrow clock column would cut them short).
-    lines: int = 1
-    #: A line for the game of the moment under the weather (`Spec.sports`),
-    #: wrapping to `lines` as the date and the weather do.
-    sports: bool = False
-
-    @property
-    def info_needs(self) -> int:
-        """The height the clock, the date, the weather, the game and the alert take."""
-        game = self.lines * self.line_h + self.gap if self.sports else 0
-        return self.clock_h + 2 * self.lines * self.line_h + self.alert_h + 3 * self.gap + game
-
-
-#: The built-in LVGL icon font sizes (Montserrat), for the play/pause symbol.
-_ICON_SIZES = (20, 24, 28, 32, 36, 40, 48)
-
-
-#: Below this short side the panel gets the compact layout (`_compact`).
-COMPACT_BELOW = 320
-
-
-def _compact(width: int, height: int, *, controls: bool) -> Layout:
-    """A 320x240 panel: scaling the big layout down would leave 10-pixel text
-    and 30-pixel buttons, so the sizes are set for it. The text stays at 16
-    pixels and a button at 48 and up; the clock goes in a narrow column on the
-    left and the controls take the rest, with the date and the weather
-    wrapping to two lines under the clock."""
-    pad, gap, body = 6, 4, 16
-    line_h = round(body * 1.3)
-    alert_h = 28
-    if not controls:
-        clock = 56
-        info_w, info_h = width - 2 * pad, height - 2 * pad
-        return Layout(
-            width=width, height=height, controls=False, landscape=False, pad=pad, gap=gap,
-            clock_font=clock, body_font=body, big_font=22, icon_font=20, info_w=info_w,
-            info_h=info_h, clock_h=round(clock * 1.2), line_h=line_h, alert_h=alert_h,
-            pane_w=0, pane_h=0, row_h=0, tile_w=0,
-        )
-    # A wide panel (the boards here are 320x240). The clock's column holds
-    # "12:59 PM" at 24 pixels; a tile keeps 48 pixels and more.
-    clock = 24
-    info_w = round((width - 2 * pad - gap) * 0.4)
-    pane_w = width - 2 * pad - gap - info_w
-    pane_h = info_h = height - 2 * pad
-    return Layout(
-        width=width, height=height, controls=True, landscape=True, pad=pad, gap=gap,
-        clock_font=clock, body_font=body, big_font=22, icon_font=20, info_w=info_w,
-        info_h=info_h, clock_h=round(clock * 1.2), line_h=line_h, alert_h=alert_h,
-        pane_w=pane_w, pane_h=pane_h, row_h=min(56, (pane_h - 3 * gap) // 4),
-        tile_w=(pane_w - 2 * gap) // 3, lines=2,
-    )
-
-
-def layout_for(width: int, height: int, *, controls: bool, tiles: int = MAX_TILES,
-               sports: bool = False) -> Layout:
-    if min(width, height) < COMPACT_BELOW:
-        return replace(_compact(width, height, controls=controls), sports=sports)
-    k = min(width, height) / 480
-    pad, gap = round(16 * k), round(8 * k)
-    body = round(20 * k)
-    line_h = round(body * 1.3)
-    alert_h = round(40 * k)
-    landscape = controls and width >= height * 1.4
-    if not controls:
-        clock = round(112 * k)
-        info_w, info_h = width - 2 * pad, height - 2 * pad
-        pane_w = pane_h = row_h = tile_w = 0
-    else:
-        clock = round(64 * k)
-        if landscape:
-            info_w = round((width - 2 * pad - 2 * gap) * 0.42)
-            info_h = height - 2 * pad
-            pane_w = width - 2 * pad - 2 * gap - info_w
-            pane_h = info_h
-        else:
-            info_w = pane_w = width - 2 * pad
-            info_h = round(clock * 1.2) + 2 * line_h + alert_h + 3 * gap
-            if sports:
-                info_h += line_h + gap
-            pane_h = height - 2 * pad - gap - info_h
-        # Four rows at most: the lights, two rows of tiles, the thermostat.
-        row_h = min(round(64 * k), (pane_h - 3 * gap) // 4)
-        tile_w = (pane_w - 2 * gap) // 3
-    icon = min(_ICON_SIZES, key=lambda size: abs(size - round(28 * k)))
-    return Layout(
-        width=width, height=height, controls=controls, landscape=landscape, pad=pad, gap=gap,
-        clock_font=clock, body_font=body, big_font=round(30 * k), icon_font=icon,
-        info_w=info_w, info_h=info_h, clock_h=round(clock * 1.2), line_h=line_h,
-        alert_h=alert_h, pane_w=pane_w, pane_h=pane_h, row_h=row_h, tile_w=tile_w,
-        sports=sports,
-    )
-
-
-# --- the config --------------------------------------------------------------------
-
-
-def tiles_of(controls: Controls) -> tuple[list[Light], list[Scene], Media | None]:
-    """The tiles under the Lights row: each light when there is more than one,
-    then scenes, then play/pause; six at most."""
-    lights = list(controls.lights[:MAX_LIGHT_TILES]) if len(controls.lights) > 1 else []
-    room = MAX_TILES - len(lights) - (1 if controls.media else 0)
-    scenes = list(controls.scenes[: min(MAX_SCENE_TILES, room)])
-    return lights, scenes, controls.media
-
-
-def _action(action: str, **data: object) -> dict:
-    return {"homeassistant.action": {"action": action, "data": dict(data)}}
+# --- the page ------------------------------------------------------------------------
 
 
 def _box(**extra: object) -> dict:
@@ -451,736 +217,987 @@ def _flex(flow: str, lay: Layout, main: str = "START", cross: str = "CENTER") ->
     }
 
 
-def noto_drop(size: int) -> int:
-    """How many pixels lower ESPHome draws a Noto Sans Arabic glyph than an
-    Inter one at `size`: the two ascenders as FreeType rounds them (up)."""
-    def ascent(units: int, em: int) -> int:
-        return -(-units * size // em)
-    return ascent(*NOTO_ARABIC_ASCENT) - ascent(*INTER_ASCENT)
+def _tap(slot: int, value: object = Raw("0.0")) -> dict:
+    return {"script.execute": {"id": Raw("tap"), "slot": slot, "value": value}}
 
 
-def _lift(size: int) -> dict:
-    """A label drawn in Noto Sans Arabic on an Inter font, lifted back onto
-    the line: its text starts `noto_drop` higher. LVGL cuts the text at the
-    label's bottom edge, which stays where it is: lower, a cut-off name
-    showed a sliver of its next line. Its height must be set: the padding
-    would shrink an automatic one."""
-    return {"pad_top": -noto_drop(size)}
-
-
-def arabic_label(text: str) -> bool:
-    """Drawn wholly in Noto Sans Arabic: Arabic letters and no letters of
-    another script (digits and punctuation come from it too in an Arabic
-    house, `ARABIC_NEUTRALS`)."""
-    return has(text, ARABIC) and not any(
-        ch.isalpha() and not within(ch, ARABIC) for ch in text)
-
-
-def _own_dir(text: str) -> dict:
-    """A name written right to left finds its own direction (LVGL's bidi)."""
-    return {"base_dir": Raw("AUTO")} if has(text, RTL) else {}
-
-
-#: Inter's narrow and wide letters; the rest are about 0.57 of the font size
-#: (Noto Sans Arabic's letters vary more: alef, lam, dal, reh and waw are
-#: about 0.28, the joined ones 0.78, as the SDL render showed).
-_ARABIC_NARROW = frozenset("ادذرزوءلأإآ")
-_NARROW, _WIDE = frozenset("ijlrtfI.,:;'|!()[] "), frozenset("mwMW@%&")
-
-
-def _text_width(text: str, font: int) -> float:
-    """About how wide `text` is drawn, in pixels."""
-    ems = sum(0.3 if ch in _NARROW else 0.88 if ch in _WIDE
-              else 0.68 if ch.isupper() else 1.0 if ord(ch) > 0x2E7F
-              else (0.28 if ch in _ARABIC_NARROW else 0.78) if 0x600 <= ord(ch) <= 0x6FF
-              else 0.57 for ch in text)
-    return ems * font
-
-
-def _cut(word: str, width: int, font: int) -> str:
-    """`word` cut so that, with "…", it is no wider than `width`."""
-    while len(word) > 1 and _text_width(word + "…", font) > width:
-        word = word[:-1]
-    return word + "…"
-
-
-def fitted(text: str, width: int, font: int, lines: int) -> str:
-    """`text` as a tile of `width` shows it: LVGL wraps at spaces, but breaks
-    inside a word that is wider than the line (a CYD's 50 px tile: "Übergr"
-    over "oße"), and says nothing when it cuts a name. The first word that
-    does not fit a line by itself is cut with "…" and the name ends there; a
-    name whose words all fit is left to LVGL, which wraps it and cuts a third
-    line with "…". Chinese and Japanese break between any two characters, as
-    they should, and are left alone."""
-    if " " not in text or has(text, CJK):
-        return text
-    kept: list[str] = []
-    for word in text.split():
-        if _text_width(word, font) > width:
-            kept.append(_cut(word, width, font))
-            break
-        kept.append(word)
-    else:
-        return text
-    # Words that wrapped past the last line would not be shown anyway.
-    rows, row = 1, ""
-    for index, word in enumerate(kept):
-        joined = f"{row} {word}" if row else word
-        if _text_width(joined, font) > width:
-            rows, row = rows + 1, word
-            if rows > lines:
-                kept = kept[:index]
-                kept[-1] = _cut(kept[-1].rstrip("…"), width, font)
-                break
-        else:
-            row = joined
-    return " ".join(kept)
-
-
-def _wraps(text: str, width: int, font: int) -> bool:
-    """Whether a name may take more than a line. One word only breaks when it
-    is far too long; a near miss there would sit off the button's middle."""
-    return _text_width(text, font) > (width if " " in text else 1.5 * width)
-
-
-def _tile_lines(lay: Layout) -> int:
-    """How many lines a name may take on a tile."""
-    return max(1, min(2, lay.row_h // lay.line_h))
-
-
-def latin_label(text: str) -> bool:
-    """A name in Latin, Greek or Cyrillic letters only: no Arabic, Hebrew or
-    Chinese, Japanese or Korean in it."""
-    return any(ch.isalpha() for ch in text) and not has(text, RTL + CJK)
-
-
-def _body_font(text: str, spec: Spec) -> str:
-    """The font a name is drawn in. In an Arabic house the body font takes its
-    digits from Noto Sans Arabic (`ARABIC_NEUTRALS`), which sit about 0.4 em
-    low in a label of Latin letters ("Desk 2"): those names get the same
-    Inter without Noto Sans Arabic."""
-    return "font_body_latin" if spec.words.arabic and latin_label(text) else "font_body"
-
-
-def _button(widget_id: str, text: str, lay: Layout, *, width: int, on_click: list,
-            font: str = "font_body") -> dict:
-    # A name that may wrap gets the height of two lines: LVGL's DOT mode only
-    # cuts a label whose height is set, and a third line ran off the button (#286).
-    inner = width - 2 * lay.gap
-    body = font.startswith("font_body")
-    if body:
-        # Only at spaces, and a name that does not fit ends with "…".
-        text = fitted(text, inner, lay.body_font, _tile_lines(lay))
-    wraps = body and _wraps(text, inner, lay.body_font)
-    two = {"height": min(2, lay.row_h // lay.line_h) * lay.line_h} if wraps else {}
-    near = _text_width(text, lay.body_font) > inner
-    if body and near and not wraps and " " not in text and not has(text, CJK):
-        # One word on one line: a near miss is cut with "…" rather than
-        # broken inside the word ("Ceilin" over "g" on a CYD's tile, #270).
-        # Chinese and Japanese break between any two characters, as they should.
-        two = {"height": lay.line_h}
-    lift = {}
-    if body and arabic_label(text):
-        lift = {"height": lay.line_h, **two, **_lift(lay.body_font)}
+def _button(widget_id: str, label_id: str | None, lay: Layout, *, width: int, on_click: list,
+            text: str = "", font: str = "font_body", **extra: object) -> dict:
     return {
         "button": {
             "id": Raw(widget_id), "styles": Raw("tile"), "width": width, "height": lay.row_h,
-            "checked": {"bg_color": Raw("${accent}"), "text_color": Raw("${accent_ink}")},
+            "checked": {"styles": Raw("tile_on")},
             "widgets": [{
                 "label": {
+                    **({"id": Raw(label_id)} if label_id else {}),
                     "align": Raw("CENTER"), "text": text, "text_font": Raw(font),
-                    "width": inner, **two, **lift, "long_mode": Raw("DOT"),
-                    "text_align": Raw("CENTER"), **_own_dir(text),
+                    "width": width - 2 * lay.gap, "long_mode": Raw("DOT"),
+                    "text_align": Raw("CENTER"),
                 },
             }],
+            **extra,
             "on_click": on_click,
         },
     }
 
 
-def _info(spec: Spec, lay: Layout) -> dict:
-    centered = not lay.controls
-    cross = "CENTER" if centered else "START"
-    # The page's own direction puts a right-to-left house's lines on the right.
-    text_align = Raw("CENTER" if centered else "RIGHT" if spec.words.rtl else "LEFT")
+def _info(lay: Layout) -> dict:
+    """The clock and the lines under it. Their sizes, fonts and sides are
+    `_show_slots`'s: they depend on the room and the language."""
+    def line(widget_id: str, style: str, **extra: object) -> dict:
+        return {"label": {
+            "id": Raw(widget_id), "text": "", "width": lay.info_w,
+            "height": lay.lines * lay.line_h, "long_mode": Raw("DOT"),
+            # Its own color: LVGL's theme gives the box around it dark text.
+            "styles": Raw(style), **extra,
+        }}
 
-    # The date, the weather and the alert come in the house's language: in an
-    # Arabic house, drawn in Noto Sans Arabic, lifted onto the line.
-    arabic = spec.words.arabic
-    # LVGL 9.6 draws a line it wrapped itself in a right-to-left label about a
-    # space further right than it measured it, past the box's edge, where the
-    # first letter was cut off (seen in the CYD's render, #270); a space of
-    # padding on the right keeps it inside.
-    edge = {"pad_right": round(lay.body_font / 4)} if spec.words.rtl and not centered else {}
-
-    def line(widget_id: str, text: str, color: str) -> dict:
-        return {
-            "label": {
-                "id": Raw(widget_id), "text": text, "width": lay.info_w,
-                "height": lay.lines * lay.line_h,
-                "long_mode": Raw("DOT"), "text_color": Raw(color), "text_align": text_align,
-                **_own_dir(text), **edge, **(_lift(lay.body_font) if arabic else {}),
-            },
-        }
-
-    return {
-        "obj": _box(
-            width=lay.info_w, height=lay.info_h,
-            layout=_flex("COLUMN", lay, "CENTER" if centered else "START", cross),
-            widgets=[
-                {"label": {
-                    "id": Raw("clock_label"), "text": "--:--", "text_font": Raw("font_clock"),
-                    "width": lay.info_w, "height": lay.clock_h, "text_align": text_align,
-                    # Its own color: LVGL's theme gives the box around it dark text.
-                    "text_color": Raw("${text}"),
-                    **(_lift(lay.clock_font) if spec.words.indic else {}),
-                }},
-                line("date_label", spec.room, "${text}"),
-                line("weather_label", "", "${dim}"),
-                *([{"label": {
-                    # The game of the moment (#316), else the air's line (#371): one
-                    # line, hidden while neither has anything to say.
-                    "id": Raw("sports_label"), "text": "", "hidden": True,
-                    "width": lay.info_w, "height": lay.lines * lay.line_h,
-                    "long_mode": Raw("DOT"),
-                    "text_color": Raw("${text}"), "text_align": text_align,
-                    **edge, **(_lift(lay.body_font) if arabic else {}),
-                }}] if spec.moment else []),
-                {"obj": {
-                    "id": Raw("alert_box"), "hidden": True, "width": lay.info_w,
-                    "height": lay.alert_h, "bg_color": Raw("${alert}"), "bg_opa": Raw("COVER"),
-                    "radius": Raw("${radius}"), "border_width": 0, "pad_all": 0,
-                    "scrollable": False,
-                    "widgets": [{"label": {
-                        "id": Raw("alert_label"), "align": Raw("CENTER"), "text": "",
-                        "width": lay.info_w - 2 * lay.gap, "long_mode": Raw("SCROLL_CIRCULAR"),
-                        "text_color": Raw("${alert_ink}"), "text_align": Raw("CENTER"),
-                        **({"height": lay.line_h, **_lift(lay.body_font)} if arabic else {}),
-                    }}],
-                }},
-            ],
-        ),
-    }
-
-
-def _all_lights(controls: Controls) -> str:
-    return ", ".join(light.entity for light in controls.lights)
-
-
-def _pane(spec: Spec, lay: Layout) -> dict:
-    controls = spec.controls
-    rows: list[dict] = []
-    if controls.lights:
-        everything = _all_lights(controls)
-        button_w = lay.tile_w
-        rows.append({"obj": _box(
-            width=lay.pane_w, height=lay.row_h, layout=_flex("ROW", lay),
-            widgets=[
-                _button("lights_button", spec.words.lights, lay, width=button_w,
-                        font=_body_font(spec.words.lights, spec),
-                        on_click=[_action("light.toggle", entity_id=everything)]),
-                # The slider sits in a box of its own, so its knob has room at both ends.
-                {"obj": _box(
-                    width=lay.pane_w - button_w - lay.gap, height=lay.row_h,
-                    widgets=[{"slider": {
-                        "id": Raw("lights_slider"), "align": Raw("CENTER"),
-                        "width": lay.pane_w - button_w - lay.gap - 2 * lay.pad,
-                        "height": max(8, lay.row_h // 4),
-                        "min_value": 1, "max_value": 100, "value": 50,
-                        "ext_click_area": lay.gap,
-                        "bg_color": Raw("${surface}"),
-                        "indicator": {"bg_color": Raw("${accent}")},
-                        "knob": {"bg_color": Raw("${text}")},
-                        "on_release": [_action(
-                            "light.turn_on", entity_id=everything,
-                            brightness_pct=Lambda("return (int) x;"),
-                        )],
-                    }}],
-                )},
-            ],
-        )})
-    lights, scenes, media = tiles_of(controls)
-    tiles: list[dict] = []
-    for i, light in enumerate(lights):
-        tiles.append(_button(f"light_tile_{i}", light.label, lay, width=lay.tile_w,
-                             font=_body_font(light.label, spec),
-                             on_click=[_action("light.toggle", entity_id=light.entity)]))
-    for i, scene in enumerate(scenes):
-        tiles.append(_button(f"scene_tile_{i}", scene.label, lay, width=lay.tile_w,
-                             font=_body_font(scene.label, spec),
-                             on_click=[_action("scene.turn_on", entity_id=scene.entity)]))
-    if media:
-        # LVGL's own icon font: "" is play, "" pause.
-        tiles.append(_button(
-            "media_tile", "", lay, width=lay.tile_w,
-            font=f"montserrat_{lay.icon_font}",
-            on_click=[_action("media_player.media_play_pause", entity_id=media.entity)],
-        ))
-        tiles[-1]["button"]["widgets"][0]["label"]["id"] = Raw("media_icon")
-    if tiles:
-        height = lay.row_h if len(tiles) <= 3 else 2 * lay.row_h + lay.gap
-        rows.append({"obj": _box(
-            width=lay.pane_w, height=height, layout=_flex("ROW_WRAP", lay), widgets=tiles,
-        )})
-    if controls.climate:
-        climate = controls.climate
-        small = max(lay.row_h, lay.tile_w // 2)
-
-        def step(widget_id: str, sign: str, text: str) -> dict:
-            bound = (f"std::min({climate.high:.1f}f, id(climate_target) + {climate.step:.2f}f)"
-                     if sign == "+" else
-                     f"std::max({climate.low:.1f}f, id(climate_target) - {climate.step:.2f}f)")
-            return _button(widget_id, text, lay, width=small, font="font_big", on_click=[{
-                "if": {
-                    "condition": {"lambda": Raw("'return !std::isnan(id(climate_target));'")},
-                    "then": [
-                        {"lambda": Raw(f"'id(climate_target) = {bound};'")},
-                        {"script.execute": Raw("show_climate")},
-                        _action("climate.set_temperature", entity_id=climate.entity,
-                                temperature=Lambda("return id(climate_target);")),
-                    ],
-                },
-            }])
-
-        # The setpoint ("21.5°") is five glyphs at the big font, about 2.7 em:
-        # three ems keep it on one line, whatever the board's size (#318).
-        set_w = max(small, round(3 * lay.big_font))
-        name_w = lay.pane_w - 2 * small - set_w - 3 * lay.gap
-        # On a narrow pane the thermostat's name would be a dot or two: it
-        # goes, and the setpoint takes its room.
-        named = name_w >= MIN_NAME_W
-        rows.append({"obj": _box(
-            width=lay.pane_w, height=lay.row_h, layout=_flex("ROW", lay),
-            widgets=[
-                *([{"label": {
-                    "text": climate.label, "text_font": Raw(_body_font(climate.label, spec)),
-                    "long_mode": Raw("DOT"), "text_color": Raw("${dim}"),
-                    **({"height": lay.line_h, **_lift(lay.body_font)}
-                       if arabic_label(climate.label) else {}),
-                    "width": name_w, **_own_dir(climate.label),
-                }}] if named else []),
-                step("climate_down", "-", "-"),
-                {"label": {
-                    "id": Raw("climate_label"), "text": "--", "text_font": Raw("font_big"),
-                    "text_color": Raw("${text}"),
-                    **({"height": round(lay.big_font * 1.25), **_lift(lay.big_font)}
-                       if spec.words.indic else {}),
-                    "width": set_w if named else lay.pane_w - 2 * small - 2 * lay.gap,
-                    "long_mode": Raw("CLIP"), "text_align": Raw("CENTER"),
-                }},
-                step("climate_up", "+", "+"),
-            ],
-        )})
     return {"obj": _box(
-        width=lay.pane_w, height=lay.pane_h, layout=_flex("COLUMN", lay, "CENTER"), widgets=rows,
+        id=Raw("info_box"), width=lay.info_w, height=lay.info_h,
+        layout=_flex("COLUMN", lay, "CENTER", "CENTER"),
+        widgets=[
+            {"label": {
+                "id": Raw("clock_label"), "text": "--:--", "text_font": Raw("font_clock_big"),
+                "width": lay.info_w, "height": lay.clock_h, "styles": Raw("ink"),
+            }},
+            line("date_label", "ink"),
+            line("weather_label", "quiet"),
+            # The game of the moment (#316), else the air's line (#371) or a
+            # package: one line, hidden while none has anything to say.
+            line("sports_label", "ink", hidden=True),
+            {"obj": {
+                "id": Raw("alert_box"), "hidden": True, "width": lay.info_w,
+                "height": lay.alert_h, "styles": Raw("band"), "bg_opa": Raw("COVER"),
+                "border_width": 0, "pad_all": 0, "scrollable": False,
+                "widgets": [{"label": {
+                    "id": Raw("alert_label"), "align": Raw("CENTER"), "text": "",
+                    "width": lay.info_w - 2 * lay.gap, "long_mode": Raw("SCROLL_CIRCULAR"),
+                    "styles": Raw("band_ink"), "text_align": Raw("CENTER"),
+                }}],
+            }},
+        ],
     )}
 
 
-def _lvgl(spec: Spec, lay: Layout) -> dict:
-    widgets = [_info(spec, lay)]
-    if lay.controls:
-        widgets.append(_pane(spec, lay))
+def _name_w(lay: Layout) -> tuple[int, int, int]:
+    """The thermostat's row: a button's width, the setpoint's, and the name's
+    (0 where there is no room for it and the setpoint takes its place)."""
+    small = max(lay.row_h, lay.tile_w // 2)
+    # The setpoint ("21.5°") is five glyphs at the big font, about 2.7 em:
+    # three ems keep it on one line, whatever the board's size (#318).
+    set_w = max(small, round(3 * lay.big_font))
+    name_w = lay.pane_w - 2 * small - set_w - 3 * lay.gap
+    # On a narrow pane the thermostat's name would be a dot or two: it
+    # goes, and the setpoint takes its room.
+    if name_w < MIN_NAME_W:
+        return small, lay.pane_w - 2 * small - 2 * lay.gap, 0
+    return small, set_w, name_w
+
+
+def _pane(lay: Layout) -> dict:
+    """The controls' places, all of them: `_show_slots` hides the empty ones."""
+    button_w = lay.tile_w
+    slider_w = lay.pane_w - button_w - lay.gap
+    small, set_w, name_w = _name_w(lay)
+
+    def step(widget_id: str, sign: str) -> dict:
+        return _button(widget_id, None, lay, width=small, text=sign, font="font_big",
+                       on_click=[{"script.execute": {
+                           "id": Raw("climate_step"), "way": 1 if sign == "+" else -1}}])
+
+    return {"obj": _box(
+        id=Raw("pane"), hidden=True, width=lay.pane_w, height=lay.pane_h,
+        layout=_flex("COLUMN", lay, "CENTER"),
+        widgets=[
+            {"obj": _box(
+                id=Raw("lights_row"), width=lay.pane_w, height=lay.row_h,
+                layout=_flex("ROW", lay),
+                widgets=[
+                    _button("lights_button", "lights_label", lay, width=button_w,
+                            on_click=[_tap(0)]),
+                    # The slider sits in a box of its own, so its knob has room at both ends.
+                    {"obj": _box(
+                        id=Raw("slider_box"), width=slider_w, height=lay.row_h,
+                        widgets=[{"slider": {
+                            "id": Raw("lights_slider"), "align": Raw("CENTER"),
+                            "width": slider_w - 2 * lay.pad, "height": max(8, lay.row_h // 4),
+                            "min_value": 1, "max_value": 100, "value": 50,
+                            "ext_click_area": lay.gap, "styles": Raw("track"),
+                            "indicator": {"styles": Raw("fill")},
+                            "knob": {"styles": Raw("knob")},
+                            "on_release": [_tap(MAX_TILES + 1, Lambda("return x;"))],
+                        }}],
+                    )},
+                ],
+            )},
+            {"obj": _box(
+                id=Raw("tiles_box"), width=lay.pane_w, height=2 * lay.row_h + lay.gap,
+                layout=_flex("ROW_WRAP", lay),
+                widgets=[_button(f"tile_{i}", f"tile_label_{i}", lay, width=lay.tile_w,
+                                 # LVGL's own icon font, which play/pause needs.
+                                 font=f"montserrat_{lay.icon_font}", on_click=[_tap(i + 1)])
+                         for i in range(MAX_TILES)],
+            )},
+            {"obj": _box(
+                id=Raw("climate_row"), width=lay.pane_w, height=lay.row_h,
+                layout=_flex("ROW", lay),
+                widgets=[
+                    *([{"label": {
+                        "id": Raw("climate_name"), "text": "", "width": name_w,
+                        "long_mode": Raw("DOT"), "styles": Raw("quiet"),
+                    }}] if name_w else []),
+                    step("climate_down", "-"),
+                    {"label": {
+                        "id": Raw("climate_label"), "text": "--", "text_font": Raw("font_big"),
+                        "width": set_w, "height": round(lay.big_font * 1.25),
+                        "long_mode": Raw("CLIP"), "text_align": Raw("CENTER"),
+                        "styles": Raw("ink"),
+                    }},
+                    step("climate_up", "+"),
+                ],
+            )},
+        ],
+    )}
+
+
+#: The page's styles, whose colors `_show_slots` sets from the theme.
+_STYLES = ("paper", "tile", "tile_on", "ink", "quiet", "track", "fill", "knob", "band", "band_ink")
+
+
+def _lvgl(spec: Spec, clock: Layout, room: Layout | None) -> dict:
+    widgets = [_info(clock)]
+    if room:
+        widgets.append(_pane(room))
+    used = [s for s in _STYLES if room or s not in ("tile", "tile_on", "track", "fill", "knob")]
+    solid = {"bg_opa": Raw("COVER"), "border_width": 0, "shadow_width": 0, "pad_all": 0}
+    lay = room or clock
     return {"lvgl": {
         "displays": [Raw("panel")],
         "touchscreens": [Raw("touch")],
         "buffer_size": Raw("25%"),
         **({"rotation": spec.rotation} if spec.rotation else {}),
-        "style_definitions": [{
-            "id": Raw("tile"), "bg_color": Raw("${surface}"), "bg_opa": Raw("COVER"),
-            "text_color": Raw("${text}"), "radius": Raw("${radius}"), "border_width": 0,
-            "shadow_width": 0, "pad_all": 0,
-        }],
+        "style_definitions": [
+            {"id": Raw(name), **(solid if name == "tile" else {}),
+             ("text_color" if name in ("ink", "quiet", "band_ink") else "bg_color"):
+             _color(0)} for name in used],
         "on_idle": [{
-            "timeout": Raw("${idle_timeout}"),
+            "timeout": Lambda("return id(idle_ms);"),
             "then": [{"script.execute": Raw("screen_rest")}],
         }],
         "pages": [{
-            "id": Raw("room_page"), "bg_color": Raw("${bg}"), "bg_opa": Raw("COVER"),
-            # A right-to-left house: the layout mirrored, every line read right to left.
-            **({"base_dir": Raw("RTL")} if spec.words.rtl else {}),
-            "text_color": Raw("${text}"), "text_font": Raw("font_body"),
-            "pad_all": lay.pad, "scrollable": False,
+            "id": Raw("room_page"), "styles": Raw("paper"), "bg_opa": Raw("COVER"),
+            "text_font": Raw("font_body"), "pad_all": lay.pad, "scrollable": False,
             "layout": _flex("ROW" if lay.landscape else "COLUMN", lay, "SPACE_BETWEEN"),
             "widgets": widgets,
         }],
     }}
 
 
-def _static_texts(spec: Spec) -> list[str]:
-    """Every word written into the config, as the screen will draw it."""
-    controls = spec.controls
-    static = [spec.room] + [x.label for x in controls.lights + controls.scenes]
-    if controls.lights:
-        static.append(spec.words.lights)
-    if controls.climate:
-        static.append(controls.climate.label)
-    return static
+# --- the fonts -----------------------------------------------------------------------
 
 
 def _gfont(family: str, weight: int) -> dict:
     return {"type": Raw("gfonts"), "family": Raw(family), "weight": weight}
 
 
-def _fonts(spec: Spec, lay: Layout) -> dict:
-    controls = spec.controls
-    static = _static_texts(spec)
-    # A name cut for its tile (`fitted`) is joined anew, so its letters take
-    # other forms than in the whole name: the font holds those too.
-    static += [fitted(x, lay.tile_w - 2 * lay.gap, lay.body_font, _tile_lines(lay))
-               for x in static[1:] if x]
-    clock: dict = {"id": Raw("font_clock"), "file": _gfont("Inter", 600),
-                   "size": lay.clock_font, "bpp": 4, "glyphs": "0123456789:-APM "}
-    shaped = lv_shape(spec.words.am) + lv_shape(spec.words.pm)
-    marks = "".join(sorted(set(shaped) - set("0123456789:-APM ")))
-    if spec.words.indic:
-        # An Arabic-Indic clock: its digits, the colon and the 12-hour marks,
-        # all from Noto Sans Arabic so they sit on one line (`_lift`).
-        clock["glyphs"] = "-APM"
-        glyphs = ARABIC_DIGITS[:10] + ": " + (marks if spec.hour12 else "")
-        clock["extras"] = [{"file": _gfont("Noto Sans Arabic", 600), "glyphs": glyphs}]
-    elif spec.words.cjk and spec.hour12:
-        # 下午2:05, 午後2:05: the marks come from the house's Noto Sans.
-        clock["extras"] = [{"file": _gfont(house_cjk_family(spec.words.locale), 600),
-                            "glyphs": "".join(sorted(set(spec.words.am + spec.words.pm)))}]
-    elif spec.hour12 and marks:
-        # The 12-hour marks of an Arabic clock ("ص", "م"), and the left-to-right
-        # mark that keeps the time before them; Noto Sans Arabic draws both.
-        clock["extras"] = [{"file": _gfont("Noto Sans Arabic", 600), "glyphs": marks + LRM}]
-    body: dict = {
-        "id": Raw("font_body"), "file": _gfont("Inter", 500), "size": lay.body_font, "bpp": 4,
-        # Greek and Cyrillic come along when a name here uses them.
-        "glyphsets": [Raw(name) for name in _glyphsets(static)],
-        "ignore_missing_glyphs": True,
-    }
-    # Arabic, Hebrew, Chinese, Japanese and Korean: only the glyphs the names
-    # use, and in an Arabic house the whole alphabet (the date, the weather and
-    # an alert come in Arabic).
-    extras = extra_glyphs(static, spec.words.locale, spec.words.glyphs)
-    if extras:
-        body["extras"] = [{"file": _gfont(family, 500), "glyphs": glyphs}
-                          for family, glyphs in extras.items()]
-    fonts = [clock, body]
-    if spec.words.arabic and any(latin_label(t) for t in static[1:]):
-        fonts.append({"id": Raw("font_body_latin"), "file": _gfont("Inter", 500),
-                      "size": lay.body_font, "bpp": 4, "glyphsets": body["glyphsets"],
-                      "ignore_missing_glyphs": True})
-    if controls.climate:
-        big: dict = {"id": Raw("font_big"), "file": _gfont("Inter", 600),
-                     "size": lay.big_font, "bpp": 4, "glyphs": "0123456789.-+° "}
-        if spec.words.indic:
-            # The setpoint in Arabic-Indic digits, with the Arabic decimal sign
-            # and its degree sign, from Noto Sans Arabic (`_lift`).
-            big["glyphs"] = "0123456789.-+ "
-            big["extras"] = [{"file": _gfont("Noto Sans Arabic", 600),
-                              "glyphs": ARABIC_DIGITS[:11] + "°"}]
-        fonts.append(big)
+def _fonts(spec: Spec, clock: Layout, room: Layout | None) -> dict:
+    """The same alphabets on every screen, whatever its language and names, so
+    they can change while it runs: two body fonts and two of each number font.
+    One takes its digits from Inter; the `_ar` one from Noto Sans Arabic, for an
+    Arabic house's lines, which sit on one line when they are one font's glyphs
+    (layout.py `noto_drop`). Chinese, Japanese and Korean are the exception:
+    only the characters this house uses."""
+    def font(name: str, family: str, weight: int, size: int, glyphs: str,
+             extras: dict[str, str], **more: object) -> dict:
+        return {"id": Raw(name), "file": _gfont(family, weight), "size": size, "bpp": 4, **more,
+                "glyphs": glyphs,
+                **({"extras": [{"file": _gfont(who, weight), "glyphs": what}
+                               for who, what in extras.items()]} if extras else {})}
+
+    words = spec.words
+    marks = "".join(sorted(set(words.am + words.pm))) if words.cjk else ""
+    fonts = []
+    for name, size in (("font_clock_big", clock.clock_font),
+                       *([("font_clock", room.clock_font)] if room else [])):
+        fonts.append(font(name, "Inter", 600, size, CLOCK_LATIN, {
+            # The marks of an Arabic clock in Western digits, and the
+            # left-to-right mark that keeps the time before them.
+            "Noto Sans Arabic": CLOCK_ARABIC + LRM,
+            # 下午2:05, 午後2:05: the marks come from the house's Noto Sans.
+            **({house_cjk_family(words.locale): marks} if marks else {})}))
+        # Arabic-Indic digits, the colon and the marks, all from Noto Sans
+        # Arabic so they sit on one line.
+        fonts.append(font(name + "_ar", "Inter", 600, size, "-APM",
+                          {"Noto Sans Arabic": ARABIC_DIGITS[:10] + ": " + CLOCK_ARABIC}))
+    size = clock.body_font
+    fonts.append(font("font_body", "Inter", 500, size, GREEK_LETTERS + CYRILLIC_LETTERS, {
+        "Noto Sans Arabic": "".join(sorted(set(ARABIC_LETTERS) - ARABIC_NEUTRALS)),
+        "Noto Sans Hebrew": HEBREW_LETTERS,
+        **cjk_glyphs(slots.names_of(spec), words.locale, words.glyphs),
+    }, glyphsets=[Raw("GF_Latin_Core")], ignore_missing_glyphs=True))
+    fonts.append(font("font_body_ar", "Inter", 500, size, "", {
+        "Noto Sans Arabic": "".join(sorted(set(ARABIC_LETTERS) | ARABIC_NEUTRALS)),
+    }, glyphsets=[Raw("GF_Latin_Core")], ignore_missing_glyphs=True))
+    del fonts[-1]["glyphs"]
+    if room:
+        fonts.append(font("font_big", "Inter", 600, room.big_font, "0123456789.-+° ", {}))
+        # The setpoint in Arabic-Indic digits, with the Arabic decimal sign
+        # and its degree sign, from Noto Sans Arabic.
+        fonts.append(font("font_big_ar", "Inter", 600, room.big_font, "-+ ",
+                          {"Noto Sans Arabic": ARABIC_DIGITS[:11] + "°"}))
     return {"font": fonts}
 
 
-def _indic_clock(spec: Spec) -> Lambda:
-    """The time in Arabic-Indic digits, written back to front: LVGL's bidi
-    takes them for Arabic letters and reverses the run (esp/text.py
-    `lv_order`), so "٥٠:٢ م" is drawn "٢:٠٥ م"."""
-    digits = ", ".join(json.dumps(d, ensure_ascii=False) for d in ARABIC_DIGITS[:10])
-    if spec.hour12:
-        am, pm = (json.dumps(x, ensure_ascii=False) for x in (spec.words.am, spec.words.pm))
-        time = ('snprintf(t, sizeof(t), "%d:%02d", (now.hour + 11) % 12 + 1, now.minute);',
-                f"std::string mark = now.hour < 12 ? {am} : {pm};")
-        tail = 'out += " "; out += mark;'
-    else:
-        time = ('snprintf(t, sizeof(t), "%02d:%02d", now.hour, now.minute);', "")
-        tail = ""
-    lines = [
-        "auto now = id(clock_time).now();",
-        f"static const char *const digits[] = {{{digits}}};",
-        "char t[16];", *[x for x in time if x],
-        "std::string out;",
-        "for (int i = (int) strlen(t) - 1; i >= 0; i--) {",
-        "  if (t[i] >= '0' && t[i] <= '9') out += digits[t[i] - '0']; else out += t[i];",
+# --- filling the places ------------------------------------------------------------------
+#
+# The lambdas below are the whole of what the document can do. They read it with
+# a default for everything, so one from a newer server, with parts they do not
+# know or without some they do, still draws.
+
+
+def _c_string(text: str) -> str:
+    """`text` as a C++ string literal."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+_DIGITS = ("static const char *const DIGITS[] = {"
+           + ", ".join(_c_string(d) for d in ARABIC_DIGITS[:10]) + "};")
+
+
+def _load_slots(spec: Spec) -> Lambda:
+    """At start, before the API: the document kept in flash, when this same
+    config kept it, else the one written here; then which entities to ask Home
+    Assistant for."""
+    follow = []
+    if spec.home_assistant:
+        for i in range(MAX_WATCHED_LIGHTS):
+            follow.append(f"if (!id(followed)[{i}].empty()) {{ "
+                          f"id(ha_light_{i}).set_entity_id(id(followed)[{i}].c_str()); "
+                          f"id(ha_brightness_{i}).set_entity_id(id(followed)[{i}].c_str()); }}")
+        media, climate = MAX_WATCHED_LIGHTS, MAX_WATCHED_LIGHTS + 1
+        follow.append(f"if (!id(followed)[{media}].empty()) "
+                      f"id(ha_media).set_entity_id(id(followed)[{media}].c_str());")
+        follow.append(f"if (!id(followed)[{climate}].empty()) "
+                      f"id(ha_climate_target).set_entity_id(id(followed)[{climate}].c_str());")
+    written = slots.document(spec)
+    return Lambda("\n".join([
+        f'static const char WRITTEN[] = R"HF({slots.text_of(written)})HF";',
+        f'static const char KEPT_BY[] = "{slots.config_tag(spec)};{written["rev"]}\\n";',
+        "std::string kept;",
+        f"for (int i = 0; i < {slots.SAVE_PIECES}; i++) {{",
+        f"  id(slot_store)[i] = global_preferences->make_preference<std::array<char, "
+        f"{slots.SAVE_PIECE}>>({STORE_KEY}u + i);",
         "}",
-        *([tail] if tail else []),
-        "return out;",
+        f"for (int i = 0; i < {slots.SAVE_PIECES}; i++) {{",
+        f"  std::array<char, {slots.SAVE_PIECE}> piece{{}};",
+        "  if (!id(slot_store)[i].load(&piece)) break;",
+        "  size_t used = strnlen(piece.data(), piece.size());",
+        "  kept.append(piece.data(), used);",
+        "  if (used < piece.size()) break;",
+        "}",
+        "if (kept.rfind(KEPT_BY, 0) == 0) deserializeJson(id(slots), "
+        "kept.c_str() + sizeof(KEPT_BY) - 1);",
+        f'if ((id(slots)["v"] | 0) != {slots.SLOTS_VERSION}) deserializeJson(id(slots), WRITTEN);',
+        "id(kept_by) = KEPT_BY;",
+        *([_wanted(), "id(followed) = wanted;", *follow] if spec.home_assistant else []),
+    ]))
+
+
+def _wanted() -> str:
+    """The entities the document needs the states of: the first lights, the
+    speaker, the thermostat."""
+    return "\n".join([
+        f"std::array<std::string, {MAX_WATCHED_LIGHTS + 2}> wanted{{}};",
+        "{",
+        "  int i = 0;",
+        '  for (JsonVariantConst one : id(slots)["lights"]["ids"].as<JsonArrayConst>())',
+        f'    if (i < {MAX_WATCHED_LIGHTS}) wanted[i++] = one | "";',
+        '  for (JsonVariantConst tile : id(slots)["tiles"].as<JsonArrayConst>())',
+        '    if (strcmp(tile["kind"] | "", "media") == 0) '
+        f'wanted[{MAX_WATCHED_LIGHTS}] = tile["id"] | "";',
+        f'  wanted[{MAX_WATCHED_LIGHTS + 1}] = id(slots)["climate"]["id"] | "";',
+        "}",
+    ])
+
+
+def _keep_slots(spec: Spec) -> Lambda:
+    """A new document: into flash, and whether it names an entity the screen
+    does not follow yet. Restarting is only worth it when the document is there
+    to start with, so a screen whose flash will not take it never restarts."""
+    lines = [
+        "std::string text = id(kept_by), json;",
+        "serializeJson(id(slots), json);",
+        "text += json;",
+        "bool kept = text.size() < "
+        f"{slots.SAVE_PIECE * slots.SAVE_PIECES};",
+        f"for (int i = 0; kept && i < {slots.SAVE_PIECES}; i++) {{",
+        f"  std::array<char, {slots.SAVE_PIECE}> piece{{}};",
+        "  size_t from = i * piece.size();",
+        "  if (from > text.size()) break;",
+        "  memcpy(piece.data(), text.data() + from, std::min(piece.size(), text.size() - from));",
+        "  kept = id(slot_store)[i].save(&piece);",
+        "}",
+        "kept = global_preferences->sync() && kept;",
+    ]
+    if spec.home_assistant:
+        lines += [
+            _wanted(),
+            "bool all = true;",
+            "for (auto &one : wanted)",
+            "  all = all && (one.empty() || std::find(id(followed).begin(), id(followed).end(), "
+            "one) != id(followed).end());",
+            "id(restart_wanted) = kept && !all;",
+            "id(climate_target) = NAN;",
+            f"if (wanted[{MAX_WATCHED_LIGHTS + 1}] == id(followed)[{MAX_WATCHED_LIGHTS + 1}])",
+            "  id(climate_target) = id(ha_climate_target).state;",
+        ]
+    return Lambda("\n".join(lines))
+
+
+def _shape(lay: Layout) -> str:
+    return "{" + ", ".join(str(n) for n in (
+        lay.info_w, lay.info_h, lay.clock_h, lay.lines * lay.line_h, lay.pane_h, lay.row_h)) + "}"
+
+
+def _show_slots(spec: Spec, clock: Layout, room: Layout | None) -> Lambda:
+    """The document onto the page."""
+    board = BOARDS[spec.model]
+    lay = room or clock
+
+    def lay_of(controls: bool, moment: bool) -> Layout:
+        return layout_for(board.width, board.height, controls=controls and room is not None,
+                          sports=moment)
+
+    shapes = ", ".join("{" + ", ".join(_shape(lay_of(c, m)) for m in (False, True)) + "}"
+                       for c in (False, True))
+    drop = noto_drop
+    small_clock, small_ar = ("font_clock", "font_clock_ar") if room else (
+        "font_clock_big", "font_clock_big_ar")
+    lines = [
+        "auto doc = id(slots).as<JsonObjectConst>();",
+        'auto color = [&](int i) { return lv_color_hex(doc["colors"][i] | 0u); };',
+        'const bool rtl = doc["rtl"] | false, arabic = doc["arabic"] | false, '
+        'indic = doc["indic"] | false;',
+        'auto tiles = doc["tiles"].as<JsonArrayConst>();',
+        ('const bool controls = doc["lights"]["ids"].size() > 0 || tiles.size() > 0 || '
+         '!doc["climate"].isNull();' if room else "const bool controls = false;"),
+        "// Width and height of the clock's column, height of the clock, of a line, of the",
+        "// controls and of a row: [with controls][with the line of the moment].",
+        f"static const int16_t SHAPES[2][2][6] = {{{shapes}}};",
+        'const int16_t *s = SHAPES[controls][(doc["moment"] | false) ? 1 : 0];',
+        "",
+        "lv_style_set_bg_color(id(paper), color(0));",
+        "lv_style_set_text_color(id(paper), color(2));",
+        "lv_style_set_text_color(id(ink), color(2));",
+        "lv_style_set_text_color(id(quiet), color(3));",
+        "lv_style_set_bg_color(id(band), color(6));",
+        "lv_style_set_text_color(id(band_ink), color(7));",
+        'lv_style_set_radius(id(band), doc["radius"] | 12);',
+    ]
+    if room:
+        lines += [
+            "lv_style_set_bg_color(id(tile), color(1));",
+            "lv_style_set_text_color(id(tile), color(2));",
+            'lv_style_set_radius(id(tile), doc["radius"] | 12);',
+            "lv_style_set_bg_color(id(tile_on), color(4));",
+            "lv_style_set_text_color(id(tile_on), color(5));",
+            "lv_style_set_bg_color(id(track), color(1));",
+            "lv_style_set_bg_color(id(fill), color(4));",
+            "lv_style_set_bg_color(id(knob), color(2));",
+        ]
+    lines += [
+        "lv_obj_report_style_change(nullptr);",
+        "// A right-to-left house: the layout mirrored, every line read right to left.",
+        "lv_obj_set_style_base_dir(id(room_page)->obj, "
+        "rtl ? LV_BASE_DIR_RTL : LV_BASE_DIR_LTR, 0);",
+        "",
+        "// LVGL draws a panel in strips, and skips a line whose font's height ends above the",
+        "// strip. Noto Sans Arabic hangs below that height here, so its feet were cut where a",
+        "// strip began: the same fonts, said to be that much taller.",
+        "auto taller = [](lv_font_t *copy, const lv_font_t *font, int more) -> const lv_font_t * {",
+        "  *copy = *font;",
+        "  copy->line_height += more;",
+        "  copy->base_line += more;",
+        "  return copy;",
+        "};",
+        "static lv_font_t lines_ar, names_ar, clock_ar, big_clock_ar;",
+        "",
+        "lv_obj_set_size(id(info_box), s[0], s[1]);",
+        "const lv_flex_align_t cross = controls ? LV_FLEX_ALIGN_START : LV_FLEX_ALIGN_CENTER;",
+        "lv_obj_set_flex_align(id(info_box), cross, cross, cross);",
+        "// The page's own direction puts a right-to-left house's lines on the right.",
+        "const lv_text_align_t side = !controls ? LV_TEXT_ALIGN_CENTER",
+        "                             : rtl ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT;",
+        "lv_obj_set_size(id(clock_label), s[0], s[2]);",
+        "lv_obj_set_style_text_align(id(clock_label), side, 0);",
+        "lv_obj_set_style_text_font(id(clock_label), (controls "
+        f"? (indic ? taller(&clock_ar, id({small_ar})->get_lv_font(), {drop(lay.clock_font)})",
+        f"         : id({small_clock})->get_lv_font())",
+        "    : (indic ? taller(&big_clock_ar, id(font_clock_big_ar)->get_lv_font(), "
+        f"{drop(clock.clock_font)})",
+        "             : id(font_clock_big)->get_lv_font())), 0);",
+        "lv_obj_set_style_pad_top(id(clock_label), "
+        f"!indic ? 0 : controls ? {-drop(lay.clock_font)} : {-drop(clock.clock_font)}, 0);",
+        "const lv_font_t *latin = id(font_body)->get_lv_font();",
+        f"const int lift = {-drop(lay.body_font)};",
+        "// An Arabic tail hangs below its line: its room, without moving the next line down.",
+        "// None where a line may wrap to one more than its box holds, which would peek out.",
+        f"const int tail = arabic && s[3] <= {lay.line_h} ? {round(lay.body_font / 3)} : 0;",
+        "const lv_font_t *house = arabic "
+        "? taller(&names_ar, id(font_body_ar)->get_lv_font(), -lift)",
+        "                                : id(font_body)->get_lv_font();",
+        "const lv_font_t *lines = arabic "
+        "? taller(&lines_ar, id(font_body_ar)->get_lv_font(), tail - lift)",
+        "                                : house;",
+        "for (lv_obj_t *line : {id(date_label), id(weather_label), id(sports_label)}) {",
+        "  lv_obj_set_size(line, s[0], s[3] + tail);",
+        "  lv_obj_set_style_margin_bottom(line, -tail, 0);",
+        "  lv_obj_set_style_text_align(line, side, 0);",
+        "  lv_obj_set_style_text_font(line, lines, 0);",
+        "  lv_obj_set_style_text_line_space(line, arabic ? lift - tail : 0, 0);",
+        "  lv_obj_set_style_pad_top(line, arabic ? lift : 0, 0);",
+        "  // LVGL 9.6 draws a line it wrapped itself in a right-to-left label about a space",
+        "  // further right than it measured it, past the box's edge (#270).",
+        f"  lv_obj_set_style_pad_right(line, rtl && controls ? {round(lay.body_font / 4)} : 0, 0);",
+        "}",
+        "// The room's name, until the first date: it may be written the other way round.",
+        "lv_obj_set_style_base_dir(id(date_label), "
+        "rtl ? LV_BASE_DIR_RTL : LV_BASE_DIR_AUTO, 0);",
+        "lv_obj_set_width(id(alert_box), s[0]);",
+        f"lv_obj_set_width(id(alert_label), s[0] - {2 * lay.gap});",
+        "lv_obj_set_style_text_font(id(alert_label), house, 0);",
+        "lv_obj_set_style_pad_top(id(alert_label), arabic ? lift : 0, 0);",
+        f"lv_obj_set_height(id(alert_label), arabic ? {lay.line_h} : LV_SIZE_CONTENT);",
+        'id(idle_ms) = (doc["idle"] | 30u) * 1000u;',
+    ]
+    if not room:
+        return Lambda("\n".join(lines))
+    named = _name_w(room)[2] > 0
+    buttons = ", ".join(f"id(tile_{i})" for i in range(MAX_TILES))
+    names = ", ".join(f"id(tile_label_{i})" for i in range(MAX_TILES))
+    lines += [
+        "",
+        "// A name, as slots.py fitted it: its font, its direction, its height.",
+        "auto name = [&](lv_obj_t *one, JsonVariantConst said) {",
+        '  const int high = said["lines"] | 0;',
+        '  const bool up = said["up"] | false;',
+        '  lv_label_set_text(one, said["text"] | "");',
+        '  lv_obj_set_style_text_font(one, (said["latin"] | false) ? latin : house, 0);',
+        "  lv_obj_set_style_pad_top(one, up ? lift : 0, 0);",
+        "  lv_obj_set_style_text_line_space(one, "
+        'arabic && !(said["latin"] | false) ? lift : 0, 0);',
+        '  lv_obj_set_style_base_dir(one, (said["auto"] | false) ? LV_BASE_DIR_AUTO',
+        '                            : rtl && !(said["latin"] | false) ? LV_BASE_DIR_RTL',
+        "                            : LV_BASE_DIR_LTR, 0);",
+        f"  lv_obj_set_height(one, high > 0 ? high * {room.line_h} "
+        f": up ? {room.line_h} : LV_SIZE_CONTENT);",
+        "};",
+        "lv_obj_set_hidden(id(pane), !controls);",
+        "if (!controls) return;",
+        f"lv_obj_set_size(id(pane), {room.pane_w}, s[4]);",
+        "const int row = s[5];",
+        "for (lv_obj_t *one : {id(lights_row), id(slider_box), id(climate_row)})",
+        "  lv_obj_set_height(one, row);",
+        "for (lv_obj_t *one : {id(lights_button), id(climate_down), id(climate_up)})",
+        "  lv_obj_set_height(one, row);",
+        'lv_obj_set_hidden(id(lights_row), doc["lights"]["ids"].size() == 0);',
+        'name(id(lights_label), doc["lights"]);',
+        "",
+        f"lv_obj_t *const buttons[] = {{{buttons}}};",
+        f"lv_obj_t *const names[] = {{{names}}};",
+        "int used = 0;",
+        f"for (int i = 0; i < {MAX_TILES}; i++) {{",
+        "  JsonVariantConst one = tiles[i];",
+        '  const char *kind = one["kind"] | "";',
+        '  const bool media = strcmp(kind, "media") == 0;',
+        "  // A kind this screen does not know is left out.",
+        '  const bool known = media || strcmp(kind, "light") == 0 || strcmp(kind, "scene") == 0;',
+        "  lv_obj_set_hidden(buttons[i], !known);",
+        "  if (!known) continue;",
+        "  used++;",
+        "  lv_obj_set_height(buttons[i], row);",
+        "  if (media) {",
+        f"    lv_obj_set_style_text_font(names[i], &lv_font_montserrat_{room.icon_font}, 0);",
+        "    lv_obj_set_style_pad_top(names[i], 0, 0);",
+        "    lv_obj_set_height(names[i], LV_SIZE_CONTENT);",
+        "  } else {",
+        "    name(names[i], one);",
+        "  }",
+        "}",
+        "lv_obj_set_hidden(id(tiles_box), used == 0);",
+        f"lv_obj_set_height(id(tiles_box), used > 3 ? 2 * row + {room.gap} : row);",
+        "",
+        'lv_obj_set_hidden(id(climate_row), doc["climate"].isNull());',
+        *(['name(id(climate_name), doc["climate"]);'] if named else []),
+        "static lv_font_t big_ar;",
+        "lv_obj_set_style_text_font(id(climate_label), indic "
+        f"? taller(&big_ar, id(font_big_ar)->get_lv_font(), {drop(room.big_font)})",
+        "    : id(font_big)->get_lv_font(), 0);",
+        f"lv_obj_set_style_pad_top(id(climate_label), indic ? {-drop(room.big_font)} : 0, 0);",
     ]
     return Lambda("\n".join(lines))
 
 
-def _indic_setpoint(decimals: int) -> Lambda:
-    """The thermostat's setpoint in Arabic-Indic digits ("٢١٫٥°"), the number
-    written back to front for LVGL's bidi, as the clock's is."""
-    digits = ", ".join(json.dumps(d, ensure_ascii=False) for d in ARABIC_DIGITS[:10])
-    return Lambda("\n".join([
-        f"static const char *const digits[] = {{{digits}}};",
-        "char t[16];",
-        f'snprintf(t, sizeof(t), "%.{decimals}f", id(climate_target));',
-        "std::string out;",
-        "for (int i = (int) strlen(t) - 1; i >= 0; i--) {",
-        "  if (t[i] >= '0' && t[i] <= '9') out += digits[t[i] - '0'];",
-        f"  else if (t[i] == '.') out += {json.dumps(ARABIC_DIGITS[10], ensure_ascii=False)};",
-        "  else out += t[i];",
-        "}",
-        'out += "°";',
-        "return out;",
-    ]))
+#: The time as the house writes it. Arabic-Indic digits go back to front: LVGL's
+#: bidi takes them for Arabic letters and reverses the run (esp/text.py
+#: `lv_order`), so "٥٠:٢ م" is drawn "٢:٠٥ م".
+_SHOW_CLOCK = Lambda("\n".join([
+    "auto now = id(clock_time).now();",
+    "if (!now.is_valid()) return;",
+    _DIGITS,
+    'JsonVariantConst how = id(slots)["clock"];',
+    'const bool h12 = how["h12"] | false;',
+    "char t[16];",
+    'if (h12) snprintf(t, sizeof(t), "%d:%02d", (now.hour + 11) % 12 + 1, now.minute);',
+    'else snprintf(t, sizeof(t), "%02d:%02d", now.hour, now.minute);',
+    "std::string out = t;",
+    'if (id(slots)["indic"] | false) {',
+    "  out.clear();",
+    "  for (int i = (int) strlen(t) - 1; i >= 0; i--) {",
+    "    if (t[i] >= '0' && t[i] <= '9') out += DIGITS[t[i] - '0']; else out += t[i];",
+    "  }",
+    "}",
+    "if (h12) {",
+    '  const std::string mark = now.hour < 12 ? (how["am"] | "AM") : (how["pm"] | "PM");',
+    '  const std::string gap = how["gap"] | " ";',
+    '  out = (how["first"] | false) ? mark + gap + out : out + gap + mark;',
+    "}",
+    "// Western digits in a right-to-left line: a left-to-right mark keeps their order.",
+    f'if ((id(slots)["rtl"] | false) && !(id(slots)["indic"] | false)) '
+    f'out = "\\u{ord(LRM):04X}" + out;',
+    "lv_label_set_text(id(clock_label), out.c_str());",
+]))
+
+#: The setpoint; in Arabic-Indic digits back to front, as the clock's are ("٢١٫٥°").
+_SHOW_CLIMATE = Lambda("\n".join([
+    "if (std::isnan(id(climate_target))) {",
+    '  lv_label_set_text(id(climate_label), "--");',
+    "  return;",
+    "}",
+    _DIGITS,
+    "char t[16];",
+    'snprintf(t, sizeof(t), "%.*f", (int) (id(slots)["climate"]["digits"] | 1), '
+    "id(climate_target));",
+    "std::string out = t;",
+    'if (id(slots)["indic"] | false) {',
+    "  out.clear();",
+    "  for (int i = (int) strlen(t) - 1; i >= 0; i--) {",
+    "    if (t[i] >= '0' && t[i] <= '9') out += DIGITS[t[i] - '0'];",
+    f"    else if (t[i] == '.') out += {_c_string(ARABIC_DIGITS[10])};",
+    "    else out += t[i];",
+    "  }",
+    "}",
+    'out += "°";',
+    "lv_label_set_text(id(climate_label), out.c_str());",
+]))
+
+_STATE_OF = "\n".join([
+    "text_sensor::TextSensor *const lights[] = {"
+    + ", ".join(f"id(ha_light_{i})" for i in range(MAX_WATCHED_LIGHTS)) + "};",
+    "// What Home Assistant says a light is; empty for one the screen does not follow yet.",
+    "auto state_of = [&](const char *which) -> std::string {",
+    f"  for (int i = 0; i < {MAX_WATCHED_LIGHTS}; i++)",
+    "    if (id(followed)[i] == which) return lights[i]->state;",
+    '  return "";',
+    "};",
+])
+
+_SHOW_STATES = Lambda("\n".join([
+    _STATE_OF,
+    "lv_obj_t *const buttons[] = {" + ", ".join(f"id(tile_{i})" for i in range(MAX_TILES)) + "};",
+    "lv_obj_t *const names[] = {"
+    + ", ".join(f"id(tile_label_{i})" for i in range(MAX_TILES)) + "};",
+    "auto lit = [](lv_obj_t *one, bool yes) {",
+    "  if (yes) lv_obj_add_state(one, LV_STATE_CHECKED);",
+    "  else lv_obj_remove_state(one, LV_STATE_CHECKED);",
+    "};",
+    "bool any = false;",
+    'for (JsonVariantConst one : id(slots)["lights"]["ids"].as<JsonArrayConst>())',
+    '  any = any || state_of(one | "") == "on";',
+    "lit(id(lights_button), any);",
+    f"for (int i = 0; i < {MAX_TILES}; i++) {{",
+    '  JsonVariantConst one = id(slots)["tiles"][i];',
+    '  const char *kind = one["kind"] | "";',
+    '  lit(buttons[i], strcmp(kind, "light") == 0 && state_of(one["id"] | "") == "on");',
+    "  // LVGL's own icon font: play, or pause while it plays.",
+    '  if (strcmp(kind, "media") == 0)',
+    "    lv_label_set_text(names[i], "
+    'id(ha_media).state == "playing" ? "\\uF04C" : "\\uF04B");',
+    "}",
+]))
+
+_SHOW_BRIGHTNESS = Lambda("\n".join([
+    "sensor::Sensor *const levels[] = {"
+    + ", ".join(f"id(ha_brightness_{i})" for i in range(MAX_WATCHED_LIGHTS)) + "};",
+    'const char *first = id(slots)["lights"]["ids"][0] | "";',
+    f"for (int i = 0; i < {MAX_WATCHED_LIGHTS}; i++)",
+    "  if (id(followed)[i] == first && !std::isnan(levels[i]->state))",
+    "    lv_slider_set_value(id(lights_slider), "
+    "(int) std::max(1.0f, levels[i]->state / 2.55f), LV_ANIM_OFF);",
+]))
 
 
-def _clock_update(spec: Spec) -> dict:
-    now = "id(clock_time).now()"
-    if spec.words.indic:
-        text: dict | Lambda = _indic_clock(spec)
-    elif spec.hour12 and spec.words.cjk:
-        am, pm = (json.dumps(x, ensure_ascii=False) for x in (spec.words.am, spec.words.pm))
-        # "下午2:05": the mark first, then the time.
-        text = {"format": "%s%d:%02d", "args": [
-            f"{now}.hour < 12 ? {am} : {pm}", f"({now}.hour + 11) % 12 + 1", f"{now}.minute",
-        ]}
-    elif spec.hour12:
-        am, pm = (json.dumps(x, ensure_ascii=False) for x in (spec.words.am, spec.words.pm))
-        # "2:05 م" in Arabic: the mark after the minutes keeps LVGL's bidi from
-        # reading the whole time as right-to-left and reversing it.
-        gap = f"{LRM} " if spec.words.rtl else " "
-        text = {"format": f"%d:%02d{gap}%s", "args": [
-            f"({now}.hour + 11) % 12 + 1", f"{now}.minute", f"{now}.hour < 12 ? {am} : {pm}",
-        ]}
-    else:
-        text = {"format": "%02d:%02d", "args": [f"{now}.hour", f"{now}.minute"]}
-    return {"if": {
-        "condition": {"time.has_time": None},
-        "then": [{"lvgl.label.update": {"id": Raw("clock_label"), "text": text}}],
-    }}
+# --- a press ---------------------------------------------------------------------------
+
+#: A press says what the finger saw: on a lit button "off", on a dark one "on".
+#: Said that way it can be sent twice (to the server, then to Home Assistant
+#: when no answer came) and still do one thing.
+_TAP = Lambda("\n".join([
+    _STATE_OF,
+    "if (slot == 0) {",
+    "  bool on = false, known = false;",
+    '  for (JsonVariantConst one : id(slots)["lights"]["ids"].as<JsonArrayConst>()) {',
+    '    const std::string state = state_of(one | "");',
+    '    on = on || state == "on";',
+    "    known = known || !state.empty();",
+    "  }",
+    '  id(send_press).execute("lights", !known ? "toggle" : on ? "off" : "on", 0);',
+    "  return;",
+    "}",
+    f"if (slot == {MAX_TILES + 1}) {{",
+    '  id(send_press).execute("lights", "dim", value);',
+    "  return;",
+    "}",
+    f"if (slot == {MAX_TILES + 2}) {{",
+    '  id(send_press).execute(id(slots)["climate"]["id"] | "", "set", value);',
+    "  return;",
+    "}",
+    'JsonVariantConst one = id(slots)["tiles"][slot - 1];',
+    'const std::string kind = one["kind"] | "", which = one["id"] | "";',
+    'if (kind == "light") {',
+    "  const std::string state = state_of(which.c_str());",
+    '  id(send_press).execute(which, state == "on" ? "off" : state == "off" ? "on" : "toggle", 0);',
+    '} else if (kind == "scene") {',
+    '  id(send_press).execute(which, "run", 0);',
+    '} else if (kind == "media") {',
+    f"  const bool follows = id(followed)[{MAX_WATCHED_LIGHTS}] == which && "
+    "!id(ha_media).state.empty();",
+    '  id(send_press).execute(which, !follows ? "playpause" : '
+    'id(ha_media).state == "playing" ? "pause" : "play", 0);',
+    "}",
+]))
+
+#: A light's id, or every light of the room's as Home Assistant takes a list.
+_TARGET = Lambda("\n".join([
+    'if (what != "lights") return what;',
+    "std::string all;",
+    'for (JsonVariantConst one : id(slots)["lights"]["ids"].as<JsonArrayConst>()) {',
+    '  const std::string which = one | "";',
+    '  if (which.rfind("light.", 0) != 0) continue;',
+    '  if (!all.empty()) all += ", ";',
+    "  all += which;",
+    "}",
+    "return all;",
+]))
 
 
-def _home_assistant(spec: Spec) -> tuple[list[dict], list[dict]]:
-    """The Home Assistant states the controls follow: text sensors, sensors."""
-    controls = spec.controls
+def _call_home() -> list[dict]:
+    """The server did not answer: the press goes to Home Assistant directly.
+    These actions are all a screen can do there, whatever it was sent, and each
+    only on an entity of its own kind."""
+    def when(act: str, domain: str, action: str, **data: object) -> dict:
+        of_kind = f'what.rfind("{domain}.", 0) == 0'
+        if domain == "light":
+            of_kind = f'(what == "lights" || {of_kind})'
+        target = _TARGET if domain == "light" else Lambda("return what;")
+        return {"if": {
+            "condition": {"lambda": Lambda(f'return act == "{act}" && {of_kind};')},
+            "then": [{"homeassistant.action": {
+                "action": action, "data": {"entity_id": target, **data}}}],
+        }}
+
+    return [
+        when("on", "light", "light.turn_on"),
+        when("off", "light", "light.turn_off"),
+        when("toggle", "light", "light.toggle"),
+        when("dim", "light", "light.turn_on", brightness_pct=Lambda("return (int) value;")),
+        when("run", "scene", "scene.turn_on"),
+        when("play", "media_player", "media_player.media_play"),
+        when("pause", "media_player", "media_player.media_pause"),
+        when("playpause", "media_player", "media_player.media_play_pause"),
+        when("set", "climate", "climate.set_temperature", temperature=Lambda("return value;")),
+    ]
+
+
+def _headers(secret: str) -> dict:
+    return {
+        "X-Homeframe-Key": Raw(f"!secret {secret}"),
+        "X-Homeframe-Config": Raw("${config_tag}"),
+    }
+
+
+def _press_scripts(secret: str) -> list[dict]:
+    words = {"what": Raw("string"), "act": Raw("string"), "value": Raw("float")}
+    again = {"script.execute": {
+        "id": Raw("call_home"), "what": Lambda("return what;"), "act": Lambda("return act;"),
+        "value": Lambda("return value;")}}
+    return [
+        {"id": Raw("tap"), "mode": Raw("queued"),
+         "parameters": {"slot": Raw("int"), "value": Raw("float")}, "then": [{"lambda": _TAP}]},
+        # To the server, which checks it against what this screen may control
+        # now; to Home Assistant when the server is away (or too old to ask).
+        {"id": Raw("send_press"), "mode": Raw("queued"), "max_runs": 8, "parameters": words,
+         "then": [{"if": {
+             "condition": {"lambda": Lambda("return id(server_up);")},
+             "then": [{"http_request.post": {
+                 "url": Raw("${homeframe_url}/api/esp/device/${screen_id}/press"),
+                 "request_headers": {
+                     **_headers(secret), "Content-Type": Raw("application/json")},
+                 "timeout": Raw("4s"),
+                 "json": Lambda('root["what"] = what;\nroot["act"] = act;\n'
+                                'root["value"] = value;'),
+                 "on_response": {"then": [
+                     {"if": {
+                         "condition": {"lambda": Lambda(
+                             "return response->status_code == 404 || "
+                             "response->status_code >= 500;")},
+                         "then": [again],
+                     }},
+                     # Not this screen's any more: ask what is.
+                     {"if": {
+                         "condition": {"lambda": Lambda("return response->status_code == 403;")},
+                         "then": [{"script.execute": Raw("fetch_state")}],
+                     }},
+                 ]},
+                 "on_error": {"then": [{"lambda": Lambda("id(server_up) = false;")}, again]},
+             }}],
+             "else": [again],
+         }}]},
+        {"id": Raw("call_home"), "mode": Raw("queued"), "parameters": dict(words),
+         "then": _call_home()},
+        {"id": Raw("climate_step"), "mode": Raw("queued"), "parameters": {"way": Raw("int")},
+         "then": [{"if": {
+             "condition": {"lambda": Lambda("return !std::isnan(id(climate_target));")},
+             "then": [
+                 {"lambda": Lambda("\n".join([
+                     'JsonVariantConst how = id(slots)["climate"];',
+                     "const float to = id(climate_target) + way * (how[\"step\"] | 0.5f);",
+                     'id(climate_target) = std::min(how["high"] | 35.0f, '
+                     'std::max(how["low"] | 7.0f, to));',
+                 ]))},
+                 {"script.execute": Raw("show_climate")},
+                 {"script.execute": Raw("climate_send")},
+             ],
+         }}]},
+        # A few taps in a row are one change.
+        {"id": Raw("climate_send"), "mode": Raw("restart"), "then": [
+            {"delay": Raw("600ms")}, _tap(MAX_TILES + 2, Lambda("return id(climate_target);")),
+        ]},
+    ]
+
+
+# --- what Home Assistant says ------------------------------------------------------------
+
+
+def _home_assistant() -> tuple[list[dict], list[dict]]:
+    """The Home Assistant states the controls follow: text sensors, sensors.
+    Which entity each follows is set as the device starts (`_load_slots`)."""
     texts: list[dict] = []
     numbers: list[dict] = []
-    lights, _scenes, media = tiles_of(controls)
-    tile_of = {light.entity: i for i, light in enumerate(lights)}
-    for i, light in enumerate(controls.lights[:MAX_WATCHED_LIGHTS]):
-        then: list[dict] = [{"script.execute": Raw("show_lights")}]
-        if light.entity in tile_of:
-            then.insert(0, {"lvgl.widget.update": {
-                "id": Raw(f"light_tile_{tile_of[light.entity]}"),
-                "state": {"checked": Lambda('return x == "on";')},
-            }})
+    states, level = Raw("show_states"), Raw("show_brightness")
+    for i in range(MAX_WATCHED_LIGHTS):
         texts.append({"platform": Raw("homeassistant"), "id": Raw(f"ha_light_{i}"),
-                      "entity_id": Raw(light.entity), "on_value": then})
-    if controls.lights:
-        numbers.append({
-            "platform": Raw("homeassistant"), "id": Raw("ha_brightness"),
-            "entity_id": Raw(controls.lights[0].entity), "attribute": Raw("brightness"),
-            "on_value": [{"if": {
-                "condition": {"lambda": Raw("'return !std::isnan(x);'")},
-                "then": [{"lvgl.slider.update": {
-                    "id": Raw("lights_slider"),
-                    "value": Lambda("return std::max(1.0f, x / 2.55f);"),
-                }}],
-            }}],
-        })
-    if media:
-        texts.append({
-            "platform": Raw("homeassistant"), "id": Raw("ha_media"),
-            "entity_id": Raw(media.entity),
-            "on_value": [{"lvgl.label.update": {
-                "id": Raw("media_icon"),
-                "text": Lambda('return std::string(x == "playing" ? "\\uF04C" : "\\uF04B");'),
-            }}],
-        })
-    if controls.climate:
-        numbers.append({
-            "platform": Raw("homeassistant"), "id": Raw("ha_climate_target"),
-            "entity_id": Raw(controls.climate.entity), "attribute": Raw("temperature"),
-            "on_value": [
-                {"lambda": Raw("'id(climate_target) = x;'")},
-                {"script.execute": Raw("show_climate")},
-            ],
-        })
+                      "entity_id": Raw(NO_ENTITY), "on_value": [{"script.execute": states}]})
+        numbers.append({"platform": Raw("homeassistant"), "id": Raw(f"ha_brightness_{i}"),
+                        "entity_id": Raw(NO_ENTITY), "attribute": Raw("brightness"),
+                        "on_value": [{"script.execute": level}]})
+    texts.append({"platform": Raw("homeassistant"), "id": Raw("ha_media"),
+                  "entity_id": Raw(NO_ENTITY), "on_value": [{"script.execute": states}]})
+    numbers.append({
+        "platform": Raw("homeassistant"), "id": Raw("ha_climate_target"),
+        "entity_id": Raw(NO_ENTITY), "attribute": Raw("temperature"),
+        "on_value": [
+            {"lambda": Lambda("\n".join([
+                f"if (id(followed)[{MAX_WATCHED_LIGHTS + 1}] == "
+                '(id(slots)["climate"]["id"] | "")) id(climate_target) = x;',
+            ]))},
+            {"script.execute": Raw("show_climate")},
+        ],
+    })
     return texts, numbers
 
 
-def _scripts(spec: Spec, secret: str) -> list[dict]:
-    controls = spec.controls
-    wake = [
-        {"if": {"condition": {"lvgl.is_paused": None},
-                "then": [{"lvgl.resume": None}, {"lvgl.widget.redraw": None}]}},
-        {"light.turn_on": {
-            "id": Raw("display_backlight"),
-            "brightness": Lambda("return id(night) ? ${night_brightness} : ${day_brightness};"),
-        }},
-    ]
+# --- asking the server, and resting ---------------------------------------------------------
+
+
+def _read_state(spec: Spec) -> Lambda:
+    return Lambda("\n".join([
+        "// A server that refuses this screen's key is there, and its no is a no.",
+        "id(server_up) = response->status_code != 404 && response->status_code < 500;",
+        "if (response->status_code != 200) return;",
+        "json::parse_json(body, [](JsonObject root) -> bool {",
+        '  id(date_text) = root["date"] | "";',
+        '  id(weather_text) = root["weather"] | "";',
+        '  id(alert_text) = root["alert"] | "";',
+        '  id(sports_text) = root["sports"] | "";',
+        '  id(alert_critical) = root["critical"] | false;',
+        '  id(night) = root["night"] | false;',
+        *(['  id(server_target) = root["target"] | NAN;'] if spec.home_assistant else []),
+        "  // What goes in the places, when it differs from what this screen has.",
+        f'  if ((root["slots"]["v"] | 0) == {slots.SLOTS_VERSION}) {{',
+        '    id(slots).set(root["slots"]);',
+        "    id(slots_new) = true;",
+        "  }",
+        "  return true;",
+        "});",
+    ]))
+
+
+_SHOW_STATE = Lambda("\n".join([
+    "// Until the first date, the room's name.",
+    "lv_label_set_text(id(date_label), id(date_text).empty() "
+    '? (id(slots)["room"] | "") : id(date_text).c_str());',
+    "lv_label_set_text(id(weather_label), id(weather_text).c_str());",
+    "lv_label_set_text(id(sports_label), id(sports_text).c_str());",
+    "lv_label_set_text(id(alert_label), id(alert_text).c_str());",
+    "lv_obj_set_style_bg_color(id(alert_box), "
+    'lv_color_hex(id(slots)["colors"][id(alert_critical) ? 6 : 8] | 0u), 0);',
+    "lv_obj_set_hidden(id(sports_label), id(sports_text).empty());",
+    "lv_obj_set_hidden(id(alert_box), id(alert_text).empty());",
+]))
+
+#: How bright the backlight is now: in use, or lit by something critical; left
+#: alone by day it dims, at night it goes dark.
+_LEVEL = Lambda("\n".join([
+    "const bool up = !id(resting) || (id(alert_critical) && !id(alert_text).empty());",
+    'JsonVariantConst light = id(slots)["light"];',
+    "id(level) = up ? (id(night) ? (light[2] | 15) : (light[0] | 85))",
+    "               : (id(night) ? 0 : (light[1] | 35));",
+]))
+
+
+def _scripts(spec: Spec, clock: Layout, room: Layout | None, secret: str) -> list[dict]:
+    def run(name: str) -> dict:
+        return {"script.execute": Raw(name)}
+
+    after_slots = [run("show_slots"), run("show_state"), run("show_clock")]
+    if room:
+        after_slots += [run("show_states"), run("show_brightness"), run("show_climate")]
     scripts: list[dict] = [
         {"id": Raw("fetch_state"), "mode": Raw("single"), "then": [{"if": {
             "condition": {"wifi.connected": None},
             "then": [{"http_request.get": {
                 "url": Raw("${homeframe_url}/api/esp/device/${screen_id}/state"),
                 "request_headers": {
-                    "X-Homeframe-Key": Raw(f"!secret {secret}"),
+                    **_headers(secret),
                     # A pointer that outlives the call: these headers take `const char *`.
+                    "X-Homeframe-Slots": Raw("!lambda 'static std::string v; "
+                                             "v = id(slots)[\"rev\"] | \"\"; return v.c_str();'"),
                     "X-RSSI": Raw("!lambda 'static std::string v; "
                                   "v = to_string((int) id(wifi_rssi).state); return v.c_str();'"),
                     "X-Firmware": Raw("!lambda 'return \"ESPHome \" ESPHOME_VERSION;'"),
                 },
                 "capture_response": True,
-                "max_response_buffer_size": 1024,
+                "max_response_buffer_size": slots.MAX_BYTES + 1024,
                 "on_response": {"then": [
-                    {"lambda": Lambda(
-                        "if (response->status_code != 200) return;\n"
-                        "json::parse_json(body, [](JsonObject root) -> bool {\n"
-                        '  id(date_text) = root["date"] | "";\n'
-                        '  id(weather_text) = root["weather"] | "";\n'
-                        '  id(alert_text) = root["alert"] | "";\n'
-                        + ('  id(sports_text) = root["sports"] | "";\n' if spec.moment else "")
-                        + '  id(alert_critical) = root["critical"] | false;\n'
-                        '  id(night) = root["night"] | false;\n'
-                        "  return true;\n"
-                        "});"
-                    )},
-                    {"script.execute": Raw("show_state")},
+                    {"lambda": _read_state(spec)},
+                    {"if": {
+                        "condition": {"lambda": Lambda("return id(slots_new);")},
+                        "then": [
+                            {"lambda": Lambda("id(slots_new) = false;")},
+                            {"lambda": _keep_slots(spec)},
+                            # Its levels may have changed: set them again.
+                            {"lambda": Lambda("id(level_shown) = -1;")},
+                            *after_slots,
+                        ],
+                    }},
+                    *([{"if": {
+                        # A thermostat the screen does not follow yet: the server says it.
+                        "condition": {"lambda": Lambda(
+                            f"return id(followed)[{MAX_WATCHED_LIGHTS + 1}] != "
+                            '(id(slots)["climate"]["id"] | "");')},
+                        "then": [{"lambda": Lambda("id(climate_target) = id(server_target);")},
+                                 run("show_climate")],
+                    }}] if room else []),
+                    run("show_state"),
+                    run("backlight"),
+                    *([run("restart_if_idle")] if room else []),
                 ]},
+                "on_error": {"then": [{"lambda": Lambda("id(server_up) = false;")}]},
             }}],
         }}]},
-        {"id": Raw("show_state"), "then": [
+        {"id": Raw("load_slots"), "then": [{"lambda": _load_slots(spec)}]},
+        {"id": Raw("show_slots"), "then": [{"lambda": _show_slots(spec, clock, room)}]},
+        {"id": Raw("show_state"), "then": [{"lambda": _SHOW_STATE}]},
+        {"id": Raw("show_clock"), "then": [{"lambda": _SHOW_CLOCK}]},
+        {"id": Raw("backlight"), "then": [
+            {"lambda": _LEVEL},
             {"if": {
-                "condition": {"lambda": Raw("'return !id(date_text).empty();'")},
-                "then": [{"lvgl.label.update": {
-                    "id": Raw("date_label"), "text": Lambda("return id(date_text);"),
-                }}],
-            }},
-            {"lvgl.label.update": {
-                "id": Raw("weather_label"), "text": Lambda("return id(weather_text);"),
-            }},
-            *([{"if": {
-                "condition": {"lambda": Raw("'return id(sports_text).empty();'")},
-                "then": [{"lvgl.widget.hide": Raw("sports_label")}],
-                "else": [
-                    {"lvgl.label.update": {
-                        "id": Raw("sports_label"), "text": Lambda("return id(sports_text);"),
-                    }},
-                    {"lvgl.widget.show": Raw("sports_label")},
-                ],
-            }}] if spec.moment else []),
-            {"if": {
-                "condition": {"lambda": Raw("'return id(alert_text).empty();'")},
-                "then": [{"lvgl.widget.hide": Raw("alert_box")}],
-                "else": [
-                    {"lvgl.label.update": {
-                        "id": Raw("alert_label"),
-                        "text": Lambda("return id(alert_text);"),
-                    }},
-                    {"if": {
-                        "condition": {"lambda": Raw("'return id(alert_critical);'")},
-                        "then": [{"lvgl.widget.update": {
-                            "id": Raw("alert_box"), "bg_color": Raw("${alert}")}}],
-                        "else": [{"lvgl.widget.update": {
-                            "id": Raw("alert_box"), "bg_color": Raw("${warn}")}}],
-                    }},
-                    {"lvgl.widget.show": Raw("alert_box")},
-                ],
-            }},
-            # Night began or ended, or something critical came up in the dark.
-            {"if": {
-                "condition": {"lambda": Raw(
-                    "'return id(night) != id(night_shown) || "
-                    "(id(alert_critical) && !id(alert_text).empty() && !id(alert_woke));'"
-                )},
+                "condition": {"lambda": Lambda("return id(level) != id(level_shown);")},
                 "then": [
-                    {"lambda": Lambda(
-                        "id(night_shown) = id(night);\n"
-                        "id(alert_woke) = id(alert_critical) && !id(alert_text).empty();"
-                    )},
-                    {"script.execute": Raw("screen_wake")},
+                    {"if": {
+                        "condition": {"lambda": Lambda("return id(level) == 0;")},
+                        "then": [
+                            {"light.turn_off": Raw("display_backlight")},
+                            {"lvgl.pause": None},
+                        ],
+                        "else": [
+                            {"if": {"condition": {"lvgl.is_paused": None},
+                                    "then": [{"lvgl.resume": None},
+                                             {"lvgl.widget.redraw": None}]}},
+                            {"light.turn_on": {
+                                "id": Raw("display_backlight"),
+                                "brightness": Lambda("return id(level) / 100.0f;"),
+                            }},
+                        ],
+                    }},
+                    {"lambda": Lambda("id(level_shown) = id(level);")},
                 ],
-            }},
-            {"if": {
-                "condition": {"lambda": Raw(
-                    "'return !id(alert_critical) || id(alert_text).empty();'")},
-                "then": [{"lambda": Raw("'id(alert_woke) = false;'")}],
             }},
         ]},
-        {"id": Raw("screen_wake"), "then": wake},
+        {"id": Raw("screen_wake"), "then": [
+            {"lambda": Lambda("id(resting) = false;\nid(level_shown) = -1;")}, run("backlight"),
+        ]},
         # Nobody has touched it for a while: dark at night, dim by day.
-        {"id": Raw("screen_rest"), "then": [{"if": {
-            "condition": {"lambda": Raw("'return id(night);'")},
-            "then": [
-                {"light.turn_off": Raw("display_backlight")},
-                {"lvgl.pause": None},
-            ],
-            "else": [{"light.turn_on": {
-                "id": Raw("display_backlight"), "brightness": Raw("${idle_brightness}"),
-            }}],
-        }}]},
-        {"id": Raw("show_clock"), "then": [_clock_update(spec)]},
+        {"id": Raw("screen_rest"), "then": [
+            {"lambda": Lambda("id(resting) = true;\nid(level_shown) = -1;")}, run("backlight"),
+            *([run("restart_if_idle")] if room else []),
+        ]},
     ]
-    if spec.home_assistant and controls.lights:
-        watched = range(min(len(controls.lights), MAX_WATCHED_LIGHTS))
-        any_on = " || ".join(f'id(ha_light_{i}).state == "on"' for i in watched)
-        scripts.append({"id": Raw("show_lights"), "then": [{"lvgl.widget.update": {
-            "id": Raw("lights_button"),
-            "state": {"checked": Lambda(f"return {any_on};")},
-        }}]})
-    if spec.home_assistant and controls.climate:
-        digits = 0 if controls.climate.step >= 1 else 1
-        scripts.append({"id": Raw("show_climate"), "then": [{"if": {
-            "condition": {"lambda": Raw("'return !std::isnan(id(climate_target));'")},
-            "then": [{"lvgl.label.update": {
-                "id": Raw("climate_label"),
-                "text": (_indic_setpoint(digits) if spec.words.indic else
-                         {"format": f"%.{digits}f°", "args": ["id(climate_target)"]}),
-            }}],
-        }}]})
+    if room:
+        scripts += [
+            {"id": Raw("show_states"), "then": [{"lambda": _SHOW_STATES}]},
+            {"id": Raw("show_brightness"), "then": [{"lambda": _SHOW_BRIGHTNESS}]},
+            {"id": Raw("show_climate"), "then": [{"lambda": _SHOW_CLIMATE}]},
+            # To follow a new light, speaker or thermostat: Home Assistant is told
+            # which as the device starts. Never under a finger, never in the dark
+            # (it would light up), and not again within two minutes.
+            {"id": Raw("restart_if_idle"), "then": [{"lambda": Lambda(
+                "if (id(restart_wanted) && id(resting) && !id(night) && millis() > 120000)\n"
+                "  App.safe_reboot();")}]},
+            *_press_scripts(secret),
+        ]
     return scripts
 
 
 def _globals(spec: Spec) -> list[dict]:
-    def text(name: str) -> dict:
-        return {"id": Raw(name), "type": Raw("std::string"), "restore_value": False,
-                "initial_value": "\"\""}
+    def one(name: str, kind: str, value: str | None = None) -> dict:
+        return {"id": Raw(name), "type": Raw(kind), "restore_value": False,
+                **({"initial_value": value} if value is not None else {})}
 
-    def flag(name: str) -> dict:
-        return {"id": Raw(name), "type": Raw("bool"), "restore_value": False,
-                "initial_value": "false"}
-
-    out = [text("date_text"), text("weather_text"), text("alert_text"),
-           flag("alert_critical"), flag("alert_woke"), flag("night"), flag("night_shown")]
-    if spec.moment:
-        out.append(text("sports_text"))
-    if spec.home_assistant and spec.controls.climate:
-        out.append({"id": Raw("climate_target"), "type": Raw("float"), "restore_value": False,
-                    "initial_value": "NAN"})
+    out = [
+        # What goes in the page's places, and where it is kept (esp/slots.py).
+        one("slots", "JsonDocument"),
+        one("slot_store", f"std::array<ESPPreferenceObject, {slots.SAVE_PIECES}>"),
+        one("kept_by", "std::string"), one("slots_new", "bool", "false"),
+        # What the server said last.
+        *(one(f"{name}_text", "std::string") for name in ("date", "weather", "alert", "sports")),
+        one("alert_critical", "bool", "false"), one("night", "bool", "false"),
+        one("server_up", "bool", "false"),
+        # The backlight.
+        one("resting", "bool", "false"), one("level", "int", "0"),
+        one("level_shown", "int", "-1"), one("idle_ms", "uint32_t", "30000"),
+    ]
+    if spec.home_assistant:
+        out += [
+            one("followed", f"std::array<std::string, {MAX_WATCHED_LIGHTS + 2}>"),
+            one("restart_wanted", "bool", "false"),
+            one("climate_target", "float", "NAN"), one("server_target", "float", "NAN"),
+        ]
     return out
 
 
-def _percent(value: float) -> str:
-    return f"{value:.2f}"
-
-
-def _labelled(controls: Controls, words: ScreenWords) -> Controls:
-    """The controls with every name as the screen can draw it, whoever made them."""
-    climate, media = controls.climate, controls.media
-    return Controls(
-        lights=tuple(Light(x.entity, label(x.label, numbered(words.light, i + 1, words), words))
-                     for i, x in enumerate(controls.lights)),
-        scenes=tuple(Scene(x.entity, label(x.label, numbered(words.scene, i + 1, words), words))
-                     for i, x in enumerate(controls.scenes)),
-        climate=Climate(climate.entity, label(climate.label, words.heat, words), climate.step,
-                        climate.low, climate.high) if climate else None,
-        media=Media(media.entity, label(media.label, words.music, words)) if media else None,
-    )
-
-
-def _build_flags(spec: Spec) -> str:
-    """LVGL's right-to-left layout and Arabic joining, only when the screen
-    needs them (they cost flash): ESPHome leaves both off, and takes LVGL
-    options as build flags."""
-    static = _static_texts(spec)
-    flags = []
-    if needs_bidi(static, spec.words.locale):
-        flags.append("-DLV_USE_BIDI=1")
-    if needs_joining(static, spec.words.locale):
-        flags.append("-DLV_USE_ARABIC_PERSIAN_CHARS=1")
-    if not flags:
-        return ""
-    return "  build_flags:\n" + "".join(f"    - {flag}\n" for flag in flags)
+# --- the config ------------------------------------------------------------------------
 
 
 _MIRROR = re.compile(r"^(\s+mirror_[xy]: )(true|false)$", re.M)
@@ -1213,12 +1230,12 @@ def config_yaml(spec: Spec) -> str:
         raise ValueError(f"No ESPHome config for {spec.model}")
     server = valid_server(spec.server)
     with_ha = spec.home_assistant
-    controls = _labelled(spec.controls, spec.words) if with_ha else Controls()
-    spec = Spec(**{**spec.__dict__, "controls": controls, "server": server,
-                   "room": label(spec.room, "", spec.words, 32)})
-    lay = layout_for(board.width, board.height, controls=bool(controls), sports=spec.moment)
+    spec = replace(slots.drawn(spec), server=server)
+    # Both shapes the page can take: the clock alone, and the clock beside the
+    # controls. A house with no Home Assistant has only the first.
+    clock_lay = layout_for(board.width, board.height, controls=False)
+    room_lay = layout_for(board.width, board.height, controls=True) if with_ha else None
     secret = secret_name(spec.id)
-    palette = spec.palette
     name = screen_text(spec.name, 64) or "Room screen"
 
     if with_ha:
@@ -1231,7 +1248,7 @@ def config_yaml(spec: Spec) -> str:
 # 3. Install it over USB the first time. Home Assistant then finds the device:
 #    add it, and in its ESPHome entry choose Configure and turn on
 #    "Allow the device to perform Home Assistant actions". Until that is on,
-#    the buttons do nothing.
+#    the buttons work only while this server answers.
 """
     else:
         steps = f"""# 1. In the ESPHome dashboard (or with `esphome run`): a new device, paste this.
@@ -1245,47 +1262,43 @@ def config_yaml(spec: Spec) -> str:
 """
     seen = ("an owner has reported this board working." if board.reported
             else "nobody has reported running it on this board yet.")
+    boot = "\n".join(f"        - script.execute: {name}" for name in (
+        "show_slots", "show_state", "show_clock",
+        *(("show_states", "show_climate") if with_ha else ()), "backlight"))
     header = f"""# Homeframe room screen: {name}
 # Generated by Homeframe {spec.version or "(development)"} for the {board.name}.
 # Checked with ESPHome {ESPHOME_VERSION}; {seen}
 # docs/ESP32-SCREENS.md says how to report how it went.
 #
-{steps}substitutions:
+{steps}# The room's lights, scenes and names, the language, the colors, the brightness
+# and the rest time are not here: change them in the admin, and the screen has
+# them within a minute. Install this again when the admin says so.
+substitutions:
   name: {device_name(spec.id)}
   friendly_name: {_quoted(name)}
   homeframe_url: {server}
   screen_id: {spec.id}
-  # The backlight, from 0.0 to 1.0: in use, left alone by day, in use at night.
-  day_brightness: "{_percent(0.85)}"
-  idle_brightness: "{_percent(0.35)}"
-  night_brightness: "{_percent(0.15)}"
-  # Without a touch for this long it dims by day and goes dark at night.
-  idle_timeout: 30s
-  # The screen's theme.
-  bg: "0x{palette.bg:06X}"
-  surface: "0x{palette.surface:06X}"
-  text: "0x{palette.text:06X}"
-  dim: "0x{palette.dim:06X}"
-  accent: "0x{palette.accent:06X}"
-  accent_ink: "0x{palette.accent_ink:06X}"
-  alert: "0x{palette.alert:06X}"
-  alert_ink: "0x{palette.alert_ink:06X}"
-  warn: "0x{palette.warn:06X}"
-  radius: "{palette.radius}"
+  # What the screen tells the server it was built with.
+  config_tag: "{slots.config_tag(spec)}"
 
 esphome:
   name: ${{name}}
   friendly_name: ${{friendly_name}}
-{_build_flags(spec)}  on_boot:
-    priority: -100
-    then:
-      - light.turn_on:
-          id: display_backlight
-          brightness: ${{day_brightness}}
-      - wait_until:
-          condition: wifi.connected
-          timeout: 30s
-      - script.execute: fetch_state
+  # Right-to-left lines and joined Arabic letters, whatever language comes.
+  build_flags:
+    - -DLV_USE_BIDI=1
+    - -DLV_USE_ARABIC_PERSIAN_CHARS=1
+  on_boot:
+    - priority: 600
+      then:
+        - script.execute: load_slots
+    - priority: -100
+      then:
+{boot}
+        - wait_until:
+            condition: wifi.connected
+            timeout: 30s
+        - script.execute: fetch_state
 
 {board.esp32}
 logger:
@@ -1302,41 +1315,45 @@ wifi:
     if with_ha:
         parts.append(_section(
             {"api": {"encryption": {"key": Raw(f"!secret {api_secret_name(spec.id)}")}}},
-            "The controls reach Home Assistant through ESPHome's own API. The buttons\n"
-            "work once the device may perform Home Assistant actions (step 3 above).",
+            "The controls' states come from Home Assistant through ESPHome's own API, and\n"
+            "a press goes that way when the Homeframe server does not answer (step 3 above).",
         ))
     clock = {
         "platform": Raw("homeassistant" if with_ha else "sntp"),
         "id": Raw("clock_time"),
-        **({"timezone": Raw(spec.timezone)}
-           if spec.timezone and re.fullmatch(r"[A-Za-z0-9_+\-/]{1,64}", spec.timezone) else {}),
+        **({"timezone": Raw(zone)} if (zone := slots.zone_of(spec)) else {}),
         "on_time_sync": {"then": [{"script.execute": Raw("show_clock")}]},
         "on_time": [{"seconds": 0, "then": [{"script.execute": Raw("show_clock")}]}],
     }
     parts.append(_section({"time": [clock]}))
     http: dict = {"timeout": Raw("10s")}
     if server.startswith("https://"):
+        # One request at a time: two TLS sessions at once are too much for a CYD.
         http["verify_ssl"] = False
+    elif with_ha:
+        # A press does not wait behind a state request the server is slow to answer.
+        http["max_concurrent_requests"] = 2
     parts.append(_section({"http_request": http}))
     parts.append(_section({"interval": [{
         "interval": Raw(f"{POLL_SECONDS}s"),
         "then": [{"script.execute": Raw("fetch_state")}],
-    }]}, "The date, the weather, the alert of the moment and whether it is night."))
+    }]}, "The date, the weather, the alert of the moment, whether it is night, and what\n"
+        "the screen shows when that has changed."))
     parts.append(_section({"globals": _globals(spec)}))
     parts.append(board.buses)
     parts.append(board.backlight)
     parts.append(board.display)
     parts.append(touchscreen_for(board.touchscreen, spec.rotation)
                  + "    on_release:\n      - script.execute: screen_wake\n")
-    texts, numbers = _home_assistant(spec) if with_ha else ([], [])
+    texts, numbers = _home_assistant() if with_ha else ([], [])
     numbers.append({"platform": Raw("wifi_signal"), "id": Raw("wifi_rssi"),
                     "update_interval": Raw("60s")})
     if texts:
         parts.append(_section({"text_sensor": texts}))
     parts.append(_section({"sensor": numbers}))
-    parts.append(_section({"script": _scripts(spec, secret)}))
-    parts.append(_section(_fonts(spec, lay)))
-    parts.append(_section(_lvgl(spec, lay)))
+    parts.append(_section({"script": _scripts(spec, clock_lay, room_lay, secret)}))
+    parts.append(_section(_fonts(spec, clock_lay, room_lay)))
+    parts.append(_section(_lvgl(spec, clock_lay, room_lay)))
     return "\n".join(parts)
 
 
@@ -1347,8 +1364,9 @@ def secrets_lines(screen_id: str, key: str, api_key: str | None) -> str:
     return lines
 
 
-def needs(controls: Controls) -> float:
-    """How many rows the controls take (a test holds the layout to it)."""
-    lights, scenes, media = tiles_of(controls)
-    tiles = len(lights) + len(scenes) + (1 if media else 0)
-    return (1 if controls.lights else 0) + math.ceil(tiles / 3) + (1 if controls.climate else 0)
+__all__ = [
+    "MAX_LABEL", "MAX_TILES", "Climate", "Controls", "Light", "Media", "Palette", "Scene", "Spec",
+    "api_secret_name", "config_yaml", "device_name", "fitted", "label", "labelled", "layout_for",
+    "needs", "noto_drop", "numbered", "secret_name", "secrets_lines", "tiles_of", "touchscreen_for",
+    "valid_server",
+]

@@ -51,6 +51,8 @@ data class QuickChoices(
     val slots: List<String> = listOf("breakfast", "lunch", "dinner", "side"),
     val slot: String = "dinner",
     val screens: List<Choice> = emptyList(),
+    /** The rooms with a screen on offer, for a photo (#400); none from an older server. */
+    val photoRooms: List<Choice> = emptyList(),
     val inbox: Boolean = true,
     val showShort: Int = 60,
     val showLong: Int = 600,
@@ -67,6 +69,15 @@ data class QuickChoices(
     fun calendarName(id: String?): String? = calendars.firstOrNull { it.id == (id ?: calendar) }?.name
     fun listName(id: String?): String? = lists.firstOrNull { it.id == (id ?: list) }?.name
     fun taskListName(id: String?): String? = taskLists.firstOrNull { it.id == (id ?: taskList) }?.name
+    /**
+     * Where a photo may go (#400), each id as the server takes it: every screen, a room's,
+     * or one. [room] words a room so it is not taken for a screen of the same name.
+     */
+    fun photoTargets(everywhere: String, room: (String) -> String): List<Choice> = if (screens.isEmpty()) emptyList() else
+        listOf(Choice("everywhere", everywhere)) +
+            photoRooms.map { it.copy(id = "room:${it.id}", name = room(it.name), detail = "") } +
+            screens.map { it.copy(id = "screen:${it.id}") }
+
     /** Whether a task's due date reaches the list (one that keeps none adds the item alone). */
     fun keepsDue(id: String?): Boolean = (id ?: taskList) in dueLists
 
@@ -91,6 +102,7 @@ data class QuickChoices(
                 slots = (o["slots"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content }.ifEmpty { listOf("breakfast", "lunch", "dinner", "side") },
                 slot = o.str("slot") ?: "dinner",
                 screens = choices("screens"),
+                photoRooms = choices("photo_rooms"),
                 inbox = o.bool("inbox") != false,
                 showShort = show?.num("short")?.toInt() ?: 60,
                 showLong = show?.num("long")?.toInt() ?: 600,
@@ -116,6 +128,32 @@ object QuickDefaults {
 
     /** An all-day event: the day, and the next (the end is exclusive). */
     fun allDay(day: LocalDate): Pair<String, String> = day.toString() to day.plusDays(1).toString()
+}
+
+/** A photo's longest side as it is sent. */
+object PhotoSize {
+    const val LONGEST = 2048
+
+    /** The size to draw a [w] by [h] photo at: never larger than it is, its shape kept. */
+    fun fit(w: Int, h: Int): Pair<Int, Int> {
+        val longest = maxOf(w, h)
+        if (longest <= LONGEST) return w to h
+        return maxOf(1, (w.toLong() * LONGEST / longest).toInt()) to maxOf(1, (h.toLong() * LONGEST / longest).toInt())
+    }
+}
+
+/** A photo sent to the screens (#400): how many show it, and those left dark because it is night there. */
+data class PhotoSent(val shown: Int, val held: List<String>) {
+    companion object {
+        fun from(o: JsonObject?): PhotoSent = PhotoSent(
+            o?.num("shown")?.toInt() ?: 0,
+            (o?.get("held") as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
+
+        /** The form beside the picture. The same [clientId] for every try: the server shows it once. */
+        fun fields(target: String, seconds: Int, caption: String, clientId: String): Map<String, String> = mapOf(
+            "to" to "show", "target" to target, "seconds" to seconds.toString(),
+            "note" to caption.trim(), "client_id" to clientId)
+    }
 }
 
 /** What the server's answer to an action means for the queue. */

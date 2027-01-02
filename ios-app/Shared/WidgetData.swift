@@ -302,6 +302,8 @@ struct WidgetSnapshot: Codable, Equatable {
     /// The chores up for grabs and the pets (#136), with the chores. Nil: never asked for.
     var grabs: [GrabItem]?
     var pets: [PetItem]?
+    /// The favorites that may be used outside the app (#400). Nil: never asked for.
+    var favorites: [FavoriteItem]?
     var updatedAt: Date?
 
     /// The snapshot after an answer of `GET /api/agent/personal`. The next
@@ -317,6 +319,7 @@ struct WidgetSnapshot: Codable, Equatable {
             next.household = household
         }
         if let messages = RecentMessage.parseAll(object["recent_messages"]) { next.messages = messages }
+        if let favorites = FavoriteItem.parseAll(object["favorites"]) { next.favorites = favorites }
         next.updatedAt = now
         return next
     }

@@ -1,16 +1,21 @@
 """The ESPHome config Homeframe writes for a small ESP32 touchscreen (#58).
 
 ESPHome's own checker reads the same sample rooms in CI (scripts/esphome-check.sh);
-these hold what a checker cannot know: that the room's controls are the ones on
-the screen, that the rows fit the panel, and what a name the fonts cannot draw
+these hold what a checker cannot know: that the config is the same whatever the
+room is, that the document it carries (esp/slots.py, #398) has the room's
+controls, that the rows fit the panel, and what a name the fonts cannot draw
 becomes.
 """
 
 from __future__ import annotations
 
+import json
+import re
+
 import pytest
 import yaml
 
+from homeframe.esp import slots
 from homeframe.esp.boards import BOARDS, ESPHOME_VERSION
 from homeframe.esp.config import (
     MAX_LABEL,
@@ -18,9 +23,9 @@ from homeframe.esp.config import (
     Controls,
     Light,
     Media,
+    Palette,
     Scene,
     Spec,
-    _text_width,
     config_yaml,
     device_name,
     fitted,
@@ -33,7 +38,8 @@ from homeframe.esp.config import (
     tiles_of,
     valid_server,
 )
-from homeframe.esp.samples import ARABIC_WORDS, CASES, FULL, LONG, samples
+from homeframe.esp.layout import _text_width
+from homeframe.esp.samples import ARABIC_WORDS, CASES, CHINESE, FULL, LONG, ZH_WORDS, samples
 
 
 class _Tagged(str):
@@ -81,12 +87,30 @@ def page(config: dict) -> dict:
     return config["lvgl"]["pages"][0]
 
 
+def doc(spec: Spec) -> dict:
+    """What goes in the screen's places."""
+    return slots.document(slots.drawn(spec))
+
+
+def carried(spec: Spec) -> dict:
+    """The document the config brings, as the firmware reads it."""
+    load_slots = next(s for s in load(spec)["script"] if s["id"] == "load_slots")
+    return json.loads(re.search(r'R"HF\((.*)\)HF"', load_slots["then"][0]["lambda"]).group(1))
+
+
+def texts(document: dict) -> list[str]:
+    """Every name in a document."""
+    return [document["room"], *(x["text"] for x in (
+        document.get("lights"), document.get("climate"), *document.get("tiles", []))
+        if x and "text" in x)]
+
+
 def ids(config: dict) -> set[str]:
     return {w["id"] for w in widgets(page(config)) if "id" in w}
 
 
 def actions(config: dict) -> list[dict]:
-    """Every Home Assistant action a widget on the page makes."""
+    """Every Home Assistant action the config has."""
     found = []
 
     def walk(node) -> None:
@@ -99,7 +123,7 @@ def actions(config: dict) -> list[dict]:
             for value in node:
                 walk(value)
 
-    walk(page(config))
+    walk([config["script"], page(config)])
     return found
 
 
@@ -134,6 +158,13 @@ def test_every_sample_is_valid_yaml_with_the_right_shape(name: str) -> None:
     assert config["interval"][0]["interval"] == "60s"
     # The clock, the date, the weather and the alert are on every screen.
     assert {"clock_label", "date_label", "weather_label", "alert_box", "alert_label"} <= ids(config)
+    # What it says it was built with, and which document it has.
+    assert get["request_headers"]["X-Homeframe-Config"] == "${config_tag}"
+    assert 'id(slots)["rev"]' in get["request_headers"]["X-Homeframe-Slots"]
+    assert config["substitutions"]["config_tag"] == slots.config_tag(slots.drawn(sample))
+    # The document it brings is read back as it was written, and fits its place in flash.
+    assert carried(sample) == doc(sample)
+    assert slots.size_of(doc(sample)) <= slots.MAX_BYTES < get["max_response_buffer_size"]
     # Nothing is wider or taller than the panel.
     for widget in widgets(page(config)):
         assert widget.get("width", 0) <= board.width, widget
@@ -268,151 +299,223 @@ def test_every_board_names_where_its_pins_came_from() -> None:
 
 
 def test_a_full_room_has_its_lights_scenes_thermostat_and_play_pause() -> None:
-    config = load(spec())
-    called = {(a["action"], str(a["data"]["entity_id"])) for a in actions(config)}
-    everything = ", ".join(light.entity for light in FULL.lights)
+    got = doc(spec())
     # The Lights button and the slider act on every light in the room, not three.
-    assert ("light.toggle", everything) in called
-    assert ("light.turn_on", everything) in called
-    assert ("light.toggle", "light.living_room_ceiling") in called
-    assert ("scene.turn_on", "scene.living_room_movie") in called
-    assert ("media_player.media_play_pause", "media_player.living_room") in called
-    assert ("climate.set_temperature", "climate.living_room") in called
+    assert got["lights"]["ids"] == [light.entity for light in FULL.lights]
     # Six tiles at most: three lights, play/pause, and the scenes that still fit.
     lights, scenes, media = tiles_of(FULL)
     assert (len(lights), len(scenes), media is not None) == (3, 2, True)
-    assert "scene.living_room_relax" not in {entity for _, entity in called}
-    # Their states come from Home Assistant, and the API is on for it.
+    assert [(t["kind"], t["id"]) for t in got["tiles"]] == [
+        *(("light", x.entity) for x in lights), *(("scene", x.entity) for x in scenes),
+        ("media", "media_player.living_room")]
+    assert got["climate"]["id"] == "climate.living_room"
+
+
+def test_the_firmware_is_the_same_whatever_the_room_is() -> None:
+    """What makes a change need no install (#398): another room, language,
+    theme, brightness and rest time change the document and nothing else."""
+    def built(one: Spec) -> str:
+        text = config_yaml(one)
+        rev = doc(one)["rev"]
+        return re.sub(r'R"HF\(.*\)HF"', "", text).replace(rev, "")
+
+    plain = built(spec(Controls()))
+    for other in (spec(), spec(LONG, hour12=False), spec(words=ARABIC_WORDS, room="المجلس"),
+                  spec(sports=True, brightness=(60, 10, 5), idle_seconds=120),
+                  spec(palette=Palette(bg=0xF6F3EC, radius=4))):
+        assert built(other) == plain
+    # These are the config's own: how it is mounted, Home Assistant, the zone,
+    # and the Chinese, Japanese and Korean characters.
+    for other in (spec(rotation=180), spec(home_assistant=False), spec(timezone="Asia/Tokyo"),
+                  spec(CHINESE, words=ZH_WORDS)):
+        assert built(other) != plain
+        assert slots.config_tag(slots.drawn(other)) != slots.config_tag(slots.drawn(spec()))
+
+
+def test_the_states_follow_what_the_document_names() -> None:
+    config = load(spec())
     assert config["api"]["encryption"]["key"].tag == "!secret"
-    watched = [t["entity_id"] for t in config["text_sensor"]]
-    assert watched[:4] == [light.entity for light in FULL.lights[:4]]
-    assert "media_player.living_room" in watched
     assert config["time"][0]["platform"] == "homeassistant"
+    assert [t["id"] for t in config["text_sensor"]] == [
+        "ha_light_0", "ha_light_1", "ha_light_2", "ha_light_3", "ha_media"]
+    # Nothing of the room is compiled: a stand-in Home Assistant has nothing for.
+    assert {t["entity_id"] for t in config["text_sensor"]} == {"sensor.homeframe_not_used"}
+    first, second = config["esphome"]["on_boot"]
+    # Before the API starts (200), which is when Home Assistant is told what to send.
+    assert first == {"priority": 600, "then": [{"script.execute": "load_slots"}]}
+    assert second["priority"] < 0
+    text = next(s for s in config["script"] if s["id"] == "load_slots")["then"][0]["lambda"]
+    assert text.count("set_entity_id") == 2 * 4 + 2
+
+
+def test_the_only_things_a_screen_can_call_are_written_in_it() -> None:
+    """The server sends data: which action a press is, and on what kind of
+    thing, is the firmware's own, and a lock, a door or an alarm is no kind."""
+    config = load(spec())
+    assert [a["action"] for a in actions(config)] == [
+        "light.turn_on", "light.turn_off", "light.toggle", "light.turn_on", "scene.turn_on",
+        "media_player.media_play", "media_player.media_pause", "media_player.media_play_pause",
+        "climate.set_temperature"]
+    # Each on an entity of its own kind only, whatever it was sent.
+    for step in next(s for s in config["script"] if s["id"] == "call_home")["then"]:
+        (action,) = step["if"]["then"]
+        domain = action["homeassistant.action"]["action"].split(".")[0]
+        assert f'what.rfind("{domain}.", 0) == 0' in step["if"]["condition"]["lambda"]
+    for word in ("lock.", "cover.", "alarm_control_panel."):
+        assert word not in config_yaml(spec())
+
+
+def test_a_press_goes_to_the_server_and_home_assistant_is_the_fallback() -> None:
+    scripts = {s["id"]: s for s in load(spec())["script"]}
+    sent = scripts["send_press"]["then"][0]["if"]
+    post = sent["then"][0]["http_request.post"]
+    assert post["url"] == "${homeframe_url}/api/esp/device/${screen_id}/press"
+    assert post["request_headers"]["X-Homeframe-Key"].tag == "!secret"
+    # ESPHome names no type for a JSON body, and the server reads none without one.
+    assert post["request_headers"]["Content-Type"] == "application/json"
+    home = post["on_response"]["then"][0]["if"]
+    # Refused is refused: only a server that is away is gone around.
+    assert home["condition"]["lambda"] == (
+        "return response->status_code == 404 || response->status_code >= 500;")
+    assert home["then"][0]["script.execute"]["id"] == "call_home"
+    assert post["on_error"]["then"][1]["script.execute"]["id"] == "call_home"
+    assert sent["else"][0]["script.execute"]["id"] == "call_home"
 
 
 def test_one_light_is_the_lights_button_alone() -> None:
-    config = load(spec(Controls(lights=(Light("light.hall", "Hall"),))))
-    assert {"lights_button", "lights_slider"} <= ids(config)
-    assert not [i for i in ids(config) if i.startswith(("light_tile", "scene_tile"))]
-    assert {a["action"] for a in actions(config)} == {"light.toggle", "light.turn_on"}
+    got = doc(spec(Controls(lights=(Light("light.hall", "Hall"),))))
+    assert got["lights"]["ids"] == ["light.hall"] and "tiles" not in got and "climate" not in got
 
 
 def test_a_room_with_no_lights_has_no_lights_row() -> None:
     _room, controls, _ha, _h12 = CASES["no-lights"]
-    config = load(spec(controls))
-    assert "lights_button" not in ids(config) and "lights_slider" not in ids(config)
-    assert {"scene_tile_0", "media_tile"} <= ids(config)
-    assert all(s.get("id") != "ha_brightness" for s in config["sensor"])
-    assert all(s["id"] != "show_lights" for s in config["script"])
+    got = doc(spec(controls))
+    assert "lights" not in got
+    assert {"scene", "media"} == {t["kind"] for t in got["tiles"]}
 
 
 def test_a_room_with_nothing_is_a_clock() -> None:
-    config = load(spec(Controls()))
-    assert actions(config) == []
-    assert "text_sensor" not in config
-    # The clock has the screen to itself, and is larger for it.
-    clock = next(f for f in config["font"] if f["id"] == "font_clock")
-    full = next(f for f in load(spec())["font"] if f["id"] == "font_clock")
-    assert clock["size"] > full["size"]
+    got = doc(spec(Controls()))
+    assert not {"lights", "tiles", "climate"} & set(got)
+    # The clock has the screen to itself, and is larger for it; both are there.
+    fonts = {f["id"]: f["size"] for f in load(spec())["font"]}
+    assert fonts["font_clock_big"] > fonts["font_clock"]
 
 
 def test_a_house_without_home_assistant_gets_no_api_and_no_buttons() -> None:
     config = load(spec(home_assistant=False))
     assert "api" not in config and "text_sensor" not in config
-    assert actions(config) == []
+    assert actions(config) == [] and not widgets(page(config), "button")
+    assert not {"send_press", "call_home", "tap"} & {s["id"] for s in config["script"]}
     assert config["time"][0]["platform"] == "sntp"
     assert [s["platform"] for s in config["sensor"]] == ["wifi_signal"]
     assert "no Home Assistant" in config_yaml(spec(home_assistant=False))
+    assert "lights" not in doc(spec(home_assistant=False))
 
 
 def test_the_thermostat_steps_within_its_range() -> None:
     controls = Controls(climate=Climate("climate.den", "Heat", step=1, low=45, high=95))
-    text = config_yaml(spec(controls))
-    assert "std::min(95.0f, id(climate_target) + 1.00f)" in text
-    assert "std::max(45.0f, id(climate_target) - 1.00f)" in text
-    show = next(s for s in load(spec(controls))["script"] if s["id"] == "show_climate")
-    assert show["then"][0]["if"]["then"][0]["lvgl.label.update"]["text"]["format"] == "%.0f°"
+    climate = doc(spec(controls))["climate"]
+    assert (climate["step"], climate["low"], climate["high"], climate["digits"]) == (1, 45, 95, 0)
+    assert doc(spec())["climate"]["digits"] == 1
+    step = next(s for s in load(spec())["script"] if s["id"] == "climate_step")
+    lambda_ = step["then"][0]["if"]["then"][0]["lambda"]
+    assert 'std::min(how["high"]' in lambda_ and 'std::max(how["low"]' in lambda_
 
 
 def test_the_clock_is_12_or_24_hour_as_the_house_is() -> None:
-    def fmt(config: dict) -> str:
-        show = next(s for s in config["script"] if s["id"] == "show_clock")
-        return show["then"][0]["if"]["then"][0]["lvgl.label.update"]["text"]["format"]
-
-    assert fmt(load(spec(hour12=True))) == "%d:%02d %s"
-    assert fmt(load(spec(hour12=False))) == "%02d:%02d"
+    assert doc(spec(hour12=True))["clock"] == {
+        "h12": True, "am": "AM", "pm": "PM", "gap": " ", "first": False}
+    assert doc(spec(hour12=False))["clock"] == {"h12": False}
     assert load(spec(timezone="America/Chicago"))["time"][0]["timezone"] == "America/Chicago"
     assert "timezone" not in load(spec(timezone="x; rm"))["time"][0]
 
 
 def test_night_dims_and_darkens_and_a_touch_wakes() -> None:
+    got = doc(spec(brightness=(70, 20, 5), idle_seconds=90))
+    assert got["light"] == [70, 20, 5] and got["idle"] == 90
     config = load(spec())
     scripts = {s["id"]: s for s in config["script"]}
-    rest = scripts["screen_rest"]["then"][0]["if"]
-    assert rest["then"] == [{"light.turn_off": "display_backlight"}, {"lvgl.pause": None}]
-    assert rest["else"][0]["light.turn_on"]["brightness"] == "${idle_brightness}"
-    wake = scripts["screen_wake"]["then"]
-    assert "lvgl.is_paused" in wake[0]["if"]["condition"]
-    assert "${night_brightness}" in wake[1]["light.turn_on"]["brightness"]
-    assert config["lvgl"]["on_idle"][0]["timeout"] == "${idle_timeout}"
-    assert float(config["substitutions"]["night_brightness"]) < float(
-        config["substitutions"]["day_brightness"])
+    level, change = scripts["backlight"]["then"]
+    # In use, or something critical: day or night. Left alone: dim by day, dark at night.
+    assert "(id(night) ? (light[2] | 15) : (light[0] | 85))" in level["lambda"]
+    assert "(id(night) ? 0 : (light[1] | 35))" in level["lambda"]
+    assert "!id(resting) || (id(alert_critical)" in level["lambda"]
+    dark = change["if"]["then"][0]["if"]
+    assert dark["then"] == [{"light.turn_off": "display_backlight"}, {"lvgl.pause": None}]
+    assert "lvgl.is_paused" in dark["else"][0]["if"]["condition"]
+    assert "id(resting) = false;" in scripts["screen_wake"]["then"][0]["lambda"]
+    assert "id(resting) = true;" in scripts["screen_rest"]["then"][0]["lambda"]
+    assert config["lvgl"]["on_idle"][0]["timeout"] == "return id(idle_ms);"
+
+
+def test_it_restarts_only_while_nobody_uses_it() -> None:
+    scripts = {s["id"]: s for s in load(spec())["script"]}
+    restart = scripts["restart_if_idle"]["then"][0]["lambda"]
+    for needed in ("id(restart_wanted)", "id(resting)", "!id(night)", "millis() > 120000"):
+        assert needed in restart
+    keep = next(s for s in scripts["fetch_state"]["then"][0]["if"]["then"][0][
+        "http_request.get"]["on_response"]["then"] if "slots_new" in str(s.get("if")))
+    # Only when the document is in flash, to start with.
+    assert "id(restart_wanted) = kept && !all;" in str(keep["if"]["then"][1]["lambda"])
 
 
 def test_the_theme_is_the_screens_colors() -> None:
-    from homeframe.esp.config import Palette
+    got = doc(spec(palette=Palette(bg=0xF6F3EC, accent=0x2F6F4F, radius=4)))
+    assert got["colors"][0] == 0xF6F3EC and got["colors"][4] == 0x2F6F4F and got["radius"] == 4
+    assert len(got["colors"]) == 9
 
-    config = load(spec(palette=Palette(bg=0xF6F3EC, accent=0x2F6F4F, radius=4)))
-    assert config["substitutions"]["bg"] == "0xF6F3EC"
-    assert config["substitutions"]["accent"] == "0x2F6F4F"
-    assert config["substitutions"]["radius"] == "4"
-    assert page(config)["bg_color"] == "${bg}"
-    assert config["lvgl"]["style_definitions"][0]["radius"] == "${radius}"
+
+def test_the_revision_changes_with_anything_in_it() -> None:
+    assert doc(spec())["rev"] == doc(spec())["rev"]
+    changed = {doc(one)["rev"] for one in (
+        spec(), spec(room="Den"), spec(hour12=False), spec(idle_seconds=60),
+        spec(Controls()), spec(sports=True))}
+    assert len(changed) == 6
 
 
 # --- names -------------------------------------------------------------------------------
 
 
-def test_long_names_are_cut_and_other_alphabets_bring_their_letters() -> None:
-    config = load(spec(LONG))
-    texts = [w["text"] for w in widgets(page(config), "label")]
+def test_long_names_are_cut_and_every_alphabet_is_there() -> None:
+    got = texts(doc(spec(LONG)))
     cut = label(LONG.lights[0].label, "Light 1")
-    assert len(cut) == MAX_LABEL and cut.endswith("…") and cut in texts
-    assert "Крепкий кофе и работа" in texts and "Θερμοστάτης" in texts
-    body = next(f for f in config["font"] if f["id"] == "font_body")
-    assert body["glyphsets"] == ["GF_Latin_Core", "GF_Greek_Core", "GF_Cyrillic_Core"]
-    # An English room does not carry them.
-    plain = next(f for f in load(spec())["font"] if f["id"] == "font_body")
-    assert plain["glyphsets"] == ["GF_Latin_Core"]
+    assert len(cut) == MAX_LABEL and cut.endswith("…")
+    assert "Крепкий кофе и работа" in got and "Θερμοστάτης" in got
+    # An English room's fonts have them too, so a new name needs no install.
+    body = next(f for f in load(spec())["font"] if f["id"] == "font_body")
+    assert set("КрепийофработаΘερμοστάτης") <= set(body["glyphs"])
 
 
-def _tile_label(config: dict, text: str) -> dict:
-    return next(w for w in widgets(page(config), "label") if w["text"] == text)
+def _tile_label(document: dict, text: str) -> dict:
+    places = [document.get("lights"), *document.get("tiles", [])]
+    return next(x for x in places if x and x.get("text") == text)
 
 
 @pytest.mark.parametrize("board", sorted(BOARDS))
 def test_a_name_that_wraps_is_cut_after_two_lines(board: str) -> None:
     # Reported on a Guition (#286): three lines, the first and last cut in half.
     long = Controls(lights=(Light("light.a", "BBL X2D Chamber light"), Light("light.b", "Lamp")))
-    config = load(spec(long, model=board))
+    got = doc(spec(long, model=board))
     size = BOARDS[board]
     lay = layout_for(size.width, size.height, controls=True)
     inner = lay.tile_w - 2 * lay.gap
-    wrapped = _tile_label(config, fitted("BBL X2D Chamber light", inner, lay.body_font, 2))
-    assert wrapped["long_mode"] == "DOT"
-    assert wrapped["height"] == 2 * lay.line_h <= lay.row_h
+    wrapped = _tile_label(got, fitted("BBL X2D Chamber light", inner, lay.body_font, 2))
+    assert wrapped["lines"] == 2 and 2 * lay.line_h <= lay.row_h
     # A short one keeps its own height, so it stays in the middle of the button.
-    assert "height" not in _tile_label(config, "Lamp")
-    assert "height" not in _tile_label(config, "Lights")
+    assert "lines" not in _tile_label(got, "Lamp")
+    assert "lines" not in _tile_label(got, "Lights")
+    for widget in widgets(page(load(spec(long, model=board))), "label"):
+        if str(widget.get("id", "")).startswith("tile_label"):
+            assert widget["long_mode"] == "DOT"
 
 
 def test_one_word_that_nearly_fits_is_cut_not_broken() -> None:
     # Rendered headless on a CYD's 320x240 (#270): "Ceiling" came out as
     # "Ceilin" over "g". One line high, LVGL's DOT cuts it: "Ceil…".
-    config = load(spec(model="cyd_2432s028r"))
-    lay = layout_for(320, 240, controls=True)
-    assert _tile_label(config, "Ceiling")["height"] == lay.line_h
-    assert "height" not in _tile_label(config, "Lamp")
+    got = doc(spec(model="cyd_2432s028r"))
+    assert _tile_label(got, "Ceiling")["lines"] == 1
+    assert "lines" not in _tile_label(got, "Lamp")
 
 
 def test_the_backlight_is_a_setting_not_one_of_the_rooms_lights() -> None:
@@ -441,10 +544,46 @@ def test_names_cannot_break_the_yaml() -> None:
         scenes=(Scene("scene.a", "- !lambda return 1;"),),
         media=Media("media_player.a", "Speaker"),
     )
-    config = load(spec(hostile, name='Den "remote": yes', room="Den # 2"))
-    texts = [w["text"] for w in widgets(page(config), "label")]
-    assert 'Lamp" : [oops]' in texts and "it's: #1 {x}" in texts and "- !lambda return 1;" in texts
-    assert config["substitutions"]["friendly_name"] == 'Den "remote": yes'
+    one = spec(hostile, name='Den "remote": yes', room="Den # 2")
+    got = texts(carried(one))
+    assert 'Lamp" : [oops]' in got and "it's: #1 {x}" in got and "- !lambda return 1;" in got
+    assert got[0] == "Den # 2"
+    assert load(one)["substitutions"]["friendly_name"] == 'Den "remote": yes'
+
+
+def test_a_name_is_never_read_as_code() -> None:
+    """ESPHome reads `id(x)`, `${x}` and `//` in a lambda's text: a name with
+    one arrives as JSON's own escapes, and reads the same on the screen."""
+    names = Controls(lights=(Light("light.a", "Grid(1) // {{2}}"), Light("light.b", ')HF"; x')))
+    one = spec(names)
+    written = slots.text_of(doc(one))
+    assert not set("$%#()/'") & set(written)
+    assert json.loads(written) == doc(one)
+
+
+def test_what_needs_an_install_is_said() -> None:
+    now = slots.drawn(spec(timezone="America/Chicago"))
+    tag = slots.config_tag(now)
+    assert slots.reasons(now, tag, False) == []
+    assert slots.reasons(now, None, False) == ["old"]
+    assert slots.reasons(now, "nonsense", False) == ["old"]
+    assert slots.reasons(now, tag, True) == ["letters"]
+    assert slots.reasons(now, tag.replace("1;", "0;", 1), False) == ["version"]
+    assert slots.reasons(spec(rotation=180), tag, False) == ["mounted"]
+    assert slots.reasons(spec(home_assistant=False), tag, False) == ["home_assistant"]
+    assert slots.reasons(spec(timezone="Asia/Tokyo"), tag, False) == ["time_zone"]
+    # A zone nobody knew when it was built is not a reason.
+    unknown = slots.config_tag(slots.drawn(spec()))
+    assert slots.reasons(now, unknown, False) == []
+
+
+def test_a_name_whose_letters_the_firmware_lacks_is_said_plainly() -> None:
+    drawn = slots.drawn(spec(CHINESE, room="客厅"))
+    poor = slots.document(slots.as_it_can_draw(drawn, ""))
+    assert not any(slots.cjk_missing(text, "") for text in texts(poor))
+    assert poor["lights"]["ids"] == doc(spec(CHINESE))["lights"]["ids"]
+    full = slots.as_it_can_draw(drawn, slots.cjk_of(drawn))
+    assert full == drawn
 
 
 def test_ids_and_addresses() -> None:
@@ -604,27 +743,25 @@ def test_names_that_fit_are_left_alone() -> None:
 def test_the_tile_shows_the_cut_name_and_its_font_holds_the_cut_letters() -> None:
     names = Controls(lights=(Light("light.a", "Übergroße Deckenleuchte"), Light("light.b", "Lamp")),
                      scenes=(Scene("scene.a", "استقبال الضيوف الكرام"),))
-    config = load(spec(names, model="cyd_2432s028r"))
-    texts = {w["text"] for w in widgets(page(config), "label")}
-    assert "Über…" in texts and "است…" in texts
-    body = next(f for f in config["font"] if f["id"] == "font_body")
-    arabic = "".join(next(e for e in body["extras"])["glyphs"])
+    one = spec(names, model="cyd_2432s028r")
+    assert {"Über…", "است…"} <= set(texts(doc(one)))
+    body = next(f for f in load(one)["font"] if f["id"] == "font_body")
+    arabic = next(e["glyphs"] for e in body["extras"] if e["file"]["family"] == "Noto Sans Arabic")
     # ت followed by "…" is its final form, not the medial one in the whole name.
     assert "\uFE96" in arabic
 
 
 def test_a_latin_name_in_an_arabic_house_takes_its_digits_from_inter() -> None:
     # Digits in the house's body font come from Noto Sans Arabic, which sits
-    # about 0.4 em low in a Latin label (#270): those names use Inter alone.
+    # about 0.4 em low in a Latin label (#270): those names use Inter's.
     names = Controls(lights=(Light("light.a", "Desk 2"), Light("light.b", "مصباح 2")))
-    config = load(spec(names, model="cyd_2432s028r", words=ARABIC_WORDS))
-    latin = next(f for f in config["font"] if f["id"] == "font_body_latin")
-    assert "extras" not in latin
-    assert _tile_label(config, "Desk 2")["text_font"] == "font_body_latin"
-    arabic = next(w for w in widgets(page(config), "label") if "مص" in w["text"])
-    assert arabic["text_font"] == "font_body"
-    # No Latin names, no second font; and an English house never has one.
-    plain = load(spec(Controls(lights=(Light("light.a", "مصباح"),)), words=ARABIC_WORDS))
-    assert all(f["id"] != "font_body_latin" for f in plain["font"])
-    english = load(spec(names, model="cyd_2432s028r"))
-    assert all(f["id"] != "font_body_latin" for f in english["font"])
+    one = spec(names, model="cyd_2432s028r", words=ARABIC_WORDS)
+    fonts = {f["id"]: f for f in load(one)["font"]}
+    digits = {name: "".join(e["glyphs"] for e in fonts[name]["extras"])
+              for name in ("font_body", "font_body_ar")}
+    assert "2" not in digits["font_body"] and "2" in digits["font_body_ar"]
+    desk, lamp = doc(one)["tiles"]
+    assert desk["latin"] is True and "up" not in desk
+    assert "latin" not in lamp and lamp["up"] is True and lamp["auto"] is True
+    # An English house draws everything in the one font.
+    assert all("latin" not in t for t in doc(spec(names, model="cyd_2432s028r"))["tiles"])

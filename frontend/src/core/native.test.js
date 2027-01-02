@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { _resetNative, BRIDGE_VERSION, capabilities, haptic, knownCapabilities, pickPhoto, share, unlockPin } from './native.js';
+import { _resetNative, BRIDGE_VERSION, capabilities, haptic, keptPin, knownCapabilities, pickPhoto, pinAnswered, share, unlockPin } from './native.js';
 
 /** A pretend app around the page: answers each message as `answer` says. */
 function appHost({ caps = null, answer = () => ({ ok: true }), hello = null } = {}) {
@@ -49,6 +49,22 @@ describe('the native bridge (core/native.js)', () => {
     expect(sent.map((m) => m.cmd)).toEqual(['hello']);
   });
 
+  it('takes a slow phone\'s late hello for what comes after', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, sent } = appHost();
+      const asked = capabilities(host);
+      await vi.advanceTimersByTimeAsync(900);
+      expect((await asked).size).toBe(0);
+      host.__homeframeNative({ id: 99, ok: true, result: { capabilities: ['share'] } });
+      expect(knownCapabilities(host).size).toBe(0);
+      host.__homeframeNative({ id: sent[0].id, ok: true, result: { capabilities: ['sendPhoto'] } });
+      expect(knownCapabilities(host).has('sendPhoto')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('goes on without an app that does not answer hello (an older app)', async () => {
     vi.useFakeTimers();
     try {
@@ -61,12 +77,42 @@ describe('the native bridge (core/native.js)', () => {
     }
   });
 
-  it('hands back a kept PIN only when the face or finger said yes', async () => {
+  it('offers and hands back a kept PIN only as the app answers', async () => {
     let yes = true;
-    const { host } = appHost({ caps: ['biometric'], answer: () => (yes ? { ok: true, result: { secret: '1234' } } : { ok: false, error: 'cancelled' }) });
+    const { host, sent } = appHost({
+      caps: ['biometric'],
+      answer: (msg) => (msg.args.action === 'status' ? { ok: true, result: { kept: yes, label: 'Use Face ID' } }
+        : yes ? { ok: true, result: { secret: '1234' } } : { ok: false, error: 'cancelled' }),
+    });
+    expect(await keptPin(host)).toEqual({ label: 'Use Face ID' });
     expect(await unlockPin('Unlock the door', host)).toBe('1234');
+    expect(sent.at(-1)).toMatchObject({ cmd: 'biometric', args: { action: 'unlock', reason: 'Unlock the door' } });
     yes = false;
+    expect(await keptPin(host)).toBeNull();
     expect(await unlockPin('Unlock the door', host)).toBeNull();
+    expect(await keptPin({ navigator: {} })).toBeNull();
+  });
+
+  it('tells the app of a PIN of their own that was right, and of a kept one that is wrong now', async () => {
+    const { host, sent } = appHost({
+      caps: ['biometric'], answer: (msg) => ({ ok: true, result: msg.args.action === 'unlock' ? { secret: '1234' } : null }),
+    });
+    const told = () => sent.map((m) => m.args).filter((a) => a.action !== 'unlock');
+    // Somebody else's PIN (no mark), and a typed one that was wrong: nothing.
+    await pinAnswered('9999', {}, host);
+    await pinAnswered('9999', { code: 'pin_wrong' }, host);
+    expect(told()).toEqual([]);
+    await pinAnswered('2468', { ownPin: 'mark-1' }, host);
+    expect(told()).toEqual([{ action: 'offer', secret: '2468', mark: 'mark-1' }]);
+    // The kept one: right is nothing new, locked out is not the PIN's fault, wrong is the end of it.
+    await unlockPin('x', host);
+    await pinAnswered('1234', { ownPin: 'mark-1' }, host);
+    await unlockPin('x', host);
+    await pinAnswered('1234', { code: 'pin_locked' }, host);
+    expect(told()).toHaveLength(1);
+    await unlockPin('x', host);
+    await pinAnswered('1234', { code: 'pin_wrong' }, host);
+    expect(told().at(-1)).toEqual({ action: 'forget' });
   });
 
   it('turns a picked photo into a File', async () => {

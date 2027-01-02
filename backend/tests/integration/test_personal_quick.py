@@ -349,3 +349,43 @@ def test_household_names_who_is_home_and_what_is_open() -> None:
 
     kid = asyncio.run(quick.household(KidCtx(), Panel()))
     assert "open" not in kid, "a Kid's phone is not told which doors are open"
+
+
+def test_a_photo_goes_to_the_rooms_and_screens_the_app_was_offered(
+    admin_client: AdminClient, tmp_path, monkeypatch
+) -> None:
+    """Send a photo from the iPhone app (#400): the rooms it may name are those
+    with a screen on offer, and the share route takes them by the same id."""
+    import io
+
+    from PIL import Image
+
+    monkeypatch.setenv("HOMEFRAME_TV_DATA", str(tmp_path / "tv"))
+    token = _token(admin_client)
+    wall = admin_client.post("/api/panels", json={"id": "kitchen-wall", "name": "Kitchen wall"})
+    assert wall.status_code == 201, wall.text
+    room = admin_client.put("/api/rooms/kitchen", json={"id": "kitchen", "name": "Kitchen"})
+    assert room.status_code == 200, room.text
+    assert admin_client.patch("/api/panels/kitchen-wall",
+                              json={"room_id": "kitchen"}).status_code == 200
+    picture = io.BytesIO()
+    Image.new("RGB", (64, 48), "navy").save(picture, "JPEG")
+    headers = {"X-Panel-Token": token}
+    with without_session(admin_client) as raw:
+        offered = raw.get("/api/agent/personal/quick", headers=headers).json()
+        assert [s["id"] for s in offered["screens"]] == ["kitchen-wall"]
+        assert [(r["id"], r["name"]) for r in offered["photo_rooms"]] == [("kitchen", "Kitchen")]
+
+        def send(target: str) -> Any:
+            return raw.post(
+                "/api/agent/personal/share", headers=headers,
+                data={"to": "show", "target": target, "seconds": "60", "note": "Look",
+                      "client_id": "one-photo-once"},
+                files={"file": ("photo.jpg", picture.getvalue(), "image/jpeg")})
+
+        sent = send("room:kitchen")
+        assert sent.status_code == 200, sent.text
+        assert sent.json()["walls"] == ["kitchen-wall"]
+        assert send("room:kitchen").json()["again"] is True, "a second try shows nothing twice"
+        # Without the app's key there is nothing to send with.
+        assert raw.post("/api/agent/personal/share", data={"to": "show"}).status_code == 401

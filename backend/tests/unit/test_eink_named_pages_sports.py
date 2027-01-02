@@ -16,6 +16,7 @@ from homeframe.eink.data import Gathered, named_lists, states_from, tile_lines
 from homeframe.eink.face import NamedList, State, sample_face
 from homeframe.eink.refresh import Presence
 from homeframe.eink.render import Spec, render, render_paged
+from homeframe.esp import slots
 from homeframe.esp import state as esp_state
 from homeframe.esp.config import Spec as EspSpec
 from homeframe.esp.config import config_yaml, layout_for
@@ -208,12 +209,19 @@ def _ids(node) -> set[str]:
 
 def test_a_board_with_a_sports_tile_gets_the_games_line_on_its_screen() -> None:
     with_line, without = _esp(True), _esp(False)
+    # Every screen has the line; whether this one leaves room for it is data (#398).
     assert "sports_label" in _ids(with_line["lvgl"]["pages"][0])
-    assert "sports_label" not in _ids(without["lvgl"]["pages"][0])
+    assert "sports_label" in _ids(without["lvgl"]["pages"][0])
+    assert _document(sports=True)["moment"] is True and _document()["moment"] is False
     fetch = str(next(s for s in with_line["script"] if s["id"] == "fetch_state"))
     assert "id(sports_text) = root[" in fetch
     assert "sports_text" in {g["id"] for g in with_line["globals"]}
-    assert "sports_text" not in {g["id"] for g in without["globals"]}
+
+
+def _document(**line) -> dict:
+    return slots.document(slots.drawn(EspSpec(
+        id="kitchen-remote", name="Kitchen remote", model="guition_4848s040",
+        server="http://192.0.2.10:8080", room="Kitchen", controls=FULL, **line)))
 
 
 @pytest.mark.parametrize("size", [(480, 480), (480, 800), (320, 240), (800, 480)])
@@ -250,11 +258,7 @@ async def test_the_air_takes_the_line_of_the_moment_on_a_screen_without_a_game(
 ) -> None:
     """#371: with the air on, a screen gets the line under the weather even
     without a Sports tile; the game comes first, the air while none is on."""
-    air_only = yaml.load(config_yaml(EspSpec(  # noqa: S506 - a SafeLoader subclass
-        id="kitchen-remote", name="Kitchen remote", model="guition_4848s040",
-        server="http://192.0.2.10:8080", room="Kitchen", controls=FULL, air=True)), Loader=_Loader)
-    assert "sports_label" in _ids(air_only["lvgl"]["pages"][0])
-    assert "sports_text" in {g["id"] for g in air_only["globals"]}
+    assert _document(air=True)["moment"] is True
     assert config_yaml(EspSpec(id="k", name="K", model="guition_4848s040",
                                server="http://192.0.2.10:8080", air=True, sports=True)) == \
         config_yaml(EspSpec(id="k", name="K", model="guition_4848s040",
@@ -323,12 +327,7 @@ async def test_the_lines_of_the_moment_go_game_door_air_then_the_days_packages(
 
 
 def test_packages_give_a_screen_the_line_with_no_game_or_air() -> None:
-    only = yaml.load(config_yaml(EspSpec(  # noqa: S506 - a SafeLoader subclass
-        id="kitchen-remote", name="Kitchen remote", model="guition_4848s040",
-        server="http://192.0.2.10:8080", room="Kitchen", controls=FULL, packages=True)),
-        Loader=_Loader)
-    assert "sports_label" in _ids(only["lvgl"]["pages"][0])
-    assert "sports_text" in {g["id"] for g in only["globals"]}
+    assert _document(packages=True)["moment"] is True
     assert config_yaml(EspSpec(id="k", name="K", model="guition_4848s040",
                                server="http://192.0.2.10:8080", packages=True, air=True)) == \
         config_yaml(EspSpec(id="k", name="K", model="guition_4848s040",

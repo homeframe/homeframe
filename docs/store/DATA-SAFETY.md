@@ -42,6 +42,7 @@ files, calendar, contacts, web browsing.
 
 | Category → type | Required? | What it is |
 | --- | --- | --- |
+| Photos and videos → Photos | **Optional** | A photo the person chooses, takes or shares to show on their screens or put in the household inbox, only when they tap Send, only to the user's server. To a screen it goes without its location or time |
 | Photos and videos → Videos | **Optional** | The camera stream, only when the user turns it on, only to the address they set (their NVR or server), only in the mode they choose |
 | Audio → Voice or sound recordings | **Optional** | After the wake word, speech goes to the user's Home Assistant (voice assistant); intercom calls go to the user's server. The wake word itself is heard on the tablet. Mark **processed ephemerally: yes** for the voice assistant (streamed, not stored by the app) |
 | App activity → App interactions | Required | Touches (so the screen's idle timer agrees), screen on/off, which app is in front |

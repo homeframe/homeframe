@@ -16,6 +16,12 @@ class CameraUrlsTest {
         assertEquals("http://nvr.example:5000/api/events?limit=60", CameraUrls.events("http://nvr.example:5000/api", 60))
     }
 
+    @Test fun everyAskIsAnAddressOfItsOwnSoNoProxyAnswersWithAnOldFrame() {
+        val still = CameraUrls.snapshot("http://nvr.example:5000/api", "porch", 480)!!
+        assertEquals("http://nvr.example:5000/api/porch/latest.webp?h=480&_=1000", CameraUrls.fresh(still, 1000))
+        assertEquals("http://nvr.example:5000/a.webp?_=2000", CameraUrls.fresh("http://nvr.example:5000/a.webp", 2000))
+    }
+
     @Test fun noAddressMeansNoCameraConnectionNotAGuess() {
         assertNull(CameraUrls.snapshot("", "porch", 480))
         assertNull(CameraUrls.snapshot("  ", "porch", 480))

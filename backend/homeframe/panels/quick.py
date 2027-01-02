@@ -322,6 +322,27 @@ def screens(ctx: Any) -> list[dict[str, Any]]:
     return out[:SCREENS_MAX]
 
 
+def photo_rooms(ctx: Any, offered: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The rooms a photo can be sent to (#400): those with a screen that is
+    offered (`screens`), as `POST /api/agent/personal/share` takes them (`room:<id>`)."""
+    from homeframe.pictures import send
+
+    if not offered:
+        return []
+    ids = {screen["id"] for screen in offered}
+    try:
+        listed = send.targets(ctx)
+    except Exception:  # noqa: BLE001 - the screens are offered without their rooms
+        log.exception("quick_photo_rooms_failed")
+        return []
+    held = {s["room"] for s in listed.get("screens") or [] if s["id"] in ids}
+    return [
+        {"id": room["id"], "name": room["name"], "night": bool(room.get("night"))}
+        for room in listed.get("rooms") or []
+        if room["id"] in held
+    ]
+
+
 async def choices(ctx: Any, panel: Any) -> dict[str, Any]:
     """What Quick add and Share offer this person, with the smart defaults."""
     account = _owner(ctx, panel)
@@ -335,6 +356,7 @@ async def choices(ctx: Any, panel: Any) -> dict[str, Any]:
     meals = _meals(ctx) and not ended and "guest" not in _profiles(policies)
     from homeframe.mealie.mealplan import SLOTS
 
+    offered = [] if ended else screens(ctx)
     return {
         "person": account.name,
         "calendars": calendars,
@@ -346,7 +368,8 @@ async def choices(ctx: Any, panel: Any) -> dict[str, Any]:
         "meals": meals,
         "slots": list(SLOTS[:4]),
         "slot": DEFAULT_SLOT,
-        "screens": [] if ended else screens(ctx),
+        "screens": offered,
+        "photo_rooms": photo_rooms(ctx, offered),
         "inbox": not ended,
         "show_seconds": {"short": 60, "long": _show_long()},
         "message": _message_choices(ctx, account, policies),

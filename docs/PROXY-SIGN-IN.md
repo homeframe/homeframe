@@ -193,7 +193,7 @@ ways through:
        - "^/api/messages/[a-f0-9]{12}/seen$"
        - "^/api/messages/[a-f0-9]{12}/opened"
        - "^/api/agent/app-update(/apk)?$"
-       - "^/api/agent/personal/(quick|do|share)$"
+       - "^/api/agent/personal/(quick|do|share|favorite)$"
      policy: "bypass"
    ```
 

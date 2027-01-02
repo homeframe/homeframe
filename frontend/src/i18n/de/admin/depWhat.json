@@ -49,6 +49,7 @@
   "admin.depWhat.hdhomerun": "Ein Netzwerk-TV-Tuner von SiliconDust, der kostenlose Antennenkanäle auf jedes Gerät in deinem Heimnetz bringt.",
   "admin.depWhat.immich": "Eine selbst gehostete Fotomediathek, wie Google Fotos auf deinem eigenen Server.",
   "admin.depWhat.synology_photos": "Die Foto-App auf einem Synology-NAS, mit einem persönlichen Bereich für jedes Konto und einem geteilten Bereich für die Familie.",
+  "admin.depWhat.samsung_frame_tv": "Ein Samsung-Fernseher, der wie ein Bild an der Wand hängt und im Art Mode Kunst zeigt, wenn niemand fernsieht.",
   "admin.depWhat.mealie": "Ein selbst gehosteter Rezeptmanager und Essensplaner.",
   "admin.depWhat.kroger": "Dein eigenes Kroger-Konto (und die Läden, die Kroger unter anderen Namen betreibt), erreicht über eine kostenlose eigene Kroger-Entwickler-App.",
   "admin.depWhat.watch_targets": "Für einen TV ohne die Homeframe-App die Kette, die einen Titel darauf startet – die Aktivität des Fernbedienungs-Hubs, die App, dann der Plex-Player –, einmal geschrieben gegen deine eigenen Home-Assistant-Entitäten.",

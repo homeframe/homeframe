@@ -34,6 +34,7 @@ function remote(overrides: Partial<EspScreen> = {}): EspScreen {
     id: 'kitchen-remote', name: 'Kitchen remote', kind: 'esp', model: 'guition_4848s040',
     model_name: BOARDS[0]!.name, width: 480, height: 480, room_id: 'kitchen', board_id: null, locale: null, rotation: 0,
     has_key: true, last_seen: new Date().toISOString(), firmware: 'ESPHome 2026.12.2', rssi: -58,
+    light_day: 85, light_idle: 35, light_night: 15, idle_seconds: 30, config: 'current', needs_install: [],
     ...overrides,
   };
 }
@@ -125,19 +126,42 @@ describe('Screens → Small touchscreens', () => {
     expect(await screen.findByRole('heading', { name: /its config/ })).toBeTruthy();
   });
 
-  it('changes its room and language afterwards, and says to install the config again', async () => {
+  it('changes its settings on a running screen, and says which one needs an install', async () => {
     mocks.listRooms.mockResolvedValue({ rooms: [...ROOMS, { id: 'den', name: 'Den', occupancy_sources: [] }] });
     page();
     const row = await screen.findByRole('listitem', { name: 'Kitchen remote' });
     fireEvent.click(within(row).getByRole('button', { name: 'Settings' }));
     const group = within(row).getByRole('group', { name: 'Kitchen remote settings' });
-    // Said before saving: the buttons are part of the config.
-    expect(within(group).getByText(/download the config again and install it from ESPHome/)).toBeTruthy();
+    // Said before saving: what the screen takes by itself, and what it does not.
+    expect(within(group).getByText(/within a minute, with no new install/)).toBeTruthy();
+    expect(within(group).getByText(/connector at the top\. Needs the config installed again/)).toBeTruthy();
+    expect(row.querySelector('[data-esp-needs]')).toBeNull();
     fireEvent.change(within(group).getByLabelText('Room'), { target: { value: 'den' } });
     fireEvent.change(within(group).getByLabelText('Language on this screen'), { target: { value: 'en-GB' } });
+    fireEvent.change(within(group).getByLabelText('Brightness in use'), { target: { value: '60' } });
+    fireEvent.change(within(group).getByLabelText(/^Rests after/), { target: { value: '120' } });
     fireEvent.click(within(group).getByRole('button', { name: 'Save settings' }));
-    await waitFor(() => expect(mocks.patchEspScreen).toHaveBeenCalledWith('kitchen-remote', { room_id: 'den', locale: 'en-GB', rotation: 0 }));
+    await waitFor(() => expect(mocks.patchEspScreen).toHaveBeenCalledWith('kitchen-remote', {
+      room_id: 'den', locale: 'en-GB', rotation: 0, light_day: 60, light_idle: 35, light_night: 15, idle_seconds: 120,
+    }));
+    expect(await within(row).findByText('Saved. The screen has it within a minute.')).toBeTruthy();
+    mocks.patchEspScreen.mockResolvedValue({ screen: remote({ rotation: 180, needs_install: ['mounted'] }) });
+    fireEvent.change(within(group).getByLabelText('Mounted'), { target: { value: '180' } });
+    fireEvent.click(within(group).getByRole('button', { name: 'Save settings' }));
     expect((await within(row).findByText(/Now download the config again/)).textContent).toContain('ESPHome');
+  });
+
+  it('says when a screen runs an older config, and why a config has to be installed again', async () => {
+    page({ ...LISTING, screens: [
+      remote({ config: 'older', needs_install: ['old'] }),
+      remote({ id: 'den', name: 'Den remote', needs_install: ['mounted', 'letters'] }),
+    ] });
+    const old = await screen.findByRole('listitem', { name: 'Kitchen remote' });
+    expect(old.querySelector('[data-esp-needs]')?.textContent).toMatch(/Install its config again from ESPHome\. It runs an older config/);
+    fireEvent.click(within(old).getByRole('button', { name: 'Settings' }));
+    expect(within(old).getByText(/takes changes only when you download the config/)).toBeTruthy();
+    const den = screen.getByRole('listitem', { name: 'Den remote' });
+    expect(den.querySelector('[data-esp-needs]')?.textContent).toMatch(/mounted has changed\..*Chinese, Japanese or Korean/);
   });
 
   it('says a failure where it happened', async () => {

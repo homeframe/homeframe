@@ -303,4 +303,31 @@ class QuickTest {
         assertEquals("/api/media/youtube/queue", queue)
         assertEquals("""{"url":"$video","screen":"den","last":true}""", last.toString())
     }
+
+    @Test fun `a photo may go everywhere, to a room or to one screen (#400)`() {
+        val said = QuickChoices.from(Json.parseToJsonElement("""{
+            "screens":[{"id":"kitchen-wall","name":"Kitchen wall","room":"Kitchen","online":true},{"id":"tv:den","name":"Den TV","online":false,"night":true}],
+            "photo_rooms":[{"id":"kitchen","name":"Kitchen","night":false}]}""").jsonObject)
+        val targets = said.photoTargets("Everywhere") { "$it, every screen" }
+        assertEquals(listOf("everywhere", "room:kitchen", "screen:kitchen-wall", "screen:tv:den"), targets.map { it.id })
+        assertEquals("Kitchen, every screen", targets[1].name)
+        assertTrue(targets[3].night && !targets[3].online)
+        // An older server names no rooms; no screens is nowhere to send to, not "everywhere".
+        assertEquals(emptyList<Choice>(), QuickChoices().photoTargets("Everywhere") { it })
+    }
+
+    @Test fun `a photo is sent no larger than it is or than 2048`() {
+        assertEquals(2048 to 1536, PhotoSize.fit(8064, 6048))
+        assertEquals(1536 to 2048, PhotoSize.fit(3024, 4032))
+        assertEquals(640 to 480, PhotoSize.fit(640, 480))
+        assertEquals(2048 to 1, PhotoSize.fit(30000, 2))
+    }
+
+    @Test fun `a photo's form, and what came of it`() {
+        assertEquals(mapOf("to" to "show", "target" to "room:kitchen", "seconds" to "60", "note" to "Look", "client_id" to "abc"),
+            PhotoSent.fields("room:kitchen", 60, " Look ", "abc"))
+        assertEquals(PhotoSent(2, listOf("Bedroom")),
+            PhotoSent.from(Json.parseToJsonElement("""{"ok":true,"shown":2,"held":["Bedroom"]}""").jsonObject))
+        assertEquals(PhotoSent(0, emptyList()), PhotoSent.from(null))
+    }
 }

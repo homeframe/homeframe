@@ -91,7 +91,7 @@ final class PersonalSyncTests: XCTestCase {
             LocalNote(messageId: "aaaaaaaaaaaa", title: "From Alex", body: "Text aaaaaaaaaaaa"),
             LocalNote(messageId: "bbbbbbbbbbbb", title: "Messages for you", body: "Text bbbbbbbbbbbb"),
         ])
-        XCTAssertEqual(server.calls(to: "/api/agent/personal")[0].query, "form=phone")
+        XCTAssertEqual(server.calls(to: "/api/agent/personal")[0].query, "form=phone&widgets=favorites")
         let again = await sync.poll()
         XCTAssertEqual(again, .answered(posted: 0))
         XCTAssertEqual(notifier.posted.count, 2)

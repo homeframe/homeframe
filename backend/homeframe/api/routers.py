@@ -31,6 +31,7 @@ NAMES: tuple[str, ...] = (
     "app_layout",
     "appearance",
     "arrange",
+    "art_tvs",
     "assistant_access",
     "basic",
     "board_proposals",
