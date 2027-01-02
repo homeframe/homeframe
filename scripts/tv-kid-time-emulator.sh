@@ -10,12 +10,14 @@
 #
 #   who      the picker and the PIN pad by D-pad and number keys; a family of eight
 #   ways     every way into an app, for each reason: tile, app button, system launcher,
-#            recents, a link, a notification, Live TV, Plex; then Back and Home
+#            recents, a link, Live TV's row, a wall; then Back and Home
+#   notice   the same by an app's notification
 #   settings the TV's Settings, and its clock set back a day, by a kid
 #   sound    a show that plays on behind Home, with and without a media session
 #   live     Live TV: time runs out mid-channel; the player goes, not only the picture
 #   warn     the heads-up over another app; without "Display over other apps"; without
-#            notifications either; what the admin is told
+#            notifications either; what the server is told
+#   blind    without "Usage access": time still counts and ends
 #   wake     asleep and awake; the same with the server away; the TV restarted
 #   ar       the picker and the PIN pad in Arabic
 #   away     the server stopped, then frozen, mid-show; the app killed; what it counted
@@ -74,7 +76,7 @@ fi
 for _ in $(seq 1 90); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$DEMO")" = healthy ] && break; sleep 2; done
 export DEMO EMU OUT ROOT
 rc=0
-bash tv-app/scripts/kid-time-steps.sh ${STEPS:-who ways settings sound live warn wake ar away long} || rc=$?
+bash tv-app/scripts/kid-time-steps.sh ${STEPS:-who ways notice settings sound live warn blind wake ar away long} || rc=$?
 docker exec -e ANDROID_SERIAL=emulator-5554 "$EMU" sh -c 'adb logcat -d >/out/logcat.txt 2>/dev/null' || true
 docker logs "$DEMO" >"$OUT/server.log" 2>&1 || true
 docker exec "$EMU" chown -R "$(id -u):$(id -g)" /out || true

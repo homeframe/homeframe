@@ -157,11 +157,15 @@ bring_back() {
 # A notification's own tap: posted by the show, opened through the PendingIntent it carries.
 notification() { a am start -n "$SHOW/.Show" --ez notify true >/dev/null; sleep 2; a am start -n "$SHOW/.Tap" >/dev/null; }
 
+step_notice() {
+  house apps robin; house give robin 0; sleep 2; pick Robin; stop_show; key HOME; sleep 1
+  way notification; locked "time up, by notification" "TV time is up for today, Robin"
+}
 step_ways() {
   local w
   house config "{\"favorites\": [{\"package\": \"$SHOW\", \"icon\": \"glyph\"}], \"live_tv\": true}"
   house apps robin; house give robin 0; sleep 2; pick Robin
-  for w in tile button launcher link recents notification; do
+  for w in tile button launcher link recents; do
     stop_show; key HOME; sleep 1; way "$w"; locked "time up, by $w" "TV time is up for today, Robin"
     [ "$w" != launcher ] || a pm disable-user --user 0 "$STOCK" >/dev/null
   done
@@ -246,6 +250,9 @@ step_warn() {   # (7 minutes: the heads-up is at 5, and comes again only after a
   house give robin 1; sleep 2; wait_for "TV time is up for today, Robin" 150; check "warn: without the permission, the end still goes home" $?
   a pm revoke "$PKG" android.permission.POST_NOTIFICATIONS; a appops set "$PKG" POST_NOTIFICATION ignore; sleep 2; restart_app; sleep 5
   house state | grep -q '"notifications": false'; check "warn: no notifications either: the server knows that too" $?
+  provision; stop_show
+}
+step_blind() {
   a appops set "$PKG" GET_USAGE_STATS ignore; sleep 1; restart_app; sleep 5
   house state | grep -q '"usage_access": false'; check "warn: no usage access: the server knows" $?
   house give robin 1; sleep 1; pick Robin; stop_show; show
