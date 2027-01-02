@@ -13,7 +13,7 @@ Skylight and Hearth are commercial wall displays for family calendars, chores an
 - **A family calendar.** A color for each person. It reads Google, Microsoft 365, iCloud, Nextcloud and other CalDAV calendars. See [Calendars](../help/calendars.md) and [Without Home Assistant](../help/without-home-assistant.md).
 - **Chores and rewards.** Kids' profiles, chores that take turns, and an adult approves points. See [Chores the house knows about](../help/chores.md).
 - **Lists, notes and countdowns.** A shopping list and a to-do list, a family note on every screen, and birthdays and trips as countdowns. See [Shopping and to-do lists](../help/todo-lists.md).
-- **Meals.** A meal plan and recipes, if you run [Mealie](../help/mealie.md). Homeframe has no meal planner of its own.
+- **Meals.** [A dish for each day](../help/home-meal-plan.md), or a meal plan with recipes if you run [Mealie](../help/mealie.md).
 - **Photos when nobody is using the screen.** Uploads, shared iCloud albums or [Immich](../help/immich.md).
 - **A morning brief** with the weather, events, countdowns and notes.
 - **Flyers and emails to events, with a review step.** Share a photo or forward an email to the [household inbox](../help/household-inbox.md), and Homeframe proposes events and list items. Nothing is added until someone approves it. It needs an AI service that you provide: Home Assistant's AI Task, or an AI server of your own.
@@ -41,6 +41,8 @@ You need a server, one screen and about ten minutes. You do not need Home Assist
 3. **Answer "I don't use it"** when the guided setup asks whether you use Home Assistant. Add your weather town and your calendars' links. The steps are in [Without Home Assistant](../STANDALONE.md).
 4. **Add a screen.** On any tablet, phone or laptop, open `http://<server>:8080/pair` in its browser. It shows a code. In the admin, go to Screens, then Add a screen, type the code and press **Pair**. The screen shows its board straight away. See [Add a screen](../ADD-A-SCREEN.md).
 
+Coming from a Skylight? [Moving from Skylight](../help/moving-from-skylight.md) says what to bring over and how.
+
 For a screen worth hanging on the wall, see [Hardware guide](../help/hardware-guide.md) and [Raspberry Pi wall screens](../help/raspberry-pi.md).
 
 ## What Homeframe does not do
@@ -48,6 +50,6 @@ For a screen worth hanging on the wall, see [Hardware guide](../help/hardware-gu
 - It does not sell or ship hardware.
 - It has no iPhone app yet.
 - Without Home Assistant, there are no lights, locks, sensors or alerts. Those need Home Assistant. See [Without Home Assistant](../STANDALONE.md).
-- Its meal plan needs Mealie, and reading flyers needs an AI service you provide.
+- It has no recipe book of its own (that needs Mealie), and reading flyers needs an AI service you provide.
 
 If you installed the add-on, use port 8095 (or the one the admin's home page shows) instead of 8080 in the addresses above.
