@@ -1279,6 +1279,474 @@
         }
       }
     },
+    "photo.caption": {
+      "comment": "Send a photo: the caption field's hint.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أضف تعليقًا (اختياري)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a caption (optional)"
+          }
+        }
+      }
+    },
+    "photo.choose": {
+      "comment": "Send a photo: opens the photo picker.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختيار صورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a photo"
+          }
+        }
+      }
+    },
+    "photo.chooseAnother": {
+      "comment": "Send a photo: a photo is chosen already.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختيار صورة أخرى"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another photo"
+          }
+        }
+      }
+    },
+    "photo.everywhere": {
+      "comment": "Send a photo: every screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كل الشاشات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everywhere"
+          }
+        }
+      }
+    },
+    "photo.failed": {
+      "comment": "Send a photo: refused with no reason given.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم يتم الإرسال. حاول مرة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn’t go through. Try again."
+          }
+        }
+      }
+    },
+    "photo.finding": {
+      "comment": "Send a photo: while the screens are fetched.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ البحث عن الشاشات…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding the screens…"
+          }
+        }
+      }
+    },
+    "photo.forMinute": {
+      "comment": "Send a photo: it leaves by itself after a minute.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لمدة دقيقة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For a minute"
+          }
+        }
+      }
+    },
+    "photo.held": {
+      "comment": "Send a photo: the screens left dark; %@ is their names.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ليس على %@: الوقت ليل هناك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not on %@: it’s night there."
+          }
+        }
+      }
+    },
+    "photo.howLong": {
+      "comment": "Send a photo: how long it stays on the screens, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المدة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How long"
+          }
+        }
+      }
+    },
+    "photo.night": {
+      "comment": "Send a photo: a screen in its night.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوقت ليل هناك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night there"
+          }
+        }
+      }
+    },
+    "photo.nightRoom": {
+      "comment": "Send a photo: a room or everywhere, with a screen in its night.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تبقى الشاشات في وقت الليل مطفأة. اختر شاشة بعينها لعرضها هناك على أي حال."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screens in their night stay dark. Pick one on its own to show it there anyway."
+          }
+        }
+      }
+    },
+    "photo.nightScreen": {
+      "comment": "Send a photo: a screen in its night was picked by itself.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الوقت ليل هناك. ستضيء الشاشة لأنك اخترتها."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s night there. It lights up because you picked it."
+          }
+        }
+      }
+    },
+    "photo.noScreens": {
+      "comment": "Send a photo: the house has no screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا توجد شاشات لعرضها عليها بعد."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No screens to show it on yet."
+          }
+        }
+      }
+    },
+    "photo.offline": {
+      "comment": "Send a photo: a screen that is not answering.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "غير متصلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "photo.on.many": {
+      "comment": "Send a photo: %lld screens show it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "على %lld شاشات."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On %lld screens."
+          }
+        }
+      }
+    },
+    "photo.on.none": {
+      "comment": "Send a photo: it was taken, and no screen is showing it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم تتمكن أي شاشة من عرضها الآن."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No screen could show it right now."
+          }
+        }
+      }
+    },
+    "photo.on.one": {
+      "comment": "Send a photo: one screen shows it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "على شاشة واحدة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On 1 screen."
+          }
+        }
+      }
+    },
+    "photo.preview": {
+      "comment": "Send a photo: the picture, for VoiceOver.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "الصورة التي ترسلها"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The photo you’re sending"
+          }
+        }
+      }
+    },
+    "photo.retry": {
+      "comment": "Send a photo: the server did not answer; ask again.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إعادة المحاولة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
+    "photo.room": {
+      "comment": "Send a photo: under a room's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كل شاشات الغرفة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every screen in the room"
+          }
+        }
+      }
+    },
+    "photo.send": {
+      "comment": "Send a photo: the button.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إرسال"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send"
+          }
+        }
+      }
+    },
+    "photo.take": {
+      "comment": "Send a photo: opens the camera.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التقاط صورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a photo"
+          }
+        }
+      }
+    },
+    "photo.title": {
+      "comment": "Send a photo: the sheet's title, and its row in Quick add.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إرسال صورة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send a photo"
+          }
+        }
+      }
+    },
+    "photo.to": {
+      "comment": "Send a photo: the heading over the screens.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إرسال إلى"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to"
+          }
+        }
+      }
+    },
+    "photo.unreadable": {
+      "comment": "Send a photo: the file is not a picture iOS can read.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذرت قراءة هذه الصورة. اختر صورة أخرى."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read that photo. Choose another."
+          }
+        }
+      }
+    },
+    "photo.untilDismissed": {
+      "comment": "Send a photo: it stays until someone taps it, ten minutes at most.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "حتى الإغلاق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until dismissed"
+          }
+        }
+      }
+    },
     "pin.field": {
       "comment": "The exit PIN field's label.",
       "extractionState": "manual",

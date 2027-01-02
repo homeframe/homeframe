@@ -12,11 +12,14 @@ enum PersonalSheet: Identifiable, Equatable {
     case quick(QuickKind?)
     /// The household inbox, this item first.
     case inbox(String?)
+    /// Send a photo to the screens (#400).
+    case photo
 
     var id: String {
         switch self {
         case .quick(let kind): return "quick-" + (kind?.rawValue ?? "")
         case .inbox(let item): return "inbox-" + (item ?? "")
+        case .photo: return "photo"
         }
     }
 }
@@ -229,11 +232,12 @@ final class PersonalRuntime: NSObject, ObservableObject {
 
     /// `homeframe://message/<id>`: a notification of Home Assistant's app or
     /// ntfy was tapped. The board is open; the message is seen.
-    /// `homeframe://quick` and `homeframe://inbox` open the app's own sheets.
+    /// `homeframe://quick`, `homeframe://inbox` and `homeframe://photo` open the app's own sheets.
     func open(_ url: URL) {
         switch PersonalLink.of(url) {
         case .quick(let kind): return show(.quick(kind))
         case .inbox(let item): return show(.inbox(item))
+        case .photo: return show(.photo)
         case nil: break
         }
         guard let id = MessageLink.id(url) else { return }
@@ -382,6 +386,8 @@ struct PersonalAppModifier: ViewModifier {
                                 InboxView(sync: sync, focus: item, close: { runtime.sheet = nil })
                             }
                             .navigationViewStyle(.stack)
+                        case .photo:
+                            SendPhotoSheet(sync: sync) { runtime.sheet = nil }
                         }
                     }
                 })

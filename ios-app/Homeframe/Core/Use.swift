@@ -112,7 +112,8 @@ enum AppBridge {
     /// house PIN is not here yet: it waits on the PIN screen's own work. `quickButton`
     /// hides or shows the + over the board, `quickAdd` opens its sheet (#411): app
     /// mode's tab bar is in the +'s corner, so the page offers quick add itself there.
-    static let capabilities = ["haptic", "share", "photo", "quickButton", "quickAdd"]
+    /// `sendPhoto` opens Send a photo (#400).
+    static let capabilities = ["haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto"]
 
     /// What `quickButton` asks: true to show the + over the board, false to hide it,
     /// nil for anything else (the + stays as it is).

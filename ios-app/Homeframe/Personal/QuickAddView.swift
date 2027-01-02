@@ -61,6 +61,13 @@ struct QuickAddView: View {
                     }
                     Section { details }
                 }
+                Section {
+                    // The same sheet, turned to a photo (#400).
+                    Button { PersonalRuntime.shared.show(.photo) } label: {
+                        Label(SharedL10n.photoTitle, systemImage: "camera")
+                    }
+                    .accessibilityIdentifier("quick-photo")
+                }
                 if let said {
                     Section {
                         Text(said)

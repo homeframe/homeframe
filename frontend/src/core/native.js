@@ -27,6 +27,7 @@
  *               unlock -> {secret}: a secret this app kept behind Face ID or a fingerprint
  *   quickButton {state: hidden|shown}                            the app's own floating + over the board
  *   quickAdd    {}                                               the app's quick add sheet
+ *   sendPhoto   {}                                               the app's Send a photo sheet
  *
  * Biometrics never stand in for a PIN (docs/PERMISSIONS.md): the app keeps
  * the PIN the person typed, behind their face or finger, and gives it back
@@ -200,6 +201,11 @@ export async function setQuickButton(shown, host = globalThis) {
 /** The app's quick add sheet; false where the app has none to open. */
 export async function openQuickAdd(host = globalThis) {
   return (await ask('quickAdd', {}, host)).ok;
+}
+
+/** The app's Send a photo sheet (the camera, the photo picker); false where the app has none. */
+export async function openSendPhoto(host = globalThis) {
+  return (await ask('sendPhoto', {}, host)).ok;
 }
 
 /**

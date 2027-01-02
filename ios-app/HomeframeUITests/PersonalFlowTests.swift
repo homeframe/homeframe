@@ -99,6 +99,78 @@ final class PersonalFlowTests: XCTestCase {
         shot("quick-3-closed")
     }
 
+    /// Send a photo (#400) from the app: `homeframe://photo` opens it, a photo
+    /// from the simulator's own library is picked, one screen (`HF_TARGET`, a
+    /// screen id) chosen, and the server says it is on.
+    func testSendAPhoto() {
+        app.launch()
+        XCTAssertTrue(app.buttons["quick-add"].waitForExistence(timeout: 20), "the board")
+        app.buttons["quick-add"].tap()
+        let row = app.buttons["quick-photo"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Send a photo, in Quick add")
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.tap()
+        let choose = app.buttons["photo-choose"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10), "the Send a photo sheet")
+        XCTAssertFalse(app.buttons["photo-take"].exists, "no camera in a simulator, so no button for it")
+        XCTAssertFalse(app.buttons["photo-send"].isEnabled, "nothing to send yet")
+        shot("photo-1-empty")
+        choose.tap()
+        let first = app.images.matching(NSPredicate(format: "label CONTAINS %@", "Photo")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 20), "iOS's photo picker")
+        shot("photo-2-picker")
+        // The picker runs in its own process, so its pictures are never "hittable".
+        first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.images["photo-preview"].waitForExistence(timeout: 20), "the photo, before sending")
+        sendThePhoto(in: app, as: "photo")
+    }
+
+    /// The same from Photos' own Share, through the share extension.
+    func testShareAPhotoFromPhotos() {
+        let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
+        photos.launch()
+        for name in ["Continue", "Not Now", "Get Started"] where photos.buttons[name].waitForExistence(timeout: 3) {
+            photos.buttons[name].tap()
+        }
+        let share = photos.buttons["Share"].firstMatch
+        // Photos reopens on the photo it was left at.
+        if !share.waitForExistence(timeout: 3) {
+            let first = photos.images.matching(NSPredicate(format: "label CONTAINS %@", "Photo")).firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 20), "the library")
+            first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "a photo's Share")
+        share.tap()
+        let homeframe = photos.cells["Homeframe"].firstMatch
+        XCTAssertTrue(homeframe.waitForExistence(timeout: 20), "Homeframe in the share sheet")
+        shot("share-1-sheet")
+        homeframe.tap()
+        XCTAssertTrue(photos.images["photo-preview"].waitForExistence(timeout: 20), "the shared photo")
+        sendThePhoto(in: photos, as: "share")
+    }
+
+    private func sendThePhoto(in host: XCUIApplication, as name: String) {
+        let caption = host.textFields["photo-caption"]
+        for _ in 0..<4 where !caption.isHittable { host.swipeUp() }
+        XCTAssertTrue(caption.waitForExistence(timeout: 20), "the server's screens")
+        caption.tap()
+        caption.typeText(said + "\n")
+        if let id = ProcessInfo.processInfo.environment["HF_TARGET"] {
+            let place = host.buttons["photo-to-screen:" + id]
+            for _ in 0..<8 where !(place.exists && place.isHittable) { host.swipeUp() }
+            XCTAssertTrue(place.exists, "the screen")
+            sleep(1)  // A tap on a list still moving only stops it.
+            place.tap()
+            XCTAssertTrue(place.isSelected, "the screen is chosen")
+        }
+        shot(name + "-3-ready")
+        host.buttons["photo-send"].tap()
+        let words = host.staticTexts["photo-said"]
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "what came of it")
+        XCTAssertTrue(words.label.hasPrefix("On ") || words.label.hasPrefix("No screen"), words.label)
+        shot(name + "-4-sent")
+    }
+
     /// The household inbox: its notification ("2 things from …", `HF_INBOX`)
     /// shows, a tap opens the inbox at that item, and the first proposal this
     /// person may approve is approved through the edit sheet (so a proposal

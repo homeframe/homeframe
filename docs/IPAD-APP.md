@@ -443,8 +443,28 @@ answers again; if the server then refuses it, a notification says so.
 `homeframe://quick` (or `/event`, `/task`, `/todo`, `/meal`) opens it from a
 Shortcut.
 
-Not yet: Share to Homeframe (the share sheet), which needs an extension of
-its own and a signed build to share its key.
+### Send a photo
+
+A photo from your phone onto the wall screens and TVs: everywhere, a room's
+screens or one screen, with a caption if you like, for a minute or until
+someone dismisses it (ten minutes at most). Three ways in:
+
+- **The board's menu → Send a photo**, or **Send a photo** in Quick add:
+  **Choose a photo** (iOS's own picker: the app sees only the photo you pick
+  and never asks for your library) or **Take a photo**.
+- **Share** in Photos or any other app, then **Homeframe**.
+- `homeframe://photo` from a Shortcut.
+
+The photo leaves the phone as a copy of at most 2048 pixels with nothing in it
+but the picture: where and when it was taken stay on the phone. The server
+decides the rest as it does for a phone's browser: a screen in its night stays
+dark unless you picked that one, and a guest whose time has ended is refused.
+It needs a connection (a photo to show "now" does not wait in the queue).
+
+Run in an iPhone 17 simulator (iOS 26.2) against the demo: a photo picked from
+the library in the app, and one shared from Photos, each sent to one chosen
+screen that had its board open ("On 1 screen."). The simulator has no camera,
+so **Take a photo** has never been tapped, and nothing ran on a real device.
 
 Run in the iOS simulator on iOS 16.0 and 26.2 against a demo server: the
 inbox's notification, the tap into the inbox, an approval; a list item from
@@ -539,7 +559,8 @@ gallery is empty), and any real device.
 
 ## Not yet
 
-Share to Homeframe, the "stop" word (the tablet stops a ringing timer or a
+Sharing a PDF, words or a photo to the household inbox from the share sheet,
+the "stop" word (the tablet stops a ringing timer or a
 reply when it hears "stop"; here a tap does), and a Home Assistant media
 player for a speaker whose voice assistant is off. The Android app has these.
 

@@ -41,6 +41,12 @@ final class PersonalSync {
         return PersonalClient(bases: bases, token: pairing.token, send: send)
     }
 
+    /// The calls Send a photo makes (#400): the same addresses, with time for a photo to go up.
+    func photoClient() -> PersonalClient? {
+        guard personal, let client = client() else { return nil }
+        return PersonalClient(bases: client.bases, token: client.token, send: SharedHTTP.upload)
+    }
+
     /// Tell the widgets what the app is and where its server is. Called at
     /// launch and whenever pairing, the use or the control's scene changes.
     func publishLink() {

@@ -130,6 +130,9 @@ struct BoardWebView: UIViewRepresentable {
             case "quickAdd":
                 PersonalRuntime.shared.show(.quick(nil))
                 done(true, nil, nil)
+            case "sendPhoto":
+                PersonalRuntime.shared.show(.photo)
+                done(true, nil, nil)
             case "photo":
                 guard picking == nil, let top = Self.top(of: view) else { return done(false, nil, "busy") }
                 var config = PHPickerConfiguration()

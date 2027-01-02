@@ -1,6 +1,6 @@
 import Foundation
 
-/// The words the widgets and the app both say, by id, with their US English
+/// The words the widgets, the share sheet and the app say, by id, with their US English
 /// (the Android app's own: tv-app/tablet res/values/strings.xml). Each target's
 /// String Catalog holds the same ids for translators.
 enum SharedL10n {
@@ -154,5 +154,112 @@ enum SharedL10n {
     /// The control was pressed and the scene did not run, with no reason given.
     static var controlFailed: String {
         String(localized: "control.failed", defaultValue: "That didn’t run.")
+    }
+
+    // MARK: Send a photo (#400)
+
+    /// Send a photo: the sheet's title, and its row in Quick add.
+    static var photoTitle: String {
+        String(localized: "photo.title", defaultValue: "Send a photo")
+    }
+    /// Send a photo: opens the photo picker.
+    static var photoChoose: String {
+        String(localized: "photo.choose", defaultValue: "Choose a photo")
+    }
+    /// Send a photo: a photo is chosen already.
+    static var photoChooseAnother: String {
+        String(localized: "photo.chooseAnother", defaultValue: "Choose another photo")
+    }
+    /// Send a photo: opens the camera.
+    static var photoTake: String {
+        String(localized: "photo.take", defaultValue: "Take a photo")
+    }
+    /// Send a photo: the picture, for VoiceOver.
+    static var photoPreview: String {
+        String(localized: "photo.preview", defaultValue: "The photo you’re sending")
+    }
+    /// Send a photo: the caption field's hint.
+    static var photoCaption: String {
+        String(localized: "photo.caption", defaultValue: "Add a caption (optional)")
+    }
+    /// Send a photo: the heading over the screens.
+    static var photoTo: String {
+        String(localized: "photo.to", defaultValue: "Send to")
+    }
+    /// Send a photo: every screen.
+    static var photoEverywhere: String {
+        String(localized: "photo.everywhere", defaultValue: "Everywhere")
+    }
+    /// Send a photo: under a room's name.
+    static var photoRoom: String {
+        String(localized: "photo.room", defaultValue: "Every screen in the room")
+    }
+    /// Send a photo: a screen that is not answering.
+    static var photoOffline: String {
+        String(localized: "photo.offline", defaultValue: "Offline")
+    }
+    /// Send a photo: a screen in its night.
+    static var photoNight: String {
+        String(localized: "photo.night", defaultValue: "Night there")
+    }
+    /// Send a photo: a screen in its night was picked by itself.
+    static var photoNightScreen: String {
+        String(localized: "photo.nightScreen", defaultValue: "It’s night there. It lights up because you picked it.")
+    }
+    /// Send a photo: a room or everywhere, with a screen in its night.
+    static var photoNightRoom: String {
+        String(localized: "photo.nightRoom", defaultValue: "Screens in their night stay dark. Pick one on its own to show it there anyway.")
+    }
+    /// Send a photo: how long it stays on the screens, for VoiceOver.
+    static var photoHowLong: String {
+        String(localized: "photo.howLong", defaultValue: "How long")
+    }
+    /// Send a photo: it leaves by itself after a minute.
+    static var photoForMinute: String {
+        String(localized: "photo.forMinute", defaultValue: "For a minute")
+    }
+    /// Send a photo: it stays until someone taps it, ten minutes at most.
+    static var photoUntilDismissed: String {
+        String(localized: "photo.untilDismissed", defaultValue: "Until dismissed")
+    }
+    /// Send a photo: the button.
+    static var photoSend: String {
+        String(localized: "photo.send", defaultValue: "Send")
+    }
+    /// Send a photo: while the screens are fetched.
+    static var photoFinding: String {
+        String(localized: "photo.finding", defaultValue: "Finding the screens…")
+    }
+    /// Send a photo: the server did not answer; ask again.
+    static var photoRetry: String {
+        String(localized: "photo.retry", defaultValue: "Try again")
+    }
+    /// Send a photo: the house has no screen.
+    static var photoNoScreens: String {
+        String(localized: "photo.noScreens", defaultValue: "No screens to show it on yet.")
+    }
+    /// Send a photo: the file is not a picture iOS can read.
+    static var photoUnreadable: String {
+        String(localized: "photo.unreadable", defaultValue: "Couldn’t read that photo. Choose another.")
+    }
+    /// Send a photo: one screen shows it.
+    static var photoOnOne: String {
+        String(localized: "photo.on.one", defaultValue: "On 1 screen.")
+    }
+    /// Send a photo: it was taken, and no screen is showing it.
+    static var photoNone: String {
+        String(localized: "photo.on.none", defaultValue: "No screen could show it right now.")
+    }
+    /// Send a photo: refused with no reason given.
+    static var photoFailed: String {
+        String(localized: "photo.failed", defaultValue: "That didn’t go through. Try again.")
+    }
+    /// Send a photo: %lld screens show it.
+    static func photoOn(_ count: Int) -> String {
+        String(format: String(localized: "photo.on.many", defaultValue: "On %lld screens."), count)
+    }
+    /// Send a photo: the screens left dark; %@ is their names.
+    static func photoHeld(_ names: String) -> String {
+        String(format: String(localized: "photo.held", defaultValue: "Not on %@: it’s night there."), names)
     }
 }
