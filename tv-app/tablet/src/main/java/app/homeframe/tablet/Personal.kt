@@ -135,6 +135,7 @@ object Personal {
         Prefs.use = UsePolicy.PERSONAL
         // Perhaps somebody else's now: a PIN kept before is not theirs.
         pinVault(ctx).forget()
+        PhoneWhere.forget()
         ctx.stopService(Intent(ctx, AgentService::class.java))
         AlarmScheduler.clear(ctx)
         Lockdown.release(ctx)
@@ -154,6 +155,8 @@ object Personal {
         HouseholdWidget.update(ctx)
         Favorites.clear(ctx)
         pinVault(ctx).forget()
+        // The server deletes its half as the use changes.
+        PhoneWhere.forget()
     }
 
     /**
@@ -169,14 +172,17 @@ object Personal {
         // The widgets on the home screen say what else to bring (#127).
         // The favorites always: the tiles, the shortcuts and Settings list them too (#400).
         val widgets = Quick.widgetsPlaced(ctx) + "favorites"
+        val whereTurn = PhoneWhere.turn()
+        var answered: AgentClient? = null
         // At home first on an open or a network change, else the address that answered last.
-        for (base in ServerChoice.order(Prefs.serverUrl, Prefs.publicUrl, Prefs.activeUrl, recheckLan)) {
+        for (base in ServerChoice.order(Prefs.serverUrl, Prefs.publicUrl, Prefs.activeUrl, recheckLan || PhoneWhere.wantsHomeFirst(ctx))) {
             // The home address answers at once when it answers at all.
             val c = client(base, connectSeconds = if (base == Prefs.serverUrl.trimEnd('/')) 4 else 10)
             val answer = c.personal(widgets)
             if (answer != null) {
                 said = PersonalState.from(answer)
                 raw = answer
+                answered = c
                 Prefs.activeUrl = base
                 break
             }
@@ -199,6 +205,12 @@ object Personal {
             """{"title":${quote(it.title)},"start_ms":${it.startMs},"all_day":${it.allDay},"location":${quote(it.location)}}"""
         }.orEmpty()
         NextEventWidget.update(ctx)
+        // Home or away, by which address answered (#400): the widget is asked for again when that changed.
+        answered?.let { c ->
+            if (PhoneWhere.afterPoll(ctx, c, Prefs.activeUrl, raw, whereTurn) && "household" in widgets) {
+                raw = c.personal(widgets) ?: raw
+            }
+        }
         raw?.let { Quick.fromPoll(ctx, it); Favorites.take(ctx, it); InboxNotify.fromPoll(ctx, it) }
         return said
     }
@@ -412,7 +424,7 @@ class PersonalActivity : Activity() {
                 quick?.visibility = View.VISIBLE
             }
             override fun onPageFinished(view: WebView, url: String?) {
-                if (!failed) { backoff.reset(); waiting.visibility = View.GONE }
+                if (!failed) { backoff.reset(); waiting.visibility = View.GONE; tellWhere() }
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) { failed = true; retryLater() }
@@ -476,7 +488,7 @@ class PersonalActivity : Activity() {
         scope.launch {
             Personal.poll(this@PersonalActivity, recheckLan = true)
             if (Prefs.use == UsePolicy.ROOM) { toRoom(); return@launch }
-            if (web != null && Personal.currentUrl() != loadedFrom) load()
+            if (web != null && Personal.currentUrl() != loadedFrom) load() else tellWhere()
             // Quick add opens with what is current, and anything queued goes now (#127).
             launch(Dispatchers.IO) { runCatching { Quick.refreshChoices(applicationContext); Outbox.flush(applicationContext) } }
             if (Prefs.signInNeeded && web != null) {
@@ -487,6 +499,13 @@ class PersonalActivity : Activity() {
                 }
             }
         }
+    }
+
+    /** The board's page opens on the tab for home or away (#400): only the server's own page is told. */
+    private fun tellWhere() {
+        val w = web ?: return
+        val script = WherePolicy.script(Prefs.whereOn, Prefs.whereSaid) ?: return
+        if (AppBridge.maySettings(Prefs.use, w.url, Personal.servers())) w.evaluateJavascript(script, null)
     }
 
     /** A network change (Wi-Fi at home, mobile data out) is a moment to look again. */
@@ -676,6 +695,7 @@ class PersonalSettingsActivity : Activity() {
             render()
             // The app's own update (#111): the direct build's; the Play build's does nothing.
             SelfUpdate.resumed(this)
+            if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) scope.launch { if (PhoneWhere.ask()) refresh() }
         }
     }
 
@@ -753,7 +773,7 @@ class PersonalSettingsActivity : Activity() {
         box.addView(text(if (tile != null) getString(R.string.settings_tile_runs, tile) else getString(R.string.settings_tile_detail), 15f))
         if (Prefs.provisioned) box.addView(button(getString(if (tile != null) R.string.settings_tile_another else R.string.settings_tile_choose)) { chooseTile() })
 
-        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); pinSection(box) }
+        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); whereSection(box); pinSection(box) }
 
         box.addView(heading(getString(R.string.settings_notifications)))
         box.addView(text(getString(if (Personal.mayNotify(this)) R.string.settings_notifications_on else R.string.settings_notifications_off), 15f))
@@ -775,6 +795,15 @@ class PersonalSettingsActivity : Activity() {
     private fun say(t: String, ok: Boolean = true) {
         note.text = t
         note.setTextColor(if (ok) Color.rgb(0x81, 0xC9, 0x95) else Color.rgb(0xF2, 0x8B, 0x82))
+    }
+
+    /** Home or away from this phone, turned on or off here by its person (#400). */
+    internal fun whereTurn(on: Boolean) {
+        scope.launch {
+            if (on) PhoneWhere.turnOn(applicationContext)?.let { say(it.ifBlank { getString(R.string.settings_unreachable) }, ok = false) }
+            else PhoneWhere.turnOff()
+            refresh()
+        }
     }
 
     private fun confirmRoom() {
@@ -832,6 +861,7 @@ class PersonalSettingsActivity : Activity() {
             .setMessage(R.string.settings_unpair_message)
             .setPositiveButton(R.string.settings_unpair) { _, _ ->
                 PersonalJob.cancel(this)
+                PhoneWhere.unpaired()
                 Prefs.forgetPairing()
                 Prefs.use = ""
                 Prefs.tileEntity = ""; Prefs.tileName = ""

@@ -388,12 +388,14 @@ data class PetMeal(val fed: Boolean, val last: Feeding?, val next: String?, val 
 }
 
 /** Who is home, what is open, for the household widget. */
-data class Household(val home: List<String>, val away: List<String>, val open: List<String>?, val openCount: Int) {
+data class Household(val home: List<String>, val away: List<String>, val open: List<String>?, val openCount: Int, val unsure: Boolean = false) {
     companion object {
         fun from(o: JsonObject?): Household? {
             o ?: return null
             fun names(key: String) = (o[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }
-            return Household(names("home").orEmpty(), names("away").orEmpty(), names("open"), o.num("open_count")?.toInt() ?: names("open")?.size ?: 0)
+            return Household(names("home").orEmpty(), names("away").orEmpty(), names("open"), o.num("open_count")?.toInt() ?: names("open")?.size ?: 0,
+                // Somebody of the house is not known to be home or away (#400).
+                unsure = (o["unsure"] as? JsonPrimitive)?.content == "true")
         }
     }
 }

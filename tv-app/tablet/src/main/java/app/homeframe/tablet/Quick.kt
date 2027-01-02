@@ -1455,6 +1455,9 @@ class HouseholdWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.household_home, when {
                 !personal -> ctx.getString(R.string.widget_setup)
                 house == null -> ctx.getString(R.string.widget_setup)
+                // Somebody isn't known to be home or away (#400): no "Nobody's home".
+                house.home.isEmpty() && house.unsure -> if (house.away.isEmpty()) ctx.getString(R.string.household_unknown)
+                    else ctx.getString(R.string.household_out, house.away.joinToString(", "))
                 house.home.isEmpty() -> ctx.getString(R.string.household_nobody)
                 else -> ctx.getString(R.string.household_home, house.home.joinToString(", "))
             })
