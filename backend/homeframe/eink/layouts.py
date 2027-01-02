@@ -795,7 +795,8 @@ def _place_photo(c: Canvas, photo: Photo, box: tuple[int, int, int, int]) -> Non
 
 
 def _photo_words(c: Canvas, face: Face, box: Box, s: float) -> None:
-    """Under a photo: the day, the date and the weather, then what is next."""
+    """Under a photo: the day, the date and the weather, then what is next, then
+    the family's note, whose row is kept: a late event goes before it does."""
     top = _slim_header_plain(c, face, box, s)
     f, bold = font("regular", round(21 * s * ts())), font("bold", round(20 * s * ts()))
     row_h = round(31 * s * ts())
@@ -804,15 +805,13 @@ def _photo_words(c: Canvas, face: Face, box: Box, s: float) -> None:
         if y + 28 * s <= box.bottom:
             _day_line(c, kind, text, box.x, y + round(3 * s), box.w, s)
             y += round(30 * s)
-    y = _event_rows(c, face.events[:1], Box(box.x, y, box.w, min(box.bottom, y + row_h)), bold, f,
-                    row_h, s)
+    kept = row_h if face.note else 0
+    y = _event_rows(c, face.events, Box(box.x, y, box.w, box.bottom - kept), bold, f, row_h, s)
     if face.note and y + row_h <= box.bottom:
         lead = say("note")
         c.text((box.x, y + row_h / 2), lead, bold, anchor="lm")
         at = round(length(lead, bold) + 12 * s)
         c.text((box.x + at, y + row_h / 2), fit(face.note, f, box.w - at), f, anchor="lm")
-        y += row_h
-    _event_rows(c, face.events[1:], Box(box.x, y, box.w, box.bottom), bold, f, row_h, s)
     if not face.events and not face.note and y + row_h <= box.bottom:
         c.text((box.x, y + row_h / 2), fit(_nothing(face), f, box.w), f, anchor="lm")
 
@@ -871,7 +870,7 @@ def _photo(c: Canvas, face: Face, tall: bool) -> None:
     # photo has the rest.
     rows = (1 if _day_lines(face) else 0) + (1 if face.note else 0) + max(1, len(face.events))
     words_h = round((66 + 31 * ts() * min(6 if tall else 3, rows)) * s)
-    photo_h = max(round(h * 0.4), bottom - words_h - round(12 * s))
+    photo_h = max(round(h * 0.36), bottom - words_h - round(12 * s))
     _place_photo(c, photo, (0, top, w - 1, photo_h - 1))
     if face.alerts:
         # Over the photo, in its own black band: news goes first.

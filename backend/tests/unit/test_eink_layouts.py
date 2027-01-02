@@ -160,6 +160,24 @@ def test_a_low_battery_is_said_in_every_layout(layout: str, shape: str, placed) 
     assert "9%" in _said(placed)
 
 
+@pytest.mark.parametrize("big", [False, True])
+@pytest.mark.parametrize("levels", [2, 16])
+@pytest.mark.parametrize("size", [(800, 480), (480, 800), (1872, 1404), (1404, 1872)])
+def test_under_a_photo_the_note_comes_after_the_events_and_is_never_dropped(
+    size: tuple[int, int], levels: int, big: bool, placed
+) -> None:
+    """However many events there are, and a line for the day above them."""
+    usual = FACES["usual"]
+    busy = replace(usual, events=[Event("Today 3:30 pm", f"Thing {at}") for at in range(12)])
+    for face in (usual, busy, replace(FACES["full"], locale="en-US")):
+        placed.clear()
+        render(face, Spec(*size, levels), layout="photo", large_text=big)
+        tops = {said: box[1] for said, box in placed}
+        whens = [box[1] for said, box in placed if said in {e.when for e in face.events}]
+        assert "Note" in tops, tops
+        assert whens and max(whens) < tops["Note"]
+
+
 @pytest.mark.parametrize("shape", list(SHAPES))
 @pytest.mark.parametrize("layout", LAYOUTS)
 def test_a_guests_room_shows_nothing_of_the_households(layout: str, shape: str, placed) -> None:
