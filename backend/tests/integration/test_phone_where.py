@@ -91,8 +91,7 @@ def test_only_the_word_is_taken_and_only_the_last_one_is_kept(
     assert {k: v for k, v in record.items() if k not in ("id", "schema_version", "revision")} == {
         "panel_id": "sams-phone", "state": "home"}
     # That it was turned on is in the activity log; where they are never is.
-    entries = [e for e in admin_client.get("/api/audit?limit=200").json()["entries"]
-               if e.get("target") == "sams-phone" and "where" in str(e)]
+    entries = [e for e in app.state.ctx.audit.tail(500) if "where" in str(e.get("action"))]
     assert [(e["action"], e["detail"]) for e in entries] == [("panel.where", {"on": True})]
 
 
@@ -266,13 +265,13 @@ def test_it_never_opens_unlocks_disarms_or_skips_a_pin(
     admin_client: AdminClient, app, phone: dict[str, str], ha: MockHA  # noqa: F811
 ) -> None:
     ctx = app.state.ctx
-    _board(admin_client, "sams-away")
-    assert admin_client.patch("/api/users/sam", json={
-        "away_dashboard_id": "sams-away"}).status_code == 200
     # Nothing but the phone says where Sam is.
     ha.state.states["person.sam"] = {"entity_id": "person.sam", "state": "unknown",
                                      "attributes": {}}
     ctx._quick_states = None
+    _board(admin_client, "sams-away")
+    assert admin_client.patch("/api/users/sam", json={
+        "away_dashboard_id": "sams-away"}).status_code == 200
     heard: list[Any] = []
     ctx.states.listen(heard.append)
     with without_session(admin_client) as raw:
