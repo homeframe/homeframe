@@ -12,6 +12,8 @@ final class PersonalSync {
     private let files: SharedFiles
     private let notifier: Notifying
     private let send: HTTPSend
+    /// For a shared file waiting in the queue; the tests' own server else.
+    var upload: HTTPSend = SharedHTTP.upload
     private let form: String
     /// Ask the widgets (and the control) to draw themselves again.
     var reloadWidgets: () -> Void = {}
@@ -116,7 +118,7 @@ final class PersonalSync {
     /// The queue of what waits to be sent (Shared/Outbox.swift), over this app's addresses.
     var outbox: Outbox {
         let store = store
-        return Outbox(files: files, token: { store.load()?.token }, send: send, bases: {
+        return Outbox(files: files, token: { store.load()?.token }, send: send, upload: upload, bases: {
             guard let pairing = store.load() else { return [] }
             let known = store.known
             return ServerChoice.order(lan: pairing.serverURL, publicURL: known.publicURL,

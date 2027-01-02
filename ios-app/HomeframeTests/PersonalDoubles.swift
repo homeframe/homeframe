@@ -50,6 +50,15 @@ final class PersonalServer: @unchecked Sendable {
         { [self] request in try respond(request) }
     }
 
+    /// A shared file's form goes up as a stream.
+    private static func drain(_ stream: InputStream) -> Data {
+        var out = Data(), buffer = [UInt8](repeating: 0, count: 4096)
+        stream.open()
+        defer { stream.close() }
+        while case let count = stream.read(&buffer, maxLength: buffer.count), count > 0 { out.append(contentsOf: buffer[..<count]) }
+        return out
+    }
+
     private func respond(_ request: URLRequest) throws -> (Data, HTTPURLResponse) {
         let url = request.url!
         let body = request.httpBody.flatMap {
@@ -57,7 +66,7 @@ final class PersonalServer: @unchecked Sendable {
         } ?? [:]
         let call = Call(method: request.httpMethod ?? "GET", host: url.host ?? "", path: url.path,
                         query: url.query ?? "", body: body, headers: request.allHTTPHeaderFields ?? [:],
-                        raw: request.httpBody ?? Data())
+                        raw: request.httpBody ?? request.httpBodyStream.map(Self.drain) ?? Data())
         lock.lock()
         kept.append(call)
         lock.unlock()

@@ -146,7 +146,89 @@ final class PersonalFlowTests: XCTestCase {
         shot("share-1-sheet")
         homeframe.tap()
         XCTAssertTrue(photos.images["photo-preview"].waitForExistence(timeout: 20), "the shared photo")
+        // `HF_TO_INBOX=1`: to the household inbox instead of a screen.
+        if ProcessInfo.processInfo.environment["HF_TO_INBOX"] != nil {
+            let instead = photos.buttons["photo-inbox"].firstMatch
+            for _ in 0..<4 where !(instead.exists && instead.isHittable) { photos.swipeUp() }
+            XCTAssertTrue(instead.exists, "the inbox instead")
+            shot("share-3-choice")
+            instead.tap()
+            let send = photos.buttons["inbox-send"].firstMatch
+            XCTAssertTrue(send.waitForExistence(timeout: 10), "the inbox's form")
+            shot("share-3-inbox")
+            send.tap()
+            XCTAssertTrue(photos.staticTexts["inbox-said"].waitForExistence(timeout: 20), "what came of it")
+            return
+        }
         sendThePhoto(in: photos, as: "share")
+    }
+
+    /// Something open in Safari (`HF_SHARE_URL`: a page, a PDF, another file) shared
+    /// to the household inbox. `HF_EXPECT`: what the sheet says at the end, when it is
+    /// not that it arrived; `HF_SHARE_LABEL`, `HF_MORE_LABEL`: Safari's own words in another
+    /// language (no server, a guest, a kind of file the inbox has no use for).
+    func testShareToTheInboxFromSafari() {
+        let env = ProcessInfo.processInfo.environment
+        guard let url = env["HF_SHARE_URL"] else { return XCTFail("HF_SHARE_URL: what to share") }
+        let expected = env["HF_EXPECT"] ?? "It’s in the household inbox."
+        let name = env["HF_SHOT_NAME"] ?? "inbox"
+        let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        safari.launch()
+        guard #available(iOS 16.4, *) else { return XCTFail("opening a page needs iOS 16.4") }
+        safari.open(URL(string: url)!)
+        sleep(4)
+        // In its toolbar, or behind its "…" on iOS 26.
+        let share = safari.buttons.matching(NSPredicate(format: "label == %@", env["HF_SHARE_LABEL"] ?? "Share")).firstMatch
+        if !share.waitForExistence(timeout: 3) {
+            safari.buttons.matching(NSPredicate(format: "label == %@", env["HF_MORE_LABEL"] ?? "More")).firstMatch.tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 15), "Safari's Share")
+        share.tap()
+        let homeframe = safari.cells["Homeframe"].firstMatch
+        if !homeframe.waitForExistence(timeout: 10) {
+            safari.cells[env["HF_MORE_LABEL"] ?? "More"].firstMatch.tap()  // The first time, behind the row's own "More".
+            sleep(3); shot(name + "-1-more")
+        }
+        XCTAssertTrue(homeframe.waitForExistence(timeout: 20), "Homeframe in the share sheet")
+        shot(name + "-1-sheet")
+        homeframe.tap()
+        let send = safari.buttons["inbox-send"].firstMatch
+        let words = safari.staticTexts.matching(NSPredicate(format: "label == %@", expected)).firstMatch
+        let note = safari.textFields["inbox-note"].firstMatch
+        // (no form for somebody who may not: only why)
+        if send.waitForExistence(timeout: 15), note.waitForExistence(timeout: 5) {
+            if let text = env["HF_TEXT"] { note.tap(); note.typeText(text + "\n") }
+            shot(name + "-2-ready")
+            if send.exists { send.tap() }
+        }
+        XCTAssertTrue(words.waitForExistence(timeout: 30), "what came of it")
+        shot(name + "-3-said")
+    }
+
+    /// A file in the Files app (`HF_FILE`: its name, in On My iPhone) that is not a PDF:
+    /// the sheet says what the inbox takes.
+    func testShareAnotherFileFromFiles() {
+        let file = ProcessInfo.processInfo.environment["HF_FILE"] ?? "table"
+        let files = XCUIApplication(bundleIdentifier: "com.apple.DocumentsApp")
+        files.launch()
+        let cell = files.cells.matching(NSPredicate(format: "label BEGINSWITH %@", file)).firstMatch
+        for name in ["Browse", "On My iPhone"] where !cell.exists {
+            let way = files.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
+            if way.waitForExistence(timeout: 10) { way.tap() }
+        }
+        XCTAssertTrue(cell.waitForExistence(timeout: 15), "the file")
+        cell.press(forDuration: 1.2)
+        let share = files.buttons["Share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "its Share")
+        share.tap()
+        let homeframe = files.cells["Homeframe"].firstMatch
+        XCTAssertTrue(homeframe.waitForExistence(timeout: 20), "Homeframe in the share sheet")
+        homeframe.tap()
+        let why = "Only a photo, a PDF, a link or text can go to the household inbox."
+        let words = files.descendants(matching: .any).matching(
+            NSPredicate(format: "label == %@ OR value == %@", why, why)).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 20), "what the inbox takes")
+        shot("file-said")
     }
 
     private func sendThePhoto(in host: XCUIApplication, as name: String) {

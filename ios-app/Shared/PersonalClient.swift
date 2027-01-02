@@ -145,6 +145,22 @@ struct PersonalClient {
         }
     }
 
+    /// `POST /api/agent/personal/share` with `to=inbox` (InboxShare.swift): a form
+    /// with a file, read from the phone as it goes, or with words.
+    func share(_ fields: [(String, String)], file: InboxShare.File?,
+               boundary: String = "homeframe-" + UUID().uuidString) async -> Result {
+        let form = FileManager.default.temporaryDirectory.appendingPathComponent(boundary)
+        defer { try? FileManager.default.removeItem(at: form) }
+        guard InboxShare.writeForm(fields, file: file, boundary: boundary, to: form) else { return Result(status: nil) }
+        let size = InboxShare.size(form)
+        return await post("/api/agent/personal/share", [:]) { request in
+            request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+            request.setValue(String(size), forHTTPHeaderField: "Content-Length")
+            // A stream of its own for each address tried.
+            request.httpBodyStream = InputStream(url: form)
+        }
+    }
+
     /// `GET /api/agent/personal/inbox`: the household inbox's proposals for this person.
     func inbox() async -> Result { await get("/api/agent/personal/inbox") }
 

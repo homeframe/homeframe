@@ -470,6 +470,30 @@ Run in the iOS simulator on iOS 16.0 and 26.2 against a demo server: the
 inbox's notification, the tap into the inbox, an approval; a list item from
 quick add. Not on a real device.
 
+### Share to the household inbox
+
+In any app's **Share**, choose **Homeframe** (`HomeframeShare`,
+`Shared/InboxShare.swift`):
+
+- **A PDF, a link or words** go to the [household inbox](help/household-inbox.md),
+  with a note if you like. A YouTube link opens **Send to a screen** instead.
+- **A photo** opens **Send a photo**, where **Put it in the household inbox
+  instead** is under the picture. The inbox gets the same copy a screen would:
+  at most 2048 pixels, without where and when it was taken.
+- **Any other file** is not sent: the sheet says what the inbox takes.
+
+The sheet says where it went. With no connection it is kept on the phone (a
+file as a copy in the app group, never more than one of each on the server),
+and goes when Homeframe is next open, or checks in the background, with a
+connection; until then the app's settings list it. If it can be neither sent
+nor kept, the sheet says so. A guest whose time has ended is told their profile
+can't send to the inbox. The server's limits hold: 25 MB, a photo or a PDF.
+
+Run in an iPhone 17 simulator (iOS 26.2) against the demo, in English and
+Arabic: a PDF and a page from Safari, a photo from Photos, another file from
+Files, with no server, and as a guest whose time had ended. Not on a real
+device.
+
 ### Widgets
 
 Four are the Android app's own, with the same data from your server; the two
@@ -627,8 +651,7 @@ gallery is empty), and any real device.
 
 ## Not yet
 
-Sharing a PDF, words or a photo to the household inbox from the share sheet,
-the "stop" word (the tablet stops a ringing timer or a
+The "stop" word (the tablet stops a ringing timer or a
 reply when it hears "stop"; here a tap does), and a Home Assistant media
 player for a speaker whose voice assistant is off. The Android app has these.
 

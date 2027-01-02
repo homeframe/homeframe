@@ -6,7 +6,7 @@ It works on the AI your house already has. With Home Assistant, Homeframe asks H
 
 ## Ways in
 
-- **From a phone.** In any app, **Share** → **Homeframe** → **Household inbox** ([The app on your phone](phone-app.md)). A photo or a PDF.
+- **From a phone.** In any app, **Share** → **Homeframe** ([The app on your phone](phone-app.md)): a photo, a PDF, a link or text. With no connection it waits on your phone and goes when Homeframe has one again.
 - **In the admin.** Household → **Inbox**: drop a photo or a PDF on the page, choose a file, or paste the words of an email or a message.
 - **A photo by its link.** Household → Inbox → **Or add a photo by its link**: paste the link of a photo in Immich, or of a picture on the web. Sharing a single link from the phone app does the same when it points at a photo; a link to a page stays words. Homeframe keeps the link, not a copy. See [Photos by link](#photos-by-link).
 - **On Telegram** (optional, off until you set it up). Send photos, PDFs, links and messages to a Telegram bot of your own. See [Send on Telegram](#send-on-telegram).

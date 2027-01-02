@@ -271,6 +271,61 @@ enum SharedL10n {
         String(format: String(localized: "photo.held", defaultValue: "Not on %@: it’s night there."), names)
     }
 
+    // MARK: Share to the household inbox (#400)
+
+    /// Share to the household inbox: the sheet's title.
+    static var inboxTitle: String {
+        String(localized: "share.inbox.title", defaultValue: "Household inbox")
+    }
+    /// Share to the household inbox: the note field's hint.
+    static var inboxNote: String {
+        String(localized: "share.inbox.note", defaultValue: "Add a note (optional)")
+    }
+    /// Share to the household inbox: what happens to it.
+    static var inboxDetail: String {
+        String(localized: "share.inbox.detail", defaultValue: "It waits in the household inbox. Nothing is added until someone approves it.")
+    }
+    /// Share to the household inbox: a PDF with no name.
+    static var inboxAPDF: String {
+        String(localized: "share.inbox.pdf", defaultValue: "A PDF")
+    }
+    /// Share to the household inbox: it arrived.
+    static var inboxSent: String {
+        String(localized: "share.inbox.sent", defaultValue: "It’s in the household inbox.")
+    }
+    /// Share to the household inbox: no server answered, so it waits on the phone.
+    static var inboxKept: String {
+        String(localized: "share.inbox.kept", defaultValue: "Can’t reach your Homeframe server. This stays on your phone and goes to the household inbox when you open Homeframe with a connection.")
+    }
+    /// Share to the household inbox: neither sent nor kept.
+    static var inboxLost: String {
+        String(localized: "share.inbox.lost", defaultValue: "This couldn’t be sent or kept on your phone, so it isn’t in the household inbox. Share it again when you’re connected.")
+    }
+    /// Share to the household inbox: a guest whose time has ended.
+    static var inboxNotYours: String {
+        String(localized: "share.inbox.notYours", defaultValue: "Your profile can’t send to the household inbox.")
+    }
+    /// Share to the household inbox: another kind of file.
+    static var inboxOnly: String {
+        String(localized: "share.inbox.only", defaultValue: "Only a photo, a PDF, a link or text can go to the household inbox.")
+    }
+    /// Share to the household inbox: the file is over the server's limit.
+    static var inboxTooLarge: String {
+        String(localized: "share.inbox.tooLarge", defaultValue: "That file is larger than 25 MB.")
+    }
+    /// Share to the household inbox: the words are over the server's limit.
+    static var inboxTooLong: String {
+        String(localized: "share.inbox.tooLong", defaultValue: "That’s too long to share. Share part of it.")
+    }
+    /// Share to the household inbox: the other app's file could not be read.
+    static var inboxUnreadable: String {
+        String(localized: "share.inbox.unreadable", defaultValue: "Couldn’t read that file, so nothing was sent.")
+    }
+    /// Send a photo, from the share sheet: to the household inbox, not a screen.
+    static var inboxInstead: String {
+        String(localized: "share.inbox.instead", defaultValue: "Put it in the household inbox instead")
+    }
+
     // MARK: favorites outside the app (#400)
 
     /// A favorite pinned in the app: its kind in Shortcuts and in a widget's settings.
