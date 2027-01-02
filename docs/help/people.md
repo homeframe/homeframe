@@ -16,6 +16,8 @@ Children who do not use Home Assistant can be added in Homeframe as kids' profil
 
 Every `person` in Home Assistant appears under People. Homeframe reads each one's home or away state. "Unknown" counts as home.
 
+If Home Assistant doesn't know where someone is, or you have no Home Assistant, their own phone can say home or away for the Homeframe app and its Household widget: see [Home or away](phone-app.md#home-or-away). Rules and boards still go by Home Assistant only.
+
 ## Common problems
 
 - **Someone always shows as away**: their phone's location is off, or the Home Assistant app's background location is not allowed.

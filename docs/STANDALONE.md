@@ -59,7 +59,7 @@ There is no `TZ` to set: the weather town gives the time zone. Set `TZ` in
 | --- | --- |
 | Calendars by link (ICS, CalDAV) or by signing in (Google, Microsoft 365), each with a color and an owner | Lights, blinds, locks, climate, media players on boards |
 | Weather: now, 48 hours, 7 days, rain soon, notices from the forecast | Alerts from doors, leaks, smoke and other sensors |
-| Photos: uploads, the server's folder, Immich, iCloud shared albums, picture links | Who is home, which room people are in |
+| Photos: uploads, the server's folder, Immich, iCloud shared albums, picture links | Who is home on boards and in rules (the phone app [can know it](help/phone-app.md#home-or-away) by itself), which room people are in |
 | Shopping and to-do lists kept by Homeframe | Rules, voice, announcements on speakers |
 | Chores, rewards and kids' profiles | Screens following the house's bedtime |
 | Notes to the screens, countdowns, timers (menu → Timers, and a recipe's) | Screens as Home Assistant devices (MQTT) |

@@ -563,6 +563,17 @@ PIN changed on the server, which ended it. The Keychain's own lock (no match,
 no PIN; a new face throws it away) works only on a real device, and has not been
 tried on one.
 
+### Home or away
+
+**App settings → Home or away**, off until its person turns it on. First from the
+home network, with no permission; then, if they like, the device's location
+while the app is open; then also while it is closed ("Always"). What the server
+gets and every rule: [Home and away](APP-MODE.md#home-and-away). The code is
+`Core/WherePolicy.swift` (the rules), `Personal/PhoneWhere.swift` (the three
+steps and the calls), `PhoneNetwork.swift` and `PhoneLocation.swift`.
+
+@@PROOF@@
+
 ### A button in Control Center (iOS 18 and later)
 
 The Android app's quick-settings tile. Add the **Homeframe scene** control to

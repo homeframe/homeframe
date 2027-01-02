@@ -50,6 +50,7 @@ files, calendar, contacts, web browsing.
 | App info and performance → Diagnostics | Required | App version, battery level, temperature, charging, memory, a screenshot of the panel when the admin asks for one |
 | Device or other IDs | Required | The tablet's IP address; a made-up MAC address the voice assistant uses as its id in Home Assistant |
 | Personal info → Other info | Optional | Room occupancy counts (people and dogs) from the camera, when turned on; no images |
+| Personal info → Other info | Optional | "Home" or "away", one word to the user's own server, only after the person turns it on in the app. Worked out from the home network; the app reads no location |
 
 Not collected: location, financial info, health, messages, contacts, calendar
 (the panel shows the user's calendar from their server but the app sends none

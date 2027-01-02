@@ -45,3 +45,16 @@ and its demo house is what App Review uses. The web app (A) stays the way to
 use an Apple device that cannot run the app, or to try Homeframe without
 installing anything. For a wall panel that wakes itself, an Android tablet or
 a Pi is still the better fit.
+
+## Location (home or away, #400)
+
+The app asks for location only after its person presses a button for it in its
+settings: **While Using** first, **Always** as a separate, later choice, for one
+circle around home. There is no `location` background mode. For App Review's
+notes: App settings → Home or away → turn it on → "I'm at home now: remember
+this place" → "Also while the app is closed". It works without either
+permission, from the home network.
+
+App privacy answers: the location stays on the device, so it is not
+"collected". The word "home" or "away" goes to the user's own server only, never
+to the developer.
