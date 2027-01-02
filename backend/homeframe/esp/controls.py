@@ -9,6 +9,7 @@ its own.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from homeframe.core.window_plan import default_scenes, plan_room
@@ -129,6 +130,28 @@ def from_config(config: dict[str, Any], states: dict, room: str,
                     climate=climate, media=media)
 
 
+#: A speaker or a TV that stopped answering is still the room's for this long:
+#: a room with no board gets what answers now, and a running screen (#398) must
+#: not change its buttons each time a TV goes to sleep.
+SETTLE = timedelta(days=1)
+
+
+def settled(states: dict[str, Any], now: datetime | None = None) -> dict[str, Any]:
+    """`states` with what has been unavailable for less than a day as "off"."""
+    now = now or datetime.now(UTC)
+
+    def away(state: dict) -> bool:
+        if state.get("state") not in ("unavailable", "unknown"):
+            return False
+        try:
+            return now - datetime.fromisoformat(str(state.get("last_changed"))) < SETTLE
+        except (TypeError, ValueError):
+            return False
+
+    return {k: {**v, "state": "off"} if k.startswith(("media_player.", "climate.")) and away(v)
+            else v for k, v in states.items()}
+
+
 def controls_for(ctx, room_id: str | None, board_id: str | None, states: dict,
                  words: ScreenWords | None = None) -> Controls:
     """The room's controls now: its board's, else what a starter board would pick."""
@@ -146,6 +169,7 @@ def controls_for(ctx, room_id: str | None, board_id: str | None, states: dict,
     area = ctx.registry.get_area(room_id)
     if area is None:
         return Controls()
+    states = settled(states)
     plan = plan_room(
         area_id=room_id, area_name=room,
         area_entities=ctx.registry.entities_in_area(room_id), states=states,
@@ -159,4 +183,4 @@ def controls_for(ctx, room_id: str | None, board_id: str | None, states: dict,
     return from_config({"tiles": tiles, "scenes": scenes}, states, room, words, skip)
 
 
-__all__ = ["MAX_LABEL", "backlights", "climate_of", "controls_for", "from_config"]
+__all__ = ["MAX_LABEL", "backlights", "climate_of", "controls_for", "from_config", "settled"]

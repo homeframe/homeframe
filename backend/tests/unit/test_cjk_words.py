@@ -28,9 +28,9 @@ from homeframe.eink.words import (
 from homeframe.esp.config import Spec, config_yaml
 from homeframe.esp.samples import CHINESE, JA_WORDS, JAPANESE, ZH_WORDS
 from homeframe.esp.state import date_line, screen_words, sent, weather_line
-from homeframe.esp.text import CJK, extra_glyphs, sent_scripts, within
-from tests.unit.test_esp_config import Loader
-from tests.unit.test_esp_text import clock_text, extras, font
+from homeframe.esp.text import CJK, cjk_glyphs, sent_scripts, within
+from tests.unit.test_esp_config import Loader, doc
+from tests.unit.test_esp_text import extras
 
 SATURDAY = datetime(2026, 10, 31, 14, 5)
 HOLDERS = ("zh", "zh-Hant", "ja")
@@ -118,10 +118,10 @@ def test_the_weather_line_is_drawn_in_chinese() -> None:
 @pytest.mark.parametrize("tag", ["zh-CN", "zh-TW", "zh-HK", "ja-JP"])
 def test_everything_the_server_sends_is_in_the_fonts(tag: str) -> None:
     words = screen_words(tag)
-    family = next(iter(extra_glyphs([], tag, words.glyphs)))
+    family = next(iter(cjk_glyphs([], tag, words.glyphs)))
     assert family == ("Noto Sans JP" if tag == "ja-JP" else
                       "Noto Sans TC" if is_traditional_chinese(tag) else "Noto Sans SC")
-    in_font = set(extra_glyphs([], tag, words.glyphs)[family])
+    in_font = set(cjk_glyphs([], tag, words.glyphs)[family])
     start = datetime(2026, 1, 5)
     keys = [k for k in WORDS[language(tag)]
             if k in ("lights", "high", "low", "today", "tomorrow", "now", "am", "pm",
@@ -155,9 +155,8 @@ def test_the_config_carries_the_words_and_the_clock(tag, controls, family, marks
     assert set(words.glyphs) <= glyphs
     # The 12-hour marks, in the clock's own font, and the mark first.
     assert set(marks) <= set(extras(config, "font_clock")[family])
-    text = clock_text(config)
-    assert text["format"] == "%s%d:%02d"
-    assert text["args"][1] == "(id(clock_time).now().hour + 11) % 12 + 1"
-    plain = replace(spec, hour12=False)
-    assert "extras" not in font(yaml.load(config_yaml(plain), Loader=Loader), "font_clock")
+    clock = doc(spec)["clock"]
+    assert (clock["first"], clock["gap"]) == (True, "")
+    assert (clock["am"], clock["pm"]) == (words.am, words.pm)
+    assert doc(replace(spec, hour12=False))["clock"] == {"h12": False}
     assert sent_scripts(tag).cjk

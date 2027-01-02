@@ -2,9 +2,10 @@
  * Screens → Add a screen → Small touchscreen (#58): cheap ESP32 touch panels as
  * room remotes, by an ESPHome config Homeframe writes (docs/ESP32-SCREENS.md).
  *
- * Adding one makes its key (shown once) and its config, written from its room
- * as the room is now: the admin copies or downloads it into ESPHome. Nothing
- * is pushed to a device from this page. Each screen's health line is the
+ * Adding one makes its key (shown once) and its config: the admin copies or
+ * downloads it into ESPHome once. A screen that runs it asks for its room,
+ * language, colors and brightness every minute (#398), so a change here needs
+ * no new install; its row says when one does. Each screen's health line is the
  * house status's (it checks in every minute), the same one the Screens list
  * and Home show.
  */
@@ -12,7 +13,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { api, ApiError, type RoomInfo } from '../api';
-import { espConfigUrl, type EspKeyed, type EspListing, type EspScreen, type EspSummary } from '../api/esp';
+import { espConfigUrl, type EspInstallReason, type EspKeyed, type EspListing, type EspScreen, type EspSettings, type EspSummary } from '../api/esp';
 import { Section } from './Shell';
 import { ScreenLanguage, useHouseLanguage } from './ScreenLanguage';
 import { ScreenStatusCell } from './ScreenStatus';
@@ -131,49 +132,94 @@ function Add({ listing, rooms, onKeyed }: {
   );
 }
 
-/** A screen's room and language, changed after it was added. Both shape the
- *  config (the buttons are the room's; the clock's format is the language's),
- *  so saving says to download and install it again. */
+/** Why a screen's config has to be installed again, in words. */
+const REASONS: Record<EspInstallReason, () => string> = {
+  old: () => t('admin.esp.needs.old'),
+  version: () => t('admin.esp.needs.version'),
+  mounted: () => t('admin.esp.needs.mounted'),
+  letters: () => t('admin.esp.needs.letters'),
+  home_assistant: () => t('admin.esp.needs.homeAssistant'),
+  time_zone: () => t('admin.esp.needs.timeZone'),
+};
+
+const LEVELS = [5, 10, 15, 20, 25, 35, 50, 60, 70, 85, 100];
+const RESTS = [10, 30, 60, 120, 300, 600, 1800];
+
+/** The choices, with the one in use among them whatever set it. */
+const withCurrent = (choices: number[], current: number) =>
+  choices.includes(current) ? choices : [...choices, current].sort((a, b) => a - b);
+
+const rest = (seconds: number) =>
+  seconds % 60 === 0
+    ? t('admin.esp.settings.minutes', { count: seconds / 60 })
+    : t('admin.esp.settings.seconds', { count: seconds });
+
+/** A screen's settings, changed after it was added. A running screen takes them
+ *  within a minute (#398), but for how it is mounted and the letters of Chinese
+ *  and Japanese, which are part of what is installed: each says so beside it. */
 function ScreenSettings({ screen, rooms, onSaved }: { screen: EspScreen; rooms: RoomInfo[]; onSaved: () => void }) {
-  const [room, setRoom] = useState(screen.room_id ?? '');
-  const [locale, setLocale] = useState<string | null>(screen.locale ?? null);
-  const [rotation, setRotation] = useState(screen.rotation ?? 0);
+  const [values, setValues] = useState<EspSettings>({
+    room_id: screen.room_id ?? '',
+    locale: screen.locale ?? '',
+    rotation: screen.rotation ?? 0,
+    light_day: screen.light_day ?? 85,
+    light_idle: screen.light_idle ?? 35,
+    light_night: screen.light_night ?? 15,
+    idle_seconds: screen.idle_seconds ?? 30,
+  });
+  const set = (change: Partial<EspSettings>) => setValues((current) => ({ ...current, ...change }));
   const house = useHouseLanguage();
   const [status, setStatus] = useState<Feedback>(null);
-  const changed = room !== (screen.room_id ?? '') || (locale ?? '') !== (screen.locale ?? '')
-    || rotation !== (screen.rotation ?? 0);
+  const older = screen.config === 'older';
   const save = async () => {
     setStatus({ tone: 'busy', message: t('admin.esp.settings.saving') });
     try {
-      await api.patchEspScreen(screen.id, { room_id: room, locale: locale ?? '', rotation });
-      setStatus({ tone: 'ok', message: t(changed ? 'admin.esp.settings.savedReflash' : 'admin.esp.settings.saved') });
+      const { screen: now } = await api.patchEspScreen(screen.id, values);
+      setStatus({ tone: 'ok', message: t((now.needs_install ?? []).length > 0 ? 'admin.esp.settings.savedReflash' : 'admin.esp.settings.saved') });
       onSaved();
     } catch (cause) {
       setStatus({ tone: 'error', message: said(cause) });
     }
   };
+  const level = (key: 'light_day' | 'light_idle' | 'light_night', label: string) => (
+    <Field label={label}>
+      <Select value={String(values[key])} onChange={(event) => set({ [key]: Number(event.target.value) })}>
+        {withCurrent(key === 'light_idle' ? [0, ...LEVELS] : LEVELS, values[key]).map((percent) => (
+          <option key={percent} value={percent}>{percent === 0 ? t('admin.esp.settings.off') : t('admin.esp.settings.percent', { percent })}</option>
+        ))}
+      </Select>
+    </Field>
+  );
   return (
     <div className="basis-full" role="group" aria-label={t('admin.esp.settings.group', { name: screen.name })} data-esp-settings>
+      <Note>{t(older ? 'admin.esp.settings.older' : 'admin.esp.settings.live')}</Note>
       <Field label={t('admin.esp.settings.room')}>
-        <Select value={room} onChange={(event) => setRoom(event.target.value)}>
+        <Select value={values.room_id} onChange={(event) => set({ room_id: event.target.value })}>
           <option value="">{t('admin.esp.add.noRoom')}</option>
           {rooms.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
         </Select>
       </Field>
       <div className="hda-field">
         <label className="hda-field__label" htmlFor={`esp-language-${screen.id}`}>{t('admin.esp.settings.language')}</label>
-        <ScreenLanguage id={`esp-language-${screen.id}`} value={locale} house={house} onChange={setLocale} />
+        <ScreenLanguage id={`esp-language-${screen.id}`} value={values.locale || null} house={house} onChange={(next) => set({ locale: next ?? '' })} />
         <span className="hda-field__hint">{t('admin.esp.settings.languageHint')}</span>
       </div>
+      {level('light_day', t('admin.esp.settings.lightDay'))}
+      {level('light_idle', t('admin.esp.settings.lightIdle'))}
+      {level('light_night', t('admin.esp.settings.lightNight'))}
+      <Field label={t('admin.esp.settings.idle')} hint={t('admin.esp.settings.idleHint')}>
+        <Select value={String(values.idle_seconds)} onChange={(event) => set({ idle_seconds: Number(event.target.value) })}>
+          {withCurrent(RESTS, values.idle_seconds).map((seconds) => <option key={seconds} value={seconds}>{rest(seconds)}</option>)}
+        </Select>
+      </Field>
       <div className="hda-field">
         <label className="hda-field__label" htmlFor={`esp-mounted-${screen.id}`}>{t('admin.esp.settings.mounted')}</label>
-        <Select id={`esp-mounted-${screen.id}`} value={String(rotation)} onChange={(event) => setRotation(Number(event.target.value))}>
+        <Select id={`esp-mounted-${screen.id}`} value={String(values.rotation)} onChange={(event) => set({ rotation: Number(event.target.value) })}>
           <option value="0">{t('admin.esp.settings.mountedUp')}</option>
           <option value="180">{t('admin.esp.settings.mountedDown')}</option>
         </Select>
         <span className="hda-field__hint">{t('admin.esp.settings.mountedHint')}</span>
       </div>
-      <Note>{t('admin.esp.settings.reflash')}</Note>
       <div className="hda-row">
         <Button variant="primary" size="sm" onClick={save}>{t('admin.esp.settings.save')}</Button>
         <Status status={status} />
@@ -191,6 +237,7 @@ function Row({ screen, rooms, onChanged, onKeyed }: {
   const [status, setStatus] = useState<Feedback>(null);
   const name = isolate(screen.name);
   const room = rooms.find((entry) => entry.id === screen.room_id)?.name;
+  const needs = screen.needs_install ?? [];
   const guarded = async (work: () => Promise<void>) => {
     try {
       await work();
@@ -224,6 +271,14 @@ function Row({ screen, rooms, onChanged, onKeyed }: {
         <div className="flex flex-wrap items-baseline gap-sm" data-esp-health>
           <ScreenStatusCell source="esp" id={screen.id} sentenceClassName="text-ink-2" />
         </div>
+        {needs.length > 0 ? (
+          <Note>
+            <span data-esp-needs>
+              {t('admin.esp.needs.title')}{' '}
+              {needs.map((reason) => REASONS[reason]?.()).filter(Boolean).join(' ')}
+            </span>
+          </Note>
+        ) : null}
         <Status status={status} />
       </div>
       <div className="flex flex-wrap gap-sm">
