@@ -189,6 +189,81 @@ def test_the_store_is_capped_and_keeps_why_one_was_stopped(
         store.install(package(id="another-game"))
 
 
+class Stopped(BaseException):
+    """The process ends here: nothing after it runs."""
+
+
+@pytest.mark.parametrize("dies", ["before", "between", "after"])
+def test_an_update_that_stops_halfway_loses_no_game(tmp_path: Path, monkeypatch, dies) -> None:
+    first, second = package(), package(screen=b"3;", version="1.1.0")
+    GameStore(tmp_path).install(first)
+    rename = Path.rename
+
+    def stops(self: Path, target: Path):
+        new = self.name.endswith(".new")
+        if (dies == "before" and not new) or (dies == "between" and new):
+            raise Stopped
+        out = rename(self, target)
+        if dies == "after" and new:
+            raise Stopped
+        return out
+
+    with monkeypatch.context() as patch, pytest.raises(Stopped):
+        patch.setattr(Path, "rename", stops)
+        GameStore(tmp_path).install(second)
+    kept = second if dies == "after" else first
+    # A new start, whichever is asked first.
+    assert GameStore(tmp_path).get("test-game").hash == kept.hash
+    again = GameStore(tmp_path)
+    assert [p.hash for p in again.list()] == [kept.hash]
+    assert not list(tmp_path.glob(".*.old"))
+    again.install(package(version="1.2.0"))
+    assert again.get("test-game").manifest.version == "1.2.0"
+    assert [p.name for p in tmp_path.iterdir()] == ["test-game"]
+
+
+def test_a_disk_that_refuses_the_new_one_keeps_the_old(tmp_path: Path, monkeypatch) -> None:
+    store = GameStore(tmp_path)
+    store.install(package())
+    rename = Path.rename
+
+    def full(self: Path, target: Path):
+        if self.name.endswith(".new"):
+            raise OSError("no space left")
+        return rename(self, target)
+
+    with monkeypatch.context() as patch, pytest.raises(OSError, match="no space"):
+        patch.setattr(Path, "rename", full)
+        store.install(package(version="1.1.0"))
+    assert store.get("test-game").manifest.version == "1.0.0"
+
+
+def test_a_removed_game_does_not_come_back(tmp_path: Path) -> None:
+    store = GameStore(tmp_path)
+    store.install(package())
+    (tmp_path / "test-game").rename(tmp_path / ".test-game.old")  # stopped halfway
+    assert store.remove("test-game") is True
+    assert store.list() == [] and GameStore(tmp_path).list() == []
+
+
+def test_packages_are_read_once_until_their_files_change(tmp_path: Path, monkeypatch) -> None:
+    store = GameStore(tmp_path)
+    store.install(package())
+    reads = []
+    real = GameStore._read
+    monkeypatch.setattr(GameStore, "_read",
+                        lambda self, *a: reads.append(a[0]) or real(self, *a))
+    for _ in range(5):
+        assert len(store.list()) == 1
+    assert reads == ["test-game"]
+    store.install(package(version="1.1.0"))
+    assert [p.manifest.version for p in store.list()] == ["1.1.0"]
+    (tmp_path / "test-game" / "screen.js").write_bytes(b"9;")  # the same size, by hand
+    assert store.list() == []
+    store.remove("test-game")
+    assert store.get("test-game") is None
+
+
 # --- the frames ----------------------------------------------------------------------
 
 
