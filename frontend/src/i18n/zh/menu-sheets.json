@@ -5,6 +5,8 @@
   "wifi.code": "加入 Wi-Fi 的二维码",
   "wifi.loading": "请稍候",
   "wifi.none": "还没有设置 Wi-Fi：请询问主人。",
+  "timers.add": "+1分钟",
+  "timers.addTo": "{name}加1分钟",
   "timers.start": "开始计时",
   "timers.none": "没有正在运行的计时器",
   "timers.done": "完成",

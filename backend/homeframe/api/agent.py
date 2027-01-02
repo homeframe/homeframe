@@ -55,7 +55,7 @@ from homeframe.models.panel import (
 )
 from homeframe.models.rotation import TRANSFORMS, Transform, page_rotation
 from homeframe.models.tiers import browser_flags_for, capabilities_for
-from homeframe.panels import personal, phone_where
+from homeframe.panels import personal, phone_where, timers
 from homeframe.provision.hardware import is_pc
 from homeframe.provision.updates import (
     Hardware,
@@ -1884,6 +1884,9 @@ async def agent_personal(
         account = personal.owner(ctx, panel)
         if account is not None:
             out["where"] = await phone_where.status(ctx, panel, account)
+            # The house's timers (#400), for the phone's own countdowns; `now`
+            # is the server's clock, which they end by.
+            out["timers"] = timers.listed(ctx, account, f"panel:{panel.id}")
         wanted = {w.strip() for w in widgets.split(",")[:5]}
         # The messages widget (#241): their latest, seen or not.
         if "messages" in wanted:
@@ -2066,6 +2069,39 @@ async def agent_personal_where_set(
     if body.state is not None and body.on is not False:
         return await phone_where.report(ctx, panel, account, body.state)
     return await phone_where.status(ctx, panel, account)
+
+
+async def _timers_app(request: Request, ctx: AppContext) -> tuple[Any, str]:
+    panel = await _personal_app(request, ctx)
+    account = personal.owner(ctx, panel)
+    if account is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Choose whose app this is in the admin.")
+    return account, f"panel:{panel.id}"
+
+
+@router.get("/personal/timers")
+async def agent_personal_timers(
+    request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """The house's timers this person may see (#400, panels/timers.py), for the
+    phone's lock screen and notifications."""
+    account, caller = await _timers_app(request, ctx)
+    return timers.listed(ctx, account, caller)
+
+
+class TimerPress(BaseModel):
+    id: str = Field(min_length=1, max_length=255, pattern=r"^[a-z0-9_.]+$")
+    action: Literal["add", "pause", "resume", "cancel"]
+
+
+@router.post("/personal/timers")
+async def agent_personal_timer(
+    body: TimerPress, request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """A button under a countdown on the phone. The answer is the list as it is
+    after; 404: that timer is gone (stopped somewhere else)."""
+    account, caller = await _timers_app(request, ctx)
+    return await timers.pressed(ctx, account, caller, body.id, body.action)
 
 
 class PushBody(BaseModel):

@@ -44,8 +44,11 @@ import { coverAt, getMusicMode, onMusicMode, roomsIn } from '../core/music-mode.
 import { getMessages, onMessages } from '../core/messages.js';
 import { prefersReducedMotion } from '../core/motion.js';
 import { canOpenAppSettings } from '../core/app-bridge.js';
-import { appWhere, capabilities, cornerOwner, haptic, knownCapabilities, onAppWhere, openQuickAdd, setQuickButton, share } from '../core/native.js';
+import { appWhere, capabilities, cornerOwner, haptic, knownCapabilities, onAppWhere, openQuickAdd, setQuickButton, share, timersChanged } from '../core/native.js';
 import { onHaAway } from '../core/health.js';
+import { timerLeft } from '../core/cook.js';
+import * as houseTimers from '../core/house-timers.js';
+import { countdownText, formatDuration } from './cook-time.js';
 import { idsOf, snapshotFor } from './window-common.js';
 import { optimistic, stateWords } from './window-parts.js';
 import { locksSheet } from './window-sheets.js';
@@ -81,6 +84,8 @@ const QUEUE_MAX = 15;
 const PULL_PX = 72;
 /** Back in front after this long, where its person is (and who is home) is asked again. */
 const WHERE_AFTER_MS = 5 * 60_000;
+/** Timers named on the home tab; the Timers sheet has them all. */
+const TIMERS_MAX = 4;
 /** An edit is kept this long after the last change. */
 const SAVE_MS = 700;
 
@@ -235,6 +240,41 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     }
   };
   capabilities(win).then(holdCorner, () => holdCorner(new Set()));
+
+  /* --- the house's timers (#400): at the top of the home tab while any runs --- */
+  if (!info.preview) {
+    houseTimers.takeHouseTimers(given.timers, { fresh: false });
+    cleanups.push(houseTimers.followCook(), houseTimers.onHouseTimers(() => timersChanged(win)));
+    w.appTimersSheet = () => ({ house: houseTimers, note: knownCapabilities(win).has('timers') ? t('timers.phoneNote') : '' });
+    cleanups.push(() => { delete w.appTimersSheet; });
+  }
+  /** Each running timer's row, with its countdown; nothing at all while there is none. */
+  function timersGroup(screen) {
+    const list = el('div', { class: 'hd-app__rows' });
+    const node = el('section', { class: 'hd-app__group', attrs: { 'aria-label': t('timers.title') }, children: [el('h2', { class: 'hd-app__group-title', text: t('timers.title') }), list] });
+    let shown = [];
+    const tick = () => {
+      for (const { timer, subNode } of shown) {
+        if (timer.state !== 'done') setText(subNode, countdownText(timerLeft(timer)));
+      }
+    };
+    const draw = () => {
+      shown = houseTimers.getHouseTimers().slice(0, TIMERS_MAX).map((timer) => {
+        const what = timer.label || formatDuration(timer.seconds);
+        const r = row({ glyph: 'timer', name: timer.recipe ? `${isolate(what)} · ${isolate(timer.recipe)}` : what, sub: t('timers.up'), open: () => w.openPath?.('timers') });
+        r.node.classList.toggle('is-on', timer.state !== 'paused');
+        return { timer, ...r };
+      });
+      node.hidden = !shown.length;
+      list.replaceChildren(...shown.map((r) => r.node));
+      tick();
+    };
+    draw();
+    screen.ends.push(houseTimers.onHouseTimers(draw));
+    const clock = setInterval(tick, 1000);
+    screen.ends.push(() => clearInterval(clock));
+    return node;
+  }
 
   /* --- screens: one stack per tab; only the one in front is in the page --- */
   /** @type {Map<string, Array<object>>} */
@@ -1068,6 +1108,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
       build(screen) {
         screen.refresh = [];
         const built = tab.sections.map((name) => SECTION[name]?.(screen)).filter(Boolean);
+        if (!info.preview && tab.kind === 'home') built.unshift(timersGroup(screen));
         screen.body.append(...(built.length ? built : [el('p', { class: 'hd-app__empty', text: t('app.tabEmpty') })]));
       },
     };
@@ -1477,6 +1518,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     if (!got || released) return;
     house = withMine(got.house);
     unsure = got.unsure === true;
+    houseTimers.takeHouseTimers(got.timers);
     Object.assign(given, { house, unsure });
     follow(appWhere(win) ?? got.where);
     paintPhone(w.live.states ?? {});

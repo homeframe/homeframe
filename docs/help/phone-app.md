@@ -114,7 +114,7 @@ access_control:
         - "^/api/messages/[a-f0-9]{12}/seen$"
         - "^/api/messages/[a-f0-9]{12}/opened"
         - "^/api/agent/app-update(/apk)?$"
-        - "^/api/agent/personal/(quick|do|share|favorite|where)$"
+        - "^/api/agent/personal/(quick|do|share|favorite|where|timers)$"
       policy: "bypass"
     # ... then your existing rules for home.example.com (two_factor)
 ```
