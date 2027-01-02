@@ -1,6 +1,6 @@
 {
   "admin.gamePackages.title": "Spel som andra gjort",
-  "admin.gamePackages.hint": "Spel som andra har skrivit, tillagda från en fil. De visas under Spel på en skärm som kan köra dem.",
+  "admin.gamePackages.hint": "Spel som andra har skrivit, tillagda från en fil. De körs under Spel på en dator eller väggskärm med Chrome, Edge eller Firefox, inte på en tv, i surfplatteappen eller i Safari. Alla telefoner kan vara med.",
   "admin.gamePackages.needsGames": "Slå på Spel under Funktioner först. Det är där de här spelas.",
   "admin.gamePackages.add": "Lägg till ett spel från en fil…",
   "admin.gamePackages.add.label": "Välj en spelfil att lägga till",

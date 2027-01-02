@@ -1,6 +1,6 @@
 {
   "admin.gamePackages.title": "Spiele von anderen",
-  "admin.gamePackages.hint": "Spiele, die andere geschrieben haben, aus einer Datei hinzugefügt. Sie erscheinen unter Spiele auf einem Bildschirm, der sie ausführen kann.",
+  "admin.gamePackages.hint": "Spiele, die andere geschrieben haben, aus einer Datei hinzugefügt. Sie laufen unter Spiele auf einem Computer oder Wandbildschirm mit Chrome, Edge oder Firefox, nicht auf einem Fernseher, in der Tablet-App oder in Safari. Jedes Handy kann mitspielen.",
   "admin.gamePackages.needsGames": "Schalte zuerst unter Funktionen die Spiele ein. Dort werden diese hier gespielt.",
   "admin.gamePackages.add": "Spiel aus einer Datei hinzufügen …",
   "admin.gamePackages.add.label": "Spieldatei zum Hinzufügen auswählen",

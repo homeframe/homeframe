@@ -1,6 +1,6 @@
 {
   "admin.gamePackages.title": "ألعاب صنعها آخرون",
-  "admin.gamePackages.hint": "ألعاب كتبها آخرون، تُضاف من ملف. تظهر ضمن الألعاب على شاشة يمكنها تشغيلها.",
+  "admin.gamePackages.hint": "ألعاب كتبها آخرون، تُضاف من ملف. تعمل ضمن الألعاب على حاسوب أو شاشة حائط بمتصفح Chrome أو Edge أو Firefox، لا على التلفاز ولا في تطبيق الجهاز اللوحي ولا في Safari. ويمكن لأي هاتف الانضمام.",
   "admin.gamePackages.needsGames": "شغّل الألعاب من الميزات أولًا، فهناك تُلعب هذه.",
   "admin.gamePackages.add": "إضافة لعبة من ملف…",
   "admin.gamePackages.add.label": "اختر ملف لعبة لإضافته",

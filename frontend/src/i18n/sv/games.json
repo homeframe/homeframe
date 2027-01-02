@@ -156,7 +156,7 @@
   "games.package.elsewhere": "Det här spelet körs på en annan av dina skärmar. Stäng det där för att spela här.",
   "games.package.wait": "Vänta på spelet…",
   "games.package.phoneFailed": "Den här telefonen kan inte visa spelet. Lämna och gå med igen.",
-  "games.why.no_sandbox": "Kan inte köras på den här skärmen. Öppna det på en skärm som använder Chrome, Edge eller Firefox.",
+  "games.why.no_sandbox": "Kan inte köras på den här skärmen: inte på en tv, i surfplatteappen eller i Safari. Öppna det på en dator eller väggskärm med Chrome, Edge eller Firefox. Telefoner kan vara med från vilken webbläsare som helst.",
   "games.error.no_sandbox": "Den här skärmen kan inte köra det spelet.",
   "games.error.need_more": "Det här spelet behöver fler spelare.",
   "games.error.stopped": "Spelet slutade fungera och avslutades."

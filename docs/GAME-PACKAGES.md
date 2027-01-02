@@ -90,7 +90,7 @@ A game that goes over a limit, or sends something that isn't in this page, is **
 
 On a shared screen in Chrome, Edge, Firefox or another browser built on Chromium: a wall screen, or a computer. Any phone's browser can join, iPhones included, because nothing of the game runs there.
 
-It doesn't run on a screen in Homeframe for TV, the tablet app, or Safari: in those browsers a page's hint can open a connection past the sandbox's policy, so custom tiles are off there too ([why](CUSTOM-TILES.md#threat-model)). On such a screen the game is grayed out and says so.
+**It can't run on a TV (Homeframe for TV), in the tablet app, in Safari, or on a screen too slow for custom tiles.** In the first three a page's hint can open a connection past the sandbox's policy, so custom tiles are off there too ([why](CUSTOM-TILES.md#threat-model)). On such a screen the game is grayed out and says so.
 
 ## The protocol
 

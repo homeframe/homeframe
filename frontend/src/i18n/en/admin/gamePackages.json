@@ -1,6 +1,6 @@
 {
   "admin.gamePackages.title": "Games people made",
-  "admin.gamePackages.hint": "Games other people wrote, added from a file. They show up under Games on a screen that can run them.",
+  "admin.gamePackages.hint": "Games other people wrote, added from a file. They run under Games on a computer or wall screen with Chrome, Edge or Firefox, not on a TV, in the tablet app or in Safari. Any phone can join.",
   "admin.gamePackages.needsGames": "Turn on Games under Features first. These are played there.",
   "admin.gamePackages.add": "Add a game from a file…",
   "admin.gamePackages.add.label": "Choose a game file to add",
