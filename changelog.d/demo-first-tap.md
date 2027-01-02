@@ -1,1 +1,0 @@
-- **Demo: three buttons for the first tap.** The live demo now opens with three big buttons over the screen: **Ring the doorbell**, **Switch the kitchen lights** and **Send the kitchen a note**. Each one shows on the kitchen's wall right away. The guided tour no longer covers a first visit: it's one press away under **Take the tour**.

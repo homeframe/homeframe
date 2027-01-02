@@ -8,6 +8,9 @@ export type EinkModelId = 'reterminal_e1001' | 'waveshare_75_esp32';
 
 export type EinkReaderClient = 'kindle' | 'kobo' | 'koreader';
 
+/** The faces a display can be given (backend: eink/layouts.py `LAYOUTS`); 'day' is the usual one. */
+export type EinkLayout = 'day' | 'week' | 'glance' | 'family' | 'photo';
+
 /** One of the e-reader clients (backend: eink/readers.py `CLIENTS`). */
 export interface EinkReaderClientInfo {
   name: string;
@@ -65,6 +68,8 @@ export interface EinkDisplay {
   locale?: string | null;
   /** Larger type for the lists, notes and footer. Absent on an old server. */
   large_text?: boolean;
+  /** What its face is (#398). Absent on an old server. */
+  layout?: EinkLayout;
   /** How often a long house list's page turns on its own, in minutes; 0 never. Absent on an old server. */
   page_minutes?: number;
   /** The shortest Turn the page it may be set to, in minutes (#353): a turn is a full refresh. Absent on an old server. */
@@ -107,6 +112,8 @@ export interface EinkListing {
   esphome_models: EinkModelId[];
   sizes: { width: number; height: number }[];
   defaults: EinkRefresh;
+  /** The layouts to offer, the usual one first. Absent on an old server. */
+  layouts?: EinkLayout[];
   /** Absent on an old server. */
   reader_clients?: Record<EinkReaderClient, EinkReaderClientInfo>;
 }
@@ -143,6 +150,7 @@ export interface EinkPreview {
   sample?: boolean;
   /** The display's own language (#95): its words, dates and units. Unset: the house's. */
   locale?: string;
+  layout?: EinkLayout;
 }
 
 /** An image URL for an `<img>`: the admin session's cookie authorizes it. */
@@ -157,11 +165,16 @@ export function previewUrl(options: EinkPreview, nonce = 0): string {
   if (options.room_id) params.set('room_id', options.room_id);
   if (options.board_id) params.set('board_id', options.board_id);
   if (options.locale) params.set('locale', options.locale);
+  if (options.layout) params.set('layout', options.layout);
   return `/api/eink/preview.png?${params}`;
 }
 
-export function displayPreviewUrl(id: string, nonce = 0): string {
-  return `/api/eink/displays/${encodeURIComponent(id)}/preview.png?t=${nonce}`;
+/** A display's own picture now; `tried`: as it would be with settings not saved yet. */
+export function displayPreviewUrl(id: string, nonce = 0, tried: { layout?: EinkLayout; large_text?: boolean } = {}): string {
+  const params = new URLSearchParams({ t: String(nonce) });
+  if (tried.layout) params.set('layout', tried.layout);
+  if (tried.large_text !== undefined) params.set('large_text', String(tried.large_text));
+  return `/api/eink/displays/${encodeURIComponent(id)}/preview.png?${params}`;
 }
 
 export const einkApi = {
@@ -176,6 +189,7 @@ export const einkApi = {
     /** A language with a catalog; an empty string goes back to the house's. */
     locale?: string;
     large_text?: boolean;
+    layout?: EinkLayout;
     page_minutes?: number;
     /** One of its board's named pages; an empty string is every page in turn. */
     named_page?: string;

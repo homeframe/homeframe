@@ -19,5 +19,10 @@
   "admin.roomPhotos.save.cleared": "Saved. Each screen in {name} shows its own photos again.",
   "admin.roomPhotos.summary.none": "each screen’s own",
   "admin.roomPhotos.summary.same": "the same as {name}",
-  "admin.roomPhotos.summary.own": "{count, plural, one {# album} other {# albums}}"
+  "admin.roomPhotos.summary.own": "{count, plural, one {# album} other {# albums}}",
+  "admin.roomPhotos.spread.label": "Frames side by side",
+  "admin.roomPhotos.spread.check": "Spread pictures across the room’s Frames",
+  "admin.roomPhotos.spread.hint": "For two Frames or more: they change one after another, evenly spaced, and each shows different photos.",
+  "admin.roomPhotos.spread.on": "Saved. The Frames in {name} take turns now.",
+  "admin.roomPhotos.spread.off": "Saved. Each Frame in {name} changes on its own again."
 }

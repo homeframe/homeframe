@@ -6,5 +6,11 @@
   "admin.photosFrom.sameAs": "Samma som {name}",
   "admin.photosFrom.rooms": "Ett rum",
   "admin.photosFrom.screens": "En annan skärm",
-  "admin.photosFrom.saved": "{name} visar nu: {what}."
+  "admin.photosFrom.saved": "{name} visar nu: {what}.",
+  "admin.photosFrom.offset.label": "Byt foton senare med",
+  "admin.photosFrom.offset.none": "Ingen fördröjning",
+  "admin.photosFrom.offset.hint": "Efter att skärmen laddats väntar det första fotobytet så här mycket längre, sedan gäller den vanliga takten. Ge skärmar bredvid varandra olika tider så byter inte alla samtidigt.",
+  "admin.photosFrom.offset.spread": "Används inte nu: ramarna i {name} turas om (Rum → Foton i det här rummet).",
+  "admin.photosFrom.offset.saved": "{name} byter nu foton {time} senare.",
+  "admin.photosFrom.offset.cleared": "{name} byter nu foton utan fördröjning."
 }

@@ -1521,6 +1521,9 @@ class Panel(BaseModel):
     # its screensaver's. "own": never the room's. "room:<id>" or
     # "screen:<id>": the same as that room or that screen ("Same as").
     photos_from: str | None = Field(default=None, pattern=PHOTOS_FROM)
+    # Seconds its first photo change waits beyond the usual pace after a load
+    # (#412), so screens side by side do not all change at once. 0: none.
+    photo_offset_seconds: int = Field(default=0, ge=0, le=3600)
     kiosk: KioskTopology = Field(default_factory=KioskTopology)
     # What this *machine* can afford to render, as opposed to what its screen
     # is shaped like.
@@ -1696,6 +1699,7 @@ class Panel(BaseModel):
             "room_id": self.room_id,
             "dashboard_id": self.dashboard_id,
             "photos_from": self.photos_from,
+            "photo_offset_seconds": self.photo_offset_seconds,
             # The motion tier the install recorded (or "auto"): the Device tab
             # and the support table say it, and it was stored but never shown.
             "performance_tier": self.performance_tier,
@@ -1930,6 +1934,10 @@ class Room(BaseModel):
     # This room's photos and photo rules (#122, pictures/rules.py): what its
     # screens show unless one has its own. None: each screen's own.
     photos: RoomPhotos | None = None
+    # The room's Frames take turns (#412, core/frames.py `turn_of`): each
+    # changes at its own equal share of the pace, and shows its own share of
+    # the photos.
+    spread_photos: bool = False
     #: The screen voice uses when a request said in this room names no screen
     #: (#241, voice/actions.py `find_screens`): a wall or tablet's id, or
     #: `tv:<id>`. None, or a screen no longer in the room: every screen in it.

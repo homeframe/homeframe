@@ -96,6 +96,9 @@ and [Adopting screens](ADOPT-KIOSKS.md) says so app by app.
   own cloud for organizing and configuring devices from anywhere. Homeframe
   is made for one home.
 
+Trying it on one tablet:
+[Moving from a Home Assistant dashboard](help/moving-from-a-home-assistant-dashboard.md).
+
 ### "We're thinking about a family calendar for the kitchen wall"
 
 *Skylight and Hearth make finished family calendar displays: a screen, a
@@ -121,8 +124,9 @@ Home Assistant, the same screen controls the house.
   the App Store an iPhone runs Homeframe in the browser.
 - **You have no always-on computer at home.** Homeframe needs one: a
   Raspberry Pi, a mini PC, a NAS or the machine that runs Home Assistant.
-- **You want meal planning built in.** Both offer it. Homeframe's meal plan
-  and recipes need [Mealie](https://mealie.io/), a separate self-hosted app.
+- **You want recipes built in.** Homeframe plans a dish a day by itself
+  ([Meal plan](help/home-meal-plan.md)); recipes and groceries from them need
+  [Mealie](https://mealie.io/), a separate self-hosted app.
 - **You want flyers read with no setup.** Homeframe's inbox needs an AI
   service you provide.
 
@@ -132,6 +136,7 @@ features; their help centers say which
 [Hearth](https://hearth.zendesk.com/hc/en-us/articles/34947668035859)).
 More on this choice:
 [A self-hosted alternative to Skylight or Hearth](guides/skylight-hearth-alternative.md).
+Already have one: [Moving from Skylight](help/moving-from-skylight.md).
 
 ### "I want my TV to show the door camera"
 
@@ -177,7 +182,8 @@ family boards are built for exactly this case and may be simpler to run;
 as an open source modular smart mirror platform, and it is a good choice if
 writing or collecting modules is the fun part. Homeframe is the opposite
 trade: no modules to write, a fixed set of tiles, and the screen looked after
-for you. For an e-ink panel, [TRMNL](https://docs.trmnl.com/go/diy/byos) runs
+for you ([Moving from MagicMirror²](help/moving-from-magicmirror.md)). For an
+e-ink panel, [TRMNL](https://docs.trmnl.com/go/diy/byos) runs
 on its own service or on a server of yours; Homeframe can be that server
 ([E-ink](E-INK.md)).
 

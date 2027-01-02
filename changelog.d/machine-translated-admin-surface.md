@@ -1,1 +1,0 @@
-- **Machine-translated admin words:** a language can mark only its admin surface as machine-translated with `frontend/src/i18n/<tag>/admin/MACHINE-TRANSLATED.md`. The admin's person-language picker shows the note for that surface; the house and screen pickers keep the language as native.

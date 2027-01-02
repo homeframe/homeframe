@@ -1,1 +1,0 @@
-- **Every goal ends with a real try.** On Home, each of the seven goals now has a button that puts something on your screens right away: the chore chart, the calendar, a photo from your library, Find music, a camera, or a hello card on the TVs (the doorbell already rang the screens). A **Set it up** link sits beside it.

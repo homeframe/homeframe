@@ -1,1 +1,0 @@
-- **Swedish (sv) screens:** the remaining screen words now speak Swedish: the games, the money and internet-time chores, the media center server lines, air and pollen advice, playing-now lines, custom-link pages and the hidden Wi-Fi note.

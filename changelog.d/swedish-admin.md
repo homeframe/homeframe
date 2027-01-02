@@ -1,1 +1,0 @@
-- **Swedish (sv) admin:** the admin now speaks Swedish too, in informal "du". A Swedish house can use the admin in Swedish from Settings → Language and units.

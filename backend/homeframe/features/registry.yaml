@@ -1185,7 +1185,7 @@ features:
     maturity: stable
     standalone: full
     summary: When nobody is using a screen it shows photos, a clock or a calm picture, and TVs get a photo screensaver.
-    devices: [wall, tablet, tv]
+    devices: [wall, tablet, tv, eink]
     enable:
       admin: "Design → Screensavers; Design → Pictures"
     help_article: immich
@@ -2910,7 +2910,7 @@ features:
     maturity: stable
     standalone: full
     summary: Chores and routines for each person, with points that an adult approves, a goal to save for, streaks, chores that take turns, chores for anyone to claim, and optional allowance wallets that points can be traded into, at a wall with a grown-up's PIN.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Household → Chores"
     help_article: getting-started
@@ -3178,7 +3178,7 @@ features:
     maturity: stable
     standalone: full
     summary: The week's meals on the screens and phones, tonight's dinner on the glance, and the ingredients reviewed and sent to your shopping list by aisle.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Settings → Connections → Mealie"
     help_article: mealie
@@ -3202,7 +3202,7 @@ features:
     maturity_note: "Built and tested in a browser; not yet used for weeks on a real kitchen screen. Plan a dish for each day under Household → Meals; the screens show it in Meals and as tonight's dinner. If a dish does not show where you expect it, tell us on GitHub which screen it was."
     standalone: full
     summary: A dish for each day, with a recipe link if you like, set in the admin and kept on your own server. The screens show it in Meals and as tonight's dinner. When Mealie is connected, its plan is used instead. Off until you plan a dish.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Household → Meals"
     help_article: home-meal-plan

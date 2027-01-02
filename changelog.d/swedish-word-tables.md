@@ -1,1 +1,0 @@
-- **Swedish (sv) word tables:** the air and pollen alerts, the energy line, the leave-by TV chips and the package lines now speak Swedish. The internet-time words main added are translated for the e-ink faces and voice answers too.

@@ -1,1 +1,0 @@
-- **A line of help beside more settings.** The Ready-made, Chores, Permissions, Rules, Alarms, Morning brief, Guest Wi-Fi, People and Alerts pages now say in one short sentence what a setting does, where they didn't before.

@@ -11,7 +11,7 @@
  * the community gallery: the file and a gallery.json to finish (docs/SUBMIT-TO-GALLERY.md).
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { api, ApiError, type ExportResult, type ShareKind, type ShareLicense } from '../../api';
 import { Button, Field, Input, Segmented, Status, Textarea } from '../ui/ad';
@@ -46,31 +46,48 @@ export function ShareTemplate({ kind, id, go }: { kind: ShareKind; id: string; g
     return () => { live = false; };
   }, [kind, id]);
 
+  const latest = useRef(0);
+
   /** The file as it will be with what is typed now; the preview follows it. */
   const build = async (chosen: ShareLicense | null = license): Promise<ExportResult | null> => {
-    setBusy(true);
+    const mine = ++latest.current;
     try {
       const out = await api.exportPackage({ [kind]: id, name, description, author, ...(chosen ? { license: chosen } : {}) });
-      setResult(out);
-      setError(null);
+      // A slower answer to older words never takes the place of a newer one.
+      if (mine === latest.current) {
+        setResult(out);
+        setError(null);
+      }
       return out;
     } catch (cause) {
-      setError((cause as ApiError).message);
+      if (mine === latest.current) setError((cause as ApiError).message);
       return null;
+    }
+  };
+
+  /** A field was left: the preview follows, and only if something changed. The
+   *  buttons stay as they are: turned off for the moment it takes, they lost the
+   *  click or the Tab that left the field, and then said "Saved" of nothing. */
+  const follow = () => {
+    const was = result?.document;
+    if (!was || (was.name === name && was.description === description && was.author === author)) return;
+    void build();
+  };
+
+  /** One of the two buttons: the file as it is now, handed over. */
+  const hand = async (over: (out: ExportResult) => void) => {
+    setBusy(true);
+    try {
+      const out = await build();
+      if (out) over(out);
     } finally {
       setBusy(false);
     }
   };
 
-  const download = async () => {
-    const out = await build();
-    if (out) downloadPackage(out.file_name, out.document);
-  };
+  const download = () => hand((out) => downloadPackage(out.file_name, out.document));
 
-  const forGallery = async () => {
-    const out = await build();
-    if (out) downloadGalleryFolder(kind === 'theme' ? 'theme' : 'board', out);
-  };
+  const forGallery = () => hand((out) => downloadGalleryFolder(kind === 'theme' ? 'theme' : 'board', out));
 
   const chooseLicense = (value: ShareLicense) => {
     setLicense(value);
@@ -108,13 +125,13 @@ export function ShareTemplate({ kind, id, go }: { kind: ShareKind; id: string; g
 
       <div className="grid min-w-0 max-w-[40rem] gap-sm">
         <Field label="Name">
-          <Input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} onBlur={() => void build()} />
+          <Input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} onBlur={follow} />
         </Field>
         <Field label="Description" hint={kind === 'theme' ? t('admin.share.theme.description') : 'Optional. What the board is good for.'}>
-          <Textarea value={description} maxLength={300} rows={2} onChange={(event) => setDescription(event.target.value)} onBlur={() => void build()} />
+          <Textarea value={description} maxLength={300} rows={2} onChange={(event) => setDescription(event.target.value)} onBlur={follow} />
         </Field>
         <Field label="Your name, as the author" hint="Optional. Leave it empty to share without a name.">
-          <Input value={author} maxLength={60} onChange={(event) => setAuthor(event.target.value)} onBlur={() => void build()} />
+          <Input value={author} maxLength={60} onChange={(event) => setAuthor(event.target.value)} onBlur={follow} />
         </Field>
         <Field as="div" label={t('admin.share.license.label')} hint={t('admin.share.license.hint')}>
           <Segmented<ShareLicense | ''>
