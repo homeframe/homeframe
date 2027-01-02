@@ -5,6 +5,9 @@
  * (frontend/e2e/game-packages-sandbox.spec.mjs). A made-up household.
  */
 
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
 import './io.js'; // brings the games' words
@@ -137,5 +140,14 @@ describe('a phone', () => {
     p.close();
     p.nodes(session(), view);
     expect(frames.made).toHaveLength(2);
+  });
+});
+
+describe('the frame on a dark screen', () => {
+  it('has the scheme of the page inside it, or a browser puts a white sheet behind the game', () => {
+    const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'games.css'), 'utf8');
+    const rule = /\.hd-games__frame \{([^}]*)\}/.exec(css)[1];
+    expect(rule).toMatch(/background: transparent/);
+    expect(rule).toMatch(/color-scheme: light;/);
   });
 });

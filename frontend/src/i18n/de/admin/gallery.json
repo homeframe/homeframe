@@ -1,5 +1,5 @@
 {
-  "admin.gallery.intro": "Boards, Designs und eigene Kacheln, die andere Haushalte geteilt haben. Jedes wird vor der Veröffentlichung und noch einmal vor der Installation geprüft, und auf einem Bildschirm ändert sich nichts, bis du es wählst. Eigene Kacheln sind Code: Jede wird von einem Homeframe-Maintainer gelesen und signiert und hier nur angezeigt, wenn ihre Signatur stimmt.",
+  "admin.gallery.intro": "Boards, Designs, eigene Kacheln und Spiele, die andere Haushalte geteilt haben. Jedes wird vor der Veröffentlichung und noch einmal vor der Installation geprüft, und auf einem Bildschirm ändert sich nichts, bis du es wählst. Eigene Kacheln und Spiele sind Code: Ein Homeframe-Maintainer liest und signiert jedes davon, und es wird hier nur angezeigt, wenn die Signatur stimmt.",
   "admin.gallery.refresh": "Nach neuen suchen",
   "admin.gallery.loading": "Galerie wird gelesen…",
   "admin.gallery.retry": "Erneut versuchen",
@@ -44,11 +44,23 @@
   "admin.gallery.unsigned": "{count, plural, one {# eigene Kachel in der Liste wird nicht angezeigt: Sie trägt} other {# eigene Kacheln in der Liste werden nicht angezeigt: Sie tragen}} keine gültige Signatur der Homeframe-Maintainer.",
   "admin.gallery.withdrawn": "{count, plural, one {Die Galerie hat # hier installierte eigene Kachel zurückgezogen. Sie läuft auf keinem Bildschirm mehr.} other {Die Galerie hat # hier installierte eigene Kacheln zurückgezogen. Sie laufen auf keinem Bildschirm mehr.}} Siehe Design → Eigene Kacheln.",
   "admin.gallery.share.title": "Teile deine",
-  "admin.gallery.share.body": "Hast du ein Board, ein Design oder eine eigene Kachel gebaut, die anderen gefallen würde? Öffne dessen Teilen… (bei einem Board oder Design), wähle „Für die Galerie exportieren“ und sende es ein. Eine eigene Kachel kommt als Quellcode; die Anleitung erklärt, wie.",
+  "admin.gallery.share.body": "Hast du ein Board, ein Design, eine eigene Kachel oder ein Spiel gemacht, das anderen gefallen würde? Öffne dessen Teilen… (bei einem Board oder Design), wähle „Für die Galerie exportieren“ und sende es ein. Eine eigene Kachel oder ein Spiel kommt als Quellcode; die Anleitung erklärt, wie.",
   "admin.gallery.share.link": "So sendest du eins ein",
   "admin.gallery.source": "Die Liste kommt von {source}; nichts über dieses Haus wird gesendet.",
   "admin.gallery.back": "Zurück zur Galerie",
   "admin.gallery.fetching": "Wird heruntergeladen und geprüft…",
   "admin.gallery.tile.added": "„{name}“ hinzugefügt. Setze sie unter Design → Boards → ein Board → Kacheln anordnen auf ein Board.",
-  "admin.gallery.from": "Aus der Community-Galerie · von {author} · {license}"
+  "admin.gallery.from": "Aus der Community-Galerie · von {author} · {license}",
+  "admin.gallery.filter.games": "Spiele",
+  "admin.gallery.kind.game": "Spiel",
+  "admin.gallery.updateButton": "Aktualisieren…",
+  "admin.gallery.unsignedGames": "{count, plural, one {# Spiel in der Liste wird nicht angezeigt: Es trägt} other {# Spiele in der Liste werden nicht angezeigt: Sie tragen}} keine gültige Signatur der Homeframe-Maintainer.",
+  "admin.gallery.gamesWithdrawn": "{count, plural, one {Die Galerie hat # hier hinzugefügtes Spiel zurückgezogen. Es kann nicht mehr gespielt werden.} other {Die Galerie hat # hier hinzugefügte Spiele zurückgezogen. Sie können nicht mehr gespielt werden.}} Siehe Haushalt → Aufgaben → Spiele von anderen.",
+  "admin.gallery.games.none": "Noch keine geprüften Spiele in der Galerie. Du kannst eins aus einer Datei hinzufügen: Haushalt → Aufgaben → Spiele von anderen.",
+  "admin.gallery.games.off": "Schalte unter Funktionen „Spiele“ und „Spiele von anderen“ ein, um hier Spiele zu sehen.",
+  "admin.gallery.games.yours": "Deine Spiele ansehen",
+  "admin.gallery.games.refused.mismatch": "Dieses Spiel ist nicht das, was die Maintainer der Galerie signiert haben. Es wurde nicht geöffnet und nichts hinzugefügt.",
+  "admin.gallery.games.refused.too_big": "Die Datei dieses Spiels ist größer, als ein Spiel sein darf. Sie wurde nicht heruntergeladen.",
+  "admin.gallery.games.refused.withdrawn": "Die Galerie hat dieses Spiel zurückgezogen. Es kann nicht hinzugefügt werden.",
+  "admin.gallery.games.refused.changed": "Die Galerie hat dieses Spiel geändert, seit du diese Seite geöffnet hast. Geh zurück und öffne es noch einmal."
 }

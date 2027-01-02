@@ -116,13 +116,13 @@ def test_every_entry_in_the_gallery_can_be_published() -> None:
     assert {name: problems for name, problems in results.items() if problems} == {}
 
 
-def test_the_seed_entries_are_boards_and_themes() -> None:
+def test_the_seed_entries_are_boards_themes_and_a_game() -> None:
     kinds = {
         json.loads((p / "gallery.json").read_text())["kind"]
         for p in GALLERY.iterdir()
         if p.is_dir()
     }
-    assert kinds == {"board", "theme"}
+    assert kinds == {"board", "theme", "game"}
 
 
 def test_each_seed_theme_is_published_compiled_for_the_demo() -> None:
@@ -454,7 +454,13 @@ def test_the_index_the_project_publishes_is_one_every_homeframe_reads() -> None:
     index = json.loads(builder.index_bytes(builder.build_index(GALLERY)))
     entries, skipped = parse_index(index)
     assert skipped == 0
-    assert [e.id for e in entries] == sorted(p.name for p in GALLERY.iterdir() if p.is_dir())
+    assert [e.id for e in entries] == sorted(
+        # A game no maintainer has signed yet is in the folder and not in the index.
+        p.name for p in GALLERY.iterdir() if p.is_dir() and not gallery.waiting(p)
+    )
     assert gallery.parse_revoked(index) == {
         item["fingerprint"]: item["reason"] for item in index.get("revoked_tiles", [])
+    }
+    assert gallery.parse_revoked(index, "game") == {
+        item["fingerprint"]: item["reason"] for item in index.get("revoked_games", [])
     }

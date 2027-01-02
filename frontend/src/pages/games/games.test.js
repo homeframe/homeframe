@@ -358,6 +358,23 @@ describe('the socket', () => {
     expect(FakeWs.made[1].sent[0]).toEqual({ type: 'hello', player: 'tok' });
   });
 
+  it('uses the browser’s own timers the way a browser allows: never as another object’s methods', () => {
+    const strict = (out) => function timer() {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      return out;
+    };
+    vi.stubGlobal('setTimeout', strict(1));
+    vi.stubGlobal('clearTimeout', strict(undefined));
+    try {
+      gameSocket({ hello: { player: 'tok' }, onMessage: vi.fn(), WebSocketImpl: FakeWs, win });
+      FakeWs.made[0].open();
+      FakeWs.made[0].onclose({ code: 1006 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(FakeWs.made).toHaveLength(1);
+  });
+
   it('stops for good when the game is gone', () => {
     const timers = { set: vi.fn(), clear: vi.fn() };
     const status = [];

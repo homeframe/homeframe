@@ -4,7 +4,7 @@ keywords: [export, export a board, share a board, import a board, board file, do
 
 # Community gallery
 
-The gallery is a shelf of boards, themes and custom tiles that other Homeframe households shared. Each one has a picture, says what it needs, and installs the same way as a file someone sends you: Homeframe checks all of it, shows you what it holds, and changes nothing until you say so.
+The gallery is a shelf of boards, themes, custom tiles and games that other Homeframe households shared. Each one has a picture, says what it needs, and installs the same way as a file someone sends you: Homeframe checks all of it, shows you what it holds, and changes nothing until you say so.
 
 ## What it adds
 
@@ -12,6 +12,8 @@ The gallery is a shelf of boards, themes and custom tiles that other Homeframe h
 - **Try in the demo**: opens the in-browser demo on a matching screen, so you can see it before you install it.
 - **Install**: a board becomes a template you can use for any room; a theme joins your themes; a custom tile joins your custom tiles (with **Custom tiles** switched on too). Nothing on a screen changes until you choose it.
 - **Custom tiles, reviewed and signed**: a tile is code, so a Homeframe maintainer reads each one and signs it. Homeframe shows a tile only when that signature checks out, checks the file against it again before you see what the tile asks for, and installs only the exact file you reviewed. A signature means it was reviewed, not that it is safe: it still runs in the sandbox and gets only what you give it on a board.
+
+- **Games, reviewed and signed**: a maintainer reads, plays and signs each game, and Homeframe checks that signature the same way. Games show only with **Games** and **Games people made** on. See [Games people made](game-packages.md).
 
 ## Do you need it?
 
@@ -27,7 +29,7 @@ Turn the feature off under Features and the server never asks.
 
 - No personal data: no names of people, rooms, devices or places, no addresses, no photos of a real home.
 - Pictures show the demo house only.
-- A free license: CC0 (no conditions) or CC BY (credit the author); MIT, Apache 2.0 or CC0 for a custom tile.
+- A free license: CC0 (no conditions) or CC BY (credit the author); MIT, Apache 2.0 or CC0 for a custom tile or a game.
 - Every file passes the same checks your server makes on import before it is published.
 
 ## Export a board as a file
@@ -36,11 +38,12 @@ To keep a board's design, move it to another Homeframe or give it to a friend: D
 
 ## Sharing your own
 
-Share a board or a theme (Design → Templates → Share…, or a custom theme's Share…) and choose **Export for the gallery**. The gallery's contributor guide on the Homeframe website says how to add a picture and send it in.
+Share a board or a theme (Design → Templates → Share…, or a custom theme's Share…) and choose **Export for the gallery**. The gallery's contributor guide on the Homeframe website says how to add a picture and send it in, and how to send a custom tile or a game.
 
 ## Common problems
 
 - **"Couldn't reach the gallery"**: the server has no internet connection, or GitHub Pages did not answer. Try again later; everything you already installed keeps working.
 - **"This tile doesn't match what the gallery's maintainers signed"**: the file isn't the one that was reviewed. Nothing was opened or installed. Tell the project (see Security); don't install it from elsewhere.
 - **A custom tile marked Withdrawn** (Design → Custom tiles): the gallery took it down. No screen runs it; boards show a plain card. Take it off its boards and remove it.
+- **A game marked Withdrawn** (Household → Chores → Games people made): it can't be played any more. Remove it, or add its newer version if there is one.
 - **"This file doesn't match the gallery's list"**: the file changed after the list was made. Nothing was installed. Try again in a few minutes, when the website has finished updating.

@@ -252,11 +252,15 @@ class RealGalleryTest(unittest.TestCase):
         self.assertGreaterEqual(len(ids), 6)
         self.assertEqual(ids, sorted(ids))
         kinds = {e["kind"] for e in index["entries"]}
-        self.assertEqual(kinds, {"board", "theme"})
+        # A game joins them once a maintainer has signed it.
+        self.assertEqual(kinds - {"game"}, {"board", "theme"})
         for e in index["entries"]:
             self.assertLessEqual(max(e["preview"]["width"], e["preview"]["height"]), 1600, e["id"])
             self.assertGreaterEqual(max(e["preview"]["width"], e["preview"]["height"]), 800, e["id"])
             self.assertTrue(e["preview"]["alt"], e["id"])
+            if e["kind"] == "game":
+                self.assertIn(e["license"], ("MIT", "Apache-2.0", "CC0-1.0"), e["id"])
+                continue
             self.assertIn(e["license"], ("CC0-1.0", "CC-BY-4.0"), e["id"])
             package = json.loads((ROOT / "gallery" / e["package"]["path"]).read_text(encoding="utf-8"))
             self.assertEqual(package["license"], e["license"], e["id"])
@@ -268,7 +272,8 @@ class RealGalleryTest(unittest.TestCase):
         for e in index["entries"]:
             self.assertIn(f'id="{e["id"]}"', page)
         self.assertTrue(re.search(r"<dt>Starts from</dt><dd>\w", page))
-        self.assertEqual(page.count("Try in the demo"), len(index["entries"]))
+        self.assertEqual(page.count("Try in the demo"),
+                         sum(e["kind"] in ("board", "theme") for e in index["entries"]))
 
 
 if __name__ == "__main__":
@@ -334,3 +339,71 @@ class TileTest(unittest.TestCase):
         index = G.build_index(self.gallery)
         self.assertEqual(index["revoked_tiles"], [{"fingerprint": "b" * 64, "reason": "security",
                                                    "key": "0" * 16, "signature": "A" * 86 + "=="}])
+
+
+def game_entry(folder: Path, eid: str, signed: bool = True) -> Path:
+    path = tile_entry(folder, eid, signed=False)
+    meta = json.loads((path / "gallery.json").read_text())
+    meta.update(kind="game", title="A game", package=f"{eid}.hfgame", devices=["wall", "phone"])
+    (path / "gallery.json").write_text(json.dumps(meta))
+    (path / f"{eid}.hftile").unlink()
+    manifest = {"id": eid, "version": "1.0.0", "min_players": 2, "max_players": 6, "languages": ["en", "de"],
+                "translations": {"de": {"name": "Ein Spiel", "description": "Ja.", "changes": "Neu."}}}
+    with zipfile.ZipFile(path / f"{eid}.hfgame", "w") as archive:
+        for name, data in {"manifest.json": json.dumps(manifest).encode(), "screen.js": b"1;",
+                           "phone.js": b"2;"}.items():
+            archive.writestr(name, data)
+    if signed:
+        (path / "signature.json").write_text(json.dumps(
+            {"format": "homeframe-game-signature/v1", "key": "0" * 16, "signature": "A" * 86 + "=="}))
+    return path
+
+
+class GameTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.gallery = Path(self.tmp.name) / "gallery"
+        self.gallery.mkdir()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_a_signed_game_is_published_with_what_its_card_says(self):
+        game_entry(self.gallery, "socks")
+        index = G.build_index(self.gallery)
+        (one,) = index["entries"]
+        self.assertEqual(one["package"]["path"], "socks/socks.hfgame")
+        self.assertNotIn("tile", one)
+        game = one["game"]
+        self.assertEqual((game["version"], game["min_players"], game["max_players"]), ("1.0.0", 2, 6))
+        self.assertEqual(game["languages"], ["en", "de"])
+        self.assertEqual(game["words"], {"de": {"name": "Ein Spiel", "description": "Ja."}})
+        page = G.render_page(index, deps={}, themes={})
+        self.assertIn("<dt>Players</dt><dd>2 to 6</dd>", page)
+        self.assertIn('value="game"', page)
+        self.assertIn(game["fingerprint"], page)
+        self.assertNotIn("Try in the demo", page)
+
+    def test_a_game_not_signed_yet_waits_and_hides_nothing_else(self):
+        game_entry(self.gallery, "socks", signed=False)
+        entry(self.gallery, "one")
+        out = Path(self.tmp.name) / "site"
+        index = G.write_site(self.gallery, out)
+        self.assertEqual([e["id"] for e in index["entries"]], ["one"])
+        self.assertFalse((out / "socks").exists())
+
+    def test_a_tiles_signature_does_not_publish_a_game(self):
+        folder = game_entry(self.gallery, "socks")
+        (folder / "signature.json").write_text(json.dumps(
+            {"format": "homeframe-tile-signature/v1", "key": "0" * 16, "signature": "A" * 86 + "=="}))
+        with self.assertRaisesRegex(G.GalleryError, "homeframe-game-signature/v1"):
+            G.build_index(self.gallery)
+
+    def test_withdrawn_games_go_into_a_list_of_their_own(self):
+        entry(self.gallery, "one")
+        row = {"fingerprint": "b" * 64, "reason": "broken", "key": "0" * 16, "signature": "A" * 86 + "=="}
+        (self.gallery / "revoked-games.json").write_text(json.dumps(
+            {"format": "homeframe-game-revocations/v1", "revoked": [row]}))
+        index = G.build_index(self.gallery)
+        self.assertEqual(index["revoked_games"], [row])
+        self.assertNotIn("revoked_tiles", index)

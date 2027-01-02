@@ -1,0 +1,19 @@
+{
+  "format": "homeframe-gallery/v1",
+  "id": "only-one",
+  "kind": "game",
+  "title": "Only one",
+  "author": "homeframe",
+  "description": "Everyone picks a number from 1 to 5 in secret. You score it only if nobody else picked the same one. Five quick rounds.",
+  "devices": [
+    "wall",
+    "phone"
+  ],
+  "requires": [],
+  "license": "MIT",
+  "package": "only-one.hfgame",
+  "preview": "preview.webp",
+  "preview_alt": "A wall screen with the scores of three players, and a phone with the numbers 1 to 5 to pick from.",
+  "demo": null,
+  "based_on": null
+}

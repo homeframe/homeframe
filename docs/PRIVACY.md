@@ -57,8 +57,8 @@ when you press it.
 ## Community gallery (server, optional)
 
 Off until you turn on **Community gallery** under Features. While it is on,
-opening Design → Gallery makes your server read one list of shared boards and
-themes, and their pictures, from the Homeframe website on GitHub Pages; installing
+opening Design → Gallery makes your server read one list of shared boards,
+themes, custom tiles and games, and their pictures, from the Homeframe website on GitHub Pages; installing
 an entry downloads that one file. The server sends nothing with these requests:
 no account, no name, nothing about your home or your screens, only what any web
 request carries (your internet address). Turn it off and the server never asks.

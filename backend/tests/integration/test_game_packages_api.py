@@ -116,7 +116,9 @@ def test_what_was_looked_at_is_what_is_added(admin_client, packages) -> None:
     assert admin_client.get(URL).json()["games"] == []
     assert admin_client.post(f"{URL}?hash={looked}", content=_file()).status_code == 201
     newer = admin_client.post(f"{URL}/inspect", content=_file("1.1.0")).json()
-    assert newer["replaces"] == {"name": "Test game", "version": "1.0.0"}
+    held = newer["replaces"]
+    assert (held["name"], held["version"], held["reviewed"]) == ("Test game", "1.0.0", False)
+    assert newer["revoked"] is None
 
 
 @pytest.mark.parametrize("body", [
