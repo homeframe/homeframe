@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from homeframe.app import create_app
 from homeframe.auth import ingress
+from homeframe.auth.csrf import CSRF_COOKIE_NAME
 from homeframe.core.settings import Settings
 
 SUPERVISOR = ingress.SUPERVISOR_PEER
@@ -62,6 +63,33 @@ def test_the_supervisor_signs_a_home_assistant_admin_in(app: FastAPI) -> None:
         # The same Home Assistant user next time: the same account, no new one.
         assert c.get("/api/auth/me", headers=HEADERS).json()["user"]["id"] == "ha-pat"
     assert [i for i in app.state.ctx.users.list_ids() if i.startswith("ha-")] == ["ha-pat"]
+
+
+def test_a_renewed_session_never_outlives_the_token_its_writes_need(app: FastAPI) -> None:
+    """#414: after 12 hours the session was renewed and its CSRF cookie was not,
+    so the browser dropped that one and every write was refused from then on."""
+    name = app.state.ctx.settings.session_cookie_name
+    with client(app, SUPERVISOR) as c:
+        c.get("/api/auth/me", headers=HEADERS)
+        held = c.cookies[CSRF_COOKIE_NAME]
+        # The session ends first: made again, with the same token kept alive.
+        del c.cookies[name]
+        again = c.get("/api/auth/me", headers=HEADERS).headers.get_list("set-cookie")
+        assert any(v.startswith(f"{name}=") for v in again)
+        assert any(v.startswith(f"{CSRF_COOKIE_NAME}={held};") for v in again)
+
+
+def test_a_session_without_its_token_is_given_one(app: FastAPI) -> None:
+    """A browser already in that state gets out of it on its next request."""
+    with client(app, SUPERVISOR) as c:
+        c.get("/api/auth/me", headers=HEADERS)
+        session = c.cookies[app.state.ctx.settings.session_cookie_name]
+        del c.cookies[CSRF_COOKIE_NAME]
+        c.get("/api/auth/me", headers=HEADERS)
+        assert c.cookies[app.state.ctx.settings.session_cookie_name] == session
+        token = c.cookies[CSRF_COOKIE_NAME]
+        said = c.post("/api/auth/logout", headers={**HEADERS, "X-CSRF-Token": token})
+        assert said.status_code != 403, said.text
 
 
 def test_the_shell_names_the_prefix_and_roots_its_assets_there(app: FastAPI) -> None:
