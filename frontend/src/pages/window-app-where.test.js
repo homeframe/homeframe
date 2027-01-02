@@ -83,6 +83,12 @@ describe('home or away in app mode (#400)', () => {
     w.paintPhone({});
     const line = () => root.querySelector('.hd-app__who').textContent;
     expect(line()).toMatch(/Sam is home/);
+    // The phone knew before the page was there: its word is newer than the page's.
+    globalThis.__homeframeWhere = 'home';
+    const late = mount({ where: 'away', house: [{ name: 'Sam', where: 'away', me: true }] });
+    late.w.paintPhone({});
+    expect(late.root.querySelector('.hd-app__who').textContent).toMatch(/Sam is home/);
+    late.w.releasePhone();
     say('away');
     expect(line()).toMatch(/Sam.* is out/);
     expect(line()).not.toMatch(/Nobody/);

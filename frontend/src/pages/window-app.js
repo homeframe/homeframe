@@ -142,7 +142,9 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   // Home or away (#400): the phone's own app first, then what the server
   // answered (Home Assistant, or what this phone said last), then the board's.
   let where = (info.preview ? null : appWhere(win) ?? given.where) ?? context;
-  let house = given.house ?? [];
+  // Who is home by their phones; this phone's own word is newer than the server's answer.
+  const withMine = (list) => (list ?? []).map((p) => (p.me && appWhere(win) ? { ...p, where: appWhere(win) } : p));
+  let house = withMine(given.house);
   let unsure = given.unsure === true;
   // They went somewhere themselves since the app came to the front: nothing moves under them.
   let settled = false;
@@ -1417,7 +1419,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   async function askWhere() {
     const got = info.preview ? null : await w.live.api?.appLayout?.();
     if (!got || released) return;
-    house = got.house ?? [];
+    house = withMine(got.house);
     unsure = got.unsure === true;
     Object.assign(given, { house, unsure });
     follow(appWhere(win) ?? got.where);
