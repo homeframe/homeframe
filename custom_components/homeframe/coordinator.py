@@ -42,6 +42,9 @@ class HomeframeScreens:
     # MeteoAlarm), most severe first, for the warnings sensors (weather_warnings.py,
     # #240). None on a server older than them: no such sensors.
     weather_alerts: list[dict[str, Any]] | None = None
+    # The rooms that offer "Guest staying" (#410), id -> {name, on, until}, for
+    # a switch per room (switch.py). None on a server older than it.
+    guest_stay: dict[str, dict[str, Any]] | None = None
 
 
 @dataclass
@@ -87,7 +90,11 @@ class HomeframeCoordinator(DataUpdateCoordinator[HomeframeScreens]):
         voice = body.get("voice")
         lists = voice.get("lists") if isinstance(voice, dict) else None
         alerts = body.get("weather_alerts")
+        stays = body.get("guest_stay")
         return HomeframeScreens(
+            guest_stay=({str(room["id"]): room for room in stays
+                         if isinstance(room, dict) and room.get("id")}
+                        if isinstance(stays, list) else None),
             weather_alerts=([a for a in alerts if isinstance(a, dict)]
                             if isinstance(alerts, list) else None),
             own_lists=(frozenset(str(name).casefold() for name in lists)

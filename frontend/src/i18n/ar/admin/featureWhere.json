@@ -95,5 +95,6 @@
   "admin.featureWhere.library_rows": "الشاشات → التلفاز → الشاشة الرئيسية → الإضافات → صفوف Jellyfin وEmby (الخادم نفسه: الإعدادات → الاتصالات → Jellyfin أو Emby)",
   "admin.featureWhere.twitch_live": "الشاشات → التلفاز → الشاشة الرئيسية → الإضافات → Twitch: مباشر الآن (القنوات: تكامل Twitch في Home Assistant)",
   "admin.featureWhere.game_mode": "الميزات ← وضع الألعاب ومن يلعب الآن؛ الشاشات ← التلفاز ← الأزرار ← وضع الألعاب",
-  "admin.featureWhere.party_games": "الميزات ← الألعاب، ثم المنزل ← المهام ← الألعاب لما يمنحه الاختبار"
+  "admin.featureWhere.party_games": "الميزات ← الألعاب، ثم المنزل ← المهام ← الألعاب لما يمنحه الاختبار",
+  "admin.featureWhere.guest_staying": "الأتمتة → جاهزة → ضيف يبيت"
 }

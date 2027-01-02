@@ -19,6 +19,7 @@ import { setHaConnected } from '../core/health.js';
 import { setNotes } from '../core/notes.js';
 import { setPackages } from '../core/packages.js';
 import { setGames } from '../core/games.js';
+import { setGuestStay } from '../core/guest-stay.js';
 import { createMessageWake, onMessages, setMessages } from '../core/messages.js';
 import { resolve as resolveWidget } from '../widgets/registry.js';
 import { createAlarmRing } from './alarm-ring.js';
@@ -250,6 +251,11 @@ export function wireDirectives(rt) {
       case 'playing':
         // A console's game started or stopped (backend consoles/playing.py, #342).
         setGames(directive.playing);
+        break;
+
+      case 'guest_stay':
+        // A room's guest stay started, moved or ended (backend guest_stay/service.py, #410).
+        setGuestStay(directive.rooms);
         break;
 
       case 'message_chime':

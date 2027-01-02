@@ -252,7 +252,7 @@ BETA = {"tablet_app", "tablet_presence", "eink_displays", "esp_touchscreens",
         "custom_tiles", "live_tv", "sports", "packages",
         "house_guide", "library_rows", "twitch_live", "event_leave_by", "allowance_money",
         "guest_wifi", "air_quality", "sensor_chores", "energy_screens", "internet_time",
-        "game_mode", "custom_links",
+        "game_mode", "custom_links", "guest_staying",
         "party_games", "home_meal_plan", "synology_albums"}
 
 

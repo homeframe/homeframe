@@ -649,7 +649,10 @@ class MorningMoment:
                 placements: dict[str, tuple[str | None, str]]) -> None:
         if house.is_dark(self._ctx) is not True:
             return
-        left = set(moment_settings.lights_left_to_house(self._ctx))
+        from homeframe.guest_stay.hold import held_rooms
+
+        # A room a guest is staying in (#410) is left to them, as a room left to the house is.
+        left = set(moment_settings.lights_left_to_house(self._ctx)) | held_rooms(self._ctx)
         asleep = {room for room, state in bedrooms.items() if state == "asleep"}
         for entity_id, (room, _sure) in placements.items():
             walk = self._walks.setdefault(entity_id, Walk(room=room))
