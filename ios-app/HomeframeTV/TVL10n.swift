@@ -233,6 +233,16 @@ enum TVL10n {
     static var stateUnlocked: String {
         String(localized: "state.unlocked", defaultValue: "Unlocked")
     }
+    /// A blind's, a shade's or another cover's state; nil for one with no words here.
+    static func stateCover(_ state: String) -> String? {
+        switch state {
+        case "open": return String(localized: "state.cover.open", defaultValue: "Open")
+        case "closed": return String(localized: "state.cover.closed", defaultValue: "Closed")
+        case "opening": return String(localized: "state.cover.opening", defaultValue: "Opening")
+        case "closing": return String(localized: "state.cover.closing", defaultValue: "Closing")
+        default: return nil
+        }
+    }
     /// The cameras tile and the cameras screen's heading.
     static var cameras: String {
         String(localized: "cameras.title", defaultValue: "Cameras")

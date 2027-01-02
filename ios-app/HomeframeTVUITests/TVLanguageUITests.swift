@@ -32,7 +32,7 @@ final class TVLanguageUITests: XCTestCase {
         let screens = (env["HF_SCREENS"] ?? ",lights,cameras,music,brief,lists,settings").components(separatedBy: ",")
         for screen in screens {
             launch(screen.isEmpty ? [] : ["-hf.debug.screen", screen])
-            XCTAssertTrue(app.buttons.firstMatch.waitForExistence(timeout: 30), screen)
+            XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 30), screen)
             sleep(4)
             shot("tv-" + (screen.isEmpty ? "home" : screen))
         }

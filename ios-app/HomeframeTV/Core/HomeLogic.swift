@@ -281,7 +281,7 @@ enum HomeLogic {
             }
             return entity.state == "on" ? TVL10n.stateOn : TVL10n.stateOff
         case "lock": return entity.state == "locked" ? TVL10n.stateLocked : TVL10n.stateUnlocked
-        case "cover": return entity.state.capitalizedFirst
+        case "cover": return TVL10n.stateCover(entity.state) ?? entity.state.capitalizedFirst
         default: return entity.state.replacingOccurrences(of: "_", with: " ").capitalizedFirst
         }
     }
