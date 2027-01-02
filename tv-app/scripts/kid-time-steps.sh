@@ -279,7 +279,7 @@ step_wake() {
 
 # --- ar -----------------------------------------------------------------------------------
 step_ar() {
-  house give robin 60; house give sky 45; house config '{"locale": {"language": "ar"}}'; provision; sleep 4
+  house give robin 60; house give sky 45; house config '{"locale": "ar"}'; provision; sleep 4; sleep_wake
   show; wait_for "من يشاهد؟" 20; check "ar: the picker in Arabic" $?
   sleep 2; shot ar-who
   [ "$(x_of "Jamie")" -gt "$(x_of "Sky")" ]; check "ar: the faces run from the right" $?
