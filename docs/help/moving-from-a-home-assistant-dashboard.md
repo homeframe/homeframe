@@ -6,7 +6,7 @@ keywords: [moving from a Home Assistant dashboard, Lovelace, wall tablet dashboa
 
 You have a tablet on the wall with a Home Assistant dashboard in a kiosk app. This is how to put Homeframe on it, one screen at a time, and how to keep the parts you like. There is no import: Homeframe doesn't read a dashboard's cards or YAML. It makes each room's board from your areas instead.
 
-*What this page says about Fully Kiosk Browser is from [its documentation](https://www.fully-kiosk.com/docs/en/features/remote-admin), read on January 2, 2027.*
+*What this page says about Fully Kiosk Browser is from [its documentation](https://www.fully-kiosk.com/docs/en/features/remote-admin), and about Home Assistant from [its own](https://www.home-assistant.io/dashboards/), read on January 2, 2027.*
 
 ## Is it a good swap for you?
 
@@ -50,7 +50,7 @@ A board can show a Home Assistant dashboard as a tile or as a page of its own, n
 
 ## What Homeframe doesn't do
 
-- Read Lovelace YAML, or run custom cards from HACS.
+- Read Lovelace YAML, or run custom cards.
 - Place cards freely. Tiles go in rows.
 - Report a phone's location or sensors to Home Assistant. Keep the Home Assistant app for that.
 

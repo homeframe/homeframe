@@ -12,18 +12,18 @@ How to get a MagicMirror² screen's calendars, weather and photos onto a Homefra
 
 MagicMirror² is made to be built on: you choose modules, place them, and can write your own. If that is the fun of it, stay. Homeframe has a fixed set of tiles in rows, and you don't edit files. In return it has chores, lists, people, touch controls and TVs, and it looks after the screens for you.
 
-**If your screen sits behind a mirror**, think twice. Behind two-way glass only light things on black show well. Homeframe's boards have backgrounds and cards, and none of its looks is made for a mirror.
+**If your screen sits behind a mirror**, think twice. The screen shines through the glass and the rest stays a mirror, so the page should be light words on black. Homeframe's boards have backgrounds and cards, and none of its looks is made for a mirror.
 
 ## What becomes what
 
-These are the modules MagicMirror² comes with:
+These modules are installed with MagicMirror² (the Hello World example is left out):
 
 | Module | In Homeframe |
 | --- | --- |
 | Clock | On every board; more in [Clock faces](clock-faces.md) |
 | Calendar | [Calendars](calendars.md). The `url` of each calendar works as a [calendar link](calendar-links.md) |
 | Weather | [Weather](weather.md), from Home Assistant, Open-Meteo or a [service you choose](weather-providers.md) |
-| Compliments | The family note, or a message to one screen. There are no lines that change by the time of day |
+| Compliments | The family note, or a message to one screen. Homeframe has no lines that change by the time of day |
 | Alert | [What Homeframe does on its own](../MOMENTS.md): the doorbell, alerts and messages |
 | News feed | Nothing. Homeframe has no news tile |
 
@@ -45,9 +45,9 @@ Homeframe has two parts: a server, and screens that show what the server sends. 
 2. **Try it before you touch the Pi.** Open `http://<server>:8080/pair` on a tablet or laptop and [add it as a screen](../ADD-A-SCREEN.md). Arrange the board until you like it.
 3. **Then the Pi.** The simplest way is a new memory card with the [Homeframe image](raspberry-pi-imager.md). Keep the old card: put it back, and the mirror is as it was.
 
-To keep the card, the install line also works on 64-bit Raspberry Pi OS. Stop MagicMirror² from starting by itself first, because both want the display ([Raspberry Pi](raspberry-pi.md) says what the installer changes). See there, too, which Pi models do well.
+To keep the card, the install line also works on 64-bit Raspberry Pi OS. Stop MagicMirror² from starting by itself first, so the two don't fight over the screen ([Raspberry Pi](raspberry-pi.md) says what the installer changes). See there, too, which Pi models do well.
 
-If MagicMirror² and the Homeframe server share a computer, one needs another port: both use 8080 unless told otherwise.
+If MagicMirror² and the Homeframe server share a computer, one needs another port: both use 8080 unless you change it.
 
 ## What Homeframe doesn't do
 
