@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "أضف تكامل سيارتك إلى Home Assistant. يجد Homeframe السيارة؛ وإن وُجدت أكثر من واحدة فاختر أيها من إعدادات التلفاز.",
   "admin.featureNeed.blinds.covers": "تحتاج إلى ستائر أو باب مرآب في Home Assistant، في غرفة.",
   "admin.featureNeed.thermostat.climate": "تحتاج إلى منظم حرارة في Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "تحتاج إلى منظم حرارة في Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "تحتاج إلى مكنسة روبوتية في Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "أعدّ لوحة الطاقة في Home Assistant أولًا.",
   "admin.featureNeed.rules.home_assistant": "تبدأ القواعد من حالات Home Assistant.",
@@ -171,5 +172,7 @@
   "admin.featureNeed.internet_time.ha_companion_app": "ثبّت تطبيق Home Assistant على هاتف الطفل ليصله التنبيه المسبق.",
   "admin.featureNeed.custom_links.home_assistant": "اختر صفحة من الشريط الجانبي في Home Assistant بدلًا من كتابة عنوانها.",
   "admin.featureNeed.party_games.home_assistant": "الغرف والأضواء تأتي من Home Assistant.",
-  "admin.featureNeed.synology_albums.synology_photos": "يحتاج إلى جهاز Synology NAS عليه Synology Photos، وحساب DSM يمكنه رؤية الصور."
+  "admin.featureNeed.synology_albums.synology_photos": "يحتاج إلى جهاز Synology NAS عليه Synology Photos، وحساب DSM يمكنه رؤية الصور.",
+  "admin.featureNeed.guest_staying.home_assistant": "تأتي الأضواء والغرف التي هي فيها من Home Assistant.",
+  "admin.featureNeed.guest_staying.homeframe_integration": "أضف تكامل Homeframe إلى Home Assistant لتستخدم المفتاح في أتمتتك الخاصة."
 }

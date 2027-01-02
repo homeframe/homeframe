@@ -38,6 +38,7 @@
   "admin.featureWhere.car": "مفعّلة من سيارة Home Assistant؛ الشاشات → التلفاز → الشاشة الرئيسية → ما تعرضه سطور المعلومات → السيارة",
   "admin.featureWhere.blinds": "مفعّلة حين تحتوي الغرفة على ستائر؛ الحدود في الغرف → حدود الحركة",
   "admin.featureWhere.thermostat": "الغرف → غرفة → المربعات والمشاهد → المناخ",
+  "admin.featureWhere.heating_schedule": "الغرف → جدول التدفئة",
   "admin.featureWhere.vacuum": "الغرف → غرفة → المربعات والمشاهد → إضافة جهاز",
   "admin.featureWhere.energy": "الغرف → غرفة → المربعات والمشاهد → الطاقة",
   "admin.featureWhere.rules": "الأتمتة → القواعد",
@@ -96,5 +97,6 @@
   "admin.featureWhere.twitch_live": "الشاشات → التلفاز → الشاشة الرئيسية → الإضافات → Twitch: مباشر الآن (القنوات: تكامل Twitch في Home Assistant)",
   "admin.featureWhere.game_mode": "الميزات ← وضع الألعاب ومن يلعب الآن؛ الشاشات ← التلفاز ← الأزرار ← وضع الألعاب",
   "admin.featureWhere.party_games": "الميزات ← الألعاب، ثم المنزل ← المهام ← الألعاب لما يمنحه الاختبار",
-  "admin.featureWhere.game_packages": "الميزات ← ألعاب صنعها آخرون، ثم المنزل ← المهام ← ألعاب صنعها آخرون"
+  "admin.featureWhere.game_packages": "الميزات ← ألعاب صنعها آخرون، ثم المنزل ← المهام ← ألعاب صنعها آخرون",
+  "admin.featureWhere.guest_staying": "الأتمتة → جاهزة → ضيف يبيت"
 }

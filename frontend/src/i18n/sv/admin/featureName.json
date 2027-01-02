@@ -37,6 +37,7 @@
   "admin.featureName.car": "Bilen på skärmarna",
   "admin.featureName.blinds": "Persienner och garage",
   "admin.featureName.thermostat": "Värme och kyla",
+  "admin.featureName.heating_schedule": "Värmeschema",
   "admin.featureName.vacuum": "Robotdammsugare",
   "admin.featureName.energy": "Energianvändning",
   "admin.featureName.rules": "Regler",

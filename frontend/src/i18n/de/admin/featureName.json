@@ -38,6 +38,7 @@
   "admin.featureName.car": "Auto auf den Bildschirmen",
   "admin.featureName.blinds": "Jalousien und Garage",
   "admin.featureName.thermostat": "Heizen und Kühlen",
+  "admin.featureName.heating_schedule": "Heizplan",
   "admin.featureName.vacuum": "Saugroboter",
   "admin.featureName.energy": "Energieverbrauch",
   "admin.featureName.rules": "Regeln",
@@ -96,5 +97,6 @@
   "admin.featureName.twitch_live": "Twitch-Reihe „Jetzt live“ auf Fernsehern",
   "admin.featureName.game_mode": "Spielmodus und „Spielt gerade“",
   "admin.featureName.party_games": "Spiele",
-  "admin.featureName.game_packages": "Spiele von anderen"
+  "admin.featureName.game_packages": "Spiele von anderen",
+  "admin.featureName.guest_staying": "Gast übernachtet"
 }

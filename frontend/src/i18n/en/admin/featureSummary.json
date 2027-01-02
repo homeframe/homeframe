@@ -38,6 +38,7 @@
   "admin.featureSummary.car": "The car's battery, range, charging and lock on screens and the TV.",
   "admin.featureSummary.blinds": "Open and close blinds, shades and the garage door from a screen, with safe limits for each.",
   "admin.featureSummary.thermostat": "See and set the temperature from a screen.",
+  "admin.featureSummary.heating_schedule": "A weekly schedule for each thermostat, with times and temperatures for weekdays and the weekend or for each day, that the family changes on a screen or phone. Homeframe sets the thermostat at each change; a change made by hand holds until the next one. Off until you turn it on.",
   "admin.featureSummary.vacuum": "Start, pause and send the vacuum home from a screen.",
   "admin.featureSummary.energy": "Today's electricity use and cost on a screen.",
   "admin.featureSummary.rules": "Make screens react, for example wake the screen when someone walks in or switch the board when someone is home.",
@@ -96,5 +97,6 @@
   "admin.featureSummary.twitch_live": "The Twitch channels you follow that are live now, in a row on the TV home screen with the game and the stream's picture, opening in the Twitch app.",
   "admin.featureSummary.game_mode": "See who is playing what on the consoles, on the walls, the People sheet and the admin's TV page. Per TV, a game mode dims the lights, sets an HDMI switch and holds alerts that can wait while a console in the room plays, and puts it all back as it was when the game stops. Rules can start on a game starting or stopping. Off until you turn it on.",
   "admin.featureSummary.party_games": "Party and family games on a TV or a wall, with phones as the controllers. Phones join by scanning a code, no app or account; your family plays as themselves, visitors as guests. A Kids' quiz (spelling and math at each child's level) can pay chore points or TV minutes, and Household trivia asks about your own house. Off until you turn it on.",
-  "admin.featureSummary.game_packages": "Add games other people wrote to Games. Each one runs in a sandbox on the shared screen, with no internet, nothing of your house and not even the players' names, and it can never pay chore points or TV time. Off until you turn it on."
+  "admin.featureSummary.game_packages": "Add games other people wrote to Games. Each one runs in a sandbox on the shared screen, with no internet, nothing of your house and not even the players' names, and it can never pay chore points or TV time. Off until you turn it on.",
+  "admin.featureSummary.guest_staying": "A \"Guest staying\" switch for the rooms you pick. While it is on, nothing Homeframe does by itself turns that room's lights on, and \"all lights on\" leaves it out; a tap or asking still works. It turns itself off the next morning at 11, or when you say."
 }

@@ -19,6 +19,9 @@ struct BoardWebView: UIViewRepresentable {
     var onSettings: () -> Void = {}
     /// A room's screen: how its alarms ask the page what it is ringing.
     var page: PageBridge?
+    /// The page asked to hide (false) or show (true) the + over the board (#411);
+    /// shown again for every new page, which asks again if it offers its own.
+    var onQuickButton: (Bool) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -120,6 +123,13 @@ struct BoardWebView: UIViewRepresentable {
                 sheet.popoverPresentationController?.sourceView = view
                 sheet.completionWithItemsHandler = { _, completed, _, _ in done(completed, nil, completed ? nil : "cancelled") }
                 top.present(sheet, animated: true)
+            case "quickButton":
+                guard let shown = AppBridge.quickButtonShown(request.args) else { return done(false, nil, "unknown") }
+                parent.onQuickButton(shown)
+                done(true, nil, nil)
+            case "quickAdd":
+                PersonalRuntime.shared.show(.quick(nil))
+                done(true, nil, nil)
             case "photo":
                 guard picking == nil, let top = Self.top(of: view) else { return done(false, nil, "busy") }
                 var config = PHPickerConfiguration()
@@ -186,6 +196,11 @@ struct BoardWebView: UIViewRepresentable {
             else { return decisionHandler(.allow) }
             decisionHandler(.cancel)
             UIApplication.shared.open(url)
+        }
+
+        func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+            // A new page: the + is back until it asks otherwise (an older page never does).
+            parent.onQuickButton(true)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

@@ -1,0 +1,71 @@
+/*
+ * A thermostat's weekly schedule, under its controls (src/detail/heating.js, #398).
+ *
+ * Not in the start-up stylesheet: linked with the schedule's code, which only
+ * a climate screen in a house that turned the schedule on ever loads. The
+ * buttons and chips are the detail screen's own (`.hd-btn`, `.hd-btn--pri`,
+ * `.hd-pickchip`); only the schedule's layout and its smaller round steppers
+ * are here.
+ */
+
+.hd-heat {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--hd-scale));
+}
+.hd-heat__status,
+.hd-heat__hint,
+.hd-heat__note {
+  margin: 0;
+  font-size: var(--hd-font);
+  line-height: 1.35;
+}
+.hd-heat__hint { color: var(--hd-text-dim); }
+.hd-heat__plan {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--hd-scale));
+}
+/* One change: its time and its temperature, each between − and +, then Remove.
+   They wrap under each other on a narrow phone rather than shrink. */
+.hd-heat__change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(10px * var(--hd-scale)) calc(18px * var(--hd-scale));
+  padding: calc(10px * var(--hd-scale));
+  border: 1px solid var(--hd-border);
+  border-radius: var(--hd-radius-row);
+  background: color-mix(in srgb, var(--hd-surface) 66%, transparent);
+}
+.hd-heat__change--read { justify-content: space-between; }
+.hd-heat__pair {
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--hd-scale));
+}
+.hd-heat__time,
+.hd-heat__temp {
+  font-size: calc(22px * var(--hd-scale) * var(--hd-text-scale, 1));
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.hd-heat__time { min-width: 5.2em; }
+.hd-heat__temp { min-width: 2.8em; }
+/* The sheet's `.pri`, a size down: four of them share a row on a phone. */
+.hd-btn--pri.hd-heat__step {
+  width: max(calc(52px * var(--hd-scale)), var(--hd-touch-min));
+  height: max(calc(52px * var(--hd-scale)), var(--hd-touch-min));
+  font-size: calc(26px * var(--hd-scale));
+}
+.hd-heat__remove { margin-inline-start: auto; }
+.hd-heat__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(10px * var(--hd-scale));
+}
+.hd-heat__action { min-width: calc(120px * var(--hd-scale)); }
+.hd-heat[aria-busy='true'] { opacity: 0.7; }
+.hd-heat .hd-pickchip { text-transform: none; }

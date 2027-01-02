@@ -37,6 +37,7 @@
   "admin.featureSummary.car": "Bilens batteri, räckvidd, laddning och lås på skärmar och TV:n.",
   "admin.featureSummary.blinds": "Öppna och stäng persienner, rullgardiner och garageporten från en skärm, med säkra gränser för var och en.",
   "admin.featureSummary.thermostat": "Visa och ställ in temperaturen från en skärm.",
+  "admin.featureSummary.heating_schedule": "Ett veckoschema för varje termostat, med tider och temperaturer för vardagar och helgen eller för varje dag, som familjen ändrar på en skärm eller telefon. Homeframe ställer in termostaten vid varje ändring; en ändring för hand gäller till nästa. Av tills du slår på det.",
   "admin.featureSummary.vacuum": "Starta, pausa och skicka dammsugaren hem från en skärm.",
   "admin.featureSummary.energy": "Dagens elanvändning och kostnad på en skärm.",
   "admin.featureSummary.rules": "Få skärmar att reagera, till exempel väck skärmen när någon går in eller byt tavla när någon är hemma.",

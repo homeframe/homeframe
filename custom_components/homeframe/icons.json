@@ -11,6 +11,10 @@
       "paused": {
         "default": "mdi:pause",
         "state": {"off": "mdi:play"}
+      },
+      "guest_staying": {
+        "default": "mdi:bed",
+        "state": {"off": "mdi:bed-empty"}
       }
     },
     "sensor": {

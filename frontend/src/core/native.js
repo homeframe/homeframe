@@ -25,6 +25,8 @@
  *   photo       {}            -> {name, type, data}              the photo picker (data: base64)
  *   biometric   {action: unlock|store|forget, key, secret?, reason}
  *               unlock -> {secret}: a secret this app kept behind Face ID or a fingerprint
+ *   quickButton {state: hidden|shown}                            the app's own floating + over the board
+ *   quickAdd    {}                                               the app's quick add sheet
  *
  * Biometrics never stand in for a PIN (docs/PERMISSIONS.md): the app keeps
  * the PIN the person typed, behind their face or finger, and gives it back
@@ -183,6 +185,33 @@ export async function unlockPin(reason, host = globalThis) {
 /** Keep the PIN they just typed (and the server accepted) behind their face or finger. */
 export async function keepPin(pin, reason, host = globalThis) {
   return (await ask('biometric', { action: 'store', key: 'house-pin', secret: String(pin), reason }, host)).ok;
+}
+
+/**
+ * The app's own + (quick add), floating in the board's bottom corner: hidden
+ * while the page offers quick add itself (app mode, whose tab bar is in that
+ * corner, #411). False where the app cannot hide it: an older app keeps its +
+ * and the page leaves the corner to it (`appCorner`).
+ */
+export async function setQuickButton(shown, host = globalThis) {
+  return (await ask('quickButton', { state: shown ? 'shown' : 'hidden' }, host)).ok;
+}
+
+/** The app's quick add sheet; false where the app has none to open. */
+export async function openQuickAdd(host = globalThis) {
+  return (await ask('quickAdd', {}, host)).ok;
+}
+
+/**
+ * Who holds the board's bottom corner (#411), once the app has said what it
+ * can do: 'page' where the app hides its + and opens quick add when asked (the
+ * page offers its own), 'app' where an app's + is there and stays (an older
+ * app: the page keeps out of its way), 'none' with no app around (a browser).
+ * `bridged` says whether any app object is there, a version 1 one included.
+ */
+export function cornerOwner(caps, bridged) {
+  if (!bridged) return 'none';
+  return caps.has('quickButton') && caps.has('quickAdd') ? 'page' : 'app';
 }
 
 /** Tests: forget the bridge. */

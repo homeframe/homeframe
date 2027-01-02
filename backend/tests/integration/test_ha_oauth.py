@@ -33,8 +33,12 @@ def fake_ha(monkeypatch: pytest.MonkeyPatch, admin_client: AdminClient):
     async def nothing(*_a, **_k):
         return True
 
+    async def answers(base_url, *, timeout=5.0):
+        return base_url, None
+
     monkeypatch.setattr(oauth, "exchange_code", exchange)
     monkeypatch.setattr(setup_api, "check_connection", check)
+    monkeypatch.setattr(setup_api, "find_answering", answers)
     ctx = admin_client.raw.app.state.ctx
     monkeypatch.setattr(ctx.ha, "restart", nothing)
     monkeypatch.setattr(ctx.ha, "wait_ready", nothing)
@@ -73,6 +77,36 @@ def test_signing_in_keeps_the_refresh_token_and_connects(
     public = admin_client.get("/api/setup/ha").json()
     assert public["configured"] is True
     assert "refresh-1" not in str(public) and "access-1" not in str(public)
+
+
+def test_an_address_nobody_answers_at_sends_the_browser_nowhere(admin_client: AdminClient) -> None:
+    """#332: a mistyped address ended on the browser's own error page."""
+    started = admin_client.post(
+        "/api/setup/ha/oauth/start", json={"base_url": "http://127.0.0.1:9", "back": "guide"}
+    )
+    assert started.status_code == 200
+    assert started.json()["ok"] is False
+    assert started.json()["reason"] == "unreachable"
+    assert "authorize_url" not in started.json()
+
+
+def test_an_address_without_its_port_is_tried_on_8123(monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    from homeframe.ha import client
+
+    asked: list[str] = []
+
+    async def check(base_url, token, *, timeout=10.0, summary=False):
+        assert token is None  # nobody is signed in to find out
+        asked.append(base_url)
+        return {"ok": base_url.endswith(":8123"), "reason": "unreachable"}
+
+    monkeypatch.setattr(client, "check_connection", check)
+    assert asyncio.run(client.find_answering("http://ha.local")) == ("http://ha.local:8123", None)
+    assert asked == ["http://ha.local", "http://ha.local:8123"]
+    found, failure = asyncio.run(client.find_answering("http://ha.local:80"))
+    assert found == "http://ha.local:80" and failure is not None
 
 
 def test_a_state_we_did_not_hand_out_is_refused(admin_client: AdminClient, fake_ha) -> None:

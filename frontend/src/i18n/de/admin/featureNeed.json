@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "Füge die Integration deines Autos zu Home Assistant hinzu. Homeframe findet das Auto; bei mehreren wählst du in den Einstellungen des TVs, welches.",
   "admin.featureNeed.blinds.covers": "Braucht Jalousien oder ein Garagentor in Home Assistant, in einem Raum.",
   "admin.featureNeed.thermostat.climate": "Braucht ein Thermostat in Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "Braucht ein Thermostat in Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "Braucht einen Saugroboter in Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "Richte zuerst das Energie-Dashboard von Home Assistant ein.",
   "admin.featureNeed.rules.home_assistant": "Regeln gehen von Zuständen in Home Assistant aus.",
@@ -171,5 +172,7 @@
   "admin.featureNeed.internet_time.ha_companion_app": "Installiere die Home-Assistant-App auf dem Handy des Kindes für die Vorwarnung.",
   "admin.featureNeed.custom_links.home_assistant": "Wähle eine Seite aus der Seitenleiste von Home Assistant, statt ihre Adresse einzutippen.",
   "admin.featureNeed.party_games.home_assistant": "Räume und Lichter kommen aus Home Assistant.",
-  "admin.featureNeed.synology_albums.synology_photos": "Braucht ein Synology-NAS mit Synology Photos und ein DSM-Konto, das die Fotos sehen kann."
+  "admin.featureNeed.synology_albums.synology_photos": "Braucht ein Synology-NAS mit Synology Photos und ein DSM-Konto, das die Fotos sehen kann.",
+  "admin.featureNeed.guest_staying.home_assistant": "Die Lichter und ihre Räume kommen aus Home Assistant.",
+  "admin.featureNeed.guest_staying.homeframe_integration": "Füge die Homeframe-Integration zu Home Assistant hinzu, um den Schalter in deinen eigenen Automationen zu nutzen."
 }

@@ -582,6 +582,10 @@ class AppContext:
             log.exception("permissions_settle_accounts_failed")
         # Who used a guarded control from a shared screen (#150).
         services.witness = context.permissions.note_guarded
+        # A guest staying over (#410): Homeframe's own calls leave that room's lights alone.
+        from homeframe.guest_stay.hold import holder
+
+        services.hold = holder(context)
         # A screen or the house locked out after too many wrong PINs: Activity.
         services.pin_tries.audit = context.pin_locked_out
         # The names an admin or a paired screen reached this server by (core/hosts.py).

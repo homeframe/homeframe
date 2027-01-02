@@ -25,6 +25,7 @@ import { createSlider } from '../core/slider.js';
 import { createRemote } from './window-media.js';
 import { HVAC_WORDS, chip, chips, hasNumber, label, optimistic, roomReadingOf, row, rowLevel, rowName, rows, section, sheetNote, stateWords, switchButton } from './window-parts.js';
 import { refusalWords } from '../core/access.js';
+import { featureOn } from '../core/features.js';
 import { formatLocale, t } from '../core/i18n.js';
 import { sheetsWords } from './window-sheets-words.js';
 import { bigValue, clockText, contactName, isDoorCover, remainingSeconds, setPointText } from './window-sheet-values.js';
@@ -119,6 +120,23 @@ export function lightSheet(live, id) {
 /* --- climate: the set point, big, with a step either side ------------------ */
 const HVAC_LABEL = HVAC_WORDS;
 
+/** The heating schedule's pieces in the window's chips (detail/heating.js `kit`, #398). */
+const SCHEDULE_KIT = {
+  section: (title, children) => section({ title, children }),
+  choice(groupLabel, options, current, onPick) {
+    const group = chips(options.map(([value, words]) => {
+      const node = chip(words, () => onPick(value), { solid: value === current });
+      node.setAttribute('aria-pressed', value === current ? 'true' : 'false');
+      return node;
+    }));
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', groupLabel);
+    return group;
+  },
+  step: (glyph, stepLabel, onPress) => chip(glyph, onPress, { label: stepLabel }),
+  action: (words, onPress, primary = false, actionLabel = null) => chip(words, onPress, { solid: primary, label: actionLabel }),
+};
+
 export function climateSheet(live, id, { reading = [] } = {}) {
   const st = () => live.states?.[id];
   const big = bigValue();
@@ -163,10 +181,18 @@ export function climateSheet(live, id, { reading = [] } = {}) {
   });
   const modes = chips([]);
   let drawnModes = null;
+  // The weekly schedule (#398): its code only in a house that turned it on, drawn
+  // once the server says this screen shows it; the paint below never touches it.
+  const schedule = el('div', { class: 'hd-win__schedule' });
+  if (featureOn('heating_schedule')) {
+    import('../detail/heating.js')
+      .then((module) => module.mountHeatingSchedule(schedule, id, { kit: SCHEDULE_KIT }))
+      .catch(() => {});
+  }
   built = {
     title: friendlyName(st(), {}, id),
     icon: 'climate',
-    sections: [stepper, sides, label(t('window.climate.mode')), modes],
+    sections: [stepper, sides, label(t('window.climate.mode')), modes, schedule],
     paint(states) {
       const s = states?.[id];
       const a = s?.attributes ?? {};

@@ -281,8 +281,8 @@ def _notes(
     tiles = config.get("tiles") or []
     if any(t.get("kind") == "timer" for t in tiles):
         notes.append("timers")
-    if kind == "kitchen":
-        notes.append("recipes" if mealie else "recipes_off")
+    if kind == "kitchen" and mealie:
+        notes.append("recipes")
     if config.get("glance") == "full":
         notes.append("calendar_full")
     if config.get("face") == "bedside":

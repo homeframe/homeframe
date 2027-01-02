@@ -135,6 +135,7 @@
 @import './css/detail/media.css';
 @import './css/detail/entity.css';
 /* on demand: @import './css/detail/entity-screen.css'; */
+/* on demand: @import './css/detail/heating.css'; */
 @import './css/detail/states.css';
 
 /* The now-playing dock and the rest of the chrome. */

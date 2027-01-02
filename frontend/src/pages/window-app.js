@@ -36,13 +36,15 @@ const ICONS = {
   minus: { d: 'M5 12h7M12 12h7', stroke: true },
 };
 import { friendlyName, isolate } from '../core/format.js';
+import { featureOn } from '../core/features.js';
 import { t } from '../core/i18n.js';
 import { lockPageScroll, trackPageScroll } from '../core/scroll-lock.js';
 import { getSurfaceManager } from '../core/surface-manager.js';
 import { coverAt, getMusicMode, onMusicMode, roomsIn } from '../core/music-mode.js';
 import { getMessages, onMessages } from '../core/messages.js';
 import { prefersReducedMotion } from '../core/motion.js';
-import { capabilities, haptic, knownCapabilities, share } from '../core/native.js';
+import { canOpenAppSettings } from '../core/app-bridge.js';
+import { capabilities, cornerOwner, haptic, knownCapabilities, openQuickAdd, setQuickButton, share } from '../core/native.js';
 import { onHaAway } from '../core/health.js';
 import { idsOf, snapshotFor } from './window-common.js';
 import { optimistic, stateWords } from './window-parts.js';
@@ -52,6 +54,8 @@ import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer, miniSource } from './window-phone-player.js';
 import { createMusicModeController } from './music-mode/controller.js';
 import { openMusicMode } from './music-mode/open.js';
+import { guestRoomFor, untilWords } from './window-guest-stay.js';
+import { getGuestStay, onGuestStay } from '../core/guest-stay.js';
 import { choresFor, eventLine, phoneCameras, phoneLayout, quickTiles, roomSummary, whoIsHome } from './window-phone.js';
 
 /** Each tab kind's glyph and words. */
@@ -140,7 +144,6 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   const cleanups = [];
   const controller = createMusicModeController({ api: w.live.api, notify: (text) => w.showNote?.(text, 'warning') });
   const reduced = () => prefersReducedMotion(win);
-  capabilities(win).catch(() => {});
 
   /* --- the shell: the screen, the bar over it, the mini player, the tabs --- */
   const views = el('main', { class: 'hd-app__views' });
@@ -163,7 +166,16 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     children: [iconEl(ICONS.dotsVertical, { size: 24 })],
     on: { click: () => w.openHouse?.() },
   });
-  const bar = el('header', { class: 'hd-app__bar', children: [backBtn, barTitle, el('span', { class: 'hd-app__actions', children: [editBtn, moreBtn] })] });
+  // Quick add, where the app around the page has its own sheet (#411): the
+  // app's floating + is hidden then, since the tab bar is in its corner.
+  const quickBtn = el('button', {
+    class: ['hd-app__action', 'is-icon'],
+    attrs: { type: 'button', 'data-control': '', 'data-quick-add': '', 'aria-label': t('app.quickAdd') },
+    children: [iconEl(ICONS.plus, { size: 24 })],
+    on: { click: () => { haptic('light', win); openQuickAdd(win); } },
+  });
+  quickBtn.hidden = true;
+  const bar = el('header', { class: 'hd-app__bar', children: [backBtn, barTitle, el('span', { class: 'hd-app__actions', children: [quickBtn, editBtn, moreBtn] })] });
   const tabBar = el('nav', { class: 'hd-app__tabs', attrs: { 'aria-label': t('app.tabs') } });
   const pull = el('div', { class: 'hd-app__pull', attrs: { 'aria-hidden': 'true' }, children: [iconEl(ICONS.autorenew, { size: 22 })] });
   const player = createMiniPlayer(w, { onOpen: () => openNowPlaying() });
@@ -191,6 +203,27 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     : null;
   coverWatch?.observe(root, { childList: true });
   cleanups.push(() => coverWatch?.disconnect());
+
+  /* --- the bottom corner (#411): the app's own + floats there, over the last tab ---
+     An app that can hide it is asked to, and the bar offers quick add instead;
+     an older one keeps its +, and the tab bar and mini player keep out of its
+     way (`leaves-corner`). A browser has no + and nothing changes. The iPhone
+     app says what it can do on its object, so this is settled before the first
+     paint; the Android app answers hello within a moment. */
+  let released = false;
+  const bridged = canOpenAppSettings(win);
+  const holdCorner = (caps) => {
+    if (released) return;
+    const owner = cornerOwner(caps, bridged);
+    root.classList.toggle('leaves-corner', owner === 'app');
+    quickBtn.hidden = owner !== 'page' || info.preview;
+    if (owner === 'page') {
+      setQuickButton(false, win);
+      // Back to the phone page (or another board): the app's + is back too.
+      cleanups.push(() => setQuickButton(true, win));
+    }
+  };
+  capabilities(win).then(holdCorner, () => holdCorner(new Set()));
 
   /* --- screens: one stack per tab; only the one in front is in the page --- */
   /** @type {Map<string, Array<object>>} */
@@ -437,6 +470,33 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     return r.node;
   }
 
+  /** A room's "Guest staying" switch (#410): its end on the line under it; the
+   *  room's page (Everything in this room) moves the end. */
+  function guestRow(roomId, room, screen) {
+    const stay = () => getGuestStay().find((r) => r.id === roomId);
+    const sw = toggle(t('guestStay.title'), () => {
+      const on = !stay()?.on;
+      setSwitch(sw, on);
+      sendJson('PUT', `/api/guest-stay/${encodeURIComponent(roomId)}`, { on }).catch((error) => {
+        w.showNote?.(error?.detail?.error ?? t('guestStay.failed'), 'warning');
+        paint();
+      });
+    });
+    const r = row({ glyph: 'sleep', name: t('guestStay.title'), open: () => w.openRoom?.(room, null), end: [sw], chevron: false, key: `guest-stay:${roomId}` });
+    function paint() {
+      const now = stay();
+      setSwitch(sw, Boolean(now?.on));
+      setText(r.subNode, now?.on ? untilWords(now.until) : t('guestStay.off'));
+    }
+    screen.paints.push(paint);
+    let shown = false;
+    const off = onGuestStay(() => {
+      if (r.node.isConnected) { shown = true; paint(); } else if (shown) off();
+    });
+    paint();
+    return r.node;
+  }
+
   function climateLine(st) {
     if (!st || st.state === 'unavailable') return t('phone.climate.notAnswering');
     const a = st.attributes ?? {};
@@ -555,6 +615,23 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     });
   }
 
+  /** The heating schedule's pieces in the app's look (detail/heating.js `kit`, #398). */
+  const scheduleKit = {
+    section: (title, children) => group(title, children),
+    choice: (label, options, current, onPick) => el('div', {
+      class: 'hd-app__chips',
+      attrs: { role: 'group', 'aria-label': label },
+      children: options.map(([value, words]) => el('button', {
+        class: 'hd-app__chip',
+        attrs: { type: 'button', 'data-control': '', 'aria-pressed': String(value === current) },
+        text: words,
+        on: { click: () => { haptic('light', win); onPick(value); } },
+      })),
+    }),
+    step: (glyph, label, onPress) => button(glyph, () => { haptic('light', win); onPress(); }, 'is-quiet', label),
+    action: (words, onPress, primary = false, label = null) => button(words, onPress, primary ? null : 'is-quiet', label),
+  };
+
   function climateSheet(id) {
     openSheet({
       title: nameOf(id),
@@ -578,7 +655,14 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const down = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.cooler') }, children: [iconEl(ICONS.minus, { size: 30 })], on: { click: () => step(-1) } });
         const up = el('button', { class: 'hd-app-temp__step', attrs: { type: 'button', 'data-control': '', 'aria-label': t('app.warmer') }, children: [iconEl(ICONS.plus, { size: 30 })], on: { click: () => step(1) } });
         const modes = el('div', { class: 'hd-app__chips', attrs: { role: 'group', 'aria-label': t('app.mode') } });
-        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes,
+        // The weekly schedule (#398), in a house that turned it on: its code then, not at start.
+        const schedule = el('div', { class: 'hd-app__schedule' });
+        if (featureOn('heating_schedule')) {
+          import('../detail/heating.js')
+            .then((module) => module.mountHeatingSchedule(schedule, id, { kit: scheduleKit }))
+            .catch(() => {});
+        }
+        body.append(el('div', { class: 'hd-app-temp', children: [down, el('div', { class: 'hd-app-temp__mid', children: [big, line] }), up] }), modes, schedule,
           group('', [row({ glyph: 'tune', name: t('app.moreControls'), open: () => { sheetOpen?.close(true); w.openEntity?.(id); } }).node]));
         paints.push((states) => {
           const st = states?.[id];
@@ -990,6 +1074,8 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const media = (room.media ?? []).map((m) => m.entity).filter(Boolean);
         if (media.length) parts.push(group(t('app.section.speakers'), media.map((id, i) => entityRow(id, screen, { name: room.media[i].label || null }))));
         if (room.fans?.length) parts.push(group(t('app.fans'), room.fans.map((id) => entityRow(id, screen))));
+        const guest = guestRoomFor(room, w.live.registry);
+        if (guest) parts.push(group('', [guestRow(guest.id, room, screen)]));
         parts.push(group('', [row({ glyph: 'tune', name: t('app.everythingInRoom'), open: () => w.openRoom?.(room, null) }).node]));
         if (list.length > 1) {
           const prev = list[(at - 1 + list.length) % list.length];
@@ -1365,6 +1451,8 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   const stopAway = onHaAway(() => paintPhone(w.live.states));
 
   function releasePhone() {
+    released = true;
+    root.classList.remove('leaves-corner');
     stopAway();
     clearTimeout(saveTimer);
     titleWatch?.disconnect();

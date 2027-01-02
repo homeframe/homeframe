@@ -78,5 +78,7 @@
   "admin.nav.household.tab.trash.label": "Mülltag",
   "admin.nav.automations.tab.moments.label": "Fertig eingebaut",
   "admin.nav.settings.tab.language.label": "Sprache und Einheiten",
-  "admin.nav.household.tab.energy.label": "Energie"
+  "admin.nav.household.tab.energy.label": "Energie",
+  "admin.nav.setup.title": "Homeframe einrichten",
+  "admin.nav.setup.leave": "Einrichtung verlassen"
 }

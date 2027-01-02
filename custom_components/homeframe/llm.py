@@ -18,6 +18,7 @@ from .const import (
     INTENT_ADD_TO_LIST,
     INTENT_CLEAR_SCREEN,
     INTENT_GRANT_ACCESS,
+    INTENT_GUEST_STAYING,
     INTENT_PAUSE_INTERNET,
     INTENT_REQUEST_MEDIA,
     INTENT_SEND_MESSAGE,
@@ -41,6 +42,8 @@ LLM_INTENTS = {
     INTENT_GRANT_ACCESS: ("Give a kid or guest access for a while", _ADDS),
     # The same: a grown-up's voice only. It pauses a kid's internet at the router.
     INTENT_PAUSE_INTERNET: ("Pause or resume a kid's internet", _ADDS),
+    # A room's Guest staying switch: Homeframe's automatic lights leave it alone.
+    INTENT_GUEST_STAYING: ("Guest staying in a room", _ADDS),
 }
 
 

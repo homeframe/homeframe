@@ -94,5 +94,6 @@
   "admin.featureAdds.library_rows.overseerr": "تبويب «قريبًا» بما طُلب وهو في الطريق.",
   "admin.featureAdds.internet_time.ha_companion_app": "التنبيه المسبق على هاتف الطفل قبل أن ينقطع الإنترنت لديه.",
   "admin.featureAdds.custom_links.home_assistant": "صفحات الشريط الجانبي في Home Assistant مقترحة كروابط، بجانب أي عنوان تكتبه.",
-  "admin.featureAdds.party_games.home_assistant": "أسئلة المنزل عن غرفك وأضوائك."
+  "admin.featureAdds.party_games.home_assistant": "أسئلة المنزل عن غرفك وأضوائك.",
+  "admin.featureAdds.guest_staying.homeframe_integration": "مفتاح «ضيف يبيت» لكل غرفة في Home Assistant، لأتمتتك الخاصة."
 }

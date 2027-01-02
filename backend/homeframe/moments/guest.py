@@ -161,8 +161,15 @@ class GuestMoment:
                                                             if d == today},
                       now=now, dark=house.is_dark(self._ctx))
         self._known = keys
+        from homeframe.guest_stay.hold import held_rooms
+
+        staying = held_rooms(self._ctx) if chosen else set()
         for room in chosen:
             if not lights[room]:
+                continue
+            if room in staying:
+                # Someone is sleeping there (#410): the evening lights wait.
+                log.info("guest_lights_left_off", room=room, why="guest_staying")
                 continue
             self._lit[room] = today
             if await house.lights_on(self._ctx, lights[room], caller=CALLER):

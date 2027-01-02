@@ -40,6 +40,7 @@ token is in the audit trail, as is every call that changes something
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -407,7 +408,7 @@ class VoiceAction(BaseModel):
     answers `speech`."""
 
     action: Literal["show_camera", "show", "add_to_list", "whats_on", "clear", "grant",
-                    "internet"]
+                    "internet", "guest_stay"]
     #: show_camera: the camera's name (Frigate's, Home Assistant's object id,
     #: or what the household calls it).
     camera: str = Field(default="", max_length=128)
@@ -429,7 +430,10 @@ class VoiceAction(BaseModel):
     duration: str = Field(default="", max_length=64)
     #: internet (#345): "pause" or "resume" a kid's internet (`who`), a pause
     #: for `duration` when said.
-    state: Literal["pause", "resume"] = "pause"
+    #: guest_stay (#410): "on" or "off" for `room` (unset: the room it was
+    #: said in), on for `duration` when said, else until the next morning.
+    state: Literal["pause", "resume", "on", "off"] = "pause"
+    room: str = Field(default="", max_length=128)
     #: The words as said, for the audit trail's line of a refusal.
     text: str = Field(default="", max_length=1000)
     panel: str | None = Field(default=None, max_length=64)
@@ -464,7 +468,7 @@ async def voice_action(
     from homeframe.voice.actions import voice_actions_of
 
     # A camera and a list item are automation actions, counted when they run.
-    writes = ("show", "clear", "grant", "internet")
+    writes = ("show", "clear", "grant", "internet", "guest_stay")
     if body.action in writes and not integration_write_allowed(token.id):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
                             "Too many changes from this key; wait a minute.")
@@ -590,8 +594,56 @@ def screens(
     # `voice`: what the integration may answer without asking (#241): the
     # words Homeframe's own lists answer to, and whether any screen's voice is
     # held to a profile (voice/actions.py `voice_facts`).
+    # `guest_stay`: the rooms that offer "Guest staying" and each one's stay
+    # (#410), for the integration's switch per room; empty with the feature off.
+    try:
+        from homeframe.guest_stay.service import guest_stays_of
+
+        stays = guest_stays_of(ctx).view()
+    except Exception:  # noqa: BLE001 - the screens are the poll; the stays can wait
+        log.exception("integration_guest_stay_failed")
+        stays = []
     return {**screens_listing(ctx), "relay": relay, **({"voice": voice} if voice else {}),
-            **({"weather_alerts": warnings} if warnings is not None else {})}
+            **({"weather_alerts": warnings} if warnings is not None else {}),
+            "guest_stay": stays}
+
+
+class GuestStayBody(BaseModel):
+    """A room's "Guest staying" switch from Home Assistant (#410)."""
+
+    room: str = Field(min_length=1, max_length=64)
+    on: bool
+    #: When it ends by itself; None: the next morning at 11.
+    until: datetime | None = None
+    open_ended: bool = False
+
+
+@v1.post("/guest_stay")
+async def guest_stay(
+    body: GuestStayBody,
+    request: Request,
+    ctx: AppContext = Depends(get_context),
+    token: ApiToken = Depends(require_integration_token),
+) -> dict[str, Any]:
+    """Turn a room's stay on or off: while on, Homeframe's own automatic
+    lights leave the room alone (guest_stay/hold.py)."""
+    from homeframe.automation.core import integration_write_allowed
+    from homeframe.guest_stay.service import StayError, guest_stays_of
+
+    if not integration_write_allowed(token.id):
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                            "Too many changes from this key; wait a minute.")
+    stays = guest_stays_of(ctx)
+    by = f"apikey:{token.id}"
+    try:
+        view = (stays.start(body.room, by=by, until=body.until, open_ended=body.open_ended)
+                if body.on else stays.end(body.room, by=by))
+    except StayError as exc:
+        raise HTTPException(exc.status, exc.message) from exc
+    ctx.audit.record(actor=by, action="guest_stay.on" if body.on else "guest_stay.off",
+                     target=body.room, detail={"via": "integration", "until": view.get("until")},
+                     request=request)
+    return view
 
 
 class ScreenWatchBody(BaseModel):
