@@ -18,7 +18,7 @@ task at a time, and **Look up** for what you come back to check.
 ## Do
 
 ### Run the household
-- [A house with many screens](many-screens.md) · [Who can do what, one person at a time](who-can-do-what.md) · [Chores the house knows about](chores.md) · [Chores made by sensors](sensor-chores.md) · [Allowance money](allowance-money.md) · [Game mode and playing now](game-mode.md) · [Internet time](internet-time.md) · [Games with phones as controllers](party-games.md) · [Trash day](trash-day.md) · [Pets](pets.md) · [Household records](household-records.md)
+- [A house with many screens](many-screens.md) · [Who can do what, one person at a time](who-can-do-what.md) · [Chores the house knows about](chores.md) · [Chores made by sensors](sensor-chores.md) · [Allowance money](allowance-money.md) · [Game mode and playing now](game-mode.md) · [Internet time](internet-time.md) · [Games with phones as controllers](party-games.md) · [Games people made](game-packages.md) · [Trash day](trash-day.md) · [Pets](pets.md) · [Household records](household-records.md)
 - [Alerts on phones](phone-notifications.md) · [MQTT broker](mqtt.md)
 
 ### Show the day: calendars, weather, lists

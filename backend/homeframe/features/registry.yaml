@@ -3032,6 +3032,23 @@ features:
         user_explanation: Rooms and lights come from Home Assistant.
         when_missing: Household trivia asks about chores, points and birthdays only.
 
+  - id: game_packages
+    name: Games people made
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: only a person, here.
+    # It runs code that did not come with Homeframe (docs/GAME-PACKAGES.md).
+    opt_in: true
+    maturity: beta
+    maturity_note: "Built and tested in a browser, with the sandbox checked there, and against stand-in phones; not yet played at a real party. A game runs on a screen that uses Chrome, Edge or Firefox, not in the tablet app or on a TV yet; any phone can join. If a game is stopped or shows something it should not, remove it and tell us on GitHub which game and which screen it was."
+    standalone: full
+    summary: Add games other people wrote to Games. Each one runs in a sandbox on the shared screen, with no internet, nothing of your house and not even the players' names, and it can never pay chore points or TV time. Off until you turn it on.
+    devices: [wall, phone, admin]
+    builds_on: [party_games]
+    enable:
+      admin: "Features → Games people made, then Household → Chores → Games people made"
+    help_article: game-packages
+    depends_on: []
+
   - id: ok_to_wake
     name: OK-to-wake clock
     tier: optional

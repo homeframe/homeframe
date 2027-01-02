@@ -104,59 +104,68 @@ def build(manifest_bytes: bytes, js: bytes, css: bytes = b"") -> TilePackage:
     return TilePackage(manifest=manifest, manifest_bytes=manifest_bytes, js=js, css=b"")
 
 
-def read(data: bytes) -> TilePackage:
-    """A package from an uploaded file. Only the three known names are read,
-    by exact name: a path, a link or a fourth file is refused, and sizes are
-    checked from the zip's directory before anything is inflated."""
-    if len(data) > MAX_ZIP_BYTES:
-        raise PackageRefused(
-            f"This file is bigger than {MAX_ZIP_BYTES // 1024} KB, the most a tile can be."
-        )
+def unpack(data: bytes, *, limits: dict[str, int], required: tuple[str, ...], max_zip: int,
+           kind: str, refuse: type[ValueError] = PackageRefused) -> dict[str, bytes]:
+    """The files of an uploaded package (a tile's, and a game's:
+    games/packages/package.py), by name. Only the names in `limits` are read,
+    by exact name: a path, a link or any other file is refused, and sizes are
+    checked from the zip's directory before anything is inflated. Nothing is
+    ever written to disk under a name the zip gave."""
+    if len(data) > max_zip:
+        raise refuse(f"This file is bigger than {max_zip // 1024} KB, the most a {kind} can be.")
     try:
         archive = zipfile.ZipFile(io.BytesIO(data))
-    except (zipfile.BadZipFile, RuntimeError, EOFError, OSError) as exc:
-        raise PackageRefused("This is not a tile file (a zip with manifest.json and tile.js).") \
-            from exc
+    except (zipfile.BadZipFile, RuntimeError, EOFError, OSError, ValueError) as exc:
+        raise refuse(f"This is not a {kind} file (a zip with {_listed(required)}).") from exc
     try:
         with archive:
             infos = {info.filename: info for info in archive.infolist()}
             if len(infos) != len(archive.infolist()):
-                raise PackageRefused("This file has the same name twice.")
-            unknown = sorted(set(infos) - set(FILES))
+                raise refuse("This file has the same name twice.")
+            unknown = sorted(set(infos) - set(limits))
             if unknown:
-                raise PackageRefused(
-                    f"A tile is manifest.json, tile.js and tile.css only; this file also has "
+                raise refuse(
+                    f"A {kind} is {_listed(tuple(limits))} only; this file also has "
                     f"{unknown[0]!r}."
                 )
-            for required in ("manifest.json", "tile.js"):
-                if required not in infos:
-                    raise PackageRefused(f"This file has no {required}.")
-            limits = {"manifest.json": MAX_MANIFEST_BYTES, "tile.js": MAX_JS_BYTES,
-                      "tile.css": MAX_CSS_BYTES}
+            for name in required:
+                if name not in infos:
+                    raise refuse(f"This file has no {name}.")
             parts: dict[str, bytes] = {}
             for name, info in infos.items():
+                too_big = f"{name} is bigger than {limits[name] // 1024} KB, the most it can be."
                 if info.file_size > limits[name]:
-                    raise PackageRefused(
-                        f"{name} is bigger than {limits[name] // 1024} KB, the most it can be."
-                    )
+                    raise refuse(too_big)
                 with archive.open(info) as handle:
                     # Never trust the directory's size: read one byte past the cap.
                     blob = handle.read(limits[name] + 1)
                 if len(blob) > limits[name]:
-                    raise PackageRefused(
-                        f"{name} is bigger than {limits[name] // 1024} KB, the most it can be."
-                    )
+                    raise refuse(too_big)
                 parts[name] = blob
-    except PackageRefused:
+    except refuse:
         raise
     except (zipfile.BadZipFile, zlib.error, RuntimeError, EOFError, OSError) as exc:
         # A member that is encrypted, packed with a method this reader does not
         # have, cut short or failing its checksum: refused with a sentence, like
-        # any other file that is not a tile (RuntimeError covers the first two).
-        raise PackageRefused(
-            "This tile file cannot be opened: it is damaged, protected with a password, "
+        # any other file that is not a package (RuntimeError covers the first two).
+        raise refuse(
+            f"This {kind} file cannot be opened: it is damaged, protected with a password, "
             "or packed in a way Homeframe does not read."
         ) from exc
+    return parts
+
+
+def _listed(names: tuple[str, ...]) -> str:
+    return names[0] if len(names) == 1 else f"{', '.join(names[:-1])} and {names[-1]}"
+
+
+def read(data: bytes) -> TilePackage:
+    """A package from an uploaded file (`unpack`: only the three known names)."""
+    parts = unpack(
+        data, kind="tile", max_zip=MAX_ZIP_BYTES, required=("manifest.json", "tile.js"),
+        limits={"manifest.json": MAX_MANIFEST_BYTES, "tile.js": MAX_JS_BYTES,
+                "tile.css": MAX_CSS_BYTES},
+    )
     return build(parts["manifest.json"], parts["tile.js"], parts.get("tile.css", b""))
 
 

@@ -62,6 +62,13 @@
     wind: 'M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3M3 19h7'
   };
 
+  // A game's frame (games/packages/assets/game.js runs before this file): its
+  // messages besides a tile's, and the players' names, which the game itself is
+  // never told. Without a script to run (a phone's frame), this page only draws
+  // the trees the page around it hands down.
+  var GAME = typeof HomeframeGame === 'undefined' ? null : HomeframeGame;
+  var DRAWS = Boolean(GAME) && !document.getElementById('hf-code');
+
   var root = document.getElementById('tile');
   var port = null;
   var keeper = null;
@@ -72,6 +79,7 @@
   var missed = 0;
   var beatTimer = null;
   var pendingTree = null;
+  var shown = null;
   var dragging = false;
 
   function toBoard(message) {
@@ -95,6 +103,7 @@
     keeper = null;
     clearInterval(beatTimer);
     pendingTree = null;
+    shown = null;
     while (root.firstChild) root.removeChild(root.firstChild);
     toBoard({ type: 'stop', reason: reason });
   }
@@ -133,7 +142,13 @@
   function emit(id, value) {
     var message = { type: 'event', id: id };
     if (value !== undefined) message.value = value;
-    toKeeper(message);
+    if (DRAWS) toBoard(message);
+    else toKeeper(message);
+  }
+
+  /** Text as it is shown: in a game, a seat's mark becomes the name of who sits there. */
+  function words(text) {
+    return GAME ? GAME.words(text) : text;
   }
 
   function children(into, list) {
@@ -146,7 +161,7 @@
     if (node.type === 'text') {
       out = el('span', classes('hf-text', node, ['size', 'tone', 'weight', 'align', 'wrap', 'grow']));
       out.setAttribute('dir', 'auto');
-      out.textContent = node.text;
+      out.textContent = words(node.text);
       return out;
     }
     if (node.type === 'row' || node.type === 'column') {
@@ -170,7 +185,7 @@
       out.setAttribute('aria-valuemin', String(node.min));
       out.setAttribute('aria-valuemax', String(node.max));
       out.setAttribute('aria-valuenow', String(node.value));
-      if (node.label) out.setAttribute('aria-label', node.label);
+      if (node.label) out.setAttribute('aria-label', words(node.label));
       var fill = el('div', 'hf-bar__fill');
       fill.style.width = (fraction(node) * 100).toFixed(2) + '%';
       out.appendChild(fill);
@@ -182,7 +197,7 @@
       out.setAttribute('aria-valuemin', String(node.min));
       out.setAttribute('aria-valuemax', String(node.max));
       out.setAttribute('aria-valuenow', String(node.value));
-      if (node.label) out.setAttribute('aria-label', node.label);
+      if (node.label) out.setAttribute('aria-label', words(node.label));
       var svg = document.createElementNS(SVG, 'svg');
       svg.setAttribute('viewBox', '0 0 100 56');
       svg.setAttribute('aria-hidden', 'true');
@@ -200,7 +215,7 @@
       out.appendChild(svg);
       if (node.text) {
         label = el('span', 'hf-gauge__text');
-        label.textContent = node.text;
+        label.textContent = words(node.text);
         out.appendChild(label);
       }
       return out;
@@ -212,11 +227,11 @@
       if (typeof node.pressed === 'boolean') out.setAttribute('aria-pressed', node.pressed ? 'true' : 'false');
       if (node.children) children(out, node.children);
       if (node.label) {
-        if (node.children) out.setAttribute('aria-label', node.label);
+        if (node.children) out.setAttribute('aria-label', words(node.label));
         else {
           label = el('span', 'hf-text');
           label.setAttribute('dir', 'auto');
-          label.textContent = node.label;
+          label.textContent = words(node.label);
           out.appendChild(label);
         }
       }
@@ -228,7 +243,7 @@
       out.type = 'button';
       out.setAttribute('role', 'switch');
       out.setAttribute('aria-checked', node.on ? 'true' : 'false');
-      if (node.label) out.setAttribute('aria-label', node.label);
+      if (node.label) out.setAttribute('aria-label', words(node.label));
       if (node.disabled) out.disabled = true;
       out.appendChild(el('span', 'hf-toggle__knob'));
       // The tile says what is on: a press asks, the next tree answers.
@@ -242,7 +257,7 @@
     out.max = String(node.max);
     out.step = String(typeof node.step === 'number' ? node.step : 1);
     out.value = String(node.value);
-    if (node.label) out.setAttribute('aria-label', node.label);
+    if (node.label) out.setAttribute('aria-label', words(node.label));
     if (node.disabled) out.disabled = true;
     var last = 0;
     var later = null;
@@ -271,6 +286,7 @@
     if (stopped || !pendingTree || dragging) return;
     var tree = pendingTree;
     pendingTree = null;
+    shown = tree;
     var next = build(tree);
     while (root.firstChild) root.removeChild(root.firstChild);
     root.appendChild(next);
@@ -286,6 +302,15 @@
     draw();
   });
 
+  /** A tree, checked here where it becomes elements; false when it is not one. */
+  function show(tree) {
+    var checked = HomeframeTree.check(tree);
+    if (!checked.ok) return false;
+    pendingTree = checked.tree;
+    draw();
+    return true;
+  }
+
   /* --- the keeper ------------------------------------------------------------ */
 
   function fromKeeper(event) {
@@ -297,13 +322,14 @@
       if (m.n === awaiting) { awaiting = null; missed = 0; }
     } else if (m.type === 'render') {
       // Checked on the keeper's thread already; checked again here, where it becomes elements.
-      var checked = HomeframeTree.check(m.tree);
-      if (!checked.ok) { stop('protocol'); return; }
-      pendingTree = checked.tree;
-      draw();
+      if (!show(m.tree)) stop('protocol');
     } else if (m.type === 'hello') {
       if (typeof m.api === 'number') toBoard({ type: 'hello', api: m.api });
-    } else if (m.type === 'call') {
+    } else if (GAME && m.type === 'game') {
+      var update = GAME.check(m);
+      if (!update.ok) { stop('protocol'); return; }
+      toBoard(update.message);
+    } else if (m.type === 'call' && !GAME) {
       if (typeof m.id !== 'number' || typeof m.slot !== 'string' || typeof m.action !== 'string') { stop('protocol'); return; }
       if (!SLOT.test(m.slot) || !ACTION.test(m.action) || !m.data || typeof m.data !== 'object') { stop('protocol'); return; }
       toBoard({ type: 'call', id: m.id, slot: m.slot, action: m.action, data: m.data });
@@ -348,6 +374,15 @@
     }
     if (m.type === 'init' || m.type === 'context') theme(m);
     if (m.type === 'init' || m.type === 'context' || m.type === 'state' || m.type === 'result') toKeeper(m);
+    if (!GAME) return;
+    if (m.type === 'names') {
+      // Kept in this page: the keeper and the game's worker are not told.
+      GAME.names(m.names);
+      if (shown && !pendingTree) pendingTree = shown;
+      draw();
+    } else if (DRAWS && m.type === 'render') {
+      if (!stopped && !show(m.tree)) stop('protocol');
+    } else if (GAME.DOWN.indexOf(m.type) !== -1) toKeeper(m);
   }
 
   /** The text of one of the page's inert code blocks (base64, in an element no browser runs). */
@@ -359,6 +394,11 @@
   }
 
   function start() {
+    if (DRAWS) {
+      // No script, no keeper, no worker: ready as it is.
+      toBoard({ type: 'hello', api: API });
+      return;
+    }
     try {
       // The keeper: Homeframe's code, on a thread of its own. It is handed the
       // tile's script as bytes and starts the tile's worker itself.

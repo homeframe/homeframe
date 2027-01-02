@@ -253,7 +253,7 @@ BETA = {"tablet_app", "tablet_presence", "eink_displays", "esp_touchscreens",
         "house_guide", "library_rows", "twitch_live", "event_leave_by", "allowance_money",
         "guest_wifi", "air_quality", "sensor_chores", "energy_screens", "internet_time",
         "game_mode", "custom_links",
-        "party_games", "home_meal_plan", "synology_albums"}
+        "party_games", "game_packages", "home_meal_plan", "synology_albums"}
 
 
 def test_every_feature_declares_its_maturity() -> None:

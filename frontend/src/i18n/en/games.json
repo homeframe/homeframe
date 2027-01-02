@@ -150,5 +150,14 @@
   "games.photos.q.year": "What year was this photo taken?",
   "games.photos.q.place": "Where was this photo taken?",
   "games.photos.photo": "The photo",
-  "games.photos.onScreen": "Look at the photo on the screen."
+  "games.photos.onScreen": "Look at the photo on the screen.",
+  "games.package.by": "By {author}, not by Homeframe.",
+  "games.package.other": "Not by Homeframe.",
+  "games.package.elsewhere": "This game is running on another screen of yours. Close it there to play here.",
+  "games.package.wait": "Wait for the game…",
+  "games.package.phoneFailed": "This phone can't show the game. Leave and join again.",
+  "games.why.no_sandbox": "Can't run on this screen. Open it on a screen that uses Chrome, Edge or Firefox.",
+  "games.error.no_sandbox": "This screen can't run that game.",
+  "games.error.need_more": "This game needs more players.",
+  "games.error.stopped": "The game stopped working, so it was ended."
 }

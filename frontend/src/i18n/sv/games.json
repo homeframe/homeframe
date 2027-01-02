@@ -150,5 +150,14 @@
   "games.photos.q.year": "Vilket år togs det här fotot?",
   "games.photos.q.place": "Var togs det här fotot?",
   "games.photos.photo": "Fotot",
-  "games.photos.onScreen": "Titta på fotot på skärmen."
+  "games.photos.onScreen": "Titta på fotot på skärmen.",
+  "games.package.by": "Av {author}, inte av Homeframe.",
+  "games.package.other": "Inte av Homeframe.",
+  "games.package.elsewhere": "Det här spelet körs på en annan av dina skärmar. Stäng det där för att spela här.",
+  "games.package.wait": "Vänta på spelet…",
+  "games.package.phoneFailed": "Den här telefonen kan inte visa spelet. Lämna och gå med igen.",
+  "games.why.no_sandbox": "Kan inte köras på den här skärmen. Öppna det på en skärm som använder Chrome, Edge eller Firefox.",
+  "games.error.no_sandbox": "Den här skärmen kan inte köra det spelet.",
+  "games.error.need_more": "Det här spelet behöver fler spelare.",
+  "games.error.stopped": "Spelet slutade fungera och avslutades."
 }

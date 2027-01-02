@@ -93,5 +93,6 @@
   "admin.featureWhere.library_rows": "Skärmar → TV:n → Startskärm → Extra → Jellyfin- och Emby-rader (servern själv: Inställningar → Anslutningar → Jellyfin eller Emby)",
   "admin.featureWhere.twitch_live": "Skärmar → TV:n → Startskärm → Extra → Twitch: Live nu (kanalerna: Home Assistants Twitch-integration)",
   "admin.featureWhere.game_mode": "Funktioner → Spelläge och spelas nu; Skärmar → TV:n → Knappar → Spelläge",
-  "admin.featureWhere.party_games": "Funktioner → Spel och sedan Hushållet → Sysslor → Spel för vad en frågesport ger"
+  "admin.featureWhere.party_games": "Funktioner → Spel och sedan Hushållet → Sysslor → Spel för vad en frågesport ger",
+  "admin.featureWhere.game_packages": "Funktioner → Spel som andra gjort och sedan Hushållet → Sysslor → Spel som andra gjort"
 }
