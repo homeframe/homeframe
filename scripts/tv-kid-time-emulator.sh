@@ -60,8 +60,9 @@ cleanup() { [ -n "${KEEP:-}" ] || docker rm -f "$EMU" "$DEMO" >/dev/null 2>&1 ||
 trap cleanup EXIT
 if [ "$(docker inspect -f '{{.State.Running}}' "$EMU" 2>/dev/null)" != true ]; then
   docker rm -f "$EMU" "$DEMO" >/dev/null 2>&1 || true
+  # (no watchdog: a busy runner, or the step that freezes the server, must not restart it)
   docker run -d --name "$DEMO" --label homelab.ephemeral=true --network none --cpus=1.5 \
-    -e HOMEFRAME_DEMO_CONTROL_PORT=8125 -e TZ=America/Chicago "$DEMO_IMAGE" >/dev/null
+    -e HOMEFRAME_LOOP_WATCHDOG=0 -e HOMEFRAME_DEMO_CONTROL_PORT=8125 -e TZ=America/Chicago "$DEMO_IMAGE" >/dev/null
   docker run -d --name "$EMU" --label homelab.ephemeral=true --device /dev/kvm --network "container:$DEMO" \
     --cpus="${CI_CPUS:-3}" -e ANDROID_SERIAL=emulator-5554 -v "$OUT:/out" homeframe-emulator-tv sh -c '
       adb start-server >/dev/null 2>&1
@@ -70,6 +71,7 @@ if [ "$(docker inspect -f '{{.State.Running}}' "$EMU" 2>/dev/null)" != true ]; t
       sleep infinity' >/dev/null
 fi
 
+for _ in $(seq 1 90); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$DEMO")" = healthy ] && break; sleep 2; done
 export DEMO EMU OUT ROOT
 rc=0
 bash tv-app/scripts/kid-time-steps.sh ${STEPS:-who ways settings sound live warn wake ar away long} || rc=$?

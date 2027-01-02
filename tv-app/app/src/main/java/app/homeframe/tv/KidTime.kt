@@ -42,6 +42,10 @@ object KidTime {
     /** The server's last answer to a request from the screen: (op, code), code "" when it worked. */
     val answer = MutableStateFlow<Pair<String, String>?>(null)
 
+    /** The app the TV came home from still may not open: Back on Home stays there. Where Homeframe
+     *  isn't the TV's home app, leaving it would show that app again for a moment, each time. */
+    val held = MutableStateFlow(false)
+
     private val count = KidTimeCount()
     private var lastSave = 0L
     private var lastHome = 0L
@@ -163,6 +167,7 @@ object KidTime {
         }
         if (count.reportDue(now())) { count.report(now()); save(force = true) }
         tell()
+        held.value = info.value != null && cameFrom.isNotEmpty() && !KidTimeLogic.mayOpen(verdict(ctx, cameFrom))
         if (info.value != null) quiet(ctx, playing)
         if (info.value != null && awake && SystemClock.elapsedRealtime() - lastSave > 60_000) save(force = true)
     }

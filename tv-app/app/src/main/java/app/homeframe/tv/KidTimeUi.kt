@@ -73,15 +73,16 @@ fun KidTimeChip(look: Look, onOpen: () -> Unit) {
 fun KidTimeScreen(look: Look, activity: HomeActivity) {
     val info by KidTime.info.collectAsState()
     val why by KidTime.reason.collectAsState()
-    val answer by KidTime.answer.collectAsState()
+    // An answer from before this screen opened is not this screen's: the last pick's own "yes"
+    // closed the picker again as it opened (#364)
+    val older = remember { KidTime.answer.value }
+    val answer = KidTime.answer.collectAsState().value.takeIf { it !== older }
     // "" the main card; "adult", "gate" or a number of minutes: the PIN pad for it
     var pinFor by remember { mutableStateOf("") }
     var offline by remember { mutableStateOf(false) }
     var asked by remember { mutableIntStateOf(0) }
     val close = { KidTime.reason.value = null; activity.screen.value = "home" }
     androidx.activity.compose.BackHandler { if (pinFor.isNotEmpty()) pinFor = "" else close() }
-    // an answer from before this screen opened is not this screen's
-    LaunchedEffect(Unit) { KidTime.answer.value = null }
     val i = info
     if (i == null) { LaunchedEffect(Unit) { close() }; return }
     val kid = KidTimeLogic.kid(i, i.viewer)
@@ -92,7 +93,7 @@ fun KidTimeScreen(look: Look, activity: HomeActivity) {
     }
     val sent: (Boolean) -> Unit = { ok -> offline = !ok; if (ok) asked++ }
     // No answer: the connection is gone without a word, which takes a while to show
-    LaunchedEffect(asked) { if (asked > 0) { delay(ANSWER_MS); if (answer == null) offline = true } }
+    LaunchedEffect(asked) { if (asked > 0) { delay(ANSWER_MS); if (KidTime.answer.value == null) offline = true } }
     LaunchedEffect(answer) { if (answer != null) offline = false }
     // Minutes added or the chores let go from a phone meanwhile: nothing to say here any more
     rememberNow()

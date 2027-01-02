@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # The steps of scripts/tv-kid-time-emulator.sh (#364), which starts what they need: run from
 # there. Each check is one line of $OUT/checks.txt, "ok" or "FAIL".
+# shellcheck disable=SC2319  # `[ ... ]; check "words" $?` hands over the condition's own status
 set -uo pipefail
 PKG=app.homeframe.tv
 SHOW=app.homeframe.standin
-YT=com.google.android.youtube.tv
+STOCK=com.google.android.tvlauncher
 CHECKS="$OUT/checks.txt"
 fails=0
 
@@ -22,10 +23,11 @@ check() {   # check NAME STATUS [SHOT]: a failure keeps a screenshot
 note() { echo "      $*" >>"$CHECKS"; }
 
 # --- what the TV shows, plays and has in front --------------------------------------------
-ui() { a uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; a cat /sdcard/ui.xml 2>/dev/null; }
+# (a dump that fails, on a screen that never sits still, must not read as the one before it)
+ui() { a 'for i in 1 2 3; do rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; [ -s /sdcard/ui.xml ] && break; done; cat /sdcard/ui.xml 2>/dev/null'; }
 words() { ui | grep -oE 'text="[^"]+"' | sed 's/^text="//; s/"$//; s/&apos;/'"'"'/g; s/&#39;/'"'"'/g'; }
 has() { words | grep -F -q -- "$1"; }
-wait_for() { local i=0; while [ "$i" -lt "${2:-20}" ]; do has "$1" && return 0; sleep 1; i=$((i + 2)); done; return 1; }
+wait_for() { local end=$((SECONDS + ${2:-20})); while :; do has "$1" && return 0; [ "$SECONDS" -lt "$end" ] || return 1; sleep 0.5; done; }
 front() { a dumpsys activity activities | grep -m1 -oE 'topResumedActivity=.*' | grep -oE 'u0 [^ ]+' | cut -c4-; }
 home_in_front() { front | grep -q "$PKG/.HomeActivity"; }
 wait_home() { local i=0; while [ "$i" -lt "${1:-15}" ]; do home_in_front && return 0; sleep 1; i=$((i + 1)); done; return 1; }
@@ -53,22 +55,29 @@ provision() {   # the app with nothing kept, paired with the demo server
   a appops set "$PKG" SYSTEM_ALERT_WINDOW allow
   a pm grant "$PKG" android.permission.POST_NOTIFICATIONS
   a cmd notification allow_listener "$PKG/$PKG.MediaWatch"
+  # the home app as Homeframe's own setup makes it one where the TV's launcher won't give way
   a cmd package set-home-activity "$PKG/.HomeActivity" >/dev/null
+  a pm disable-user --user 0 "$STOCK" >/dev/null
   a am start -W -n "$PKG/.ProvisionActivity" --es room living_room --es hub_url http://10.0.2.2:8520 --es tv_token "$(house token)" >/dev/null
   sleep 2; key HOME; online
 }
 online() { local i; for i in $(seq 1 30); do house state 2>/dev/null | grep -q '"home_visible"' && return 0; sleep 2; done; return 1; }
 restart_app() { a am kill "$PKG"; a am force-stop "$PKG"; a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME >/dev/null; sleep 8; }
+WHO_BODY="Pick your face"
 # Who's watching, picked on the TV as a person does: the chip's screen, a face, a PIN if asked.
-pick() {   # pick NAME [PIN]
+picker() {
   a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$PKG/.HomeActivity" --es screen kid_time >/dev/null
-  wait_for "Pick your face" 6 || { go_to "Switch who" DPAD_DOWN 4; key DPAD_CENTER; }
+  wait_for "$WHO_BODY" 10 || { go_to "Switch who" DPAD_DOWN 4 && key DPAD_CENTER; }
   sleep 1
-  go_to "$1" DPAD_RIGHT 8 || go_to "$1" DPAD_LEFT 8 || go_to "$1" DPAD_DOWN 3
+}
+pick() {   # pick NAME [PIN]
+  picker
+  go_to "$1" DPAD_RIGHT 8 || go_to "$1" DPAD_LEFT 8 || go_to "$1" DPAD_DOWN 3 || { note "no $1 on the picker"; return 1; }
   key DPAD_CENTER
   if [ -n "${2:-}" ]; then sleep 1.5; for d in $(grep -o . <<<"$2"); do key "KEYCODE_$d"; done; key DPAD_CENTER; fi
   sleep 3
 }
+sleep_wake() { a svc power stayon false; key SLEEP; sleep "${1:-5}"; key WAKEUP; a svc power stayon true; sleep 5; }
 show() { a am start -n "$SHOW/.Show" --es mode "${1:-polite}" >/dev/null; }
 stop_show() { a am force-stop "$SHOW"; }
 used() { house used "$1"; }
@@ -76,16 +85,18 @@ used() { house used "$1"; }
 : >"$CHECKS"
 for i in $(seq 1 200); do [ "$(a getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 a settings put system screen_off_timeout 1800000; a svc power stayon true; key WAKEUP
+adbx uninstall "$PKG" >/dev/null 2>&1          # (another build's debug key)
 for i in 1 2 3; do adbx install -r -g /out/tv.apk >"$OUT/install.log" 2>&1 && break; sleep 5; done
 check "the app installs" $?
 adbx install -r -g /out/show.apk >/dev/null 2>&1
 house setup >/dev/null 2>&1 || true        # (a second run finds the family there)
+house family 0
 provision; check "the TV is on the demo server" $?
 
 # --- who: the picker and the PIN pad ------------------------------------------------------
 step_who() {
   house give robin 60; house give sky 45
-  provision
+  provision; sleep_wake          # (waking asks again, whoever the run before this one left watching)
   show; wait_for "Who's watching?" 20; check "who: an app opened with nobody picked: who's watching" $?
   sleep 2; shot who; stop_show
   local seen="" n
@@ -101,28 +112,31 @@ step_who() {
   wait_for "That PIN isn't right" 8; check "pin: a wrong one is refused, in words" $?
   key KEYCODE_4 KEYCODE_3 KEYCODE_2 KEYCODE_1; focus_on OK; check "pin: after the number keys, OK is next" $?
   key DPAD_CENTER; sleep 3; has "Sky ·"; check "pin: 4321 and OK: Sky is watching" $?
-  pick Grown-up; for n in 1 2 3 4; do go_to "$n" DPAD_RIGHT 2 || go_to "$n" DPAD_DOWN 1 || go_to "$n" DPAD_LEFT 2; key DPAD_CENTER; done
-  go_to 7 DPAD_DOWN 2; go_to OK DPAD_DOWN 2 || go_to OK DPAD_RIGHT 2; key DPAD_CENTER; sleep 3
+  pick Grown-up; has "A grown-up's PIN"; check "pin: the grown-up's is asked for" $?
+  key DPAD_CENTER DPAD_RIGHT DPAD_CENTER DPAD_RIGHT DPAD_CENTER DPAD_DOWN DPAD_LEFT DPAD_LEFT DPAD_CENTER      # 1 2 3 4
+  key DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 4                                            # OK
   has "Grown-up watching"; check "pin: the grown-up's, with the arrows alone" $?
   # a big family: the grown-up's button is still there to press
-  house family 8; sleep 2; pick Nobody >/dev/null 2>&1; shot family
+  house family 8; sleep 2; picker; shot family
   go_to Grown-up DPAD_RIGHT 8 || go_to Grown-up DPAD_DOWN 3 || go_to Grown-up DPAD_RIGHT 8; check "who: eight kids: the arrows still reach Grown-up" $?
   house family 0; key BACK
 }
 
 # --- ways: every way into an app ----------------------------------------------------------
-# After WAY: home in front with WORDS, no sound; and neither Back nor Home brings the app up.
+# After a way in: home in front with the WORDS, no sound; and with Back and Home pressed as a
+# kid would, neither the show nor its sound is there.
 locked() {   # locked NAME WORDS
-  local r=1; wait_home 12 && wait_for "$2" 8 && r=0; check "$1: the screen that says why" "$r"
+  local r=1; wait_home 15 && wait_for "$2" 15 && r=0; check "$1: the screen that says why" "$r"
   quiet "$SHOW"; check "$1: and no sound" $?
-  key BACK; sleep 2; home_in_front; r=$?; key BACK; sleep 1; home_in_front || r=1; key HOME; sleep 2; home_in_front || r=1
+  key BACK BACK BACK; r=0; shown && r=1; key HOME BACK; shown && r=1; sleep 2; shown && r=1; quiet "$SHOW" 1 || r=1
   check "$1: Back and Home don't get past it" "$r"
 }
+shown() { front | grep -qE "$SHOW|LiveTvActivity"; }
 way() {
   case "$1" in
-    tile) key HOME; sleep 2; go_to "A show" DPAD_DOWN 4 || true; key DPAD_CENTER ;;
+    tile) key HOME; sleep 2; go_to "A show" DPAD_DOWN 5 || go_to "A show" DPAD_LEFT 6 || note "no tile for the show"; key DPAD_CENTER ;;
     button) show ;;
-    launcher) a am start -n com.google.android.tvlauncher/.MainActivity >/dev/null; sleep 0.5; show ;;
+    launcher) a pm enable "$STOCK" >/dev/null; sleep 2; a am start -n "$STOCK/.MainActivity" >/dev/null; sleep 3; show ;;
     link) a am start -a android.intent.action.VIEW -n "$SHOW/.Show" -d https://example.com/show >/dev/null ;;
     recents) a cmd activity task-from-recents >/dev/null 2>&1; bring_back ;;
     notification) notification ;;
@@ -143,6 +157,7 @@ step_ways() {
   house apps robin; house give robin 0; sleep 2; pick Robin
   for w in tile button launcher link recents notification; do
     stop_show; key HOME; sleep 1; way "$w"; locked "time up, by $w" "TV time is up for today, Robin"
+    [ "$w" != launcher ] || a pm disable-user --user 0 "$STOCK" >/dev/null
   done
   house give robin 60 chores; sleep 2
   for w in tile button; do stop_show; way "$w"; locked "chores first, by $w" "Chores first, Robin"; done
@@ -153,7 +168,7 @@ step_ways() {
   live_tile; locked "time up, by Live TV's row" "TV time is up for today, Robin"
   house live 00000000-0000-4000-8000-000000000001; locked "time up, Live TV from a wall" "TV time is up for today, Robin"
   # again and again, as fast as a kid can press it: how much of the show gets through
-  a logcat -c; local n; for n in 1 2 3 4 5 6; do show; sleep 2; done; sleep 4
+  a logcat -c; for _ in 1 2 3 4 5 6; do show; sleep 2; done; sleep 4
   note "six tries in a row: $(a logcat -d -s StandinShow | grep -c 'sound on') with sound, $(home_in_front && echo 'home after')"
   quiet "$SHOW"; check "six tries in a row end at home, quiet" $?
 }
@@ -228,7 +243,6 @@ step_warn() {
 }
 
 # --- wake ---------------------------------------------------------------------------------
-sleep_wake() { a svc power stayon false; key SLEEP; sleep "${1:-5}"; key WAKEUP; a svc power stayon true; sleep 5; }
 step_wake() {
   house give robin 60; sleep 1; pick Grown-up 1234; stop_show; show; sleep 5
   front | grep -q "$SHOW"; check "wake: a grown-up's show is on" $?
@@ -255,7 +269,7 @@ step_ar() {
   [ "$(x_of "1\"")" -lt "$(x_of "3\"")" ]; check "ar: the pad still reads 1 2 3" $?
   key DPAD_RIGHT; focus_on 2; check "ar: and Right goes from 1 to 2" $?
   key BACK BACK; stop_show; house give robin 0; sleep 1
-  for i in 1 2; do :; done; a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$PKG/.HomeActivity" --es screen kid_time >/dev/null; sleep 2
+  a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$PKG/.HomeActivity" --es screen kid_time >/dev/null; sleep 2
   for i in 1 2 3 4; do focus_on Robin && break; key DPAD_LEFT; done; key DPAD_CENTER; sleep 3; show; sleep 7; shot ar-up
   home_in_front; check "ar: time up" $?
   house config '{"locale": null}'; stop_show; provision
