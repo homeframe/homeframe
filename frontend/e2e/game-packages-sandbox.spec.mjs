@@ -276,7 +276,13 @@ test('behind the renderer, a phone\'s frame has an opaque origin, no network and
     await attempt('sibling', () => parent.parent.frames[1].document.body);
     await attempt('storage', () => localStorage.length);
     await attempt('fetch', () => fetch(`${to}/evil`, { mode: 'no-cors' }));
-    await attempt('eval', () => (0, eval)('1'));
+    // In a task of its own: DevTools lifts the policy for what it evaluates itself,
+    // and only for as long as that first runs. The error's name says it was the policy.
+    tried.eval = await new Promise((done) => {
+      setTimeout(() => {
+        try { done((0, eval)('1')); } catch (error) { done(error.name); }
+      }, 50);
+    });
     await attempt('worker', () => new Promise((ok, no) => {
       const w = new Worker(URL.createObjectURL(new Blob(['postMessage(1)'])));
       w.onmessage = ok;
@@ -287,7 +293,7 @@ test('behind the renderer, a phone\'s frame has an opaque origin, no network and
     tried.code = document.getElementById('hf-code') === null;
     return tried;
   }, evilBase);
-  expect(out).toEqual({ parent: 'BLOCKED', sibling: 'BLOCKED', storage: 'BLOCKED', fetch: 'BLOCKED', eval: 'BLOCKED', worker: 'BLOCKED', origin: 'null', code: true });
+  expect(out).toEqual({ parent: 'BLOCKED', sibling: 'BLOCKED', storage: 'BLOCKED', fetch: 'BLOCKED', eval: 'EvalError', worker: 'BLOCKED', origin: 'null', code: true });
   expect(hits).toEqual([]);
 });
 

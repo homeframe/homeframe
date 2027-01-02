@@ -203,11 +203,11 @@
       toFrame(update.message);
       return;
     }
-    // A game has nothing of the house to call.
-    if (m.type === 'call' && !GAME) {
+    if (m.type === 'call') {
       var call = callOf(m);
       if (!call) { strike(); return; }
-      if (call.refused) toTile({ type: 'result', id: call.refused, ok: false, code: 'not_allowed' });
+      // A game has nothing of the house to call: answered here, and never passed on.
+      if (GAME || call.refused) toTile({ type: 'result', id: call.refused || call.id, ok: false, code: 'not_allowed' });
       else toFrame(call);
       return;
     }
