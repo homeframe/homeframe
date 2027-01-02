@@ -115,6 +115,11 @@ object Personal {
     /** Every address that is the server's (home and public), for the board's links. */
     fun servers(): List<String> = listOf(Prefs.serverUrl, Prefs.publicUrl).filter { it.isNotBlank() }
 
+    private var vault: PinVault? = null
+
+    /** Their own PIN behind their fingerprint or face (#400): one for the whole app. */
+    @Synchronized fun pinVault(ctx: Context): PinVault = vault ?: PinVault(KeystorePin(ctx)).also { vault = it }
+
     /** Open the personal app from an activity that is in front, and let that one go. */
     fun open(from: Activity) {
         from.startActivity(Intent(from, PersonalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -128,6 +133,8 @@ object Personal {
     fun becomePersonal(ctx: Context) {
         Prefs.init(ctx)
         Prefs.use = UsePolicy.PERSONAL
+        // Perhaps somebody else's now: a PIN kept before is not theirs.
+        pinVault(ctx).forget()
         ctx.stopService(Intent(ctx, AgentService::class.java))
         AlarmScheduler.clear(ctx)
         Lockdown.release(ctx)
@@ -146,6 +153,7 @@ object Personal {
         ChoresWidget.update(ctx)
         HouseholdWidget.update(ctx)
         Favorites.clear(ctx)
+        pinVault(ctx).forget()
     }
 
     /**
@@ -183,6 +191,8 @@ object Personal {
             becomeRoom(ctx)
             return said
         }
+        // Their PIN was changed or removed on the server: the one kept here goes (#400).
+        pinVault(ctx).check(raw?.str("own_pin"))
         Prefs.personName = said.person.orEmpty()
         notify(ctx, said.messages)
         Prefs.nextEvent = said.nextEvent?.let {
@@ -504,6 +514,8 @@ class PersonalActivity : Activity() {
         super.onPause()
     }
 
+    override fun onStop() { pinDesk.close(); super.onStop() }
+
     override fun onDestroy() {
         scope.cancel()
         ui.removeCallbacksAndMessages(null)
@@ -548,11 +560,12 @@ class PersonalActivity : Activity() {
     /** What the board's page asked ([AppBridge.Request]): one answer per request. */
     private fun answerBridge(w: WebView, ask: AppBridge.Request, say: (String) -> Unit) = when (ask.cmd) {
         "photo" -> pickForPage(ask.id, say)
+        "biometric" -> pinDesk.answer(ask, say)
         else -> say(answerNow(w, ask))
     }
 
     private fun answerNow(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
-        "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello())
+        "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello(KeystorePin.possible(this)))
         "haptic" -> {
             val strong = ask.args["style"] == "medium" || ask.args["style"] == "heavy"
             w.performHapticFeedback(if (strong) HapticFeedbackConstants.CONTEXT_CLICK else HapticFeedbackConstants.KEYBOARD_TAP)
@@ -581,6 +594,8 @@ class PersonalActivity : Activity() {
             .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
         else -> AppBridge.reply(ask.id, false, error = "unsupported")
     }
+
+    private val pinDesk by lazy { PinDesk(this, Personal.pinVault(this)) }
 
     /** The page's wait for a photo from the picker: its answer, once there is one. */
     private var picking: ((ByteArray?) -> Unit)? = null
@@ -738,7 +753,7 @@ class PersonalSettingsActivity : Activity() {
         box.addView(text(if (tile != null) getString(R.string.settings_tile_runs, tile) else getString(R.string.settings_tile_detail), 15f))
         if (Prefs.provisioned) box.addView(button(getString(if (tile != null) R.string.settings_tile_another else R.string.settings_tile_choose)) { chooseTile() })
 
-        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) favoritesSection(box)
+        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); pinSection(box) }
 
         box.addView(heading(getString(R.string.settings_notifications)))
         box.addView(text(getString(if (Personal.mayNotify(this)) R.string.settings_notifications_on else R.string.settings_notifications_off), 15f))
@@ -826,6 +841,7 @@ class PersonalSettingsActivity : Activity() {
                 ChoresWidget.update(this)
                 HouseholdWidget.update(this)
                 Favorites.clear(this)
+                Personal.pinVault(this).apply { forget(); declined = false }
                 startActivity(Intent(this, KioskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
             }

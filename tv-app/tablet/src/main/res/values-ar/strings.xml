@@ -480,4 +480,16 @@
     <string name="favorite_playing">يتم التشغيل الآن</string>
     <string name="favorite_paused">لا يتم التشغيل</string>
     <string name="favorite_unavailable">لا يستجيب</string>
+    <!-- Their own PIN behind a fingerprint or face (#400, PinVault.kt) -->
+    <string name="pin_use">استخدام بصمة الإصبع أو الوجه</string>
+    <string name="pin_offer_title">هل تريد استخدام بصمة إصبعك أو وجهك بدلاً من رمز PIN؟</string>
+    <string name="pin_offer_detail">يبقى رمز PIN مقفلاً على هذا الجهاز، ويتحقق منه خادم Homeframe في كل مرة.</string>
+    <string name="pin_not_now">ليس الآن</string>
+    <!-- The title of Android's own fingerprint or face prompt -->
+    <string name="pin_prompt">استخدام رمز PIN في Homeframe</string>
+    <string name="pin_settings">بصمة الإصبع أو الوجه لرمز PIN</string>
+    <string name="pin_stop">إيقاف استخدام بصمة الإصبع أو الوجه</string>
+    <string name="pin_offer_again">اسألني مجددًا في المرة القادمة</string>
+    <string name="pin_settings_how">متوقف. اكتب رمز PIN عندما يطلبه التطبيق، وسيعرض عليك ذلك.</string>
+    <string name="pin_settings_detail">لرمز PIN الخاص بك فقط. يتوقف تلقائيًا إذا غيّرت رمز PIN أو أضفت بصمة إصبع أو وجهًا على هذا الجهاز.</string>
 </resources>

@@ -202,6 +202,10 @@ object Prefs {
     /** The favorite each quick-settings tile uses ([FavoriteTile]), "" for none chosen. */
     fun favoriteTile(slot: Int): String = p.getString("favorite_tile_$slot", "") ?: ""
     fun setFavoriteTile(slot: Int, id: String) = p.edit().putString("favorite_tile_$slot", id).apply()
+    /** "Not now" to using a fingerprint or face for their PIN ([PinVault], #400). The PIN itself is never here. */
+    var pinDeclined: Boolean
+        get() = p.getBoolean("pin_declined", false)
+        set(v) = p.edit().putBoolean("pin_declined", v).apply()
     /** The household widget's answer, as last polled (JSON), "" for none. */
     var household: String
         get() = p.getString("household", "") ?: ""

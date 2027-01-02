@@ -281,11 +281,12 @@ object AppBridge {
     const val VERSION = 2
 
     /**
-     * What this app does when the page asks (docs/APP-MODE.md); Face-ID-style PIN unlock waits.
+     * What this app does when the page asks (docs/APP-MODE.md). `biometric` is the person's own
+     * PIN behind their fingerprint or face ([PinVault], #400), said only where the phone can.
      * `quickButton` hides or shows the + over the board, `quickAdd` opens quick add (#411): app
      * mode's tab bar is in the +'s corner, so the page offers quick add itself there.
      */
-    val CAPABILITIES = listOf("haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto")
+    val CAPABILITIES = listOf("haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto", "biometric")
 
     /** What `quickButton` asks: true to show the + over the board, false to hide it, null for anything else. */
     fun quickButtonShown(args: Map<String, String>): Boolean? = when (args["state"]) {
@@ -295,7 +296,10 @@ object AppBridge {
     }
 
     /** One thing the page asked: a version-2 request for something this app does. */
-    data class Request(val id: Int, val cmd: String, val args: Map<String, String>)
+    data class Request(val id: Int, val cmd: String, val args: Map<String, String>) {
+        /** Without what it carries: that may be a PIN, and a log line must never have one. */
+        override fun toString() = "Request($id, $cmd)"
+    }
 
     /** Nil for anything else (the old [OPEN_SETTINGS] is taken apart, by [mayMessage]). */
     fun parse(message: String?): Request? {
@@ -324,11 +328,17 @@ object AppBridge {
         put("name", "photo.jpg"); put("type", "image/jpeg"); put("data", base64)
     }
 
-    /** What `hello` answers: the version, the mode and the capabilities. */
-    fun hello(): JsonElement = buildJsonObject {
+    /** What `biometric` answers a `status`: whether a PIN is kept, and the words for using it. */
+    fun pinStatus(kept: Boolean, label: String): JsonElement = buildJsonObject { put("kept", kept); put("label", label) }
+
+    /** What `biometric` answers an `unlock`, once the finger or face was theirs. */
+    fun pinSecret(pin: String): JsonElement = buildJsonObject { put("secret", pin) }
+
+    /** What `hello` answers: the version, the mode and the capabilities ([biometric]: the phone can). */
+    fun hello(biometric: Boolean): JsonElement = buildJsonObject {
         put("version", VERSION)
         put("mode", "app")
-        put("capabilities", buildJsonArray { CAPABILITIES.forEach { add(JsonPrimitive(it)) } })
+        put("capabilities", buildJsonArray { CAPABILITIES.filter { it != "biometric" || biometric }.forEach { add(JsonPrimitive(it)) } })
     }
 
     /** Whether a request comes from where Settings may: a server's own page itself, someone's own app. */

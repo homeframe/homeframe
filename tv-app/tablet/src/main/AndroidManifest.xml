@@ -40,6 +40,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
+    <!-- Someone's own app: their PIN behind their fingerprint or face (#400, PinVault.kt).
+         Granted at install; Android's own prompt asks each time. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+
     <!-- The Home Assistant voice satellite (voice/VoiceSatellite.kt): the wake word and
          the speech after it. Granted over adb at install (pm grant), used from the agent
          service with the microphone foreground-service type, off unless the server

@@ -345,8 +345,8 @@ browser opens can send them.
     Android 13 and later offers to add the tile then. They work on a locked
     phone, as the scene tile does.
   - Launcher shortcuts (`FavoriteActivity`, not exported): the first two on the
-    icon's long press, and any of them as an icon of its own (Settings → **Add a
-    favorite to your home screen**), grayed out when it may not be used outside
+    icon's long press, and any of them as an icon of its own (**Add a
+    favorite to your home screen** in the app's settings), grayed out when it may not be used outside
     anymore.
 
   **The server decides which** (`panels/favorites.py`), when it lists them (the
@@ -359,6 +359,19 @@ browser opens can send them.
   queued. The widget shows how things were at the last check or press, so one
   changed on the wall may take up to 15 minutes to show there; a tile asks each
   time the shade opens. Unpairing, or becoming a room's screen, empties all of it.
+- **Fingerprint or face for your own PIN** (#400, `PinVault.kt`): where the
+  board asks for a PIN, the app can send the person's own once their finger or
+  face is seen. The server still checks it. Kept only after it took the PIN, said
+  it is theirs and they said yes; the rules are in docs/APP-MODE.md. Only with a
+  strong (Class 3) reader: many phones' face unlock is not one, and there the
+  prompt asks for the finger. On Android 9 and 10 the app finds out by asking the
+  keystore for such a key. Settings turns it off, or has it asked again.
+  Tried on emulators only, not yet on a phone: on Android 14 the whole of it
+  (offered, a wrong finger, the right one, a PIN changed on the server, another
+  finger added); on Android 9 only that the phone is found able, as its original
+  WebView shows the basic page, which never asks. Nothing with a face. Send a
+  photo and the favorites were tried the same way: on Android 9 the photo
+  chooser and a tile, on Android 14 all of it.
 - **The Quick add tile** (`QuickAddTile`, #241): a second quick-settings tile
   beside the scene one. One tap opens Quick add over whatever is in front (an
   event, a task, a list item, a meal, or a message), as the board's **+**

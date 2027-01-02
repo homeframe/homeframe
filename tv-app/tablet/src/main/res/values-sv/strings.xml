@@ -475,4 +475,16 @@
     <string name="favorite_playing">Spelar</string>
     <string name="favorite_paused">Spelar inte</string>
     <string name="favorite_unavailable">Svarar inte</string>
+    <!-- Their own PIN behind a fingerprint or face (#400, PinVault.kt) -->
+    <string name="pin_use">Använd fingeravtryck eller ansikte</string>
+    <string name="pin_offer_title">Använda fingeravtryck eller ansikte i stället för din PIN-kod?</string>
+    <string name="pin_offer_detail">Din PIN-kod stannar låst på den här enheten, och din Homeframe-server kontrollerar den fortfarande varje gång.</string>
+    <string name="pin_not_now">Inte nu</string>
+    <!-- The title of Android's own fingerprint or face prompt -->
+    <string name="pin_prompt">Använd din PIN-kod i Homeframe</string>
+    <string name="pin_settings">Fingeravtryck eller ansikte för din PIN-kod</string>
+    <string name="pin_stop">Sluta använda fingeravtryck eller ansikte</string>
+    <string name="pin_offer_again">Fråga mig igen nästa gång</string>
+    <string name="pin_settings_how">Av. Skriv din PIN-kod när appen ber om den, så erbjuder den detta.</string>
+    <string name="pin_settings_detail">Bara för din egen PIN-kod. Det stängs av om du ändrar din PIN-kod eller lägger till ett fingeravtryck eller ansikte på den här enheten.</string>
 </resources>

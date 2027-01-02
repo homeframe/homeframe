@@ -37,6 +37,7 @@ The app is then listed under that person in **Accounts**.
   - **Show on a screen now**: a photo (not a PDF or text) on the wall, Frame or TV you pick, **For a minute** or **Until dismissed** (up to 10 minutes, or a tap on the screen). Or show it everywhere, or on every screen in a room. A screen in its night stays dark unless you picked it.
 - **Send a photo**: in your board's menu, or at the bottom of Quick add. Choose a photo or take one, then pick everywhere, a room or one screen. See [Send a photo](send-a-photo.md).
 - **Show a photo on a screen**: at the bottom of Quick add. Pick one of the house's albums (Pictures in the admin; Immich's albums among them), then a photo, then the screen and how long, as for a shared photo. Nothing is uploaded: the screen shows the house's own copy. It needs a connection to your house ("now" cannot wait), and away from home behind a sign-in page it works once you have signed in: it is not one of the paths the example below lets through. See [Frames](frames.md#show-a-photo-now).
+- **Your fingerprint or face instead of your PIN** (Android, on a device with a secure fingerprint or face reader): type your own PIN once when the house asks for it, and the app offers this from then on. Your PIN stays locked on the device, and your server still checks it. It works only for your own PIN, and it turns itself off if you change your PIN or add a fingerprint or face on the device. Turn it off in the app's [Settings](#settings).
 - **On an iPhone**, also:
   - **Your favorites without opening the app**: add the **Favorites** widget to your home screen, the **Homeframe favorite** control to Control Center or the lock screen, or say "Turn on Kitchen in Homeframe" to Siri. They are the favorites you pinned in the app. Locks, doors, the garage, the alarm and anything that asks for a PIN stay in the app.
   - **Face ID for your PIN**: type your own PIN once when the house asks for it, and the app offers to use Face ID (or Touch ID) from then on. Your PIN stays locked on the phone, and your server still checks it. It works only for your own PIN, and it turns itself off if you change your PIN or the phone's Face ID. Turn it off in the app's [Settings](#settings).
@@ -47,7 +48,7 @@ No microphone, kiosk lock or always-on screen: those are for a room's screen. Th
 
 ## Settings
 
-The app's own settings: whose app it is, home screen shortcuts, the tile's scene, your favorites outside the app, notifications, app updates, using the device for a room instead, and unpairing.
+The app's own settings: whose app it is, home screen shortcuts, the tile's scene, your favorites outside the app, fingerprint or face for your PIN, notifications, app updates, using the device for a room instead, and unpairing.
 
 **Home screen shortcuts** → **Add a shortcut** puts **Add event**, **Add task**, **Add to list**, **Add meal**, **Send a message** or **Send a photo** on your home screen as an icon of its own (your launcher asks where). If you unpair the app, those icons stay but are grayed out.
 
