@@ -13,7 +13,9 @@ its camera beside it, and a press goes where people are:
   window). Answered or taken back, the chip goes; rung out, it stays its two
   minutes, without the quick replies.
 - **The phones** of whoever is out and has no phone ringing, as a message to
-  their phone (messages/), which "Got it" anywhere clears.
+  their phone (messages/), which "Got it" anywhere clears. Where their
+  notification service can carry them: the camera's picture, for a person whose
+  profile may see cameras, and the quick replies as buttons (messages/door.py).
 - **Quiet:** a room asleep, or a screen in its night, is not rung (it keeps a
   missed call, as for any call); nor are its TVs.
 
@@ -506,6 +508,10 @@ class DoorbellMoment:
         # The messages sent to the phones of those out, by entity: cleared when
         # somebody takes the door.
         self._phone_messages: dict[str, list[str]] = {}
+        # Each doorbell's last ring, and when a phone last replied at its door
+        # with no screen ringing: a reply's button is for its own ring (#400).
+        self._ring_of: dict[str, str] = {}
+        self._phone_said: dict[str, float] = {}
         # When each ring's TV chips go by themselves, by chip key (`ring`).
         self._chips_until: dict[str, float] = {}
         # How long the house has to say it first, and to say it late (tests: 0).
@@ -828,7 +834,11 @@ class DoorbellMoment:
             if not test or tvs:
                 self._other_input({**chip, "key": bell.key, "camera": bell.camera},
                                   set(decided.tvs_camera) | set(decided.tvs_plain))
-        sent = self._phones(bell, decided, title)
+        if not again:
+            self._ring_of[bell.entity_id] = uuid.uuid4().hex
+        sent = self._phones(
+            bell, decided, title, replies=replies,
+            picture=bell.camera if settings.doorbell_phone_picture else "")
         log.info("doorbell_rang", entity=bell.entity_id, camera=bell.camera or None,
                  call=call.id if call is not None else None, rung=sorted(e.key for e in rung),
                  tvs=len(decided.tvs_camera) + len(decided.tvs_plain), phones=sent)
@@ -1004,19 +1014,68 @@ class DoorbellMoment:
                 continue
             router.consider(row["id"], chip)
 
-    def _phones(self, bell: Doorbell, decided: Plan, title: str) -> int:
+    def _phone_rights(self, entity_id: str) -> tuple[bool, bool]:
+        """(may see the cameras, may answer the door), by their own profile."""
+        permissions = getattr(self._ctx, "permissions", None)
+        return permissions.phone_rights(entity_id) if permissions is not None else (True, True)
+
+    async def phone_reply(self, bell: Doorbell, ring: str, entity_id: str, name: str,
+                          words: str) -> str | None:
+        """A quick reply pressed on `entity_id`'s notification of that `ring`:
+        said as one pressed on a screen is. None when said, else why not
+        (messages/door.py `NOT_SAID`)."""
+        from homeframe.intercom.calls import DOOR_REPLY_EVERY_SECONDS, IntercomError
+
+        call_id = self.calls.get(bell.entity_id)
+        intercom = self._intercom()
+        if self._ring_of.get(bell.entity_id) != ring or intercom.door_taken(call_id):
+            return "over"
+        if not self._phone_rights(entity_id)[1]:
+            return "not_allowed"
+        if call_id and intercom.door_rings(call_id):
+            try:
+                await intercom.door_reply_phone(call_id, entity_id, name, words)
+            except IntercomError as exc:
+                return "over" if exc.code in ("not_ringing", "bad_reply") else exc.code
+            return None
+        # Nothing rings here (nobody is home, or it rang out): said all the same.
+        now = self._clock()
+        before = self._phone_said.get(bell.entity_id)
+        if before is not None and now - before < DOOR_REPLY_EVERY_SECONDS:
+            return "too_soon"
+        self._phone_said[bell.entity_id] = now
+        why = await self.say(bell, words, by=f"person:{entity_id}")
+        if why is not None:
+            self._phone_said.pop(bell.entity_id, None)
+        return why
+
+    def _phones(self, bell: Doorbell, decided: Plan, title: str, *,
+                replies: list[str] | None = None, picture: str = "") -> int:
         if not decided.phones:
             return 0
+        from homeframe.messages import world
+        from homeframe.messages.door import RingPicture, door_note
         from homeframe.messages.service import messages_of
 
         service = messages_of(self._ctx)
         sent = 0
         kept: list[str] = []
+        shared = RingPicture(self._ctx, picture) if picture else None
+        names = dict(world.household(self._ctx)) if replies else {}
+        ring = self._ring_of.get(bell.entity_id, "")
         self._phone_messages[bell.entity_id] = kept
         for entity_id in decided.phones:
             try:
+                cameras, answers = self._phone_rights(entity_id)
+
+                async def say(words: str, who: str = entity_id) -> str | None:
+                    return await self.phone_reply(bell, ring, who, names.get(who, who), words)
+
+                note = door_note(shared if cameras else None,
+                                 list(replies or []) if answers else [], say, self._clock())
                 message = service.send(text=f"{title}.", person=entity_id, deliver="phone",
-                                       hours=PHONE_HOURS, sender=bell.name or "Doorbell")
+                                       hours=PHONE_HOURS, sender=bell.name or "Doorbell",
+                                       **({"door": note} if note is not None else {}))
                 kept.append(message.id)
                 sent += 1
             except Exception as exc:  # noqa: BLE001 - one phone is not the others

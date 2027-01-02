@@ -15,6 +15,11 @@
                                      (messages/push.py): a link signed for that
                                      message is its only credential; GET goes on
                                      to the board
+  POST /api/messages/{id}/reply?k=   a doorbell notification's quick reply
+                                     (messages/door.py): that button's own key
+  GET  /api/messages/{id}/picture/{name}
+                                     the doorbell's picture for the phone it was
+                                     sent to: a random address, for minutes
 
 A screen is its panel when it holds a panel's token, else the signed-in
 account's phone (its viewer key): a screen can only see, show or clear what
@@ -25,14 +30,14 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from homeframe.auth.deps import current_panel, get_context, require_admin, require_viewer
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
-from homeframe.messages import world
+from homeframe.messages import door, world
 from homeframe.messages.model import MAX_HOURS, SCREENS_MAX, TEXT_MAX
 from homeframe.messages.service import messages_of
 from homeframe.rules.presence import viewer_key
@@ -197,3 +202,31 @@ async def opened_action(
 ) -> dict[str, Any]:
     """ntfy's Got it button."""
     return {"ok": await _opened(ctx, message_id, k)}
+
+
+@router.post("/{message_id}/reply")
+async def door_reply(
+    message_id: str, k: str = Query(default="", max_length=64),
+    ctx: AppContext = Depends(get_context),
+) -> dict[str, Any]:
+    """ntfy's button for a quick reply at the door (messages/door.py): `k` is
+    that one button's key, good once and for a few minutes."""
+    why = await messages_of(ctx).push.reply(message_id[:32], k, "ntfy")
+    if why is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, door.NOT_SAID.get(why, door.NOT_SAID_ELSE))
+    return {"ok": True}
+
+
+@router.get("/{message_id}/picture/{name}")
+async def door_picture(
+    message_id: str, name: str, ctx: AppContext = Depends(get_context),
+) -> Response:
+    """The doorbell's picture for the phone it was sent to: the address itself
+    is the key (messages/door.py `PictureLinks`). Anything else, or too late:
+    the same 404."""
+    still = messages_of(ctx).push.pictures.read(message_id[:32], name[:64])
+    if still is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not found")
+    return Response(still.body, media_type=still.kind, headers={
+        "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff",
+        "X-Robots-Tag": "noindex", "Referrer-Policy": "no-referrer"})

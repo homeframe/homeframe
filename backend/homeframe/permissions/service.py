@@ -761,6 +761,31 @@ class Permissions:
                 return [policy] if policy is not None else []
         return self.person_policies(person, admin=account.role == "admin")
 
+    def phone_policies(self, entity_id: str) -> list[Policy]:
+        """What holds for what is sent to a person's own phone (`person.*`):
+        their accounts' policies, else their own with no account (a child
+        known only by their person). [] for nobody restricted."""
+        if not self.get().restricts_anything:
+            return []
+        accounts = [
+            user_id for user_id in self._ctx.users.list_ids()
+            if getattr(self._ctx.users.get(user_id), "person_entity_id", None) == entity_id
+        ]
+        if not accounts:
+            return self.person_policies(person_id_for(entity_id))
+        return [policy for user_id in accounts for policy in self.user_policies(user_id)]
+
+    def phone_rights(self, entity_id: str) -> tuple[bool, bool]:
+        """(may see the cameras, may answer the door) on their own phone; a
+        profile that cannot be read may do neither."""
+        try:
+            policies = self.phone_policies(entity_id)
+        except Exception:  # noqa: BLE001 - an unreadable profile is told the words
+            log.exception("permissions_phone_unread")
+            return False, False
+        return (check_category(policies, "cameras", now=_now()) is None,
+                not any(policy.ended for policy in policies))
+
     def preview_policies(self, value: str) -> list[Policy]:
         """An admin's Preview as: a profile (`kid`) or a screen (`panel:kitchen`)."""
         if value in RESTRICTED:

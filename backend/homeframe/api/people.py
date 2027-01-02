@@ -526,6 +526,8 @@ def update_person(
         if "when" not in push.model_fields_set:
             # Not said: the choice they have (the default for a new setup).
             push = push.model_copy(update={"when": person.push.when})
+        if "ntfy_doorbell" not in push.model_fields_set:
+            push = push.model_copy(update={"ntfy_doorbell": person.push.ntfy_doorbell})
         person.push = push
     if payload.ntfy_token is not None:
         from homeframe.messages.push import ntfy_token_key
