@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.core.safepath import PathEscape, inside
 from homeframe.games.packages.package import GamePackage, PackageRefused, build
 from homeframe.tiles.manifest import ID_PATTERN
 
@@ -72,7 +73,10 @@ class GameStore:
         says is ever joined to a path as it came."""
         if not isinstance(game_id, str) or len(game_id) > 40 or not _ID.fullmatch(game_id):
             return None
-        return self._root / game_id
+        try:
+            return Path(inside(self._root, game_id))
+        except PathEscape:  # the pattern refuses such an id already
+            return None
 
     def _added(self, folder: Path) -> dict[str, Any]:
         try:
