@@ -79,7 +79,7 @@ describe('home or away in app mode (#400)', () => {
   });
 
   it('follows its own person live, and does not guess that nobody is home', () => {
-    const { w, root } = mount({ where: 'home', unsure: true, house: [{ name: 'Sam', where: 'home', me: true }] });
+    const { w, root } = mount({ layout: { ...layout, first: { home: 'mine', away: 'mine' } }, where: 'home', unsure: true, house: [{ name: 'Sam', where: 'home', me: true }] });
     w.paintPhone({});
     const line = () => root.querySelector('.hd-app__who').textContent;
     expect(line()).toMatch(/Sam is home/);

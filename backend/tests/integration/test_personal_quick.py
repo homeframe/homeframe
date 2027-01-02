@@ -336,8 +336,16 @@ def test_household_names_who_is_home_and_what_is_open() -> None:
     class Panel:
         id = "p"
 
+    class NoPhoneSays:
+        def collection(self, _name, **_kw):
+            return self
+
+        def list_ids(self):
+            return []
+
     class Ctx:
         ha = Ha()
+        store = NoPhoneSays()
         permissions = Permissions([])
 
     said = asyncio.run(quick.household(Ctx(), Panel()))

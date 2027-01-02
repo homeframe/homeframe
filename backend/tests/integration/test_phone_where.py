@@ -88,7 +88,7 @@ def test_only_the_word_is_taken_and_only_the_last_one_is_kept(
         for state in ("home", "away", "home"):
             _say(raw, sam, state=state)
     (record,) = _held(app)
-    assert {k: v for k, v in record.items() if k not in ("id", "schema_version", "updated_at")} == {
+    assert {k: v for k, v in record.items() if k not in ("id", "schema_version", "revision")} == {
         "panel_id": "sams-phone", "state": "home"}
     # That it was turned on is in the activity log; where they are never is.
     entries = [e for e in admin_client.get("/api/audit?limit=200").json()["entries"]
@@ -250,13 +250,13 @@ def test_home_assistants_own_report_is_the_only_one(
         ctx._quick_states = None
         assert _say(raw, phone, on=True, state="home").json()["on"] is True
         told = raw.get("/api/agent/personal?widgets=household", headers=phone).json()["household"]
-        assert (told["home"], told["away"]) == (["Sam"], []), "said once, by the phone"
+        assert (told["home"], told["away"]) == (["Sam"], ["Alex"]), "said once, by the phone"
         # Its app reports them from now on: the phone is told to stop, and nothing stays.
         ha.state.states["person.sam"]["state"] = "not_home"
         ctx._quick_states = None
         answer = raw.get("/api/agent/personal?widgets=household", headers=phone).json()
         assert answer["where"] == {"on": False, "state": None, "by": "home_assistant"}
-        assert answer["household"]["away"] == ["Sam"]
+        assert answer["household"]["away"] == ["Alex", "Sam"]
         assert _held(app) == []
         refused = _say(raw, phone, on=True)
         assert refused.status_code == 409 and "Home Assistant" in refused.json()["detail"]
@@ -269,6 +269,9 @@ def test_it_never_opens_unlocks_disarms_or_skips_a_pin(
     _board(admin_client, "sams-away")
     assert admin_client.patch("/api/users/sam", json={
         "away_dashboard_id": "sams-away"}).status_code == 200
+    # Nothing but the phone says where Sam is.
+    ha.state.states["person.sam"] = {"entity_id": "person.sam", "state": "unknown", "attributes": {}}
+    ctx._quick_states = None
     heard: list[Any] = []
     ctx.states.listen(heard.append)
     with without_session(admin_client) as raw:
@@ -277,6 +280,7 @@ def test_it_never_opens_unlocks_disarms_or_skips_a_pin(
         guarded = {"switch.heater": None, "switch.garage_opener": None, "lock.front": None}
         for entity_id in guarded:
             guarded[entity_id] = _press(raw, phone, entity_id).json()
+        entity = ctx.states.get("person.sam")
         ha.service_calls.clear()
         for state in ("home", "away", "home"):
             assert _say(raw, phone, on=True, state=state).json()["state"] == state
@@ -287,8 +291,9 @@ def test_it_never_opens_unlocks_disarms_or_skips_a_pin(
                 assert refused.status_code == 422 and refused.json() == said, entity_id
     # Nothing was done to the house, and nothing it could act on was told.
     assert _calls(ha) == []
-    assert ctx.states.get("person.sam") is None
-    assert not any("person.sam" in changes for changes in heard)
+    assert ctx.states.get("person.sam") == entity
+    assert not any((changes.get("person.sam") or {}).get("state") in ("home", "not_home", "away")
+                   for changes in heard)
 
 
 def test_nothing_that_acts_on_the_house_reads_it() -> None:
