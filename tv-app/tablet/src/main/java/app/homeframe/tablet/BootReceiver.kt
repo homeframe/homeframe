@@ -20,7 +20,9 @@ class BootReceiver : BroadcastReceiver() {
         // Someone's personal app (#90): no alarms, no agent, nothing in front; only the
         // inbox poll, which Android keeps across a reboot, and the widget.
         if (Prefs.use == UsePolicy.PERSONAL) {
-            if (alarmsOnly) return
+            // Its timers' alarms too (#400); the next check sets their ends right by the house's clock.
+            PhoneTimers.restore(context)
+            if (alarmsOnly) { PersonalJob.followUp(context, soon = true); return }
             PersonalJob.schedule(context)
             NextEventWidget.update(context)
             return

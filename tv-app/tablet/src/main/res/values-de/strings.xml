@@ -505,4 +505,28 @@
     <string name="where_turn_off">Ausschalten und löschen</string>
     <string name="where_off_waiting">Aus. Dein Server löscht, was er hat, sobald dieses Telefon ihn wieder erreicht.</string>
     <string name="where_ha">Home Assistant sagt schon, ob du zu Hause bist, also muss dieses Telefon es nicht tun.</string>
+    <!-- The house's timers on someone's own phone (#400, PhoneTimers.kt) -->
+    <string name="timers_title">Timer</string>
+    <string name="timers_show_off">Aus</string>
+    <string name="timers_show_mine">Die ich hier starte</string>
+    <string name="timers_show_all">Alle Timer im Haus</string>
+    <string name="timers_choose">Timer auswählen</string>
+    <string name="timers_how">Zählt in deinen Benachrichtigungen herunter und meldet sich am Ende, auch wenn die App geschlossen ist.</string>
+    <string name="timers_limit">Ein Timer, der anderswo im Haus gestartet, geändert oder gestoppt wird, erreicht dieses Handy erst, wenn du Homeframe öffnest oder die App das nächste Mal nachfragt.</string>
+    <string name="timers_late">Android meldet sich vielleicht bis zu einer Stunde zu spät. Damit es pünktlich ist, erlaube Homeframe Wecker und Erinnerungen.</string>
+    <string name="timers_on_time">Pünktliche Hinweise erlauben</string>
+    <string name="timers_channel">Ein stiller Countdown für jeden Timer.</string>
+    <string name="timers_channel_done_title">Timer abgelaufen</string>
+    <string name="timers_channel_done">Ein Ton, wenn die Zeit eines Timers um ist.</string>
+    <string name="timers_ends">Endet um %1$s</string>
+    <string name="timers_paused">Pausiert, noch %1$s</string>
+    <string name="timers_add">+1 Min.</string>
+    <string name="timers_pause">Pause</string>
+    <string name="timers_resume">Fortsetzen</string>
+    <string name="timers_stop">Stoppen</string>
+    <string name="timers_done">Zeit ist um: %1$s</string>
+    <string name="timers_done_sure">Er ist zu Hause abgelaufen.</string>
+    <string name="timers_done_unsure">Es sei denn, jemand hat ihn zu Hause gestoppt oder geändert.</string>
+    <string name="timers_done_stop">Zu Hause stoppen</string>
+    <string name="timers_away">Dein Haus ist nicht erreichbar. Nichts wurde geändert.</string>
 </resources>

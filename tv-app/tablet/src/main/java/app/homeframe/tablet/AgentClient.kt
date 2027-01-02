@@ -265,6 +265,13 @@ class AgentClient(
             state?.let { put("state", it) }
         }.toString().toRequestBody(JSON)).build())
 
+    /** `GET /api/agent/personal/timers`: the house's timers this person may see (#400, PhoneTimers.kt). */
+    suspend fun timers(): Pair<Int?, JsonObject?> = raw(request("/api/agent/personal/timers").get().build())
+
+    /** `POST /api/agent/personal/timers`: add (a minute), pause, resume or cancel; the list as it is after. */
+    suspend fun pressTimer(id: String, action: String): Pair<Int?, JsonObject?> = raw(request("/api/agent/personal/timers")
+        .post(buildJsonObject { put("id", id); put("action", action) }.toString().toRequestBody(JSON)).build())
+
     /** A call whose refusal is worth saying (its status and `detail`), not only null. */
     private suspend fun raw(req: Request, longCall: Boolean = false): Pair<Int?, JsonObject?> = withContext(Dispatchers.IO) {
         // A file of 25 MB over a phone's upload takes longer than a poll may.

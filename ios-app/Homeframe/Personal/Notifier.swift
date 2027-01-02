@@ -78,6 +78,7 @@ final class SystemNotifier: Notifying {
                 identifier: NotificationNames.messageCategory, actions: [gotIt], intentIdentifiers: [],
                 options: []),
             AlarmNotificationActions.category,
+            SystemTimerNotes.category,
         ])
     }
 

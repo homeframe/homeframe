@@ -112,8 +112,9 @@ enum AppBridge {
     /// hides or shows the + over the board, `quickAdd` opens its sheet (#411): app
     /// mode's tab bar is in the +'s corner, so the page offers quick add itself there.
     /// `sendPhoto` opens Send a photo, and `biometric` is this person's own PIN
-    /// behind Face ID (#400, Personal/PinVault.swift).
-    static let capabilities = ["haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto", "biometric"]
+    /// behind Face ID (#400, Personal/PinVault.swift). `timers` says a timer of the
+    /// house started, changed or went, so the phone's own follow (Personal/PhoneTimers.swift).
+    static let capabilities = ["haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto", "biometric", "timers"]
 
     /// What `quickButton` asks: true to show the + over the board, false to hide it,
     /// nil for anything else (the + stays as it is).

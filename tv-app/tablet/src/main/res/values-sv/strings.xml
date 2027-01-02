@@ -505,4 +505,28 @@
     <string name="where_turn_off">Stäng av och radera</string>
     <string name="where_off_waiting">Av. Din server raderar det den har nästa gång den här telefonen når den.</string>
     <string name="where_ha">Home Assistant säger redan om du är hemma, så den här telefonen behöver inte göra det.</string>
+    <!-- The house's timers on someone's own phone (#400, PhoneTimers.kt) -->
+    <string name="timers_title">Timer</string>
+    <string name="timers_show_off">Av</string>
+    <string name="timers_show_mine">De jag startar här</string>
+    <string name="timers_show_all">Alla timer i huset</string>
+    <string name="timers_choose">Välj vilka timer</string>
+    <string name="timers_how">Räknar ner bland dina aviseringar och säger till när tiden är ute, även när appen är stängd.</string>
+    <string name="timers_limit">En timer som startas, ändras eller stoppas någon annanstans i huset når den här telefonen först när du öppnar Homeframe eller när appen nästa gång hör av sig hem.</string>
+    <string name="timers_late">Android kan säga till upp till en timme för sent. Tillåt alarm och påminnelser för Homeframe för att få det i tid.</string>
+    <string name="timers_on_time">Tillåt aviseringar i tid</string>
+    <string name="timers_channel">En tyst nedräkning för varje timer.</string>
+    <string name="timers_channel_done_title">Timer klar</string>
+    <string name="timers_channel_done">Ett ljud när en timers tid är ute.</string>
+    <string name="timers_ends">Slutar %1$s</string>
+    <string name="timers_paused">Pausad, %1$s kvar</string>
+    <string name="timers_add">+1 min</string>
+    <string name="timers_pause">Pausa</string>
+    <string name="timers_resume">Fortsätt</string>
+    <string name="timers_stop">Stoppa</string>
+    <string name="timers_done">Tiden är ute: %1$s</string>
+    <string name="timers_done_sure">Den ringde hemma.</string>
+    <string name="timers_done_unsure">Om ingen stoppade eller ändrade den hemma.</string>
+    <string name="timers_done_stop">Stoppa den hemma</string>
+    <string name="timers_away">Når inte ditt hus. Inget ändrades.</string>
 </resources>
