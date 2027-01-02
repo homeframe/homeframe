@@ -5,14 +5,16 @@ import Foundation
 /// or ticked with no connection waits in the app group and is sent, oldest
 /// first, when the server answers again. Each item carries its own id
 /// (`client_id`), so the server does it once however often it is sent
-/// (backend panels/quick.py `_Done`). Compiled into the app and its widget
+/// (backend panels/quick.py `_Done`). Something shared to the household inbox
+/// (InboxShare.swift) waits here too, a file as a copy in `outbox/`. Compiled into the app and its widget
 /// extension: a tick on the widget is queued by the extension itself.
 
 /// One thing waiting to be sent: an action of `POST /api/agent/personal/do`.
 struct Pending: Codable, Equatable, Identifiable {
     /// The action's `client_id`.
     var id: String
-    /// "chore", "claim", "fed", "event", "task", "todo", "meal" or "message".
+    /// "chore", "claim", "fed", "event", "task", "todo", "meal", "message",
+    /// "share" or "share_text".
     var kind: String
     /// What the person calls it, for "Couldn't add …".
     var label: String
@@ -163,6 +165,8 @@ struct Outbox {
     var files: SharedFiles = .group
     var token: () -> String? = { SharedCredentials.token() }
     var send: HTTPSend = SharedHTTP.send
+    /// For a shared file, which takes longer to go up.
+    var upload: HTTPSend = SharedHTTP.upload
     var now: () -> Date = { Date() }
     var calendar: Calendar = .current
     /// The addresses to try; the widgets' own link when nil.
@@ -175,6 +179,8 @@ struct Outbox {
         var outcomes: [String: Outcome] = [:]
         /// The server's words for a refusal, per item.
         var said: [String: String] = [:]
+        /// The status it was answered with, per item.
+        var statuses: [String: Int] = [:]
         /// Items dropped for good (refused, or tried too often), to tell the person.
         var dropped: [Pending] = []
         /// Ticks that lost to their chore's current state: nothing to tell.
@@ -199,10 +205,59 @@ struct Outbox {
             over = Array(next.prefix(max(0, next.count - OutboxPolicy.maxItems)))
             return Array(next.dropFirst(over.count))
         }
+        over.forEach(letGo)
         return over
     }
 
-    func clear() { files.remove("outbox") }
+    func clear() {
+        files.remove("outbox")
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    // MARK: shared files
+
+    private var folder: URL? { files.directory?.appendingPathComponent("outbox") }
+
+    /// The copy of a shared file kept until it is sent.
+    func file(of item: Pending) -> URL? { folder?.appendingPathComponent(item.id) }
+
+    private func letGo(_ item: Pending) {
+        if item.kind == InboxShare.fileKind, let file = file(of: item) { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Queue something shared, a file as a copy of its own. False when it could
+    /// not be kept (a full phone, a full queue): then nothing of it is, and
+    /// nothing older gave way for it.
+    func keep(_ item: Pending, file source: URL?) -> Bool {
+        guard items.count < OutboxPolicy.maxItems else { return false }
+        if let source {
+            guard let folder, let copy = file(of: item) else { return false }
+            let disk = FileManager.default
+            try? disk.createDirectory(at: folder, withIntermediateDirectories: true)
+            try? disk.removeItem(at: copy)
+            guard (try? disk.copyItem(at: source, to: copy)) != nil else { return false }
+        }
+        add(item)
+        guard items.contains(where: { $0.id == item.id }) else { letGo(item); return false }
+        return true
+    }
+
+    /// `POST /api/agent/personal/share`, from the queue.
+    private func share(_ item: Pending, _ client: PersonalClient) async -> PersonalClient.Result {
+        let body = item.action
+        var fields = [("to", "inbox"), ("client_id", item.id), ("note", body["note"] as? String ?? "")]
+        var shared: InboxShare.File?
+        if item.kind == InboxShare.fileKind {
+            guard let url = file(of: item), FileManager.default.fileExists(atPath: url.path) else {
+                return PersonalClient.Result(status: 410)  // The copy is gone: nothing left to send.
+            }
+            shared = InboxShare.File(url: url, name: body["name"] as? String ?? "",
+                                     mime: body["mime"] as? String ?? "application/pdf")
+        } else {
+            fields.append(("text", body["text"] as? String ?? ""))
+        }
+        return await PersonalClient(bases: client.bases, token: client.token, send: upload).share(fields, file: shared)
+    }
 
     private func client() -> PersonalClient? {
         guard let token = token() else { return nil }
@@ -215,14 +270,17 @@ struct Outbox {
     /// Send what waits, oldest first, stopping at the first that cannot go
     /// now (it and the rest wait, in order). `kinds`: only these (the widget
     /// extension sends ticks alone; the app sends everything and says what
-    /// was dropped).
-    func flush(kinds: Set<String>? = nil) async -> Report {
+    /// was dropped). `only`: this one item (the share sheet's own).
+    func flush(kinds: Set<String>? = nil, only: String? = nil) async -> Report {
         var report = Report()
         guard !items.isEmpty, let client = client() else { return report }
         guard OutboxGate.shared.enter(files.directory) else { return report }
         defer { OutboxGate.shared.leave(files.directory) }
 
-        func wanted(_ item: Pending) -> Bool { kinds?.contains(item.kind) ?? true }
+        func wanted(_ item: Pending) -> Bool {
+            if let only { return item.id == only }
+            return kinds?.contains(item.kind) ?? true
+        }
         // Ticks that waited are held against the server's state first.
         let ticks = items.filter { $0.kind == "chore" && wanted($0) }
         let waited = ticks.contains { $0.tries > 0 || now().timeIntervalSince($0.added) > OutboxPolicy.freshSeconds }
@@ -254,13 +312,15 @@ struct Outbox {
         for item in items where wanted(item) {
             var action = item.action
             action["client_id"] = item.id
-            let result = await client.act(action)
+            let result = item.shared ? await share(item, client) : await client.act(action)
+            report.statuses[item.id] = result.status
             let outcome = OutboxPolicy.outcome(status: result.status)
             report.outcomes[item.id] = outcome
             if let detail = result.detail { report.said[item.id] = String(detail.prefix(200)) }
             switch outcome {
             case .sent:
                 change { $0.filter { $0.id != item.id } }
+                letGo(item)
                 if WidgetQueue.kinds.contains(item.kind) {
                     var snapshot = files.snapshot
                     if let chores = ChoreItem.parseAll(result.object["chores"]) {
@@ -276,10 +336,12 @@ struct Outbox {
                 }
             case .drop:
                 change { $0.filter { $0.id != item.id } }
+                letGo(item)
                 if item.kind == "chore" { report.lost.append(item) } else { report.dropped.append(item) }
             case .retry:
                 if item.tries + 1 >= OutboxPolicy.maxTries {
                     change { $0.filter { $0.id != item.id } }
+                    letGo(item)
                     report.dropped.append(item)
                     report.outcomes[item.id] = .drop
                 } else {

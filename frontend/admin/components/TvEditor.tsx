@@ -34,6 +34,7 @@ import { Section } from './Shell';
 import { useAction } from './action';
 import { ScreensaverPicker } from './Screensavers';
 import { clockFaces } from './screen/clockFaces';
+import { TvPhotoOffset } from './screen/PhotosFrom';
 import { THEMES, themeLabel, TvPreview } from './TvPreview';
 import { TvSetup, parseTvAddress } from './TvSetup';
 import { isolate } from '../../src/core/format.js';
@@ -1135,6 +1136,8 @@ export function TvEditor({ id, onBack, tab }: {
                   </Select>
                 </Field>
               </div>
+              {/* Beside other photo screens (#412): not all changing at once. */}
+              <TvPhotoOffset value={cfg.photo_offset_seconds} roomId={tv.room} onChange={(next) => set('photo_offset_seconds', next)} />
             </Section>
           </>) : null}
           {tabNow === 'home' ? (<>

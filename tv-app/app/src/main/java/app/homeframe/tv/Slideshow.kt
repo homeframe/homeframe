@@ -8,6 +8,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -61,6 +62,8 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
     private var index = (Math.random() * 1000).toInt()
     /** Which picture comes next, by the house's photo rules (#240); what it showed is read at [start]. */
     private var round = PhotoRound()
+    /** When it changes: on a beat, from [start] or by its turn in the room (#412). */
+    private var beat = PhotoBeat(0)
     private var front = a
     private var corner = 0
     private val scope = MainScope()
@@ -161,18 +164,21 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
                 val ref = round.next(refs, show) ?: refs[0]
                 index++
                 if (show.no_repeats) SeenPhotos.save(context, round.remembered)
-                // Its time on the screen counts from when it is up, however long it took to load
-                // (one that will not load: from when it was given up).
+                // The next one is on the beat (#412), however long this one took to load; this one
+                // is up for half an interval at least.
                 change = scope.launch {
                     withTimeoutOrNull(PATIENCE_MS) { change(ref, refs, show, interval / 2) }
-                    handler.postDelayed(next, interval)
+                    handler.postDelayed(next, dwell(interval))
                 }
             }
             // Burn-in: move the clock to another corner every 5 minutes.
             if (index % (300 / cfg.interval_seconds.coerceAtLeast(5)).coerceAtLeast(1) == 0) moveClock()
-            if (change?.isActive != true) handler.postDelayed(this, interval)
+            if (change?.isActive != true) handler.postDelayed(this, dwell(interval))
         }
     }
+
+    private fun dwell(interval: Long) =
+        beat.wait(SystemClock.elapsedRealtime(), PhotoClock.serverMs(), interval, Repo.bundle.value.screensaver_show)
 
     /** Get [ref] ready, with a second portrait beside it when there is one, and change to it. One
      *  that will not load leaves the photo already up. The second is given [look] ms at most. */
@@ -326,6 +332,7 @@ class SlideshowView(ctx: Context) : FrameLayout(ctx) {
         clockFace = null
         runCatching { wearTheme() }
         round = PhotoRound(if (Repo.bundle.value.screensaver_show.no_repeats) SeenPhotos.load(context) else emptyList())
+        beat = PhotoBeat(SystemClock.elapsedRealtime())
         handler.post(tick); handler.post(next)
     }
     fun stop() { handler.removeCallbacksAndMessages(null); change?.cancel(); clockFace?.stop() }

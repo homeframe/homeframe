@@ -140,6 +140,13 @@ def without_camera(view: dict[str, Any]) -> dict[str, Any]:
     return {**view, "porch": {**porch, "camera": None, "snapshot": None}}
 
 
+def delivered(tag: str, fresh: list[str]) -> tuple[str, str]:
+    """The title and message of "delivered", in a language: how many, from whom."""
+    names = sorted(set(fresh), key=fresh.index)
+    return (words.counted(tag, "alert_delivered", len(fresh)),
+            words.names(tag, [n for n in names if n != "17TRACK"] or names))
+
+
 class DeliveriesService:
     def __init__(
         self,
@@ -536,12 +543,10 @@ class DeliveriesService:
 
     def _alert_delivered(self, fresh: list[str], *, phones: bool = False) -> None:
         tag = self._tag()
-        names = sorted(set(fresh), key=fresh.index)
-        title = words.counted(tag, "alert_delivered", len(fresh))
-        message = words.names(tag, [n for n in names if n != "17TRACK"] or names)
+        title, message = delivered(tag, fresh)
         self._raise(DELIVERED_KEY, title, message, seconds=DELIVERED_SECONDS)
         if phones:
-            self._to_phones(tag, title, message)
+            self._to_phones(lambda own: delivered(own, fresh))
         log.info("packages_delivered", count=len(fresh))
 
     # --- phones -------------------------------------------------------------------
@@ -561,11 +566,16 @@ class DeliveriesService:
 
         return messages_of(self._ctx)
 
-    def _to_phones(self, tag: str, title: str, message: str, *, keep: bool = False) -> int:
-        """The alert as a notification on each adult's phone (messages/, `deliver="phone"`)."""
-        text = words.say(tag, "joined", first=title, second=message) if message else title
+    def _to_phones(self, said: Callable[[str], tuple[str, str]], *, keep: bool = False) -> int:
+        """The alert as a notification on each adult's phone (messages/,
+        `deliver="phone"`); `said`: its title and message in a language."""
+        from homeframe.messages.words import person_tag
+
         sent = 0
         for person in self._phone_people():
+            tag = person_tag(self._ctx, person)
+            title, message = said(tag)
+            text = words.say(tag, "joined", first=title, second=message) if message else title
             try:
                 kept = self._messages().send(text=text, person=person, deliver="phone",
                                              hours=PHONE_HOURS, sender=words.say(tag, "sender"))
@@ -617,7 +627,7 @@ class DeliveriesService:
             title = words.say(tag, "porch")
             self._raise(PORCH_KEY, title, place, camera=camera)
             if settings["phones"]:
-                self._to_phones(tag, title, place, keep=True)
+                self._to_phones(lambda own: (words.say(own, "porch"), place), keep=True)
             log.info("packages_at_the_door", camera=camera or None)
         if not settings["remind"] or before is None:
             return
@@ -635,15 +645,17 @@ class DeliveriesService:
         if not reason:
             return
         self._reminded.add(reason)
-        if reason == "while":
-            hours = max(1, round(there / 3600))
-            message = words.counted(tag, "reason_while", hours, hours=hours)
-        else:
-            message = words.say(tag, f"reason_{reason}")
-        title = words.say(tag, "alert_still")
+        hours = max(1, round(there / 3600))
+
+        def still(own: str) -> tuple[str, str]:
+            why = words.counted(own, "reason_while", hours, hours=hours) if reason == "while" \
+                else words.say(own, f"reason_{reason}")
+            return words.say(own, "alert_still"), why
+
+        title, message = still(tag)
         self._raise(PORCH_KEY, title, message, camera=camera, severity="warn")
         if settings["phones"]:
-            self._to_phones(tag, title, message, keep=True)
+            self._to_phones(still, keep=True)
         log.info("packages_reminded", reason=reason)
 
     # --- telling the screens --------------------------------------------------------

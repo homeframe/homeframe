@@ -4,7 +4,9 @@ import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-/// Share to Homeframe: a photo, shown on the screens (#400, `showPhoto`), or a YouTube or YouTube Music link from any app's share sheet,
+/// Share to Homeframe, from any app's share sheet (#400): a photo, shown on the
+/// screens or put in the household inbox (`showPhoto`); a PDF, another link or
+/// words, to the household inbox (`showInbox`); or a YouTube or YouTube Music link,
 /// played on a wall screen or the house's speakers. Where a screen can take it the
 /// sheet offers its own buttons first (#241): each screen, and Play next / Add to its
 /// queue where one is playing, sent to the server's YouTube routes (api/youtube.py).
@@ -42,10 +44,19 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
         Task {
             let text = await sharedText()
             // A photo (#400), unless a YouTube link came with it (a video's own thumbnail).
-            if YouTubeShare.link(in: text) == nil, let photo = providers.first(where: PhotoItem.isPhoto) {
-                await showPhoto(photo)
-            } else {
+            if YouTubeShare.link(in: text) != nil {
                 await open(text)
+            } else if let photo = providers.first(where: PhotoItem.isPhoto) {
+                await showPhoto(photo)
+            } else if let pdf = providers.first(where: SharedFile.isPDF) {
+                await showFile(pdf)
+            } else if !text.isEmpty {
+                await showInbox(.words(text))
+            } else if let file = providers.first(where: SharedFile.isFile) {
+                // A PDF some apps hand over with no type: its own bytes say so.
+                await showFile(file)
+            } else {
+                stop(SharedL10n.inboxOnly)
             }
         }
     }
@@ -61,12 +72,15 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
             note.text = ShareWords.openTheApp; return
         }
         let model = SendPhotoModel.forExtension()
-        let form = UIHostingController(rootView: SendPhotoForm(model: model) { EmptyView() })
-        addChild(form)
-        form.view.frame = view.bounds
-        form.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        view.addSubview(form.view)
-        form.didMove(toParent: self)
+        let taken = await PhotoItem.jpeg(from: provider)
+        show(SendPhotoForm(model: model) { [weak self] in
+            if let taken {
+                Button(SharedL10n.inboxInstead) {
+                    Task { await self?.photoToInbox(taken, name: provider.suggestedName) }
+                }
+                .accessibilityIdentifier("photo-inbox")
+            }
+        })
         navigationItem.title = SharedL10n.photoTitle
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel, target: self, action: #selector(done))
@@ -83,7 +97,88 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
         }
         send.isEnabled = false
         navigationItem.rightBarButtonItem = send
-        model.take(await PhotoItem.jpeg(from: provider))
+        model.take(taken)
+    }
+
+    /// The sheet's form, in place of the one before it.
+    @MainActor private func show<Form: View>(_ form: Form) {
+        for child in children {
+            child.willMove(toParent: nil)
+            child.view.removeFromSuperview()
+            child.removeFromParent()
+        }
+        let host = UIHostingController(rootView: form)
+        addChild(host)
+        host.view.frame = view.bounds
+        host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(host.view)
+        host.didMove(toParent: self)
+    }
+
+    // MARK: the household inbox
+
+    private var inbox: InboxShareModel?
+
+    private func photoToInbox(_ jpeg: Data, name: String?) async {
+        let copy = SharedFile.scratch()
+        guard (try? jpeg.write(to: copy)) != nil else { stop(SharedL10n.inboxUnreadable); return }
+        let base = name.flatMap { $0.isEmpty ? nil : ($0 as NSString).deletingPathExtension } ?? "photo"
+        await showInbox(.file(InboxShare.File(url: copy, name: base + ".jpg", mime: "image/jpeg")))
+    }
+
+    /// Nothing of this can go to the inbox: why, in a sentence.
+    @MainActor private func stop(_ why: String) {
+        photo = nil
+        show(InboxStopped(why: why))
+        navigationItem.title = SharedL10n.inboxTitle
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .done, target: self, action: #selector(done))
+        navigationItem.rightBarButtonItem = nil
+    }
+
+    private func showFile(_ provider: NSItemProvider) async {
+        guard let file = await SharedFile.copy(of: provider) else { stop(SharedL10n.inboxUnreadable); return }
+        guard InboxShare.isPDF(file.url) else { stop(SharedL10n.inboxOnly); return }
+        await showInbox(.file(file))
+    }
+
+    @MainActor private func showInbox(_ item: InboxShare.Item) async {
+        let link = SharedFiles.group.link
+        guard link.personal, !link.bases.isEmpty, let token = SharedCredentials.token() else {
+            note.text = ShareWords.openTheApp; return
+        }
+        let model = InboxShareModel(item: item) { PersonalClient(bases: link.bases, token: token, send: SharedHTTP.send) }
+        inbox = model
+        photo = nil
+        show(InboxShareForm(model: model))
+        navigationItem.title = SharedL10n.inboxTitle
+        let cancel = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(done))
+        let close = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
+        let send = UIBarButtonItem(title: SharedL10n.photoSend, style: .done, target: self, action: #selector(sendToInbox))
+        send.accessibilityIdentifier = "inbox-send"
+        let busy = UIActivityIndicatorView(style: .medium)
+        busy.startAnimating()
+        let sending = UIBarButtonItem(customView: busy)
+        func paint(_ model: InboxShareModel) {
+            send.isEnabled = model.ready
+            navigationItem.leftBarButtonItem = model.ready || model.phase == .sending ? cancel : close
+            navigationItem.rightBarButtonItem = model.phase == .sending ? sending : model.ready ? send : nil
+        }
+        watching = model.objectWillChange.receive(on: RunLoop.main).sink { [weak model] _ in
+            if let model { paint(model) }
+        }
+        paint(model)
+    }
+
+    @objc private func sendToInbox() {
+        guard let inbox else { return }
+        Task { @MainActor in
+            await inbox.send()
+            // Kept on the phone, or refused: read, then closed by hand.
+            guard inbox.said == .sent else { return }
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            done()
+        }
     }
 
     private var photo: SendPhotoModel?
@@ -102,20 +197,23 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
 
     @objc private func done() { extensionContext?.completeRequest(returningItems: nil) }
 
-    /// The shared words: a URL where one came, else the text.
+    /// The shared words, and the link where one came. A file's own address is neither.
     private func sharedText() async -> String {
-        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-            if let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL { return url.absoluteString }
+        var link: String?, text = ""
+        for provider in providers where link == nil && provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
+            if let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL, !url.isFileURL {
+                link = url.absoluteString
+            }
         }
-        for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-            if let text = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String { return text }
+        for provider in providers where text.isEmpty && provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
+            if let words = try? await provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) as? String { text = words }
         }
-        return ""
+        return InboxShare.words(text: text, url: link)
     }
 
     @MainActor private func open(_ text: String) async {
         let link = SharedFiles.group.link
-        guard let found = YouTubeShare.link(in: text) else { note.text = ShareWords.notALink; return }
+        guard let found = YouTubeShare.link(in: text) else { return }
         guard link.personal, let server = link.bases.first, let token = SharedCredentials.token(),
               YouTubeShare.sendURL(server: server, text: text, token: token) != nil else {
             note.text = ShareWords.openTheApp; return
@@ -258,6 +356,47 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
     }
 }
 
+/// A file another app shares, as a copy of the extension's own.
+enum SharedFile {
+    static func isPDF(_ provider: NSItemProvider) -> Bool {
+        provider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
+    }
+
+    static func isFile(_ provider: NSItemProvider) -> Bool {
+        provider.hasItemConformingToTypeIdentifier(UTType.data.identifier)
+            || provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+    }
+
+    static func scratch() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    }
+
+    /// Nil: it could not be read.
+    static func copy(of provider: NSItemProvider) async -> InboxShare.File? {
+        let type = isPDF(provider) ? UTType.pdf.identifier : UTType.data.identifier
+        let out = scratch()
+        let name: String? = await withCheckedContinuation { done in
+            provider.loadFileRepresentation(forTypeIdentifier: type) { url, _ in
+                // The file is gone when this returns: copied here.
+                guard let url, (try? FileManager.default.copyItem(at: url, to: out)) != nil else {
+                    return done.resume(returning: nil)
+                }
+                done.resume(returning: url.lastPathComponent)
+            }
+        }
+        if let name { return InboxShare.File(url: out, name: name, mime: "application/pdf") }
+        // Some apps give only the file's address, or its bytes.
+        let loaded = (try? await provider.loadItem(forTypeIdentifier: type))
+        if let url = loaded as? URL, (try? FileManager.default.copyItem(at: url, to: out)) != nil {
+            return InboxShare.File(url: out, name: url.lastPathComponent, mime: "application/pdf")
+        }
+        if let data = loaded as? Data, (try? data.write(to: out)) != nil {
+            return InboxShare.File(url: out, name: provider.suggestedName ?? "", mime: "application/pdf")
+        }
+        return nil
+    }
+}
+
 /// The extension's principal class (Config/ShareInfo.plist): the sheet in a navigation
 /// bar, for its title and Done.
 @objc(ShareNavigation)
@@ -271,7 +410,6 @@ final class ShareNavigation: UINavigationController {
 /// The sheet's few words of its own (the page says the rest).
 enum ShareWords {
     static let title = NSLocalizedString("share.title", value: "Send to a screen", comment: "The share sheet's title")
-    static let notALink = NSLocalizedString("share.notALink", value: "Share a YouTube or YouTube Music link to play it on a screen or your speakers.", comment: "Shared something that is not a YouTube link")
     static let openTheApp = NSLocalizedString("share.openTheApp", value: "Open Homeframe on this phone and set it up as your own app first.", comment: "The app is not paired as someone's own")
     static let loading = NSLocalizedString("share.loading", value: "Finding the screens…", comment: "While the screens are fetched")
     static let whereToPlay = NSLocalizedString("share.where", value: "Where to play it", comment: "Above the screens to pick")

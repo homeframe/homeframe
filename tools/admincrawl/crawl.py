@@ -73,7 +73,7 @@ SHOTS = (
     "/settings/system", "/screens/panel/kitchen/device",
     "/design/themes", "/design/themes/edit/linen-custom",
     "/design/templates", "/design/templates/import", "/design/templates/share/board/kitchen",
-    "/design/gallery", "/design/gallery/harbor", "/people/permissions", "/household/inbox",
+    "/design/gallery", "/design/gallery/only/game", "/design/gallery/harbor", "/people/permissions", "/household/inbox",
     "/household/records", "/settings",
 )
 

@@ -37,7 +37,7 @@ from pydantic import BaseModel, Field
 from homeframe.auth.deps import current_panel, get_context, require_admin, require_viewer
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
-from homeframe.messages import door, world
+from homeframe.messages import words, world
 from homeframe.messages.model import MAX_HOURS, SCREENS_MAX, TEXT_MAX
 from homeframe.messages.service import messages_of
 from homeframe.rules.presence import viewer_key
@@ -211,9 +211,12 @@ async def door_reply(
 ) -> dict[str, Any]:
     """ntfy's button for a quick reply at the door (messages/door.py): `k` is
     that one button's key, good once and for a few minutes."""
-    why = await messages_of(ctx).push.reply(message_id[:32], k, "ntfy")
+    service = messages_of(ctx)
+    message = service.message(message_id[:32])
+    why = await service.push.reply(message_id[:32], k, "ntfy")
     if why is not None:
-        raise HTTPException(status.HTTP_409_CONFLICT, door.NOT_SAID.get(why, door.NOT_SAID_ELSE))
+        tag = words.person_tag(ctx, message.to if message is not None else None)
+        raise HTTPException(status.HTTP_409_CONFLICT, words.not_said(tag, why))
     return {"ok": True}
 
 

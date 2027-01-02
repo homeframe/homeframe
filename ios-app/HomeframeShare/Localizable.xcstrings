@@ -1200,6 +1200,276 @@
           }
         }
       }
+    },
+    "share.inbox.detail": {
+      "comment": "Share to the household inbox: what happens to it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ينتظر في صندوق البيت. لا يُضاف شيء حتى يوافق أحدهم."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It waits in the household inbox. Nothing is added until someone approves it."
+          }
+        }
+      }
+    },
+    "share.inbox.instead": {
+      "comment": "Send a photo, from the share sheet: to the household inbox, not a screen.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ضعها في صندوق البيت بدلًا من ذلك"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put it in the household inbox instead"
+          }
+        }
+      }
+    },
+    "share.inbox.kept": {
+      "comment": "Share to the household inbox: no server answered, so it waits on the phone.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى خادم Homeframe. يبقى هذا على هاتفك ويصل إلى صندوق البيت عندما تفتح Homeframe وأنت متصل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach your Homeframe server. This stays on your phone and goes to the household inbox when you open Homeframe with a connection."
+          }
+        }
+      }
+    },
+    "share.inbox.lost": {
+      "comment": "Share to the household inbox: neither sent nor kept.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر إرسال هذا أو حفظه على هاتفك، لذا ليس في صندوق البيت. شاركه مرة أخرى عندما تكون متصلًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This couldn’t be sent or kept on your phone, so it isn’t in the household inbox. Share it again when you’re connected."
+          }
+        }
+      }
+    },
+    "share.inbox.notYours": {
+      "comment": "Share to the household inbox: a guest whose time has ended.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يسمح ملفك الشخصي بالإرسال إلى صندوق البيت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profile can’t send to the household inbox."
+          }
+        }
+      }
+    },
+    "share.inbox.note": {
+      "comment": "Share to the household inbox: the note field's hint.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أضف ملاحظة (اختياري)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a note (optional)"
+          }
+        }
+      }
+    },
+    "share.inbox.only": {
+      "comment": "Share to the household inbox: another kind of file.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يقبل صندوق البيت سوى صورة أو ملف PDF أو رابط أو نص."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only a photo, a PDF, a link or text can go to the household inbox."
+          }
+        }
+      }
+    },
+    "share.inbox.pdf": {
+      "comment": "Share to the household inbox: a PDF with no name.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ملف PDF"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A PDF"
+          }
+        }
+      }
+    },
+    "share.inbox.sent": {
+      "comment": "Share to the household inbox: it arrived.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أصبح في صندوق البيت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s in the household inbox."
+          }
+        }
+      }
+    },
+    "share.inbox.title": {
+      "comment": "Share to the household inbox: the sheet's title.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "صندوق البيت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Household inbox"
+          }
+        }
+      }
+    },
+    "share.inbox.tooLarge": {
+      "comment": "Share to the household inbox: the file is over the server's limit.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا الملف أكبر من 25 ميغابايت."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That file is larger than 25 MB."
+          }
+        }
+      }
+    },
+    "share.inbox.tooLong": {
+      "comment": "Share to the household inbox: the words are over the server's limit.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هذا النص أطول من أن يُشارَك. شارك جزءًا منه."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That’s too long to share. Share part of it."
+          }
+        }
+      }
+    },
+    "share.inbox.unreadable": {
+      "comment": "Share to the household inbox: the other app's file could not be read.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّرت قراءة هذا الملف، فلم يُرسَل شيء."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t read that file, so nothing was sent."
+          }
+        }
+      }
+    },
+    "share.openTheApp": {
+      "comment": "The app is not paired as someone's own",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "افتح Homeframe على هذا الهاتف وأعدّه كتطبيقك الخاص أولًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Homeframe on this phone and set it up as your own app first."
+          }
+        }
+      }
+    },
+    "share.title": {
+      "comment": "The share sheet's title",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إرسال إلى شاشة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to a screen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

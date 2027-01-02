@@ -36,6 +36,7 @@ from homeframe.inbox import telegram
 from homeframe.inbox.service import service_of
 from homeframe.inbox.settings import settings_of
 from homeframe.inbox.telegram import TelegramApi, bot_of
+from homeframe.messages.words import say
 from homeframe.standalone import ics
 from tests.conftest import AdminClient, without_session
 
@@ -222,7 +223,8 @@ def test_nobody_sends_until_linked_and_a_code_works_once(
     fake.message(918273645, text="hello, let me in")
     fake.message(918273645, text="another try")
     _poll(app, fake)
-    assert fake.replies(918273645) == [telegram.WELCOME], "a stranger is told once"
+    assert fake.replies(918273645) == [say("en", "chat_welcome_telegram")], \
+        "a stranger is told once"
     assert admin_client.get("/api/inbox").json()["items"] == []
 
     code = _code(admin_client)
@@ -237,7 +239,7 @@ def test_nobody_sends_until_linked_and_a_code_works_once(
     fake.message(888, text=f"/link {code}", chat_type="group")  # a group: ignored
     _poll(app, fake)
     assert fake.replies(918273645)[-1].startswith("Linked as Sam.")
-    assert fake.replies(777) == [telegram.WRONG_CODE]
+    assert fake.replies(777) == [say("en", "chat_wrong_code")]
     assert fake.replies(888) == []
     linked = admin_client.get("/api/inbox-settings/telegram").json()["linked"]
     assert [(p["user"], p["name"]) for p in linked] == [("sam", "Sam")]
@@ -254,7 +256,7 @@ def test_wrong_guesses_are_cut_off_and_old_codes_do_not_work(
     code = _code(admin_client)
     fake.message(918273645, text=f"/start {code}")
     _poll(app, fake)
-    assert fake.replies(918273645)[-1] == telegram.TOO_MANY_TRIES
+    assert fake.replies(918273645)[-1] == say("en", "chat_too_many_tries")
     assert admin_client.get("/api/inbox-settings/telegram").json()["linked"] == []
 
     old = _code(admin_client)
@@ -262,7 +264,7 @@ def test_wrong_guesses_are_cut_off_and_old_codes_do_not_work(
     monkeypatch.setattr(telegram.time, "time", lambda: real_time() + telegram.CODE_TTL + 1)
     fake.message(556, text=f"/start {old}")
     _poll(app, fake)
-    assert fake.replies(556) == [telegram.WRONG_CODE]
+    assert fake.replies(556) == [say("en", "chat_wrong_code")]
 
 
 def test_a_linked_person_sends_photos_pdfs_words_and_links(
@@ -288,9 +290,10 @@ def test_a_linked_person_sends_photos_pdfs_words_and_links(
     _poll(app, fake)
 
     replies = fake.replies(918273645)[1:]
-    assert replies == [telegram.ADDED, telegram.ADDED,
+    assert replies == [say("en", "chat_added"), say("en", "chat_added"),
                        "Only a photo or a PDF can go to the household inbox.",
-                       telegram.ADDED, telegram.ADDED, telegram.ADDED, telegram.WHAT]
+                       say("en", "chat_added"), say("en", "chat_added"), say("en", "chat_added"),
+                       say("en", "chat_what")]
     items = list(reversed(admin_client.get("/api/inbox").json()["items"]))
     assert [(i["kind"], i["via"], i["by_name"], i["status"]) for i in items] == [
         ("photo", "telegram", "Sam", "pending"), ("pdf", "telegram", "Sam", "pending"),
@@ -305,7 +308,8 @@ def test_a_linked_person_sends_photos_pdfs_words_and_links(
     fake.message(918273645, text="/stop")
     fake.message(918273645, text="still there?")
     _poll(app, fake)
-    assert fake.replies(918273645)[-2:] == [telegram.UNLINKED, telegram.WELCOME]
+    assert fake.replies(918273645)[-2:] == [
+        say("en", "chat_unlinked"), say("en", "chat_welcome_telegram")]
     assert len(admin_client.get("/api/inbox").json()["items"]) == 5
 
 
@@ -328,7 +332,7 @@ def test_an_admin_unlinks_and_a_phone_links_its_own_person(
     assert gone.json() == {"ok": True}
     fake.message(918273645, text="hello")
     _poll(app, fake)
-    assert fake.replies(918273645)[-1] == telegram.WELCOME
+    assert fake.replies(918273645)[-1] == say("en", "chat_welcome_telegram")
     assert admin_client.get("/api/inbox").json()["items"] == []
 
 

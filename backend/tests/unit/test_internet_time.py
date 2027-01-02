@@ -235,6 +235,7 @@ async def test_time_up_warns_then_blocks_a_minute_later_and_a_reward_lets_it_go(
     # Five minutes left: the heads-up on Robin's phone, once.
     assert [m["text"] for m in house.messages.sent] == [
         "Robin: 4 min of internet time left. Wrap up soon. Your internet time ends in 4 min."]
+    assert house.messages.sent[0]["sender"] == "Internet time"
     online(house, 4 * 60)
     assert house.messages.sent[-1]["text"] == (
         "Robin: internet time is up. Wrap up now. The internet goes off in a minute.")
@@ -464,3 +465,18 @@ def test_the_router_s_own_devices_are_offered_with_their_switch() -> None:
     ]
     assert routers.router_for(ctx, "switch.adguard_protection") == "adguard"
     assert routers.router_for(ctx, "switch.nothing") == "other"
+
+
+async def test_the_heads_up_is_in_the_language_the_kid_chose(house) -> None:
+    await started(house)
+    account = SimpleNamespace(person_entity_id="person.robin", locale="de")
+    house.ctx.users = SimpleNamespace(list_ids=lambda: ["robin"], get=lambda _id: account)
+    house.ledger.save_rule(minutes(daily=10))
+    house.internet.save(InternetSetup(devices=[tablet()]))
+    house.states.values.update({"device_tracker.kid_tablet": "home",
+                                "switch.kid_tablet": "on"})
+    online(house, 0)
+    online(house, 6 * 60)
+    [sent] = house.messages.sent
+    assert sent["sender"] == "Internetzeit" and sent["text"].startswith("Robin: ")
+    assert "Internetzeit" in sent["text"]

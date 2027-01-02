@@ -71,7 +71,6 @@ RETRY_SECONDS = 120.0
 MOST_PAUSE = timedelta(days=1)
 #: Who calls Home Assistant, as the audit and the permissions see it.
 CALLER = "internet_time"
-SENDER = "Internet time"
 
 
 class InternetError(Exception):
@@ -360,11 +359,12 @@ class InternetTime:
 
         return {m.id: m.name for m in household(self._ctx)}
 
-    def words(self, person: str, what: str, minutes: int = 0) -> tuple[str, str]:
-        """The heads-up's title and message, in the house's language."""
+    def words(self, person: str, what: str, minutes: int = 0,
+              tag: str | None = None) -> tuple[str, str]:
+        """The heads-up's title and message, in `tag`'s language, else the house's."""
         from homeframe.eink.words import digits, phrase
 
-        tag = self._tag()
+        tag = tag or self._tag()
         values = {"person": self._names().get(person, person), "minutes": digits(str(minutes), tag)}
         blocks = any(d.block != "none" for d in self.setup().of(person))
         say = {
@@ -378,13 +378,13 @@ class InternetTime:
         return phrase(tag, f"internet_{what}", **values), phrase(tag, say, **values)
 
     def _say(self, person: str, what: str, *, minutes: int = 0) -> None:
-        title, message = self.words(person, what, minutes)
         log.info("internet_time_said", person=person, what=what)
-        self._phone(person, f"{title}. {message}")
+        self._phone(person, what, minutes)
 
-    def _phone(self, person: str, text: str) -> None:
+    def _phone(self, person: str, what: str, minutes: int) -> None:
         from homeframe.chores.household import household
         from homeframe.core.errors import ServiceError
+        from homeframe.messages import words
         from homeframe.messages.service import messages_of
 
         member = next((m for m in household(self._ctx) if m.id == person), None)
@@ -394,8 +394,10 @@ class InternetTime:
             service = messages_of(self._ctx)
             if not service.has_phone(member.entity_id):
                 return
-            service.send(text=text, person=member.entity_id, deliver="phone", hours=1,
-                         sender=SENDER)
+            tag = words.person_tag(self._ctx, member.entity_id)
+            title, message = self.words(person, what, minutes, tag)
+            service.send(text=f"{title}. {message}", person=member.entity_id, deliver="phone",
+                         hours=1, sender=words.say(tag, "internet_time"))
         except ServiceError as exc:
             log.warning("internet_time_phone_failed", person=person, error=exc.detail)
         except Exception:  # noqa: BLE001 - the chart still says it

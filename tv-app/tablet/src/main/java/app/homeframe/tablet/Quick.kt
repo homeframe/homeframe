@@ -900,6 +900,11 @@ class ShareActivity : SheetActivity() {
     }
 
     private fun build() {
+        // A PDF or words go to the inbox only: for somebody who may not add to it, why, and no form.
+        if (!choices.inbox && (words.isNotEmpty() || ShareKind.of(mime) != ShareKind.PHOTO)) {
+            file?.delete()
+            say(getString(R.string.share_no_inbox)); finish(); return
+        }
         val keptNote = if (::note.isInitialized) note.text.toString() else ""
         sheet.removeAllViews()
         sheet.addView(title(getString(R.string.share_title)))

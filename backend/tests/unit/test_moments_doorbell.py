@@ -451,7 +451,7 @@ def test_a_test_ring_is_marked_and_tells_no_phone_and_no_tv_unless_asked(monkeyp
     moment, ctx = moment_with(monkeypatch, gathered=([TvView("living", "living_room")], people))
     told: list = []
     monkeypatch.setattr(moment, "_phones",
-                        lambda _bell, decided, _title, **_more: told.append(decided.phones))
+                        lambda _bell, decided, **_more: told.append(decided.phones))
     monkeypatch.setattr(moment, "found", lambda: [])
     result = moment.test_ring(silent=True, screen="kitchen-wall")
     # No doorbell and no camera found: the words alone.

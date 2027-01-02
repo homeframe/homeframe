@@ -27,12 +27,18 @@ from PIL import Image
 
 from homeframe.inbox import signal_bot, telegram
 from homeframe.inbox.signal_bot import SignalApi, bot_of
+from homeframe.messages.words import say
 from tests.conftest import AdminClient, without_session
 
 URL = "http://signal.example.test:8080"
 NUMBER = "+15550100"
 SAM = "+15550111"
 SAM_ID = "0b6f9a1e-1111-4c8e-9a51-2f6a8f1b0001"
+ADDED = say("en-US", "chat_added")
+WHAT = say("en-US", "chat_what")
+UNLINKED = say("en-US", "chat_unlinked")
+WELCOME = say("en-US", "chat_welcome_signal")
+WRONG_CODE = say("en-US", "chat_wrong_code")
 
 
 def _jpeg() -> bytes:
@@ -176,7 +182,7 @@ def test_nobody_sends_until_linked_and_a_code_works_once(
     fake.message(text="hello")
     fake.message(text="hello again")
     _poll(app)
-    assert fake.replies() == [signal_bot.WELCOME], "a stranger is told once"
+    assert fake.replies() == [WELCOME], "a stranger is told once"
     assert admin_client.get("/api/inbox").json()["items"] == []
 
     code = _code(admin_client)
@@ -184,13 +190,30 @@ def test_nobody_sends_until_linked_and_a_code_works_once(
     fake.message(text=code.lower())
     fake.message(source="+15550122", uuid=None, text=f"link {code}")  # too late
     _poll(app)
-    assert fake.replies() == [signal_bot.WELCOME, "Linked as Sam. Photos, PDFs, links and "
+    assert fake.replies() == [WELCOME, "Linked as Sam. Photos, PDFs, links and "
                               "messages you send here go to the household inbox. Send /stop "
                               "to unlink."]
-    assert fake.replies("+15550122") == [signal_bot.WRONG_CODE]
+    assert fake.replies("+15550122") == [WRONG_CODE]
     state = admin_client.get("/api/inbox-settings/signal").json()
     assert state["bot"] == NUMBER and [p["user"] for p in state["linked"]] == ["sam"]
     assert SAM not in json.dumps(state) and SAM_ID not in json.dumps(state)
+
+
+def test_it_answers_in_the_persons_own_language(
+    admin_client: AdminClient, app, fake: FakeSignal
+) -> None:
+    _person(admin_client)
+    users = app.state.ctx.users
+    users.set_locale(users.get("sam"), "de")
+    _turn_on(admin_client)
+    fake.message(text="hallo")
+    fake.message(text=_code(admin_client))
+    fake.message(text="Fußball am Dienstag")
+    fake.message(attachments=[{"contentType": "application/zip", "id": "a.zip", "size": 9}])
+    _poll(app)
+    assert fake.replies() == [
+        WELCOME,  # a stranger: the house's language
+        say("de", "chat_linked", name="Sam"), say("de", "chat_added"), say("de", "chat_only")]
 
 
 def test_a_linked_person_sends_photos_pdfs_words_and_stops(
@@ -217,8 +240,8 @@ def test_a_linked_person_sends_photos_pdfs_words_and_stops(
     _poll(app)
 
     assert fake.replies()[1:] == [
-        telegram.ADDED, telegram.ADDED, "Only a photo or a PDF can go to the household inbox.",
-        "That file is larger than 20 MB.", telegram.ADDED, telegram.WHAT]
+        ADDED, ADDED, "Only a photo or a PDF can go to the household inbox.",
+        "That file is larger than 20 MB.", ADDED, WHAT]
     items = list(reversed(admin_client.get("/api/inbox").json()["items"]))
     assert [(i["kind"], i["via"], i["by_name"], i["status"]) for i in items] == [
         ("photo", "signal", "Sam", "pending"), ("pdf", "signal", "Sam", "pending"),
@@ -229,7 +252,7 @@ def test_a_linked_person_sends_photos_pdfs_words_and_stops(
     fake.message(text="/stop")
     fake.message(text="still there?")
     _poll(app)
-    assert fake.replies()[-2:] == [telegram.UNLINKED, signal_bot.WELCOME]
+    assert fake.replies()[-2:] == [UNLINKED, WELCOME]
     assert admin_client.get("/api/inbox-settings/signal").json()["linked"] == []
 
 
@@ -276,7 +299,7 @@ def test_json_rpc_mode_reads_the_websocket(admin_client: AdminClient, app,
 
     asyncio.run(once())
     assert opened == [f"ws://signal.example.test:8080/v1/receive/{NUMBER}"]
-    assert fake.replies()[-1] == telegram.ADDED
+    assert fake.replies()[-1] == ADDED
     assert [i["via"] for i in admin_client.get("/api/inbox").json()["items"]] == ["signal"]
 
 

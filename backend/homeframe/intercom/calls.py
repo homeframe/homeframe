@@ -1403,9 +1403,12 @@ class Intercom:
         now = self._clock()
         if last is not None and now - last < MISSED_PUSH_EVERY:
             return None
+        from homeframe.messages import words
+
+        text = words.say(words.person_tag(self._ctx, entity_id), "missed_call", name=caller.name)
         try:
             message = self._messages().send(
-                text=f"Missed call from {caller.name}.", person=entity_id, deliver="phone",
+                text=text, person=entity_id, deliver="phone",
                 hours=MISSED_PUSH_HOURS, sender=caller.name, urgent=urgent,
             )
         except Exception as exc:  # noqa: BLE001 - no phone set up, or no messages: still listed

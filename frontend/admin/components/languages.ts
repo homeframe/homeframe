@@ -71,3 +71,6 @@ export function choiceFor(tag: string, surface: 'screens' | 'admin'): LanguageCh
   return languageChoices(surface).find((choice) => choice.value === tag)
     ?? (tag && tag !== 'auto' ? { value: tag, label: languageName(tag), dir: directionOf(tag), screens: 0, admin: 0 } : undefined);
 }
+
+/** "German", in the admin's own language only: for a list inside a sentence. */
+export const languageWord = (tag: string): string => displayName(tag, formatLocale()) ?? tag;

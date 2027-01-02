@@ -21,12 +21,15 @@ export const RETRY_MS = [500, 1000, 2000, 5000, 10000];
 /** Closes that end it: the game is over, or the token was refused. */
 const FINAL = new Set([4401, 4403, 4404, 4410]);
 
+/** Called as plain functions: a browser refuses its own timers as another object's methods. */
+const TIMERS = { set: (fn, ms) => setTimeout(fn, ms), clear: (id) => clearTimeout(id) };
+
 /**
  * @param {object} options `hello` (the first frame), `onMessage(msg)`,
  *   `onStatus('open' | 'lost' | 'ended')`, and for tests `WebSocketImpl`,
  *   `win` and `timers` ({ set, clear })
  */
-export function gameSocket({ hello, onMessage, onStatus = () => {}, WebSocketImpl = globalThis.WebSocket, win = globalThis.window, timers = { set: setTimeout, clear: clearTimeout } }) {
+export function gameSocket({ hello, onMessage, onStatus = () => {}, WebSocketImpl = globalThis.WebSocket, win = globalThis.window, timers = TIMERS }) {
   let socket = null;
   let tries = 0;
   let timer = null;

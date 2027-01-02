@@ -190,6 +190,7 @@ export type {
 } from './api/packages';
 export { isStagedTheme } from './api/packages';
 export type { GalleryEntry, GalleryListing } from './api/gallery';
+export type { GamePackage, InspectedGame } from './api/gamePackages';
 export type { Brief, BriefPreview, BriefSectionId, BriefTrigger, BriefTriggerKind, BriefGuardKind, ShadowEntry } from './api/briefs';
 export type { AuditEntry, AdminUser, BackupCopy, BackupExport, BackupSchedule, RestoreResult } from './api/session';
 export type {

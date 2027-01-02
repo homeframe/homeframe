@@ -49,7 +49,7 @@ from collections.abc import Awaitable, Callable, Coroutine
 from typing import TYPE_CHECKING, Any
 
 from homeframe.core.logging import get_logger
-from homeframe.messages import door, world
+from homeframe.messages import door, words, world
 
 if TYPE_CHECKING:
     from homeframe.messages import route as router
@@ -151,8 +151,15 @@ def tap_targets(ctx: Any, message: Message) -> dict[str, str | None]:
     return {"ha": link, "ntfy": link, "ios": link}
 
 
-def title_of(message: Message) -> str:
-    return f"From {message.sender}" if message.sender else "A message for you"
+def title_of(ctx: Any, message: Message) -> str:
+    """The notification's title, in the language of the person it is for."""
+    tag = words.person_tag(ctx, message.to)
+    return words.say(tag, "from", name=message.sender) if message.sender \
+        else words.say(tag, "for_you")
+
+
+def got_it(ctx: Any, message: Message) -> str:
+    return words.say(words.person_tag(ctx, message.to), "got_it")
 
 
 def ha_payload(ctx: Any, message: Message, note: door.DoorNote | None = None) -> dict[str, Any]:
@@ -163,9 +170,9 @@ def ha_payload(ctx: Any, message: Message, note: door.DoorNote | None = None) ->
         "tag": f"{TAG_PREFIX}{message.id}",
         "group": "homeframe-messages",
         "actions": [
-            *({"action": f"{REPLY_PREFIX}{message.id}_{key}", "title": words}
-              for key, words in (note.replies if note is not None else ())),
-            {"action": f"{ACTION_PREFIX}{message.id}", "title": "Got it"},
+            *({"action": f"{REPLY_PREFIX}{message.id}_{key}", "title": reply}
+              for key, reply in (note.replies if note is not None else ())),
+            {"action": f"{ACTION_PREFIX}{message.id}", "title": got_it(ctx, message)},
         ],
     }
     if tap["ha"]:
@@ -176,7 +183,7 @@ def ha_payload(ctx: Any, message: Message, note: door.DoorNote | None = None) ->
         data.update(
             {"priority": "high", "ttl": 0, "push": {"interruption-level": "time-sensitive"}}
         )
-    return {"title": title_of(message), "message": message.text, "data": data}
+    return {"title": title_of(ctx, message), "message": message.text, "data": data}
 
 
 def quietly(payload: dict[str, Any], **more: Any) -> dict[str, Any]:
@@ -196,7 +203,7 @@ def ntfy_payload(ctx: Any, message: Message, topic: str,
     tap = tap_targets(ctx, message)
     body: dict[str, Any] = {
         "topic": topic,
-        "title": title_of(message),
+        "title": title_of(ctx, message),
         "message": message.text,
         "priority": 5 if message.urgent else 3,
         "tags": ["speech_balloon"],
@@ -206,16 +213,17 @@ def ntfy_payload(ctx: Any, message: Message, topic: str,
     seen = opened_link(ctx, message.id)
     if seen:
         body["actions"] = [
-            {"action": "http", "label": "Got it", "url": seen, "method": "POST", "clear": True}
+            {"action": "http", "label": got_it(ctx, message), "url": seen, "method": "POST",
+             "clear": True}
         ]
     if note is not None:
         body["sequence_id"] = f"{TAG_PREFIX}{message.id}"
         base = public_base(ctx)
         if base is not None and note.replies:
             body["actions"] = [
-                *({"action": "http", "label": words, "method": "POST", "clear": True,
+                *({"action": "http", "label": reply, "method": "POST", "clear": True,
                    "url": f"{base}/api/messages/{message.id}/reply?k={key}"}
-                  for key, words in note.replies),
+                  for key, reply in note.replies),
                 *body.get("actions", []),
             ]
     return body
@@ -513,10 +521,10 @@ class PushService:
         _record, push = self._push_of(message.to)
         if push is None or not (push.ha_notify or "").startswith(PHONE_SERVICE):
             return
-        words = message.model_copy(
-            update={"text": door.NOT_SAID.get(why, door.NOT_SAID_ELSE)})
+        told = message.model_copy(
+            update={"text": words.not_said(words.person_tag(self._ctx, message.to), why)})
         again = note if why in door.MAY_TRY_AGAIN and self._live(message) else None
-        await self._call_notify(push.ha_notify, message, ha_payload(self._ctx, words, again))
+        await self._call_notify(push.ha_notify, message, ha_payload(self._ctx, told, again))
 
     async def _acknowledge(self, message_id: str, via: str) -> None:
         await self._service.seen_on_phone(message_id, f"push:{via}")
