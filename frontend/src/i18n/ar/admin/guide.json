@@ -170,5 +170,7 @@
   "admin.guide.done.hostsEdit": "غيّر الأسماء",
   "admin.guide.screen.another": "أضف شاشة أخرى",
   "admin.guide.screen.opening": "جارٍ فتح لوحتها…",
-  "admin.guide.done.ideaSolo": "فكرة للخطوة التالية: ضع عليها تقاويمك وطقس بلدتك."
+  "admin.guide.done.ideaSolo": "فكرة للخطوة التالية: ضع عليها تقاويمك وطقس بلدتك.",
+  "admin.guide.pageTitle": "إعداد Homeframe",
+  "admin.guide.leave": "مغادرة الإعداد"
 }

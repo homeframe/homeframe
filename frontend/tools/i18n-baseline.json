@@ -1,8 +1,8 @@
 {
- "total": 1489,
+ "total": 1487,
  "files": {
   "admin/api/http.ts": 3,
-  "admin/App.tsx": 7,
+  "admin/App.tsx": 5,
   "admin/components/About.tsx": 3,
   "admin/components/Activity.tsx": 7,
   "admin/components/Alarms.tsx": 27,

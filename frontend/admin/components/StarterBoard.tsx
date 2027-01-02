@@ -40,11 +40,13 @@ function HouseFacts({ house }: { house: StarterPreview['house'] }) {
   );
 }
 
-export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose, onMade, onState }: {
+export function StarterBoard({ scope, deferred = false, onScreen = false, choice: chosen, onChoose, onMade, onState }: {
   scope: string;
   /** The preview's state, for a caller that acts on it (Pair by code). */
   onState?: (state: StarterPreview['state']) => void;
   deferred?: boolean;
+  /** A screen shows this board already (the guided setup, after pairing): it is in use. */
+  onScreen?: boolean;
   /** With `deferred`: the choice the caller holds. */
   choice?: StarterChoice;
   onChoose?: (choice: StarterChoice) => void;
@@ -107,7 +109,7 @@ export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose
   const kept = !preview.can_make;
   // Already made and shared (the house board): shown, never re-chosen from here.
   const shared = deferred && preview.state === 'starter';
-  const inUse = preview.state === 'starter' && preview.accepted && preview.choice === choice;
+  const inUse = preview.state === 'starter' && (preview.accepted || onScreen) && preview.choice === choice;
 
   return (
     <section className="hda-surface grid gap-sm" aria-label={title} data-starter-board={preview.scope}>

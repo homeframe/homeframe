@@ -565,11 +565,11 @@ function ScreenStep({ room, roomName, paired, connected, onPaired }: {
 }
 
 /** The screen's ready-made board: shown, kept or swapped for a blank one. */
-function BoardStep({ scope, roomName }: { scope: string; roomName: string }) {
+function BoardStep({ scope, roomName, onScreen }: { scope: string; roomName: string; onScreen: boolean }) {
   return (
     <div className="grid gap-sm">
       <p className="m-0">{roomName ? t('admin.guide.board.intro', { room: isolate(roomName) }) : t('admin.guide.board.introHouse')}</p>
-      <StarterBoard key={scope} scope={scope} />
+      <StarterBoard key={scope} scope={scope} onScreen={onScreen} />
     </div>
   );
 }
@@ -956,7 +956,7 @@ export function SetupGuide() {
         <RoomStep rooms={rooms} saved={room} saver={roomSaver} onReady={setRoomReady} onConnect={() => go('have')} onMade={loadRooms} />
       );
       case 'screen': return <ScreenStep room={room} roomName={roomName} paired={paired} connected={firstScreen} onPaired={screenPaired} />;
-      case 'board': return <BoardStep scope={screenRoom ?? 'house'} roomName={roomName} />;
+      case 'board': return <BoardStep scope={screenRoom ?? 'house'} roomName={roomName} onScreen={firstScreen?.kind === 'screen'} />;
       case 'try': return <TryStep screen={firstScreen} roomName={roomName} standalone={standalone} />;
       case 'done': return <DoneStep roomName={firstScreen ? roomName : ''} marks={marks} shown={shown} go={(id) => go(id)} hosts={progress?.hosts} standalone={standalone} />;
       case 'rooms': return <RoomsStep />;

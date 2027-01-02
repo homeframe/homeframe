@@ -388,10 +388,10 @@ export function App() {
         <div className="hda-wizard">
           <header className="hda-wizard__bar">
             <span className="hda-wordmark">Homeframe</span>
-            <a className="hda-btn hda-btn--quiet hda-btn--sm" href="#/home">Leave setup</a>
+            <a className="hda-btn hda-btn--quiet hda-btn--sm" href="#/home">{t('admin.guide.leave')}</a>
           </header>
           <main className="hda-wizard__main" id="hda-main">
-            <h1 className="hda-h1">Set up Homeframe</h1>
+            <h1 className="hda-h1">{t('admin.guide.pageTitle')}</h1>
             <Suspense fallback={<Skeleton />}><SetupGuide /></Suspense>
           </main>
         </div>

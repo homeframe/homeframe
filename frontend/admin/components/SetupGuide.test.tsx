@@ -578,6 +578,9 @@ describe('the way to the first screen (release review)', () => {
     expect(await screen.findByText(/The Kitchen screen starts with a ready-made board/)).toBeTruthy();
     await waitFor(() => expect(mocked.starterPreview).toHaveBeenCalledWith('kitchen', 'starter'));
     expect(await screen.findByRole('button', { name: 'Start blank' })).toBeTruthy();
+    // The screen shows it already: Next keeps it, with nothing else to press.
+    expect(screen.getByText('In use')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Use this board' })).toBeNull();
   });
 
   it('Try it with Home Assistant: one button rings this screen alone, with no doorbell needed', async () => {

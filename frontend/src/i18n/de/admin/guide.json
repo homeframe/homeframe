@@ -170,5 +170,7 @@
   "admin.guide.done.hostsEdit": "Namen ändern",
   "admin.guide.screen.another": "Weiteren Bildschirm hinzufügen",
   "admin.guide.screen.opening": "Das Board wird geöffnet…",
-  "admin.guide.done.ideaSolo": "Eine Idee für danach: Zeig darauf deine Kalender und das Wetter für deinen Ort."
+  "admin.guide.done.ideaSolo": "Eine Idee für danach: Zeig darauf deine Kalender und das Wetter für deinen Ort.",
+  "admin.guide.pageTitle": "Homeframe einrichten",
+  "admin.guide.leave": "Einrichtung verlassen"
 }
