@@ -6,27 +6,28 @@ import { Beat } from './frame-beat.js';
 const beatOf = (fields) => Object.assign(new Beat(), fields);
 
 describe('when a Frame changes its photo (#412)', () => {
-  beforeEach(() => vi.useFakeTimers());
+  // The beat goes by the monotonic clock, which the suite's fake timers leave real.
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date', 'performance'] }));
   afterEach(() => vi.useRealTimers());
 
   it('does not add the time a photo took to load to the pace', () => {
     const beat = beatOf({});
-    expect(beat.wait(10_000)).toBe(10_000);
+    expect(beat.wait(10_000)).toBeCloseTo(10_000, 3);
     // The change came on the beat and its photo took 0.7 s to be up.
     vi.advanceTimersByTime(10_700);
-    expect(beat.wait(10_000)).toBe(9_300);
+    expect(beat.wait(10_000)).toBeCloseTo(9_300, 3);
   });
 
   it('waits the offset once, and keeps it from then on', () => {
     const beat = beatOf({ offset: 4 });
-    expect(beat.wait(10_000)).toBe(14_000);
+    expect(beat.wait(10_000)).toBeCloseTo(14_000, 3);
     vi.advanceTimersByTime(14_000);
-    expect(beat.wait(10_000)).toBe(10_000);
+    expect(beat.wait(10_000)).toBeCloseTo(10_000, 3);
     // A press on Next 7 s in: 3 s would be a glimpse, so the one after.
     vi.advanceTimersByTime(7_000);
-    expect(beat.wait(10_000)).toBe(13_000);
+    expect(beat.wait(10_000)).toBeCloseTo(13_000, 3);
     beat.restart();
-    expect(beat.wait(10_000)).toBe(14_000);
+    expect(beat.wait(10_000)).toBeCloseTo(14_000, 3);
   });
 
   it('an offset past the pace only says where in it to stand', () => {
@@ -55,6 +56,6 @@ describe('when a Frame changes its photo (#412)', () => {
     const beat = beatOf({ turn: { place: 1, of: 2 } });
     const was = beat.wait(20_000);
     vi.setSystemTime(Date.now() + 3_600_123);
-    expect(beat.wait(20_000)).toBe(was);
+    expect(beat.wait(20_000)).toBeCloseTo(was, 3);
   });
 });

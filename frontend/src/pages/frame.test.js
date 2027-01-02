@@ -75,6 +75,9 @@ describe('the Frame', () => {
   });
 
   it('waits its start offset before the first change, then keeps the pace (#412)', async () => {
+    // The beat goes by the monotonic clock, which the suite's fake timers leave real.
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
     const api = makeApi([], {
       getPhotoManifest: async () => ({ photos: photos('u_a', 'u_b', 'u_c'), interval_seconds: 10, offset_seconds: 4 }),
     });
