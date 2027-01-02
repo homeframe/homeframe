@@ -86,6 +86,14 @@ enum SharedL10n {
     static var nobodyHome: String {
         String(localized: "widget.household.nobody", defaultValue: "Nobody’s home")
     }
+    /// The household widget: who is out, where the others are not known; %@ is their names.
+    static func out(_ names: String) -> String {
+        String(format: String(localized: "widget.household.out", defaultValue: "Out: %@"), names)
+    }
+    /// The household widget: nobody's whereabouts are known.
+    static var homeUnknown: String {
+        String(localized: "widget.household.unknown", defaultValue: "Not known who’s home")
+    }
     /// The household widget: what is open; %@ is the doors' and windows' names.
     static func open(_ names: String) -> String {
         String(format: String(localized: "widget.household.open", defaultValue: "Open: %@"), names)

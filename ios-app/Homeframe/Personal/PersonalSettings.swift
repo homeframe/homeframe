@@ -103,6 +103,7 @@ struct PersonalSettingsSections: View {
         } footer: {
             Text(PersonalL10n.settingsControlDetail)
         }
+        if let phoneWhere = runtime.phoneWhere { WhereRow(phoneWhere: phoneWhere) }
         if runtime.pinVault.able {
             Section {
                 if pinKept {

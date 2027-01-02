@@ -253,6 +253,18 @@ class AgentClient(
         raw(request("/api/agent/personal/favorite")
             .post(buildJsonObject { put("entity_id", entityId); put("action", action.wire) }.toString().toRequestBody(JSON)).build())
 
+    // --- home or away from this phone (#400, PhoneWhere.kt) ---------------------------
+
+    /** `GET /api/agent/personal/where`: whether this phone says it, or Home Assistant does. */
+    suspend fun whereStatus(): Pair<Int?, JsonObject?> = raw(request("/api/agent/personal/where").get().build())
+
+    /** `POST /api/agent/personal/where`: turned on or off for this phone, or its one word. */
+    suspend fun where(on: Boolean? = null, state: String? = null): Pair<Int?, JsonObject?> =
+        raw(request("/api/agent/personal/where").post(buildJsonObject {
+            on?.let { put("on", it) }
+            state?.let { put("state", it) }
+        }.toString().toRequestBody(JSON)).build())
+
     /** A call whose refusal is worth saying (its status and `detail`), not only null. */
     private suspend fun raw(req: Request, longCall: Boolean = false): Pair<Int?, JsonObject?> = withContext(Dispatchers.IO) {
         // A file of 25 MB over a phone's upload takes longer than a poll may.

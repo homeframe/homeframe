@@ -217,6 +217,74 @@ final class PersonalFlowTests: XCTestCase {
         shot("settings-3-chosen")
     }
 
+    private func openWhere() {
+        app.launchArguments += ["-hf.debug.settings", "YES"]
+        app.launch()
+        let row = app.descendants(matching: .any)["where-row"].firstMatch
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "Home or away, in the settings")
+        row.tap()
+        XCTAssertTrue(app.switches["where-on"].waitForExistence(timeout: 10), "its page")
+    }
+
+    /// The switch itself is at the trailing end of its row.
+    private func flip(_ id: String) {
+        let row = app.switches[id].firstMatch
+        for _ in 0..<4 where !row.isHittable { app.swipeUp() }
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+    }
+
+    /// Home or away (#400), step 1: turned on from the home network, with no
+    /// question from iOS.
+    func testHomeOrAwayFromTheNetwork() {
+        openWhere()
+        XCTAssertEqual(app.switches["where-on"].value as? String, "0", "off until it is turned on")
+        shot("where-1-off")
+        flip("where-on")
+        let state = app.staticTexts["where-state"]
+        XCTAssertTrue(state.waitForExistence(timeout: 20), "on")
+        sleep(2)
+        shot("where-2-on")
+        XCTAssertFalse(springboard.alerts.firstMatch.exists, "no permission asked")
+    }
+
+    /// Steps 2 and 3, with the simulator at the place called home
+    /// (`xcrun simctl location <id> set lat,lon`): While Using, then Always.
+    func testHomeOrAwayFromTheLocation() {
+        openWhere()
+        if app.switches["where-on"].value as? String == "0" { flip("where-on") }
+        let here = app.buttons["where-here"]
+        XCTAssertTrue(here.waitForExistence(timeout: 20))
+        for _ in 0..<4 where !here.isHittable { app.swipeUp() }
+        here.tap()
+        let using = springboard.alerts.buttons["Allow While Using App"]
+        XCTAssertTrue(using.waitForExistence(timeout: 10), "iOS asks, While Using first")
+        shot("where-3-while-using")
+        using.tap()
+        XCTAssertTrue(app.staticTexts["where-place-on"].waitForExistence(timeout: 30), "the place is kept")
+        shot("where-4-place")
+        flip("where-closed")
+        let always = springboard.alerts.buttons["Change to Always Allow"]
+        XCTAssertTrue(always.waitForExistence(timeout: 10), "iOS asks again, for Always")
+        shot("where-5-always")
+        always.tap()
+        sleep(3)
+        XCTAssertEqual(app.switches["where-closed"].value as? String, "1")
+        shot("where-6-closed-on")
+    }
+
+    /// Off again: one tap, and the server holds nothing (check it there).
+    func testHomeOrAwayTurnedOff() {
+        openWhere()
+        XCTAssertEqual(app.switches["where-on"].value as? String, "1")
+        shot("where-7-before-off")
+        flip("where-on")
+        sleep(3)
+        XCTAssertEqual(app.switches["where-on"].value as? String, "0")
+        XCTAssertFalse(app.buttons["where-here"].exists)
+        shot("where-8-off")
+    }
+
     /// The Home Screen's widget gallery, as far as a script can drive it: the
     /// app's widgets with this person's data, and each one added.
     func testWidgetGalleryAndPlacing() {

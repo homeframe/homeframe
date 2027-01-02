@@ -516,3 +516,17 @@ admin sends only `enabled` and `name`" above:
 - **On the device:** it listens only while the app is in front and Home
   Assistant is connected; nothing it hears leaves the device before the
   wake word.
+
+## Update — 2027-01-02, home or away from someone's own phone (#400)
+
+New, for the iPhone and Android apps as someone's own (backend
+`panels/phone_where.py`, [docs/APP-MODE.md](docs/APP-MODE.md#home-and-away)):
+
+- **`GET /api/agent/personal/where`** → `{on, state, by}`: `state` is `"home"`,
+  `"away"` or null, `by` is `"phone"`, `"home_assistant"` or null.
+- **`POST /api/agent/personal/where`** `{on?: bool, state?: "home"|"away"}`, the
+  same answer. Any other field is refused (422), so no coordinates. 409 when
+  Home Assistant reports this person. `on: false` deletes the record.
+- **`GET /api/agent/personal`** carries the same object as `where`; a phone that
+  reads `on: false` there stops. Only the app's own key is taken on all three.
+- **`GET /api/app/layout`** carries `where` and `house` (`[{name, where}]`).

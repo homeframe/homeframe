@@ -6,7 +6,7 @@ The Homeframe app has two uses. On a wall tablet it is the room's screen. On you
 
 Optional. A phone's browser signed in to your account shows the same board (see [People](people.md)). The app adds notifications for messages to you, a home-screen widget with your next event, and a quick-settings tile such as **Goodnight**.
 
-It is not a replacement for the Home Assistant app: it reads no location and no sensors. Whether you are home still comes from Home Assistant.
+It is not a replacement for the Home Assistant app: it reads no sensors, and if Home Assistant knows whether you are home, that is what counts. If it does not, or you have no Home Assistant, this app can say so: see [Home or away](#home-or-away).
 
 ## What to install, and where
 
@@ -69,6 +69,32 @@ The server offers the newest Homeframe app it holds, the one a room's tablets ge
 
 The person's permissions profile follows them onto their phone: a Kid's app can do what a Kid may, and no more.
 
+## Home or away
+
+Off until you turn it on, in the app's settings on your own phone. Nobody can turn it on for you, an admin neither.
+
+It gives you two things: the app opens on the tab you chose for **home** or **away** (Edit tabs in the app), and your household sees who's home in the Household widget and at the top of the app, also without Home Assistant.
+
+1. Open the board's **⋮** menu → **App settings** → **Home or away**.
+2. Read what it does, then turn on **Tell my house if I'm home**.
+
+Your phone works it out from your home network: your house's own address answers over Wi-Fi only at home. Your server is told one word, **home** or **away**, and keeps only the last one. It never gets a location.
+
+- **Who sees it**: the people in your house, as your name and home or away. Guests don't.
+- **What it can't do**: it never unlocks, opens or turns off anything, and never stands in for a PIN. It doesn't change which board you get.
+- **Turning it off** deletes what your server has. If your phone can't reach the server just then, it's deleted the next time it can.
+- **With Home Assistant**: if it already says whether you're home, the app says so and there is nothing to turn on.
+- **Two phones**: only one speaks for you. Turn it on at the second and the first stops.
+
+**On an iPhone or iPad** you can add two steps, each with its own question from iOS:
+
+- **I'm at home now: remember this place** (at home): the app also looks at the phone's location once each time you open it. That helps on mobile data at home. Where home is stays on the phone.
+- **Also while the app is closed**: iOS tells the app when you come home or leave. Choose **Always** when iOS asks. If you say no, the rest keeps working.
+
+**On Android** it uses the home network only and asks for no location.
+
+**It says I'm away, and I'm home**: the phone is on mobile data, or on a guest network that can't reach the server. Turn Wi-Fi on. **It can't tell yet**: a VPN is on, or your server's home address isn't on your home network. **I left and still show as home**: without an [address away from home](remote-access.md) your phone can't say that you left; you stop showing as home about two hours later.
+
 ## Away from home
 
 The app pairs on your home network, then follows you out. When the home address does not answer, it uses your house's public address: the first domain name under **Settings → Network & sign-in → Names this server answers to** (for example `home.example.com`), always over https. It goes back to the home address when it answers again: each time you open the app, and when the phone changes network. Both use the app's own key; nothing else is stored on the phone.
@@ -88,12 +114,12 @@ access_control:
         - "^/api/messages/[a-f0-9]{12}/seen$"
         - "^/api/messages/[a-f0-9]{12}/opened"
         - "^/api/agent/app-update(/apk)?$"
-        - "^/api/agent/personal/(quick|do|share|favorite)$"
+        - "^/api/agent/personal/(quick|do|share|favorite|where)$"
       policy: "bypass"
     # ... then your existing rules for home.example.com (two_factor)
 ```
 
-The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe, the chores widget's ticks and your favorites go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
+The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe, the chores widget's ticks, your favorites and home or away go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
 
 Trade-off: anyone on the internet can reach those addresses (as on your home network today). Without the app's key they get "not signed in" and learn nothing. The board itself stays behind your sign-in. Details: [Proxy sign-in](../PROXY-SIGN-IN.md#the-phone-app-away-from-home).
 

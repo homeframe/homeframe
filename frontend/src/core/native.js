@@ -253,3 +253,20 @@ export function cornerOwner(caps, bridged) {
 export function _resetNative() {
   state = null;
 }
+
+/**
+ * Home or away as the app around the page knows it (#400): only an app whose
+ * person turned it on says so, as `window.__homeframeWhere` and a
+ * `homeframe:where` event at each page and each change. Null: it says nothing.
+ */
+export function appWhere(host = globalThis) {
+  const said = host?.__homeframeWhere;
+  return said === 'home' || said === 'away' ? said : null;
+}
+
+/** Hear it change; returns the way to stop. */
+export function onAppWhere(listener, host = globalThis) {
+  const hear = () => { const where = appWhere(host); if (where) listener(where); };
+  host?.addEventListener?.('homeframe:where', hear);
+  return () => host?.removeEventListener?.('homeframe:where', hear);
+}

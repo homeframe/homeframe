@@ -19,6 +19,8 @@ final class PersonalSync {
     var favoritesChanged: () -> Void = {}
     /// Their own PIN behind Face ID (#400): let go of with the pairing, and when it is changed on the server.
     var pinVault: PinVault?
+    /// Home or away from this phone (#400), worked out from the checks made anyway.
+    var phoneWhere: PhoneWhere?
 
     init(store: PairingStore, prefs: PersonalPrefs, files: SharedFiles, notifier: Notifying,
          send: @escaping HTTPSend, form: String) {
@@ -73,6 +75,7 @@ final class PersonalSync {
             files.remove("snapshot")
             favoritesChanged()
             pinVault?.forget()
+            phoneWhere?.forget()
         }
         reloadWidgets()
     }
@@ -89,13 +92,19 @@ final class PersonalSync {
     /// One check: the new messages as notifications, the widgets' next event.
     @discardableResult
     func poll(recheckLan: Bool = false) async -> Polled {
-        guard personal, let client = client(recheckLan: recheckLan) else { return .notPersonal }
+        guard personal, let client = client(recheckLan: recheckLan || phoneWhere?.wantsHomeFirst == true) else {
+            return .notPersonal
+        }
+        let whereTurn = phoneWhere?.turn ?? 0
         // The favorites with it (#400): Siri, Shortcuts and the widgets' own settings list them.
         switch await client.personal(form: form, widgets: ["favorites"]) {
         case .unreachable: return .unreachable
         case .rejected: return .rejected
-        case .ok(_, let object):
+        case .ok(let base, let object):
             let posted = await absorb(object)
+            if personal {
+                await phoneWhere?.afterPoll(client, base: base, answer: object, turn: whereTurn, opened: recheckLan)
+            }
             // The server answers: what was added or ticked with no connection goes now.
             await flushOutbox()
             return .answered(posted: posted)
@@ -235,6 +244,8 @@ final class PersonalSync {
             // open (RoomModel); a wall has no notifications.
             notifier.clear(messageIds: nil)
             pinVault?.forget()
+            // The server deleted its half as the use changed.
+            phoneWhere?.forget()
             return 0
         }
         pinVault?.check(mark: object["own_pin"] as? String)

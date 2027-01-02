@@ -616,6 +616,10 @@ def update(
     # Once: the watcher or the screen's reconnect may have sent it already,
     # between the save above and here (#413).
     if "use" in patch or "user_id" in patch:
+        # Nobody's own phone any more, or somebody else's: what it said goes (#400).
+        from homeframe.panels import phone_where
+
+        phone_where.sweep(ctx)
         # The app hears its new use at its next config read (#90); the page
         # reloads now, onto the board that use gives.
         ctx.directives.send(panel_id, {"type": "use", "use": updated.use})
@@ -730,6 +734,10 @@ def delete(ctx: AppContext, panel_id: str, *, actor: str, request: Any) -> str |
 
     kept = trash_of(ctx).keep("screen", panel_id, panel.name, by=actor)
     ctx.panels.delete(panel_id)
+    # What someone's own phone said about being home goes with the phone (#400).
+    from homeframe.panels import phone_where
+
+    phone_where.sweep(ctx)
     # Tombstone the discovery topics, or the panel's five entities outlive it
     # in Home Assistant forever.
     ctx.mqtt.forget(panel_id)
