@@ -263,6 +263,9 @@ class ApnsService:
         """Wait for every send in flight (tests)."""
         while self._tasks:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
+            # Gathering only finished tasks never yields (Python 3.12), and what
+            # takes them off the list runs on the loop: this would spin forever.
+            await asyncio.sleep(0)
 
     def _spawn(self, coro: Coroutine[Any, Any, None]) -> None:
         try:

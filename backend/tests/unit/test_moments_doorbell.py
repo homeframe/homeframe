@@ -450,7 +450,8 @@ def test_a_test_ring_is_marked_and_tells_no_phone_and_no_tv_unless_asked(monkeyp
     people = [PersonView("person.sam", "Sam", False, True)]
     moment, ctx = moment_with(monkeypatch, gathered=([TvView("living", "living_room")], people))
     told: list = []
-    monkeypatch.setattr(moment, "_phones", lambda bell, decided, title: told.append(decided.phones))
+    monkeypatch.setattr(moment, "_phones",
+                        lambda _bell, decided, _title, **_more: told.append(decided.phones))
     monkeypatch.setattr(moment, "found", lambda: [])
     result = moment.test_ring(silent=True, screen="kitchen-wall")
     # No doorbell and no camera found: the words alone.
@@ -725,7 +726,7 @@ def test_the_phone_of_someone_out_is_told_unless_it_is_ringing(monkeypatch) -> N
               PersonView("person.kit", "Kit", False, True)]
     moment, _ctx = moment_with(monkeypatch, gathered=([], people),
                                calls=Calls(rung=("panel:kitchen-wall", "user:kit")))
-    monkeypatch.setattr(moment, "_phones", lambda bell, decided, title: 0)
+    monkeypatch.setattr(moment, "_phones", lambda *_args, **_more: 0)
     assert moment.ring(BELL).phones == ("person.sam",)
 
 

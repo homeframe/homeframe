@@ -105,17 +105,21 @@ class RingPicture:
         return self._entity.result()
 
     async def _until(self, read: Callable[[], Awaitable[Any]]) -> Any:
+        """`read` until it has one: a counted number of times, so that it ends
+        whatever the clock does, and never past `within`."""
         ends = time.monotonic() + self.within
-        while True:
-            left = ends - time.monotonic()
+        for left in reversed(range(max(1, int(self.within / self.every)))):
             try:
-                found = await asyncio.wait_for(read(), max(left, 0.1))
+                found = await asyncio.wait_for(read(), max(ends - time.monotonic(), 0.1))
             except Exception as exc:  # noqa: BLE001 - no picture is the words alone
                 log.debug("doorbell_picture_not_read", error=type(exc).__name__)
                 found = None
-            if found is not None or ends - time.monotonic() <= self.every:
+            if found is not None:
                 return found
+            if not left or ends - time.monotonic() <= self.every:
+                break
             await asyncio.sleep(self.every)
+        return None
 
     async def _read_still(self) -> Still | None:
         if self._camera.startswith("camera."):

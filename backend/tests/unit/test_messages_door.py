@@ -360,6 +360,37 @@ def test_one_ring_is_one_read_and_a_camera_that_stumbles_is_asked_again() -> Non
     assert entity is None, "Home Assistant has no such camera"
 
 
+def test_a_camera_that_never_answers_is_given_up_whatever_the_clock_does(monkeypatch) -> None:
+    """Counted, not only timed: a clock that stands still and a sleep that
+    returns at once cannot keep it asking."""
+    frigate = Frigate(RuntimeError("down"))
+    ctx = SimpleNamespace(frigate=frigate, registry=registry())
+    nap = asyncio.sleep
+
+    async def go():
+        picture = door.RingPicture(ctx, "front_door")
+        monkeypatch.setattr(door.asyncio, "sleep", lambda _seconds: nap(0))
+        monkeypatch.setattr(door, "time", SimpleNamespace(monotonic=lambda: 5.0))
+        return await picture.still()
+
+    assert asyncio.run(go()) is None
+    assert frigate.asked == int(door.PICTURE_WITHIN_SECONDS / door.PICTURE_EVERY_SECONDS)
+
+
+def test_waiting_for_the_sends_ends_when_one_has_just_finished(tmp_path) -> None:
+    """Gathering finished tasks does not yield: it used to spin for good."""
+    push_service = ha_house(tmp_path).service.push
+
+    async def go():
+        done = asyncio.get_running_loop().create_task(asyncio.sleep(0))
+        await done
+        push_service._tasks.add(done)  # noqa: SLF001 - finished, its callback still to run
+        asyncio.get_running_loop().call_soon(push_service._tasks.discard, done)  # noqa: SLF001
+        await push_service.settle()
+
+    asyncio.run(go())
+
+
 @pytest.mark.parametrize(("body", "kind"), [
     (b"<html>", "text/html"), (b"", "image/jpeg"),
     (b"x" * (door.PICTURE_MAX_BYTES + 1), "image/jpeg")])
