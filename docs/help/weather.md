@@ -14,9 +14,13 @@ In Home Assistant, any weather integration: [Met.no](https://www.home-assistant.
 
 Any `weather` entity in Home Assistant. Homeframe asks Home Assistant for the forecast (daily and hourly).
 
+## The Weather screen
+
+When Homeframe has weather to show, the screen's menu (**⋮**) has a **Weather** item. It opens Homeframe's own weather screen: the weather now, today in a line, and the coming days under **Next days**. **Back** returns to the menu or screen you came from; Back again returns to your board as you left it. The menu shows only Homeframe's own pages, such as **Weather** and **Air quality**.
+
 ## A day's hours, rain and wind
 
-Open the weather from the board's menu (**⋮** → **Weather**) and tap a day under **Next days**. Its sheet has the day's high and low, its chance of rain and how much, its wind and where it comes from, then the day hour by hour. Most weather services forecast the hours for the next two days only, so a day further out shows its summary and says so.
+On the weather screen, tap a day under **Next days**. It has the day's high and low, its chance of rain and how much, its wind and where it comes from, then the day hour by hour. Most weather services forecast the hours for the next two days only, so a day further out shows its summary and says so.
 
 ## Official alerts
 

@@ -1,55 +1,91 @@
 # Custom links
 
-Put your own pages on a board's tiles: an app in Home Assistant with its own page (a darts scorer, a maintenance list, an add-on's page), one of your Home Assistant dashboards, or any site. A tap opens the page full screen, with **Back** and a close button (✕) in the corner. Each board has its own links. The house menu shows only Homeframe's own pages, such as Weather and Air quality.
+Put your own pages on a board's tiles: an app in Home Assistant with its own page (a darts scorer, a maintenance list, an add-on's page), one of your Home Assistant dashboards, or any site. A tap opens the page full screen, under the tile's name, with **Back** and a close button (✕) in the corner. It works on wall screens, tablets and phones that show the board.
 
-Custom links are off until you turn them on.
+The screen's menu (**⋮**) shows only Homeframe's own pages, such as **Weather** and **Air quality**. A tile's outside page and a board link do not add menu items.
+
+Custom links is off until you turn it on. It is a beta feature.
+
+## What you need
+
+- Admin access to Homeframe, to turn the feature on and change the board.
+- An **open** tile on the board: a tile that opens a page. The tile editor shows **Opens an outside page** only for an open tile.
+- The page's address, starting with `http://` or `https://`.
+- For a Home Assistant page, the address of your own Home Assistant.
+- The page's site on the list under **Settings → Network & sign-in → Sites a board may embed** (see below).
 
 A link can also show on the board itself, as a tile or as a page of the board: see [Web pages on a board](web-pages.md).
 
 ## Turn it on
 
-Open **Features**, find **Custom links** and turn it on.
+Open **Features** in the admin. If **Custom links** is not in the list, switch on **Show beta features**, or search for it in **Find a feature**. Turn **Custom links** on. The screens reload on their own and the tile editor shows **Opens an outside page** on open tiles.
 
-## Add a link
+## Allow the page's site
 
-1. Open **Boards**, pick the board, and choose **Settings**.
-2. Find **Links** and choose **Add a link**.
-3. Type a **Name** and the page's **Address**. The address starts with `http://` or `https://`, for example `http://homeassistant.local:8123/my-app`.
-4. Pick a **Picture** if you like.
-5. Choose **Add link**, then **Save** and **Publish** the board.
+1. Open **Settings → Network & sign-in**.
+2. Find **Sites a board may embed**.
+3. Type the sites' hosts, separated by commas. Type the name or IP address only, not `http://` or a path. Add the port when it is not the usual one for `http://` or `https://`. For example: `recipes.example.com,example.com:8443`.
+4. For a Home Assistant page, add the host of your own Home Assistant: the name or IP address you open Home Assistant at, and the port when it is not the usual one. For example, if you open Home Assistant at `http://homeassistant.local:8123`, add `homeassistant.local:8123`; if you open it at `https://ha.example.com`, add `ha.example.com`.
+5. Choose **Save**.
 
-**From Home Assistant** lists the pages in Home Assistant's sidebar (add-ons, integrations' own pages and your dashboards). Picking one fills in the name and the address; check them before you add the link. You can always type any address instead.
+The list also covers the web page tile. An empty list refuses every outside page from a tile. A page whose host is not on the list does not open: the tile stays on the screen and says **This page can't be opened here**. Every page opened from a tile is checked against this list: the address you set on the tile, and a board link a tile opens. A change to the list applies to the next tile tap, without reloading the screen.
 
-Use the arrows to change the order, the pencil to change a link, and the bin to remove it. A board holds up to 12 links.
+A Home Assistant page can also refuse to be shown inside Homeframe; see [When a page does not open](#when-a-page-does-not-open).
 
-Only `http://` and `https://` addresses are taken. An address with a name and password in it, or a password or token in it (`access_token=...`), is refused: a Home Assistant page signs in on its own, the way it does in any browser.
+## Put a page on a tile
 
-## A tile that opens a page
+1. Open the tile editor: **Rooms → the room → Tiles & scenes**, or **Design → Boards → the board → Tiles & scenes**, or **Screens → the screen → Edit what this shows**.
+2. Find the open tile: its row has an **Opens an outside page** box below its name. Keep the tile's name, or type a new one in the box at the top of its row.
+3. Tick **Opens an outside page**. An **Address for** box appears below the tile's name, for example **Address for Weather**.
+4. Type the page's address, starting with `http://` or `https://`. For example `http://homeassistant.local:8123/my-app` or `https://example.com/page`.
+5. Publish the board: choose **Publish** in the board editor, or **Publish changes** (or **Create and publish** for a room with no board yet) in the room's tiles.
 
-An **open** tile can open a page of its own without adding a link to the board. Open **Rooms**, pick the room and find **Tiles & scenes** (the same list is the board editor's **Tiles** tab). Pick the tile, tick **Opens an outside page**, keep or type its **Name**, type the page's **Address**, then publish. The address follows the same rules as a link. A board link is used by an open tile whose path names it (`link:<id>`).
+The tile keeps its name, icon and live value. The screen's menu does not change. A tap opens the page.
 
-Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. The list must contain the host of your own Home Assistant: the address you open Home Assistant at, which is its name or IP address, and the port when it has one, for example `homeassistant.local:8123`. A Home Assistant page opened from a tile is refused unless that host is on the list. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Every page opened from a tile is gated by this list, whether it is the tile's own address or a board link its path names.
+Only `http://` and `https://` addresses are taken. An address with no site in it, with spaces, with a name and password in it, or with a password or token in it (such as `access_token=...`) is refused: a Home Assistant page signs in on its own, the way it does in a browser. Homeframe does not publish the board. It says what is wrong beside the address box.
 
-## Kid and Guest screens
+To change the page, change the address and publish the board.
 
-A page from another site can show and change anything it likes, and Homeframe cannot see into it. So a Kid or Guest screen (**People → Permissions**) leaves a link off the board unless you tick **Show on Kid screens too** or **Show on Guest screens too** for that link.
+## Turn it off or remove a page
+
+To remove the page from one tile, open its tile editor, untick **Opens an outside page**, and publish the board. The address is removed. The tile stays on the board and goes back to its normal action.
+
+To turn the feature off, open **Features** and turn **Custom links** off. The screens reload on their own. The **Opens an outside page** choice and the address box are not shown, and a tap does not open the tile's outside page. The stored addresses are kept for when you turn **Custom links** on again.
+
+## Home Assistant add-on pages
+
+For a Home Assistant add-on page, use its sidebar address: your own Home Assistant's address, then the add-on's part after it. **From Home Assistant** in a board's **Links** list gives that address. Do not use an address with `hassio_ingress` in it: that address changes and stops working.
 
 ## On the screens
 
-A board link opens from an open tile whose path names it (`link:<id>`) on any wall screen, tablet and phone that shows the board. The house menu lists no links: it shows only Homeframe's own pages.
+An open tile that has a live value keeps it, such as a weather icon and temperature or a pollen level, instead of the word **Open**. The live value stays after you publish the board and after you return from the page. If the live value has no data right now, the tile shows its normal text (its set value, or **Open** if it has none) and shows the live value again when the data comes back.
 
-- **Back**, the ✕ in the corner, **Escape** on a keyboard and a tablet's own back button all close the page. Escape works while the page itself does not have the keyboard: tap the title bar first if it does.
+- **Back**, the ✕ in the corner, **Escape** on a keyboard and a tablet's own back button all close the page and return to the board as you left it: the same place and the same values. When you are already back, the same back action changes nothing. Escape works while the page itself does not have the keyboard: tap the title bar first if it does.
 - A keyboard or a remote reaches the page with **Tab**, between Back and ✕.
 - An alert, a doorbell's camera or a timer still comes up in front of the page.
 - The screen cannot see your taps inside the page. It keeps the page open while you use it, and lets the screen rest about 45 minutes after you last touched the screen outside the page (the title bar, Back), as it does with a recipe you are cooking from.
 
-Homeframe for TV and the e-ink pictures don't show links.
+Homeframe for TV, the e-ink pictures and the basic view do not open pages from tiles.
 
-## "This page can't be shown here"
+## Kid and Guest screens
 
-A site can say it may only be shown on its own pages, never inside another site's page. A browser then refuses to show it, so the screen asks Homeframe first, and if the site refuses, the screen says so and shows the address to open on a phone or a computer instead. Homeframe never fetches the page for the screen or passes it on: it only reads what the site says about being shown.
+A page from another site can show and change anything it likes, and Homeframe cannot see into it. A Kid or Guest screen (**People → Permissions**) never opens a tile's own outside page. A board link is left off the board for a Kid or Guest screen unless you tick **Show on Kid screens too** or **Show on Guest screens too** for that link under **Design → Boards** → the board → **Settings** → **Links**.
 
-**Home Assistant refuses by default.** Its pages are shown only on a page from the same address: the same `http` or `https`, the same name or IP address, and the same port. A wall screen opened at Homeframe's own address is another site, so a Home Assistant page is refused there. You have two ways round this:
+## A board's own links
+
+**Design → Boards** → the board → **Settings** → **Links** holds a board's own link list (up to 12), separate from tile pages. The menu does not list these links. Some boards made earlier have a tile that opens one of these links; it still opens, and the page must be on the **Sites a board may embed** list too.
+
+You can still add or change links there. **From Home Assistant** fills in the name and address of a page in Home Assistant's sidebar. Choose a **Picture** if you like, tick **Show on Kid screens too** or **Show on Guest screens too** for Kid and Guest screens, and use the pencil, arrows and bin to change, reorder or remove a link. Choose **Save** and **Publish** the board after a change. A link's address follows the same rules as a tile's address.
+
+## When a page does not open
+
+- **This page can't be opened here**: the page's site is not on the **Sites a board may embed** list. The tile stays on the screen and nothing opens.
+- **This page did not load**: the site did not answer. The page area opens with **This page did not load** and the reason **The site did not answer. Check the address, or try again later.**, with **Back**.
+- **This page can't be shown here**: the site refuses to be shown inside another page. The page area says **This page can't be shown here** and shows the address to open on a phone or a computer instead. The screen asks Homeframe first. Homeframe never fetches the page for the screen or passes it on: it only reads what the site says about being shown.
+
+### Home Assistant pages
+
+**Home Assistant refuses by default.** Its pages are shown only on a page from the same address: the same `http` or `https`, the same name or IP address, and the same port. A screen that opens Homeframe at Homeframe's own address is another site, so a Home Assistant page is refused there. You have two ways round this:
 
 - **Let Home Assistant be shown by other sites.** Add this to Home Assistant's `configuration.yaml` and restart Home Assistant:
 
@@ -60,17 +96,15 @@ A site can say it may only be shown on its own pages, never inside another site'
 
   Any site can then show your Home Assistant inside its own page. On a home network that only your screens reach, that is usually fine; if your Home Assistant is reachable from the internet, think it over first.
 
-- **Open the screen from Home Assistant's own address.** A screen that shows Homeframe from inside Home Assistant (the Homeframe add-on's page, at Home Assistant's address) is on the same site as Home Assistant, and its pages are shown. This works on any Home Assistant install, and the address is that install's own address. A screen that opens Homeframe from a different Home Assistant install, or from Homeframe's own address, counts as another site.
+- **Open the screen from Home Assistant's own address.** A screen that shows Homeframe from inside Home Assistant (the Homeframe add-on's page, at Home Assistant's address) is on the same site as Home Assistant, and its pages are shown. This works on any Home Assistant install: use that install's own address. Opening Homeframe from Homeframe's own address, or from another Home Assistant install, counts as another site.
 
-Other sites (a news site, a bank) usually refuse too and nothing on your side changes that. Open them on a phone.
+Other sites (a news site, a bank) usually refuse too, and nothing on your side changes that. Open them on a phone.
 
 ## Signing in
 
 A Home Assistant page signs in as it does in a browser tab. If it asks you to sign in inside the frame, sign in once there; the screen's browser remembers it. Some browsers keep the sign-in of a site shown inside another site apart from the same site opened on its own, so signing in once in a normal tab may not be enough: signing in inside the frame is what counts.
 
-A screen that signs in to Home Assistant through the add-on page may ask for that sign-in again when its session expires or the add-on restarts.
-
-For an add-on, use the address of its page in Home Assistant's sidebar (`http://homeassistant.local:8123/` and the add-on's part after it), which **From Home Assistant** gives you. An address with `hassio_ingress` in it changes and stops working.
+A screen that uses the Home Assistant add-on page may ask you to sign in to Home Assistant again when its session expires or the add-on restarts.
 
 ## What a page may do
 
