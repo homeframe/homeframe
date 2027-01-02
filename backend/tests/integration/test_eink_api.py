@@ -416,6 +416,32 @@ def test_a_picked_layout_is_tried_then_kept_and_drawn_on_the_display(admin_clien
     assert admin_client.get(f"{url}/preview.png", params={"layout": "clock"}).status_code == 422
 
 
+@pytest.mark.parametrize("layout", ["day", "week"])
+def test_a_room_with_a_guest_screen_keeps_the_household_off_its_display(
+    admin_client, house, app, layout: str
+) -> None:
+    """#398: the usual picture follows the Guest profile as the picked ones do."""
+    from tests.integration.test_permissions_enforcement import assign
+
+    _kitchen(admin_client)
+    added = _add_esphome(admin_client, room_id="kitchen")["display"]
+    preview = f"/api/eink/displays/{added['id']}/preview.png?layout={layout}"
+    made = admin_client.post("/api/panels", json={
+        "id": "spare", "name": "Spare", "dashboard_id": "kitchen-window", "room_id": "kitchen"})
+    assert made.status_code in (200, 201), made.text
+    assert app.state.ctx.panels.get("spare").room_id == "kitchen"
+    usual = admin_client.get(preview).content
+    assign(admin_client, screens={"panel:spare": {"profile": "guest"}})
+    guest = admin_client.get(preview).content
+    assert guest != usual
+    # The household's things change nothing on it: no event, no door, nobody home.
+    house["states"][:] = [s for s in house["states"]
+                          if s["entity_id"].split(".")[0] in ("weather", "calendar")]
+    assert admin_client.get(preview).content == guest
+    assign(admin_client, screens={"panel:spare": {"profile": "adult"}})
+    assert admin_client.get(preview).content != guest
+
+
 def test_a_preview_for_a_display_not_added_yet_takes_its_language(
     admin_client, house, monkeypatch
 ) -> None:

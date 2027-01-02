@@ -12,7 +12,7 @@
   "admin.eink.layout.family.hint": "Die heutigen Aufgaben nach Person und die Abendessen der Woche aus deinem Essensplan.",
   "admin.eink.layout.photo": "Foto und der Tag",
   "admin.eink.layout.photo.hint": "Ein Foto pro Tag aus den Fotos, die die Bildschirme dieses Raums zeigen, mit dem Tag daneben oder darunter.",
-  "admin.eink.layout.guest": "Hat ein Bildschirm in diesem Raum das Gastprofil, zeigt dieses Layout nur das Wetter, den Tag und deine Notizen.",
+  "admin.eink.layout.guest": "Hat ein Bildschirm in diesem Raum das Gastprofil, zeigt das Display in jedem Layout nur den Tag, das Wetter, Warnungen und deine Notizen.",
   "admin.eink.layout.preview": "{name} mit diesem Layout: {layout}",
   "admin.eink.largeText.label": "Große Schrift",
   "admin.eink.largeText.hint": "Größere Listen, Notizen und Fußzeile, ab dem nächsten Aufwachen. Eine lange Liste zeigt weniger Zeilen.",

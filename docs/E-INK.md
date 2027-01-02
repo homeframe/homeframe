@@ -60,8 +60,11 @@ across the top in all of them (on a strip, they take it over). A photo is
 drawn with error diffusion, which keeps faces clear on a black-and-white
 panel, and is the same all day, so a refresh never flashes up another.
 
-If a screen in the display's room has the Guest profile, the four show only the
-day, the weather, alerts and the notes. The usual picture is not changed by it.
+If a screen in the display's room has the Guest profile, the display shows only
+the day, the weather, alerts and the notes, in the big-type layout, whichever
+layout it has (the usual picture too). The **Guest staying** switch
+([A guest staying over](help/guest-staying.md)) holds lights and changes no
+picture.
 
 ### Grays and dithering
 

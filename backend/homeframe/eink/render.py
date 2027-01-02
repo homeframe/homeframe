@@ -982,7 +982,8 @@ def render(face: Face, spec: Spec, theme: Style | None = None, *,
     scale = _TEXT.set(LARGE_TEXT if large_text else 1.0)
     try:
         c = Canvas(spec)
-        if layout != "day":
+        # A room with a guest in it: the usual face too is the day in big type.
+        if layout != "day" or face.guest:
             from homeframe.eink import layouts  # it draws with this module's parts
 
             layouts.draw(c, face, layout)
@@ -1009,8 +1010,9 @@ def render_paged(face: Face, spec: Spec, theme: Style | None = None, *,
     under its own name, and each a page at a time when it is long: the pages
     are its named pages' in turn, the first (home) first.
 
-    A picked `layout` (eink/layouts.py) has no house list, so it is one page."""
-    if layout != "day":
+    A picked `layout` (eink/layouts.py) has no house list, so it is one page,
+    and so is the face for a guest."""
+    if layout != "day" or face.guest:
         return render(face, spec, theme, large_text=large_text, layout=layout), 1
     named = [n for n in face.named if n.states] or face.named
     lists = [(n.name, n.states) for n in named] if named else [(None, face.states)]

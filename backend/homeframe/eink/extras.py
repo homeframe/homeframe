@@ -224,12 +224,13 @@ def for_guest(face: Face) -> Face:
 async def fill(ctx, display: EinkDisplay, gathered: Gathered, now: datetime) -> Face:
     """The gathered face with what the display's layout adds."""
     face, locale = gathered.face, gathered.face.locale
-    if display.layout == "day":
+    guest = guest_in(ctx, display.room_id, now.date())
+    if display.layout == "day" and not guest:
         return face
     low = (display.battery_percent is not None and not display.charging
            and display.battery_percent <= display.refresh.low_battery)
     face = replace(face, battery_low=low)
-    if guest_in(ctx, display.room_id, now.date()):
+    if guest:
         return for_guest(face)
     if display.layout == "week":
         return replace(face, week=week_from(gathered.calendar, now, face.hour12, locale))

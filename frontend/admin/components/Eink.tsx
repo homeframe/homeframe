@@ -180,6 +180,9 @@ function AddEsphome({ listing, rooms, boards, onKeyed }: {
   );
 }
 
+/** "800 × 480", width first on a right-to-left page too. */
+const sizeText = (width: number, height: number) => `\u2066${width} × ${height}\u2069`;
+
 /** Which face a display shows, with what the picked one is for. */
 function LayoutField({ layouts, value, onChange }: { layouts: EinkLayout[]; value: EinkLayout; onChange: (layout: EinkLayout) => void }) {
   return (
@@ -209,7 +212,7 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
       <Field label={t('admin.eink.preview.size')}>
         <Select value={size} onChange={(event) => setSize(event.target.value)}>
           {listing.sizes.map((s) => (
-            <option key={`${s.width}x${s.height}`} value={`${s.width}x${s.height}`}>{s.width} × {s.height}</option>
+            <option key={`${s.width}x${s.height}`} value={`${s.width}x${s.height}`}>{sizeText(s.width, s.height)}</option>
           ))}
         </Select>
       </Field>
@@ -335,11 +338,11 @@ function DisplaySettings({ display, layouts, onSaved }: { display: EinkDisplay; 
     }
   };
   return (
-    <div className="basis-full" role="group" aria-label={t('admin.eink.settings.group', { name: isolate(display.name) })}>
+    <div className="grid basis-full grid-cols-1 gap-md" role="group" aria-label={t('admin.eink.settings.group', { name: isolate(display.name) })}>
       {layouts && display.layout ? (
         <>
           <LayoutField layouts={layouts} value={layout} onChange={setLayout} />
-          {layout !== 'day' ? <p className="hda-field__hint">{t('admin.eink.layout.guest')}</p> : null}
+          {display.room_id ? <p className="hda-field__hint">{t('admin.eink.layout.guest')}</p> : null}
           <img className="max-w-full border" alt={t('admin.eink.layout.preview', { name: isolate(display.name), layout: t(`admin.eink.layout.${layout}`) })}
             src={withBase(displayPreviewUrl(display.id, opened, { layout, large_text: largeText }))} />
         </>
@@ -408,8 +411,10 @@ function DisplaySettings({ display, layouts, onSaved }: { display: EinkDisplay; 
           </Field>
         </div>
       ) : null}
-      <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>{t('admin.eink.settings.save')}</Button>
-      <Status status={status} />
+      <div>
+        <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>{t('admin.eink.settings.save')}</Button>
+        <Status status={status} />
+      </div>
     </div>
   );
 }
@@ -456,7 +461,7 @@ function DisplayRow({ display, layouts, rooms, onChanged, onKeyed }: {
           : <Chip tone="ok">{display.reader ? t(`admin.eink.reader.chip.${display.reader}`) : display.protocol === 'trmnl' ? 'TRMNL' : 'ESPHome'}</Chip>}
         {display.overdue ? <>{' '}<Chip tone="alert">{t('admin.eink.overdue.chip')}</Chip></> : null}
         <div>
-          {display.model_name} · {display.width} × {display.height} · {display.levels === 2 ? t('admin.eink.row.blackWhite') : t('admin.eink.row.grays', { levels: display.levels })}
+          {display.model_name} · {sizeText(display.width, display.height)} · {display.levels === 2 ? t('admin.eink.row.blackWhite') : t('admin.eink.row.grays', { levels: display.levels })}
           {room ? ` · ${room}` : ''}
         </div>
         <div>

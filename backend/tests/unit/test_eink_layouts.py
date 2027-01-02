@@ -161,7 +161,7 @@ def test_a_low_battery_is_said_in_every_layout(layout: str, shape: str, placed) 
 
 
 @pytest.mark.parametrize("shape", list(SHAPES))
-@pytest.mark.parametrize("layout", PICKED)
+@pytest.mark.parametrize("layout", LAYOUTS)
 def test_a_guests_room_shows_nothing_of_the_households(layout: str, shape: str, placed) -> None:
     """Even a face somebody forgot to clear (eink/extras.py `for_guest`)."""
     render(FACES["guest"], SHAPES[shape], layout=layout)
@@ -169,6 +169,14 @@ def test_a_guests_room_shows_nothing_of_the_households(layout: str, shape: str, 
     for private in ("Swimming", "Dentist", "lasagna", "dishwasher", "Sam"):
         assert private not in said
     assert "Saturday" in said
+    assert "Nothing on" not in said  # it does not speak for the calendar
+
+
+def test_a_guests_usual_face_is_one_page_of_the_day_in_big_type() -> None:
+    face = FACES["guest"]
+    image, pages = render_paged(face, SHAPES["wide"], page=1)
+    assert pages == 1
+    assert image.tobytes() == render(face, SHAPES["wide"], layout="glance").tobytes()
 
 
 def test_a_layout_with_nothing_to_show_is_the_day_in_big_type() -> None:
@@ -178,7 +186,8 @@ def test_a_layout_with_nothing_to_show_is_the_day_in_big_type() -> None:
     assert layout_of(replace(face, chores=None, dinners=None), "family") == "glance"
     assert layout_of(replace(face, chores=None), "family") == "family"
     assert layout_of(replace(face, guest=True), "week") == "glance"
-    assert layout_of(replace(face, guest=True), "day") == "day"
+    assert layout_of(replace(face, guest=True), "day") == "glance"
+    assert layout_of(face, "day") == "day"
 
 
 @pytest.mark.parametrize("layout", LAYOUTS)

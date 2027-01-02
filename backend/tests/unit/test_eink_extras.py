@@ -141,10 +141,12 @@ def _permissions(**assigned):
      ({"profile": "guest", "expires": date(2026, 10, 30)}, False),
      ({"profile": "kid", "expires": None}, False)],
 )
-async def test_a_guests_room_keeps_the_household_off_the_glass(assigned, guest: bool) -> None:
+@pytest.mark.parametrize("layout", ["day", "week"])
+async def test_a_guests_room_keeps_the_household_off_the_glass(assigned, guest: bool,
+                                                               layout: str) -> None:
     ctx = SimpleNamespace(permissions=_permissions(**assigned))
     gathered = Gathered(sample_face(NOW), Presence())
-    face = await extras.fill(ctx, _display(layout="week"), gathered, NOW)
+    face = await extras.fill(ctx, _display(layout=layout), gathered, NOW)
     assert face.guest is guest
     if guest:
         assert not (face.events or face.week or face.chores or face.dinners or face.photo

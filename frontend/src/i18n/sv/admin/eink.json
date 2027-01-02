@@ -12,7 +12,7 @@
   "admin.eink.layout.family.hint": "Dagens sysslor per person och veckans middagar från din matplan.",
   "admin.eink.layout.photo": "Foto och dagen",
   "admin.eink.layout.photo.hint": "Ett foto om dagen, från fotona som rummets skärmar visar, med dagen bredvid eller under.",
-  "admin.eink.layout.guest": "Om en skärm i rummet har gästprofilen visar den här layouten bara vädret, dagen och dina anteckningar.",
+  "admin.eink.layout.guest": "Om en skärm i rummet har gästprofilen visar displayen bara dagen, vädret, varningar och dina anteckningar, oavsett layout.",
   "admin.eink.layout.preview": "{name} med den här layouten: {layout}",
   "admin.eink.largeText.label": "Stor text",
   "admin.eink.largeText.hint": "Större listor, anteckningar och sidfot, från nästa uppvakning. En lång lista visar färre rader.",

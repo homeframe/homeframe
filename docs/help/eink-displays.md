@@ -24,7 +24,7 @@ A display starts with the usual picture: the day, what's next, who is home and t
 
 Every layout shows alerts and open doors in a band across the top, when the picture was drawn, and the battery when it is low. They change at the same wakes as the usual picture, so the battery lasts as long. A 2.9-inch display shows a short form of each: seven days with a dot per event, or tonight's dinner and who still has chores.
 
-**When a guest has the room.** If a screen in the display's room has the Guest profile ([who can do what](who-can-do-what.md)), these four layouts show only the day, the weather, alerts and your notes: no calendar, chores, meals, photos or doors. The usual layout does not change for a guest, so pick another for a guest room.
+**When a guest has the room.** If a screen in the display's room has the Guest profile ([who can do what](who-can-do-what.md)), the display shows only the day, the weather, alerts and your notes, in big type: no calendar, people, chores, meals, photos or doors. That goes for every layout, the usual one too, and ends when the Guest profile does. The [Guest staying](guest-staying.md) switch is something else: it keeps lights off and doesn't change the picture.
 
 ## How often it refreshes
 

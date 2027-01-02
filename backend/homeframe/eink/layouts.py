@@ -75,21 +75,26 @@ class Box:
 
 def layout_of(face: Face, layout: str) -> str:
     """The layout this face is really drawn in: a room with a guest in it gets
-    the big-type day, whatever it was given, and so does a photo layout with no
-    photo to show and a family board in a house with neither chores nor a meal
-    plan."""
+    the big-type day, whatever it was given (the usual face too), and so does a
+    photo layout with no photo to show and a family board in a house with
+    neither chores nor a meal plan."""
+    if face.guest:
+        return "glance"
     if layout == DEFAULT_LAYOUT:
         return layout
     bare = (face.photo is None if layout == "photo"
             else layout == "family" and face.chores is None and face.dinners is None)
-    if face.guest or bare:
+    if bare:
         return "glance"
     return layout
 
 
 def with_attention(face: Face) -> Face:
     """The face with the doors that want a look among its alerts, after the
-    real ones: these layouts have no house list to say them in."""
+    real ones: these layouts have no house list to say them in. A guest is not
+    told of doors."""
+    if face.guest:
+        return face
     open_ones = [f"{state.label}: {state.value}" for state in face.states if state.attention]
     return replace(face, alerts=[*face.alerts, *open_ones]) if open_ones else face
 

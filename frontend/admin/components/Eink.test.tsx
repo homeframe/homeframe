@@ -126,6 +126,13 @@ describe('Screens → E-ink', () => {
     expect(await screen.findByText(/Saved/)).toBeTruthy();
   });
 
+  it('says a size width first on a right-to-left page too', async () => {
+    mocks.einkDisplays.mockResolvedValue({ ...LISTING, displays: [] });
+    render(<Eink dashboards={[]} />);
+    const size = await screen.findByRole('option', { name: /800 × 480/ });
+    expect(size.textContent).toBe('\u2066800 × 480\u2069');
+  });
+
   it('picks a layout with a picture of it, not saved until Save (#398)', async () => {
     mocks.einkDisplays.mockResolvedValue({ ...LISTING, layouts: ['day', 'week', 'glance', 'family', 'photo'],
       displays: [display({ layout: 'day', large_text: false })] });
@@ -141,6 +148,7 @@ describe('Screens → E-ink', () => {
     expect(picture.src).toContain('/api/eink/displays/hall/preview.png?');
     expect(picture.src).toContain('layout=family');
     expect(picture.src).toContain('large_text=true');
+    expect(within(hall).getByText(/has the Guest profile/)).toBeTruthy();
     // The house list is not on it, so nothing about its pages is asked.
     expect(within(hall).queryByLabelText(/Turn the page/)).toBeNull();
     expect(mocks.patchEink).not.toHaveBeenCalled();

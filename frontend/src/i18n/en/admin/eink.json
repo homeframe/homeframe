@@ -12,7 +12,7 @@
   "admin.eink.layout.family.hint": "Today’s chores by person, and the week’s dinners from your meal plan.",
   "admin.eink.layout.photo": "Photo and the day",
   "admin.eink.layout.photo.hint": "One photo a day, from the photos this room’s screens show, with the day beside or under it.",
-  "admin.eink.layout.guest": "If a screen in this room has the Guest profile, this layout shows only the weather, the day and your notes.",
+  "admin.eink.layout.guest": "If a screen in this room has the Guest profile, the display shows only the day, the weather, alerts and your notes, in any layout.",
   "admin.eink.layout.preview": "{name} with this layout: {layout}",
   "admin.eink.largeText.label": "Large text",
   "admin.eink.largeText.hint": "Bigger lists, notes and footer, from its next wake. A long list shows fewer rows.",
