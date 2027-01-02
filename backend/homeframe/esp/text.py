@@ -3,7 +3,9 @@ glyphs its fonts must hold.
 
 The screen is ESPHome's LVGL (LVGL 9.6 in ESPHome 2026.12.2). Its fonts are
 bitmaps made when the firmware is built, so every letter it may ever draw has
-to be named in the config, and each one costs flash. What this module knows:
+to be named in the config, and each one costs flash. The alphabets are always
+in (#398), so a new name or another language shows on a running screen; only
+Chinese, Japanese and Korean characters are picked. What this module knows:
 
 - Latin, Greek and Cyrillic come from Google Fonts' Inter, as before.
 - Arabic and Hebrew come from Noto Sans Arabic and Noto Sans Hebrew. LVGL
@@ -196,6 +198,20 @@ ARABIC_ALPHABET = _arabic_alphabet()
 #: sits on one line (ESPHome places each font file's glyphs by its own
 #: ascender: esp/config.py `noto_drop`). Noto Sans Arabic has all of them.
 ARABIC_NEUTRALS = frozenset("0123456789.,:;!?%/()-+°•…'\"–—‘’“”")
+
+
+#: What a screen's own fonts carry whoever lives there, so a new name or another
+#: language needs no new install: Greek and Cyrillic beside Inter's Latin set,
+#: every Arabic form LVGL makes with the word Allah's ligature, and Hebrew.
+GREEK_LETTERS = "".join(
+    chr(cp) for cp in range(0x0384, 0x03CF) if cp not in (0x038B, 0x038D, 0x03A2))
+CYRILLIC_LETTERS = "".join(chr(cp) for cp in range(0x0400, 0x0460))
+ARABIC_LETTERS = "".join(sorted(ARABIC_ALPHABET | {"\uFDF2"}))
+HEBREW_LETTERS = "".join(chr(cp) for cp in range(0x05D0, 0x05EB)) + "\u05F3\u05F4"
+#: The letters of the 12-hour marks in every language but Chinese and Japanese
+#: (AM, PM, Swedish fm and em), and the Arabic ones as LVGL draws them.
+CLOCK_LATIN = "0123456789:-AMPfem "
+CLOCK_ARABIC = "".join(sorted(set(lv_shape("ص") + lv_shape("م"))))
 
 
 # --- what the screen can draw ----------------------------------------------------------
@@ -414,19 +430,14 @@ def house_cjk_family(locale: str) -> str:
     return "Noto Sans TC" if traditional else "Noto Sans SC"
 
 
-def extra_glyphs(texts: list[str], locale: str, fixed: str = "") -> dict[str, str]:
-    """{font family: the glyphs it draws} for the body font's extras: what the
-    names use (shaped as LVGL shapes them) and, in an Arabic house, the whole
-    alphabet. `fixed` is a Chinese or Japanese house's own characters (days,
-    weather...), drawn in the house's family. Latin, Greek and Cyrillic are
-    Inter's and are not here."""
-    shaped = "".join(lv_shape(screen_text(t)) for t in texts)
-    arabic = {ch for ch in shaped if within(ch, ARABIC)}
-    if lang_of(locale) == "ar":
-        arabic |= ARABIC_ALPHABET | ARABIC_NEUTRALS
-    hebrew = {ch for ch in shaped if within(ch, HEBREW)}
-    # Each CJK name in its own family's cut; a character two families share
-    # is drawn by the first that needs it (a font holds each glyph once).
+def cjk_glyphs(texts: list[str], locale: str, fixed: str = "") -> dict[str, str]:
+    """{font family: the characters it draws}: the Chinese, Japanese and Korean
+    characters the config is built with, the only letters a screen's firmware
+    does not always have (a whole CJK font would not fit). `texts` are the
+    room's names; `fixed` is a Chinese or Japanese house's own characters
+    (days, weather...), drawn in the house's family."""
+    # Each name in its own family's cut; a character two families share is
+    # drawn by the first that needs it (a font holds each glyph once).
     cjk: dict[str, set[str]] = {}
     seen: set[str] = {ch for ch in fixed if within(ch, CJK)}
     if seen:
@@ -436,19 +447,10 @@ def extra_glyphs(texts: list[str], locale: str, fixed: str = "") -> dict[str, st
         if chars:
             cjk.setdefault(cjk_family(name, locale), set()).update(chars)
             seen |= chars
-    out: dict[str, str] = {}
-    if arabic:
-        out["Noto Sans Arabic"] = "".join(sorted(arabic))
-    if hebrew:
-        out["Noto Sans Hebrew"] = "".join(sorted(hebrew))
-    for family, chars in cjk.items():
-        out[family] = "".join(sorted(chars))
-    return out
+    return {family: "".join(sorted(chars)) for family, chars in cjk.items()}
 
 
-def needs_bidi(texts: list[str], locale: str) -> bool:
-    return is_rtl(locale) or any(has(t, RTL) for t in texts)
-
-
-def needs_joining(texts: list[str], locale: str) -> bool:
-    return lang_of(locale) == "ar" or any(has(t, ARABIC) for t in texts)
+def cjk_missing(text: str, held: str) -> bool:
+    """Whether `text` has a Chinese, Japanese or Korean character that a
+    firmware built with `held` cannot draw."""
+    return any(within(ch, CJK) and ch not in held for ch in text)

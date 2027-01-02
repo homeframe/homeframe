@@ -1,8 +1,8 @@
 {
- "total": 1520,
+ "total": 1477,
  "files": {
   "admin/api/http.ts": 3,
-  "admin/App.tsx": 7,
+  "admin/App.tsx": 5,
   "admin/components/About.tsx": 3,
   "admin/components/Activity.tsx": 7,
   "admin/components/Alarms.tsx": 27,
@@ -24,7 +24,6 @@
   "admin/components/Ignored.tsx": 13,
   "admin/components/NamedRow.tsx": 1,
   "admin/components/Network.tsx": 33,
-  "admin/components/PairByCode.tsx": 29,
   "admin/components/PanelConsole.tsx": 3,
   "admin/components/Panels.tsx": 1,
   "admin/components/pc/PcPaths.tsx": 30,
@@ -49,7 +48,7 @@
   "admin/components/screen/Waiting.tsx": 9,
   "admin/components/Screensavers.tsx": 29,
   "admin/components/Shell.tsx": 1,
-  "admin/components/SignIn.tsx": 15,
+  "admin/components/SignIn.tsx": 3,
   "admin/components/templates/ImportTemplate.tsx": 30,
   "admin/components/templates/ShareTemplate.tsx": 11,
   "admin/components/templates/Templates.tsx": 11,

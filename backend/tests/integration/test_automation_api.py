@@ -501,6 +501,100 @@ def test_a_board_shown_by_the_api_stays_when_the_wall_opens_it(admin_client, app
     assert [d["dashboard_id"] for d in _sent_back(seen)] == ["other"]
 
 
+def _changed_board_wall(admin: AdminClient, app) -> tuple[list[dict], str]:
+    """`_wall_with_key`, on its own board, with a second one ("other") ready."""
+    seen, token = _wall_with_key(admin, app)
+    admin.put("/api/dashboards/other", json=window_board("other"))
+    admin.post("/api/dashboards/other/publish", params={"force": True})
+    _open_board(admin, token, "kitchen-window")
+    seen.clear()
+    return seen, token
+
+
+def test_a_board_change_is_sent_once_when_the_watcher_sees_it_first(
+        admin_client, app, monkeypatch) -> None:
+    """#413: the save runs on a worker thread. The watcher, on the event loop,
+    can see the saved board before the save has sent it."""
+    from anyio import from_thread
+
+    seen, _token = _changed_board_wall(admin_client, app)
+    ctx = app.state.ctx
+    raced = []
+
+    def between_the_write_and_the_send(panel) -> None:
+        from_thread.run_sync(ctx.presence.push)  # raises unless on a worker thread
+        raced.append([d["dashboard_id"] for d in _sent_back(seen)])
+
+    with monkeypatch.context() as patched:
+        patched.setattr(ctx.mqtt, "announce", between_the_write_and_the_send)
+        edit = {"dashboard_id": "other"}
+        assert admin_client.patch("/api/panels/hall", json=edit).status_code == 200
+    assert raced == [["other"]]  # the watcher did send it, before the save could
+    assert [d["dashboard_id"] for d in _sent_back(seen)] == ["other"]
+    # There and back again is two more changes, and both are sent.
+    admin_client.patch("/api/panels/hall", json={"dashboard_id": "kitchen-window"})
+    admin_client.patch("/api/panels/hall", json={"dashboard_id": "other"})
+    assert [d["dashboard_id"] for d in _sent_back(seen)] == ["other", "kitchen-window", "other"]
+
+
+def _next_move(ws) -> str:
+    for _ in range(50):
+        message = ws.receive_json()
+        if message.get("type") == "reassign":
+            return message["dashboard_id"]
+    raise AssertionError("no move arrived")
+
+
+def test_a_screen_reconnecting_as_its_board_changes_is_sent_there_once(
+        admin_client, app, monkeypatch) -> None:
+    """Its page opens the board before, between the write and the send."""
+    seen, token = _changed_board_wall(admin_client, app)
+    ctx = app.state.ctx
+    arrived = []
+
+    def page_comes_back(panel) -> None:
+        with without_session(admin_client) as anon, anon.websocket_connect(
+                f"/ws/panel?dashboard_id=kitchen-window&token={token}") as ws:
+            arrived.append(_next_move(ws))
+
+    monkeypatch.setattr(ctx.mqtt, "announce", page_comes_back)
+    edit = {"dashboard_id": "other"}
+    assert admin_client.patch("/api/panels/hall", json=edit).status_code == 200
+    assert arrived == ["other"]
+    assert [d["dashboard_id"] for d in _sent_back(seen)] == ["other"]
+
+
+def test_a_screen_told_while_it_connects_is_not_told_twice(
+        admin_client, app, monkeypatch) -> None:
+    """The change is sent after the page subscribed, before its own check."""
+    seen, token = _changed_board_wall(admin_client, app)
+    ctx = app.state.ctx
+
+    def change_now(panel_id) -> None:
+        before = ctx.presence.moves_sent(panel_id)
+        ctx.panels.update(panel_id, {"dashboard_id": "other"})
+        ctx.presence.send_own_board(panel_id, since=before)
+
+    monkeypatch.setattr(ctx.screens, "resend", change_now)
+    with without_session(admin_client) as anon, anon.websocket_connect(
+            f"/ws/panel?dashboard_id=kitchen-window&token={token}") as ws:
+        assert _next_move(ws) == "other"
+    assert [d["dashboard_id"] for d in _sent_back(seen)] == ["other"]
+
+
+def test_a_screen_away_while_its_board_changed_is_sent_there_when_it_returns(
+        admin_client, app) -> None:
+    """The move reached no page: the connect sends it, though the server's own
+    record already says the new board."""
+    _seen, token = _changed_board_wall(admin_client, app)
+    edit = {"dashboard_id": "other"}
+    assert admin_client.patch("/api/panels/hall", json=edit).status_code == 200
+    assert app.state.ctx.presence.currently_shown()["hall"] == "other"
+    with without_session(admin_client) as anon, anon.websocket_connect(
+            f"/ws/panel?dashboard_id=kitchen-window&token={token}") as ws:
+        assert _next_move(ws) == "other"
+
+
 def test_a_board_shown_for_a_time_stays_until_its_time_is_up(admin_client, app) -> None:
     seen, token = _wall_with_key(admin_client, app)
     key = make_key(admin_client)

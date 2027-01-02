@@ -150,5 +150,14 @@
   "games.photos.q.year": "In welchem Jahr wurde dieses Foto aufgenommen?",
   "games.photos.q.place": "Wo wurde dieses Foto aufgenommen?",
   "games.photos.photo": "Das Foto",
-  "games.photos.onScreen": "Schau dir das Foto auf dem Bildschirm an."
+  "games.photos.onScreen": "Schau dir das Foto auf dem Bildschirm an.",
+  "games.package.by": "Von {author}, nicht von Homeframe.",
+  "games.package.other": "Nicht von Homeframe.",
+  "games.package.elsewhere": "Dieses Spiel läuft auf einem anderen deiner Bildschirme. Schließ es dort, um hier zu spielen.",
+  "games.package.wait": "Warte auf das Spiel …",
+  "games.package.phoneFailed": "Dieses Handy kann das Spiel nicht zeigen. Verlass es und tritt neu bei.",
+  "games.why.no_sandbox": "Läuft auf diesem Bildschirm nicht: nicht auf einem Fernseher, in der Tablet-App oder in Safari. Öffne es auf einem Computer oder Wandbildschirm mit Chrome, Edge oder Firefox. Handys können mit jedem Browser mitspielen.",
+  "games.error.no_sandbox": "Dieser Bildschirm kann das Spiel nicht ausführen.",
+  "games.error.need_more": "Dieses Spiel braucht mehr Mitspielende.",
+  "games.error.stopped": "Das Spiel hat nicht mehr funktioniert und wurde beendet."
 }

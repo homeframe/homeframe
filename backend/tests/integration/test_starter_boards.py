@@ -39,7 +39,7 @@ def test_a_kitchen_starts_with_its_timer_lights_and_speaker(connected: AdminClie
     assert kinds[:2] == ["timer", "light"], kinds
     assert "media" in kinds, "the room's Cast speaker, though Music Assistant has none here"
     assert "cover" in kinds
-    assert set(preview["notes"]) >= {"timers", "recipes_off", "calendar_full", "doors_status"}
+    assert set(preview["notes"]) >= {"timers", "calendar_full", "doors_status"}
     assert preview["house"]["weather"] and preview["house"]["people"] == 2
     assert preview["house"]["calendars"] == 1, "the family calendar"
     assert preview["scenes"], "the room's scenes"

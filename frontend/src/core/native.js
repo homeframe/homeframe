@@ -56,7 +56,7 @@ function appObject(host) {
 function setup(host) {
   if (state && state.host === host) return state;
   const app = appObject(host);
-  state = { host, app, seq: 0, waiting: new Map(), caps: null, hello: null, mode: null };
+  state = { host, app, seq: 0, waiting: new Map(), caps: null, hello: null, helloId: null, mode: null };
   if (!app) return state;
   const take = (raw) => {
     let reply = raw;
@@ -68,7 +68,11 @@ function setup(host) {
       }
     }
     const wait = state.waiting.get(reply?.id);
-    if (!wait) return;
+    if (!wait) {
+      // A busy phone's hello, past its wait: what it can do is still true.
+      if (reply?.ok && reply.id === state.helloId && Array.isArray(reply.result?.capabilities)) learn(state, reply.result);
+      return;
+    }
     state.waiting.delete(reply.id);
     clearTimeout(wait.timer);
     wait.resolve(reply.ok ? { ok: true, result: reply.result ?? null } : { ok: false, error: reply.error ?? 'refused' });
@@ -118,13 +122,18 @@ export async function capabilities(host = globalThis) {
   const s = setup(host);
   if (!s.app) return new Set();
   if (s.caps) return s.caps;
-  s.hello ??= send(s, 'hello', {}, HELLO_MS).then((reply) => {
-    const said = reply.ok && Array.isArray(reply.result?.capabilities) ? reply.result.capabilities : [];
-    s.caps = new Set(said.map(String));
-    s.mode = reply.ok ? reply.result?.mode ?? null : null;
-    return s.caps;
-  });
+  if (!s.hello) {
+    s.helloId = s.seq + 1;
+    s.hello = send(s, 'hello', {}, HELLO_MS).then((reply) => learn(s, reply.ok ? reply.result : null));
+  }
   return s.hello;
+}
+
+/** What `hello` answered, kept; nothing answered is an app from before version 2. */
+function learn(s, said) {
+  s.caps = new Set((Array.isArray(said?.capabilities) ? said.capabilities : []).map(String));
+  s.mode = said?.mode ?? null;
+  return s.caps;
 }
 
 /** The capabilities already known, without asking (empty until `capabilities()` answered). */
@@ -243,4 +252,21 @@ export function cornerOwner(caps, bridged) {
 /** Tests: forget the bridge. */
 export function _resetNative() {
   state = null;
+}
+
+/**
+ * Home or away as the app around the page knows it (#400): only an app whose
+ * person turned it on says so, as `window.__homeframeWhere` and a
+ * `homeframe:where` event at each page and each change. Null: it says nothing.
+ */
+export function appWhere(host = globalThis) {
+  const said = host?.__homeframeWhere;
+  return said === 'home' || said === 'away' ? said : null;
+}
+
+/** Hear it change; returns the way to stop. */
+export function onAppWhere(listener, host = globalThis) {
+  const hear = () => { const where = appWhere(host); if (where) listener(where); };
+  host?.addEventListener?.('homeframe:where', hear);
+  return () => host?.removeEventListener?.('homeframe:where', hear);
 }

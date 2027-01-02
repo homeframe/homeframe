@@ -78,5 +78,7 @@
   "admin.nav.settings.tab.language.label": "اللغة والوحدات",
   "admin.nav.household.tab.meals.label": "الوجبات",
   "admin.nav.household.tab.packages.label": "الطرود",
-  "admin.nav.household.tab.energy.label": "الطاقة"
+  "admin.nav.household.tab.energy.label": "الطاقة",
+  "admin.nav.setup.title": "إعداد Homeframe",
+  "admin.nav.setup.leave": "مغادرة الإعداد"
 }

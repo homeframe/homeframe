@@ -657,7 +657,10 @@ def is_outage_trigger(path: str) -> bool:
 # sandbox spec (scripts/tiles-sandbox.sh) runs when one changes.
 TILES_SANDBOX_FILES = ("scripts/tiles-sandbox.sh", "frontend/e2e/custom-tiles-sandbox.spec.mjs",
                        "frontend/src/core/custom-tiles.js", "frontend/src/pages/window-custom.js",
-                       "frontend/playwright.tiles.config.mjs", "frontend/package-lock.json")
+                       "frontend/playwright.tiles.config.mjs", "frontend/package-lock.json",
+                       # Games other people wrote play in the same frame (#355).
+                       "frontend/src/core/sandbox-frame.js", "frontend/src/core/game-frame.js",
+                       "frontend/e2e/game-packages-sandbox.spec.mjs")
 
 
 # What signing in and out with an identity provider is made of (#140, #239;
@@ -697,7 +700,9 @@ def is_realtime_browser_trigger(path: str) -> bool:
 def is_tiles_sandbox_trigger(path: str) -> bool:
     if path in TILES_SANDBOX_FILES:
         return True
-    return path.startswith("backend/homeframe/tiles/") and not path.endswith(".pyc")
+    return (path.startswith(("backend/homeframe/tiles/", "backend/homeframe/games/packages/",
+                             "examples/games/"))
+            and not path.endswith(".pyc"))
 
 
 CSS_READERS = re.compile(r"readRuntimeCss|readFileSync\([^)]*\.css|\.css['\"`]\s*\)")

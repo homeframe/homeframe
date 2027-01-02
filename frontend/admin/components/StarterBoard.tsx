@@ -19,6 +19,7 @@ import { api, ApiError } from '../api';
 import type { StarterChoice, StarterPreview } from '../api';
 import { t } from '../../src/core/i18n.js';
 import { isolate } from '../../src/core/format.js';
+import { ownName } from '../../src/pages/window-names.js';
 import { Button, Chip, Note, Segmented, Status } from './ui/ad';
 
 type Feedback = { tone: 'ok' | 'error' | 'busy'; message: string } | null;
@@ -40,11 +41,13 @@ function HouseFacts({ house }: { house: StarterPreview['house'] }) {
   );
 }
 
-export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose, onMade, onState }: {
+export function StarterBoard({ scope, deferred = false, onScreen = false, choice: chosen, onChoose, onMade, onState }: {
   scope: string;
   /** The preview's state, for a caller that acts on it (Pair by code). */
   onState?: (state: StarterPreview['state']) => void;
   deferred?: boolean;
+  /** A screen shows this board already (the guided setup, after pairing): it is in use. */
+  onScreen?: boolean;
   /** With `deferred`: the choice the caller holds. */
   choice?: StarterChoice;
   onChoose?: (choice: StarterChoice) => void;
@@ -107,7 +110,7 @@ export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose
   const kept = !preview.can_make;
   // Already made and shared (the house board): shown, never re-chosen from here.
   const shared = deferred && preview.state === 'starter';
-  const inUse = preview.state === 'starter' && preview.accepted && preview.choice === choice;
+  const inUse = preview.state === 'starter' && (preview.accepted || onScreen) && preview.choice === choice;
 
   return (
     <section className="hda-surface grid gap-sm" aria-label={title} data-starter-board={preview.scope}>
@@ -127,7 +130,7 @@ export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose
             <h4 className="m-0 text-sm font-semibold">{t('admin.starter.tiles')}</h4>
             {preview.tiles.length ? (
               <ul className="m-0 flex list-none flex-wrap gap-xs p-0" aria-label={t('admin.starter.tiles')}>
-                {preview.tiles.map((tile, at) => <li key={`${tile.label}-${at}`}><Chip tone="plain"><bdi>{tile.label}</bdi></Chip></li>)}
+                {preview.tiles.map((tile, at) => <li key={`${tile.label}-${at}`}><Chip tone="plain"><bdi>{ownName(tile.label)}</bdi></Chip></li>)}
               </ul>
             ) : <p className="m-0 text-sm">{t('admin.starter.tiles.none')}</p>}
             {preview.scenes.length ? (
@@ -155,22 +158,27 @@ export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose
             />
           ) : (
             <div className="hda-row flex-wrap gap-sm">
-              <Button
-                variant="primary"
-                disabled={busy}
-                state={busy && choice === 'starter' ? 'loading' : 'idle'}
-                onClick={() => void pick('starter')}
-              >
-                {t('admin.starter.use')}
-              </Button>
-              <Button
-                variant="quiet"
-                disabled={busy}
-                state={busy && choice === 'blank' ? 'loading' : 'idle'}
-                onClick={() => void pick('blank')}
-              >
-                {t('admin.starter.blank')}
-              </Button>
+              {/* The one in use (the chip above says so) is not offered again. */}
+              {inUse && choice === 'starter' ? null : (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  state={busy && choice === 'starter' ? 'loading' : 'idle'}
+                  onClick={() => void pick('starter')}
+                >
+                  {t('admin.starter.use')}
+                </Button>
+              )}
+              {inUse && choice === 'blank' ? null : (
+                <Button
+                  variant="quiet"
+                  disabled={busy}
+                  state={busy && choice === 'blank' ? 'loading' : 'idle'}
+                  onClick={() => void pick('blank')}
+                >
+                  {t('admin.starter.blank')}
+                </Button>
+              )}
             </div>
           )}
         </>

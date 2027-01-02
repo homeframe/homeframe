@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "Någon är vid {place}",
   "doorbell.ring.named": "{name} är vid {place}",
   "doorbell.ring.namedMany": "{names} är vid {place}",
+  "doorbell.theDoor": "dörren",
   "doorbell.who.package": "Det är ett paket vid dörren",
   "doorbell.test": "Testa ringklockan",
   "doorbell.missed.none": "Ingen bild från det ögonblicket",

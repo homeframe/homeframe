@@ -41,8 +41,12 @@ screen for a room.
 **As my personal app** (#90, docs/TABLET-APP.md "Phone mode") the app never asks
 for the microphone, starts no foreground service and holds no kiosk: after
 pairing it asks only for notifications (messages to the person), with a screen
-saying what they are for first. The camera is asked for in one place only, on
-either use: the setup screen's **Scan a code** button (#108, `ScanActivity`),
+saying what they are for first. The camera is asked for in two places. **Take a
+photo** in Send a photo (#400, `SendPhotoActivity`, someone's own app) asks when
+it is tapped, and the phone's own camera app takes the picture, which goes to
+the person's server when they tap Send. No media permission is used: a photo is
+chosen in Android's photo picker. The other, on either use, is the setup
+screen's **Scan a code** button (#108, `ScanActivity`),
 which reads the QR code on the Homeframe admin's Add a screen page. The camera
 is asked for when that button is tapped, used only while the scanner is on
 screen, the pictures are looked at on the device for the code and never kept
@@ -86,6 +90,24 @@ tablet). Android 9 to 11:
 `ACCESS_BACKGROUND_LOCATION`: no location declaration form. The app never reads
 a location; Data safety stays "location: not collected". The setup screen's
 "Nearby Bluetooth devices" row is its prominent disclosure.
+
+**Home or away (phones, #400)** needs no location permission as shipped: it goes
+by the home network. What Google Play would ask for before the app could use the
+phone's location instead (checked 2027-01):
+
+- **While the app is open** (`ACCESS_FINE_LOCATION` on Android 12 and later): the
+  precise location declaration in App content, which every app with that
+  permission must complete: which features need it, and why approximate location
+  or the one-time location button is not enough
+  ([policy](https://support.google.com/googleplay/android-developer/answer/17033915)).
+  Data safety then says location is used.
+- **While it is closed** (`ACCESS_BACKGROUND_LOCATION`): the background location
+  declaration as well, for one feature: why it needs the background, and a video
+  of 30 seconds or less that shows the in-app disclosure, the permission being
+  given and the feature working in the background. The disclosure is shown in
+  normal use, says "location" and that it is used when the app is closed. The
+  privacy policy must cover it, in the listing and in the app. Then a review
+  ([requirements](https://support.google.com/googleplay/android-developer/answer/9799150)).
 
 ## Full-screen intent (tablet)
 

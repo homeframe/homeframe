@@ -35,6 +35,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
+from urllib.parse import urlsplit
 
 from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import (
@@ -691,9 +692,33 @@ async def _is_admin(connection: ClientConnection, timeout: float) -> bool | None
             return None
 
 
+async def find_answering(
+    base_url: str, *, timeout: float = 5.0
+) -> tuple[str, dict[str, Any] | None]:
+    """Whether Home Assistant answers at `base_url`, before a browser is sent
+    to its sign-in page: (the address that answers, None), or (`base_url`, why
+    not, as `check_connection` says it). An http address typed without a port is
+    tried on 8123 too, Home Assistant's own."""
+    failure = await _greeting_failure(base_url, timeout)
+    if failure is None:
+        return base_url, None
+    parts = urlsplit(base_url)
+    if parts.scheme == "http" and parts.port is None:
+        usual = f"{base_url}:8123"
+        if await _greeting_failure(usual, timeout) is None:
+            return usual, None
+    return base_url, failure
+
+
+async def _greeting_failure(base_url: str, timeout: float) -> dict[str, Any] | None:
+    """None where Home Assistant's websocket greets at `base_url`, else the failure."""
+    result = await check_connection(base_url, None, timeout=timeout)
+    return None if result["ok"] else result
+
+
 async def check_connection(
     base_url: str,
-    token: str,
+    token: str | None,
     *,
     timeout: float = 10.0,
     summary: bool = False,
@@ -709,6 +734,7 @@ async def check_connection(
     the operator (FR-HA-1 "invalid token → clear error, no crash"). With
     `summary`, a success also counts the areas and people HA has; a failure
     to count is not a failure to connect, so it only leaves the counts out.
+    With no `token`, only whether Home Assistant answers there: nobody is signed in.
     """
     try:
         url = websocket_url(base_url)
@@ -725,6 +751,8 @@ async def check_connection(
             return _failure(
                 "not_ha", "That URL did not look like a Home Assistant WebSocket API"
             )
+        if token is None:
+            return {"ok": True, "ha_version": greeting.get("ha_version")}
 
         await connection.send(json.dumps({"type": "auth", "access_token": token}))
         response = _decode(await asyncio.wait_for(connection.recv(), timeout=timeout))

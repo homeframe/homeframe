@@ -410,6 +410,8 @@ class TilesSandboxTests(unittest.TestCase):
     def test_the_sandboxs_parts_run_it(self) -> None:
         for path in ("backend/homeframe/tiles/frame.py", "backend/homeframe/tiles/assets/relay.js",
                      "backend/homeframe/tiles/assets/sdk.js", "frontend/src/core/custom-tiles.js",
+                     "backend/homeframe/games/packages/assets/game.js", "frontend/src/core/sandbox-frame.js",
+                     "frontend/src/core/game-frame.js", "frontend/e2e/game-packages-sandbox.spec.mjs",
                      "frontend/src/pages/window-custom.js", "frontend/e2e/custom-tiles-sandbox.spec.mjs",
                      "scripts/tiles-sandbox.sh", "frontend/package-lock.json"):
             with self.subTest(path=path):

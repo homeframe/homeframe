@@ -80,7 +80,8 @@ class EspStore:
         log.info("esp_key_rotated", screen_id=screen.id)
         return screen, key
 
-    def touch(self, screen: EspScreen, *, rssi: int | None, firmware: str | None) -> EspScreen:
+    def touch(self, screen: EspScreen, *, rssi: int | None, firmware: str | None,
+              installed: str | None = None) -> EspScreen:
         """The screen checked in. A failed write is not worth failing its request."""
         now = datetime.now(UTC)
         try:
@@ -88,10 +89,11 @@ class EspStore:
         except ValueError:
             seen = None
         update = {"last_seen": now.isoformat(), "rssi": rssi if rssi is not None else screen.rssi,
-                  "firmware": firmware or screen.firmware}
+                  "firmware": firmware or screen.firmware, "installed": installed}
         changed = screen.model_copy(update=update)
         fresh = seen is not None and now - seen < TOUCH_EVERY
-        if fresh and changed.firmware == screen.firmware:
+        said = (changed.firmware, changed.installed) != (screen.firmware, screen.installed)
+        if fresh and not said:
             return screen
         try:
             self.save(changed)

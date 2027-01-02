@@ -33,7 +33,7 @@ import { formatList, t } from '../core/i18n.js';
 import { cameraSheet } from '../pages/window-camera-sheet.js';
 import cameraWidget from '../widgets/camera.js';
 import { cameraPlayer } from '../widgets/camera/stream.js';
-import { doorbellWords } from './doorbell-words.js';
+import { doorbellWords, doorPlace } from './doorbell-words.js';
 
 /** The door's camera stays up this long on the screen that answered. */
 export const DOOR_WATCH_MS = 120_000;
@@ -47,7 +47,7 @@ export const isDoor = (call) => call?.mode === 'doorbell';
 /** Answered on this screen: the camera stays until Done. */
 export const isWatching = (call) => isDoor(call) && call.state === 'ended' && call.reason === 'answered';
 
-const placeOf = (call) => isolate(call.door?.place || call.peer?.name || '');
+const placeOf = (call) => doorPlace(call.door?.place || call.peer?.name, call.door?.name);
 
 /** "Sam is at the front door", "Someone is at the front door". Pure. */
 function whoLine(call) {

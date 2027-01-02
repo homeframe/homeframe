@@ -17,9 +17,26 @@ export function isZoomed(view = globalThis.visualViewport) {
   return Boolean(view && Number(view.scale) > 1.02);
 }
 
+/** Whether this page just came from pairing (pages/pair.js); true once. */
+export function takeJustPaired(storage) {
+  try {
+    const kept = storage ?? globalThis.sessionStorage;
+    const paired = kept.getItem('homeframe.justPaired') === '1';
+    if (paired) kept.removeItem('homeframe.justPaired');
+    return paired;
+  } catch {
+    return false;
+  }
+}
+
 /** Wires the tier, the saver and the glass onto the boot's shared `rt` (runtime/index.js). */
 export function wireSaver(rt) {
   const { streams, connection, api, theme, callService, confirm, notify, activity, renderer, dashboardId, mountPoint } = rt;
+
+  // Just paired: whoever typed the code is looking at it. Without this its first
+  // heartbeat said nobody ever touched it and the server rested it within
+  // seconds, before its first board was seen.
+  if (takeJustPaired()) activity.touch();
 
   // NFR-1: how much visual richness this hardware can afford. Applied from the
   // profile immediately, then verified against measured frame timing — a

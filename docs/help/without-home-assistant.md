@@ -10,12 +10,13 @@ Homeframe works without Home Assistant: a family wall calendar, photo frame and 
 - **Lists**: a shopping list and a to-do list kept by Homeframe, ticked off on any screen or phone. Add more lists under Settings → Calendars & weather → Lists.
 - **Chores and rewards**, **kids' profiles**, **notes** to the screens, **countdowns** to birthdays and trips, **timers** on any screen (the screen's menu → Timers, or a recipe's steps), **wake-up alarms** on the screens, and the **morning brief** (weather, events, countdowns, notes).
 - **People** with their own color: it rings their face on the chore chart, and a calendar you mark as theirs takes it.
+- **Who is home**, in the [phone app](phone-app.md#home-or-away): each person can let their own phone say home or away.
 - **Screens at night** on a clock: each screen's night window dims or darkens it.
 - **Meal plan and recipes** with [Mealie](mealie.md); **TV rows** with [Plex](plex.md).
 
 ## What needs Home Assistant
 
-Lights, blinds, locks, thermostats and other devices; alerts from doors and sensors; who is home and which room they are in; rules; voice; announcements on speakers. The admin hides these in a house without Home Assistant and lists them once, under **More with Home Assistant**.
+Lights, blinds, locks, thermostats and other devices; alerts from doors and sensors; who is home, for boards and rules, and which room they are in; rules; voice; announcements on speakers. The admin hides these in a house without Home Assistant and lists them once, under **More with Home Assistant**.
 
 ## Turning Home Assistant on later
 

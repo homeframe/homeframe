@@ -94,6 +94,9 @@ class Gathered:
     # The calendar events the face's list was made from, as Home Assistant has
     # them, for the week layout (eink/extras.py).
     calendar: list[dict] = field(default_factory=list)
+    # Home Assistant's states as this was read from them, or None when it did
+    # not answer: an ESP32 screen's controls come from the same ones (#398).
+    raw: dict[str, Any] | None = None
 
 
 def _id_of(value: Any) -> str | None:
@@ -727,6 +730,7 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         return Gathered(face, Presence(), watched, changes)
     states = {s["entity_id"]: s for s in raw or [] if isinstance(s, dict) and "entity_id" in s}
 
+    as_read = states
     board_id = board_for(ctx, display)
     config = window_config(ctx, board_id)
     if config is None:
@@ -806,4 +810,4 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         problem=problem,
     )
     return Gathered(face, presence_from(ctx, states, config, display.room_id), watched,
-                    changes, teams, got_events)
+                    changes, teams, got_events, as_read)

@@ -44,7 +44,7 @@ import { coverAt, getMusicMode, onMusicMode, roomsIn } from '../core/music-mode.
 import { getMessages, onMessages } from '../core/messages.js';
 import { prefersReducedMotion } from '../core/motion.js';
 import { canOpenAppSettings } from '../core/app-bridge.js';
-import { capabilities, cornerOwner, haptic, knownCapabilities, openQuickAdd, setQuickButton, share } from '../core/native.js';
+import { appWhere, capabilities, cornerOwner, haptic, knownCapabilities, onAppWhere, openQuickAdd, setQuickButton, share } from '../core/native.js';
 import { onHaAway } from '../core/health.js';
 import { idsOf, snapshotFor } from './window-common.js';
 import { optimistic, stateWords } from './window-parts.js';
@@ -79,6 +79,8 @@ const ROOM_LIGHTS_MAX = 12;
 const QUEUE_MAX = 15;
 /** A pull this far down the top of a page refreshes it. */
 const PULL_PX = 72;
+/** Back in front after this long, where its person is (and who is home) is asked again. */
+const WHERE_AFTER_MS = 5 * 60_000;
 /** An edit is kept this long after the last change. */
 const SAVE_MS = 700;
 
@@ -140,6 +142,15 @@ export function installApp(w, doc = globalThis.document, given = {}) {
 
   let layout = given.layout;
   const info = { kid: Boolean(given.person?.kid), sections: given.sections ?? [], templates: given.templates ?? [], tabKinds: given.tab_kinds ?? Object.keys(TAB_LOOK), maxTabs: given.max_tabs ?? 5, preview: Boolean(given.preview) };
+  // Home or away (#400): the phone's own app first, then what the server
+  // answered (Home Assistant, or what this phone said last), then the board's.
+  let where = (info.preview ? null : appWhere(win) ?? given.where) ?? context;
+  // Who is home by their phones; this phone's own word is newer than the server's answer.
+  const withMine = (list) => (list ?? []).map((p) => (p.me && appWhere(win) ? { ...p, where: appWhere(win) } : p));
+  let house = withMine(given.house);
+  let unsure = given.unsure === true;
+  // They went somewhere themselves since the app came to the front: nothing moves under them.
+  let settled = false;
   const timers = [];
   const cleanups = [];
   const controller = createMusicModeController({ api: w.live.api, notify: (text) => w.showNote?.(text, 'warning') });
@@ -275,6 +286,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   }
 
   function push(spec) {
+    settled = true;
     remember();
     const screen = makeScreen({ ...spec, large: false });
     stacks.get(current).push(screen);
@@ -313,6 +325,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
 
   function selectTab(id, { fromTap = false } = {}) {
     if (!layout.tabs.some((tab) => tab.id === id)) return;
+    if (fromTap) settled = true;
     if (fromTap && id === current) {
       // The tab in front tapped again: back to its top, as an app does.
       const stack = stacks.get(current);
@@ -358,7 +371,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     stacks.clear();
     if (pagesHandle) { pagesHandle.end(); pagesHandle = null; }
     buildTabs();
-    const keep = layout.tabs.some((tab) => tab.id === current) ? current : firstTab(layout, context);
+    const keep = layout.tabs.some((tab) => tab.id === current) ? current : firstTab(layout, where);
     current = null;
     selectTab(keep);
   }
@@ -728,8 +741,14 @@ export function installApp(w, doc = globalThis.document, given = {}) {
       const who = el('p', { class: 'hd-app__who' });
       const quiet = w.quietNode ? el('div', { class: 'hd-app__quiet', children: [w.quietNode] }) : null;
       screen.paints.push((states) => {
-        const people = (idsOf(config.people) ?? []).map((id) => ({ id, state: states?.[id]?.state }));
-        setText(who, whoIsHome(people, (p) => w.personName?.(p.id, states?.[p.id]) ?? p.id));
+        const people = [
+          ...(idsOf(config.people) ?? []).map((id) => ({ id, state: states?.[id]?.state })),
+          // Those whose own phone says it (#400), where Home Assistant doesn't.
+          ...house.map((p) => ({ name: p.name, state: p.where === 'home' ? 'home' : 'not_home' })),
+        ];
+        // Somebody isn't known to be home or away: who is out, never "Nobody's home".
+        const guess = unsure && !people.some((p) => p.state === 'home');
+        setText(who, guess ? house.map((p) => t('phone.out', { name: isolate(p.name) })).join(' · ') : whoIsHome(people, (p) => p.name ?? w.personName?.(p.id, states?.[p.id]) ?? p.id));
       });
       return el('section', { class: 'hd-app__status', children: [quiet, who].filter(Boolean) });
     },
@@ -1406,7 +1425,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     pull.classList.add('is-busy');
     const screen = top();
     briefOnce(true);
-    Promise.allSettled([controller.refresh(), ...(screen?.refresh ?? []).map((fn) => fn())]).then(() => {
+    Promise.allSettled([controller.refresh(), askWhere(), ...(screen?.refresh ?? []).map((fn) => fn())]).then(() => {
       pull.classList.remove('is-busy');
       if (screen) for (const paint of screen.paints) paint(w.live.states ?? {});
     });
@@ -1441,6 +1460,45 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     win.removeEventListener?.('resize', onTurn);
   });
 
+  /* --- home or away (#400): the tab for where they are, if they have not gone anywhere yet --- */
+  function follow(next) {
+    if (released || info.preview || (next !== 'home' && next !== 'away') || next === where) return;
+    where = next;
+    // A remount (a republish) starts from here, not from the boot's answer.
+    given.where = next;
+    house = house.map((p) => (p.me ? { ...p, where: next } : p));
+    given.house = house;
+    paintPhone(w.live.states ?? {});
+    if (settled || depth() > 0 || sheetOpen || scrollY() > 0) return;
+    selectTab(firstTab(layout, where));
+  }
+  async function askWhere() {
+    const got = info.preview ? null : await w.live.api?.appLayout?.();
+    if (!got || released) return;
+    house = withMine(got.house);
+    unsure = got.unsure === true;
+    Object.assign(given, { house, unsure });
+    follow(appWhere(win) ?? got.where);
+    paintPhone(w.live.states ?? {});
+  }
+  cleanups.push(onAppWhere((next) => {
+    follow(next);
+    // Just turned on: who is home is asked for once the server was told.
+    if (!info.preview && !house.some((p) => p.me)) timers.push(setTimeout(() => askWhere().catch(() => {}), 4000));
+  }, win));
+  let hiddenAt = 0;
+  const onVisible = () => {
+    if (doc.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      settled = false;
+    } else if (hiddenAt && Date.now() - hiddenAt > WHERE_AFTER_MS) {
+      hiddenAt = 0;
+      askWhere().catch(() => {});
+    }
+  };
+  doc?.addEventListener?.('visibilitychange', onVisible);
+  cleanups.push(() => doc?.removeEventListener?.('visibilitychange', onVisible));
+
   /* --- paint and release ---------------------------------------------------- */
   function paintPhone(states) {
     const screen = top();
@@ -1467,7 +1525,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   }
 
   buildTabs();
-  selectTab(firstTab(layout, context));
+  selectTab(firstTab(layout, where));
   Object.assign(w, { paintPhone, releasePhone, appLayout: () => layout });
 }
 

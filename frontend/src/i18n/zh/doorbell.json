@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "有人在{place}",
   "doorbell.ring.named": "{name}在{place}",
   "doorbell.ring.namedMany": "{names}在{place}",
+  "doorbell.theDoor": "门口",
   "doorbell.who.package": "有包裹在门口",
   "doorbell.test": "测试响铃",
   "doorbell.missed.none": "没有那一刻的画面",

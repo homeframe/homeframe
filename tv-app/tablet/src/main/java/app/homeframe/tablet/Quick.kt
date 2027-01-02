@@ -89,6 +89,7 @@ object Quick {
         TODO("pin_item", R.string.shortcut_add_item, R.drawable.ic_shortcut_list),
         MEAL("pin_meal", R.string.shortcut_add_meal, R.drawable.ic_shortcut_meal),
         MESSAGE("pin_message", R.string.shortcut_message, R.drawable.ic_shortcut_message),
+        PHOTO("pin_photo", R.string.photo_title, R.drawable.ic_shortcut_photo),
     }
 
     /** Work that outlives the sheet that started it (a send after the sheet closed). */
@@ -127,6 +128,7 @@ object Quick {
     /** The intent a launcher shortcut opens: Quick add on a kind, or the message sheet. */
     fun intentFor(ctx: Context, pin: Pin): Intent = when (pin) {
         Pin.MESSAGE -> Intent(ctx, MessageActivity::class.java).setAction(MessageActivity.ACTION)
+        Pin.PHOTO -> Intent(ctx, SendPhotoActivity::class.java).setAction(Intent.ACTION_VIEW)
         else -> Intent(ctx, QuickAddActivity::class.java).setAction("app.homeframe.tablet.QUICK_ADD")
             .putExtra(EXTRA_KIND, when (pin) {
                 Pin.EVENT -> QuickKind.EVENT.wire
@@ -493,6 +495,14 @@ abstract class SheetActivity : Activity() {
         return first
     }
 
+    /** What a photo sent to the screens came to: how many show it, and where it is night. */
+    protected fun sentWords(sent: PhotoSent): String {
+        val held = if (sent.held.isEmpty()) "" else getString(R.string.share_held, sent.held.joinToString(", "))
+        val shown = if (sent.shown > 0) resources.getQuantityString(R.plurals.photo_on, sent.shown, sent.shown)
+            else if (held.isEmpty()) getString(R.string.photo_none) else ""
+        return listOf(shown, held).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+
     /** A picture's bytes as a bitmap about [want] pixels on its shorter side: small, and light on memory. */
     protected fun smallBitmap(bytes: ByteArray, want: Int): android.graphics.Bitmap? = runCatching {
         val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -572,7 +582,7 @@ class QuickAddActivity : SheetActivity() {
         }
         if (allowed.isEmpty()) {
             sheet.addView(line(getString(R.string.quick_nothing_allowed), 16f, ink))
-            showPhotoButton()?.let { sheet.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) }) }
+            photoButtons()
             sheet.addView(row(quiet(getString(R.string.quick_cancel)) { finish() }), LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = dp(16) })
             return
         }
@@ -619,19 +629,22 @@ class QuickAddActivity : SheetActivity() {
             LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(12) })
         paintDetails()
 
-        showPhotoButton()?.let { sheet.addView(it, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(8) }) }
+        photoButtons()
         add = primary(getString(R.string.quick_add)) { submit() }
         val buttons = row(quiet(getString(R.string.quick_cancel)) { finish() }, add)
         sheet.addView(buttons, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { gravity = Gravity.END; topMargin = dp(16) })
         field.requestFocus()
     }
 
-    /** "Show a photo on a screen" (#122): to the library picker, where there is a screen to show it on. */
-    private fun showPhotoButton(): Button? {
-        if (Quick.choicesKnown() && choices.screens.isEmpty()) return null
-        return quiet(getString(R.string.pick_open)) {
-            startActivity(Intent(this, PickPhotoActivity::class.java))
-            finish()
+    /**
+     * Where there is a screen to show one on: "Send a photo" from this phone (#400), and
+     * "Show a photo on a screen", one the house already has (#122).
+     */
+    private fun photoButtons() {
+        if (Quick.choicesKnown() && choices.screens.isEmpty()) return
+        for ((words, sheetFor) in listOf(R.string.photo_title to SendPhotoActivity::class.java, R.string.pick_open to PickPhotoActivity::class.java)) {
+            sheet.addView(quiet(getString(words)) { startActivity(Intent(this, sheetFor)); finish() },
+                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(if (words == R.string.photo_title) 8 else 0) })
         }
     }
 
@@ -810,6 +823,8 @@ class ShareActivity : SheetActivity() {
     private var toScreen = false
     private var screen: String? = null
     private var long = false
+    /** The same for every try of this photo: a screen shows it once. */
+    private val clientId = Outbox.newId()
     private lateinit var note: EditText
     private lateinit var body: LinearLayout
     private lateinit var go: Button
@@ -953,7 +968,9 @@ class ShareActivity : SheetActivity() {
         go.isEnabled = !toScreen || choices.screens.isNotEmpty()
         if (!toScreen) return
         if (choices.screens.isEmpty()) { body.addView(line(getString(R.string.share_no_screens), 15f)); return }
-        screen = showChooser(body, choices.screens, screen, long, { screen = it }, { long = it })
+        // Everywhere, a room or one screen, as Send a photo offers them (#400).
+        val targets = choices.photoTargets(getString(R.string.photo_everywhere)) { getString(R.string.photo_room, it) }
+        screen = showChooser(body, targets, screen, long, { screen = it }, { long = it })
     }
 
     private fun thumb(f: File): android.graphics.Bitmap? = runCatching {
@@ -969,21 +986,25 @@ class ShareActivity : SheetActivity() {
         val app = applicationContext
         if (this.words.isNotEmpty()) { sendWords(app); return }
         val f = file ?: return
+        val target = screen
+        if (toScreen && target == null) return
         busy = true; go.isEnabled = false
         val words = note.text.toString().trim()
-        if (toScreen) {
-            val target = "screen:${screen.orEmpty()}"
+        if (toScreen && target != null) {
             scope.launch {
                 val seconds = if (long) choices.showLong else choices.showShort
-                val (status, answer) = Personal.client().share(f, mime, name, mapOf(
-                    "to" to "show", "target" to target, "seconds" to seconds.toString(), "note" to words))
+                // Only the picture goes to a screen, not where and when it was taken ([PhotoPrep]).
+                val ready = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                    PhotoPrep.jpeg(f)?.let { jpeg -> PhotoSource.file(app).apply { writeBytes(jpeg) } }
+                }
+                if (ready == null) { busy = false; go.isEnabled = true; say(getString(R.string.photo_unreadable)); return@launch }
+                val (status, answer) = try {
+                    Personal.client().share(ready, "image/jpeg", "photo.jpg", PhotoSent.fields(target, seconds, words, clientId))
+                } finally { ready.delete() }
                 when (OutboxPolicy.outcome(status)) {
                     Outcome.SENT -> {
                         f.delete()
-                        val held = (answer?.get("held") as? kotlinx.serialization.json.JsonArray).orEmpty()
-                            .mapNotNull { (it as? JsonPrimitive)?.content }
-                        Toast.makeText(app, if (held.isEmpty()) getString(R.string.share_shown)
-                            else getString(R.string.share_held, held.joinToString(", ")), Toast.LENGTH_LONG).show()
+                        Toast.makeText(app, sentWords(PhotoSent.from(answer)), Toast.LENGTH_LONG).show()
                         finish()
                     }
                     Outcome.DROP -> { busy = false; go.isEnabled = true; say(getString(R.string.share_failed, Outbox.detail(answer).orEmpty())) }
@@ -1434,6 +1455,9 @@ class HouseholdWidget : AppWidgetProvider() {
             v.setTextViewText(R.id.household_home, when {
                 !personal -> ctx.getString(R.string.widget_setup)
                 house == null -> ctx.getString(R.string.widget_setup)
+                // Somebody isn't known to be home or away (#400): no "Nobody's home".
+                house.home.isEmpty() && house.unsure -> if (house.away.isEmpty()) ctx.getString(R.string.household_unknown)
+                    else ctx.getString(R.string.household_out, house.away.joinToString(", "))
                 house.home.isEmpty() -> ctx.getString(R.string.household_nobody)
                 else -> ctx.getString(R.string.household_home, house.home.joinToString(", "))
             })

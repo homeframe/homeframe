@@ -173,6 +173,7 @@
   "admin.featureNeed.custom_links.home_assistant": "Pick a page from Home Assistant's sidebar instead of typing its address.",
   "admin.featureNeed.party_games.home_assistant": "Rooms and lights come from Home Assistant.",
   "admin.featureNeed.synology_albums.synology_photos": "Needs a Synology NAS with Synology Photos, and a DSM account that can see the photos.",
+  "admin.featureNeed.frame_tv_art.samsung_frame_tv": "Needs a Samsung Frame TV on the same network, and somebody to choose Allow on it once.",
   "admin.featureNeed.guest_staying.home_assistant": "The lights and the rooms they are in come from Home Assistant.",
   "admin.featureNeed.guest_staying.homeframe_integration": "Add the Homeframe integration to Home Assistant to use the switch in your own automations."
 }

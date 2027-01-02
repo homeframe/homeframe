@@ -171,5 +171,6 @@
   "admin.featureNeed.internet_time.home_assistant": "Routerns enheter och brytare kommer via Home Assistant.",
   "admin.featureNeed.internet_time.ha_companion_app": "Installera Home Assistant-appen på barnets telefon för förvarningen.",
   "admin.featureNeed.custom_links.home_assistant": "Välj en sida från Home Assistants sidopanel i stället för att skriva in dess adress.",
-  "admin.featureNeed.party_games.home_assistant": "Rum och lampor kommer från Home Assistant."
+  "admin.featureNeed.party_games.home_assistant": "Rum och lampor kommer från Home Assistant.",
+  "admin.featureNeed.frame_tv_art.samsung_frame_tv": "Behöver en Samsung Frame-tv i samma nätverk, och någon som väljer Tillåt på den en gång."
 }

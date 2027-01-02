@@ -55,7 +55,7 @@ from homeframe.models.panel import (
 )
 from homeframe.models.rotation import TRANSFORMS, Transform, page_rotation
 from homeframe.models.tiers import browser_flags_for, capabilities_for
-from homeframe.panels import personal
+from homeframe.panels import personal, phone_where
 from homeframe.provision.hardware import is_pc
 from homeframe.provision.updates import (
     Hardware,
@@ -1879,6 +1879,11 @@ async def agent_personal(
         # So a PIN kept behind Face ID goes when it is changed or removed (#400).
         out["own_pin"] = personal.own_pin(ctx, panel)
         out["next_event"] = await personal.next_event(ctx, panel)
+        # Whether this phone still says if its person is home (#400): a phone
+        # told `on: false` stops.
+        account = personal.owner(ctx, panel)
+        if account is not None:
+            out["where"] = await phone_where.status(ctx, panel, account)
         wanted = {w.strip() for w in widgets.split(",")[:5]}
         # The messages widget (#241): their latest, seen or not.
         if "messages" in wanted:
@@ -1926,6 +1931,7 @@ def agent_use(body: UseBody, request: Request, ctx: AppContext = Depends(get_con
         )
     if body.use != panel.use:
         updated = ctx.panels.update(panel.id, {"use": body.use})
+        phone_where.sweep(ctx)
         resolved = ctx.presence.resolve_for_panel(updated)
         if resolved:
             ctx.presence.note_shown(panel.id, resolved)
@@ -1999,6 +2005,67 @@ async def agent_personal_favorite(
     ctx.audit.record(actor=f"panel:{panel.id}", action="panel.favorite", target=body.entity_id,
                      detail={"action": body.action}, request=request)
     return {"ok": True, "favorite": item}
+
+
+class WhereBody(BaseModel):
+    """Home or away from the phone (#400). Anything else, a place above all, is refused."""
+
+    model_config = {"extra": "forbid"}
+    # Turn it on or off for this phone; absent: a report from a phone it is on for.
+    on: bool | None = None
+    state: Literal["home", "away"] | None = None
+
+
+async def _where_phone(
+    request: Request, ctx: AppContext, stopping: bool = False
+) -> tuple[Panel, Any]:
+    """The phone by its key and its person. Turning it off (`stopping`) always works."""
+    from homeframe.panels import quick
+
+    panel = await _personal_app(request, ctx)
+    account = personal.owner(ctx, panel)
+    if account is None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Choose whose app this is in the admin.")
+    if not stopping and quick._ended(quick._policies(ctx, panel)):  # noqa: SLF001
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Guest access has ended.")
+    return panel, account
+
+
+@router.get("/personal/where")
+async def agent_personal_where(
+    request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """Whether this phone says if its person is home, and whether Home Assistant
+    already does (`by`), for the app's own settings (panels/phone_where.py)."""
+    panel, account = await _where_phone(request, ctx)
+    return await phone_where.status(ctx, panel, account)
+
+
+@router.post("/personal/where")
+async def agent_personal_where_set(
+    body: WhereBody, request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """Turned on or off by its person on their own phone, or that phone's word:
+    home or away. The phone is known by its key alone, so there is no way to
+    name somebody else; turning it off deletes what is held."""
+    panel, account = await _where_phone(request, ctx, stopping=body.on is False)
+    if body.on is not False:
+        # Heard from, although it did not check in (iOS woke it for this alone).
+        panel = ctx.panels.record_personal_checkin(panel.id)
+    if body.on is False:
+        phone_where.turn_off(ctx, panel, account)
+    elif body.on:
+        try:
+            await phone_where.turn_on(ctx, panel, account)
+        except phone_where.Refused as exc:
+            raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    if body.on is not None:
+        # That it was turned on or off; never where they are or when that changed.
+        ctx.audit.record(actor=f"panel:{panel.id}", action="panel.where", target=panel.id,
+                         detail={"on": body.on}, request=request)
+    if body.state is not None and body.on is not False:
+        return await phone_where.report(ctx, panel, account, body.state)
+    return await phone_where.status(ctx, panel, account)
 
 
 class PushBody(BaseModel):

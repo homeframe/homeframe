@@ -56,7 +56,7 @@
     <string name="settings_room_confirm">Für einen Raum nutzen</string>
     <string name="settings_unreachable">Dein Homeframe-Server ist nicht erreichbar. Versuche es gleich noch einmal.</string>
     <string name="settings_shortcuts">Verknüpfungen für den Startbildschirm</string>
-    <string name="settings_shortcuts_detail">Lege Termin hinzufügen, Aufgabe hinzufügen, Zur Liste hinzufügen, Essen hinzufügen oder Nachricht senden als eigenes Symbol auf deinen Startbildschirm. Halte das App-Symbol gedrückt für dieselben Verknüpfungen.</string>
+    <string name="settings_shortcuts_detail">Lege Termin hinzufügen, Aufgabe hinzufügen, Zur Liste hinzufügen, Essen hinzufügen, Nachricht senden oder Foto senden als eigenes Symbol auf deinen Startbildschirm. Halte das App-Symbol gedrückt für die Verknüpfungen zum schnellen Hinzufügen.</string>
     <string name="settings_shortcuts_add">Verknüpfung hinzufügen</string>
     <string name="settings_shortcuts_pick">Zum Startbildschirm hinzufügen</string>
     <string name="settings_shortcuts_unsupported">Deine Startbildschirm-App unterstützt keine Verknüpfungen. Halte stattdessen das Homeframe-Symbol gedrückt für Schnell hinzufügen.</string>
@@ -425,4 +425,84 @@
     <!-- What a screen reader says for the share chooser's two groups of choices (#213) -->
     <string name="share_group_screen">Welcher Bildschirm</string>
     <string name="share_group_how_long">Wie lange er angezeigt wird</string>
+    <!-- Send a photo (#400, SendPhoto.kt): chosen or taken, then onto the screens -->
+    <string name="photo_title">Foto senden</string>
+    <string name="photo_choose">Foto auswählen</string>
+    <string name="photo_choose_another">Anderes Foto auswählen</string>
+    <string name="photo_take">Foto aufnehmen</string>
+    <string name="photo_camera_off">Um ein Foto aufzunehmen, erlaube Homeframe die Kamera in den Android-Einstellungen.</string>
+    <string name="photo_preview">Das Foto, das du sendest</string>
+    <string name="photo_unreadable">Dieses Foto ließ sich nicht lesen. Wähle ein anderes.</string>
+    <string name="photo_caption">Bildtext hinzufügen (optional)</string>
+    <string name="photo_everywhere">Überall</string>
+    <!-- A room's every screen, told apart from one screen named after the room -->
+    <string name="photo_room">%1$s, alle Bildschirme</string>
+    <string name="photo_night">Bildschirme in ihrer Nacht bleiben dunkel. Wähle einen einzeln aus, um es dort trotzdem zu zeigen.</string>
+    <string name="photo_finding">Bildschirme werden gesucht…</string>
+    <string name="photo_retry">Erneut versuchen</string>
+    <string name="photo_send">Senden</string>
+    <string name="photo_none">Gerade konnte es kein Bildschirm zeigen.</string>
+    <plurals name="photo_on">
+        <item quantity="one">Auf %1$d Bildschirm.</item>
+        <item quantity="other">Auf %1$d Bildschirmen.</item>
+    </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">Favoriten</string>
+    <string name="favorites_widget_description">Deine Favoriten aus Homeframe. Tippe auf einen, um ihn zu benutzen.</string>
+    <string name="favorites_widget_none">Hefte Favoriten in Homeframe an, dann erscheinen sie hier.</string>
+    <string name="favorites_title">Favoriten außerhalb der App</string>
+    <string name="favorites_detail">Hefte Favoriten in deinem Start-Tab an und benutze sie im Favoriten-Widget, über eine Schnelleinstellungs-Kachel oder ein Symbol auf dem Startbildschirm. Schlösser, Türen, das Garagentor und der Alarm bleiben in der App, ebenso alles, was eine PIN verlangt.</string>
+    <string name="favorites_none">Noch keine außerhalb der App nutzbar</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">Favoriten-Kachel %1$d</string>
+    <string name="favorite_tile_1">Favoriten-Kachel 1</string>
+    <string name="favorite_tile_2">Favoriten-Kachel 2</string>
+    <string name="favorite_tile_3">Favoriten-Kachel 3</string>
+    <string name="favorite_tile_is">Kachel %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Kachel %1$d: Favorit wählen</string>
+    <string name="favorite_tile_clear">Keiner</string>
+    <string name="favorite_pin">Favorit zum Startbildschirm hinzufügen</string>
+    <string name="favorite_gone">Das ist hier kein nutzbarer Favorit mehr.</string>
+    <string name="favorite_sending">Wird gesendet…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">%1$s gestartet</string>
+    <string name="favorite_run">Starten</string>
+    <string name="favorite_on">An</string>
+    <string name="favorite_off">Aus</string>
+    <string name="favorite_open">Offen</string>
+    <string name="favorite_closed">Geschlossen</string>
+    <string name="favorite_playing">Läuft</string>
+    <string name="favorite_paused">Spielt nicht</string>
+    <string name="favorite_unavailable">Antwortet nicht</string>
+    <!-- Their own PIN behind a fingerprint or face (#400, PinVault.kt) -->
+    <string name="pin_use">Fingerabdruck oder Gesicht verwenden</string>
+    <string name="pin_offer_title">Fingerabdruck oder Gesicht statt deiner PIN verwenden?</string>
+    <string name="pin_offer_detail">Deine PIN bleibt verschlossen auf diesem Gerät, und dein Homeframe-Server prüft sie weiterhin jedes Mal.</string>
+    <string name="pin_not_now">Nicht jetzt</string>
+    <!-- The title of Android's own fingerprint or face prompt -->
+    <string name="pin_prompt">Deine PIN in Homeframe verwenden</string>
+    <string name="pin_settings">Fingerabdruck oder Gesicht für deine PIN</string>
+    <string name="pin_stop">Fingerabdruck oder Gesicht nicht mehr verwenden</string>
+    <string name="pin_offer_again">Beim nächsten Mal wieder fragen</string>
+    <string name="pin_settings_how">Aus. Gib deine PIN ein, wenn die App danach fragt, dann bietet sie das an.</string>
+    <string name="pin_settings_detail">Nur für deine eigene PIN. Es schaltet sich ab, wenn du deine PIN änderst oder auf diesem Gerät einen Fingerabdruck oder ein Gesicht hinzufügst.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">Unterwegs: %1$s</string>
+    <string name="household_unknown">Nicht bekannt, wer zu Hause ist</string>
+    <string name="where_title">Zu Hause oder unterwegs</string>
+    <string name="where_short">Dein Zuhause kann wissen, ob du da bist, und die App kann mit dem Tab öffnen, den du für zu Hause oder unterwegs gewählt hast.</string>
+    <string name="where_turn_on">Meinem Zuhause sagen, ob ich da bin</string>
+    <string name="where_ask">Deinem Zuhause sagen, ob du da bist?</string>
+    <string name="where_how">Dieses Telefon erkennt es an deinem Heimnetzwerk und sagt deinem eigenen Homeframe-Server ein Wort: zu Hause oder unterwegs. Es liest und sendet nie, wo du bist, und nur das letzte Wort wird behalten.</string>
+    <string name="where_who">Die Menschen in deinem Haushalt sehen es in der Homeframe-App, Gäste nicht. Es entriegelt, öffnet oder schaltet nie etwas. Nur du kannst es einschalten, und beim Ausschalten wird es gelöscht.</string>
+    <string name="where_limits">Mit mobilen Daten zählt dieses Telefon als unterwegs, auch zu Hause. Solange ein VPN an ist, kann es das nicht erkennen.</string>
+    <string name="where_yes">Einschalten</string>
+    <string name="where_on_home">An. Dein Zuhause zeigt dich als zu Hause.</string>
+    <string name="where_on_away">An. Dein Zuhause zeigt dich als unterwegs.</string>
+    <string name="where_on_unknown">An. Dieses Telefon kann es noch nicht erkennen.</string>
+    <string name="where_no_public">Dein Zuhause hat keine Adresse für unterwegs, daher kann dieses Telefon nicht sagen, dass du gegangen bist. Nach etwa zwei Stunden wirst du nicht mehr als zu Hause angezeigt.</string>
+    <string name="where_turn_off">Ausschalten und löschen</string>
+    <string name="where_off_waiting">Aus. Dein Server löscht, was er hat, sobald dieses Telefon ihn wieder erreicht.</string>
+    <string name="where_ha">Home Assistant sagt schon, ob du zu Hause bist, also muss dieses Telefon es nicht tun.</string>
 </resources>

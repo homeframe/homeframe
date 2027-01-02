@@ -11,7 +11,7 @@ Same answers for both apps, except the one marked.
 | Violence, fear, sexuality, nudity, language, controlled substances, crude humor | **No** to every question |
 | Gambling: simulated or real | **No** |
 | Does the app allow users to interact or exchange content with other users? | TV: **No**. Tablet: **Yes** (the intercom: people in the same home talk between their own screens). Moderation is not applicable: there are no strangers, only the household's own screens. |
-| Does the app share the user's current physical location with other users? | **No** |
+| Does the app share the user's current physical location with other users? | **No** (an adult can choose to show their own household "home" or "away"; no location is read or shared) |
 | Does the app allow users to purchase digital goods? | **No** |
 | Does the app contain or show user-generated content not made by the user? | **No** (photos and cameras are the user's own) |
 | Is the app a web browser or search engine? | **No** (the tablet shows the user's own server's panel, not the web) |

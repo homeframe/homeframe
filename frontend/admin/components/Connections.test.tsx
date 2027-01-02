@@ -74,7 +74,7 @@ const section = (title: string) =>
 
 describe('Home Assistant', () => {
   it('signs in with Home Assistant by default, and comes back to say how it went', async () => {
-    mocked.startHaSignIn.mockResolvedValue({ authorize_url: 'http://ha.local:8123/auth/authorize?state=s' });
+    mocked.startHaSignIn.mockResolvedValue({ ok: true, authorize_url: 'http://ha.local:8123/auth/authorize?state=s' });
     const assign = vi.fn();
     vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign, search: '', hash: '', pathname: '/admin' } as Location);
     render(<HomeAssistant />);
@@ -83,6 +83,18 @@ describe('Home Assistant', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in with Home Assistant' }));
     await waitFor(() => expect(mocked.startHaSignIn).toHaveBeenCalledWith('http://ha.local:8123', 'settings'));
     await waitFor(() => expect(assign).toHaveBeenCalledWith('http://ha.local:8123/auth/authorize?state=s'));
+  });
+
+  it('an address nobody answers at is said here, and the browser stays', async () => {
+    mocked.startHaSignIn.mockResolvedValue({ ok: false, reason: 'unreachable' });
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign, search: '', hash: '', pathname: '/admin' } as Location);
+    render(<HomeAssistant />);
+    await waitFor(() => expect(mocked.getHaConnection).toHaveBeenCalled());
+    fireEvent.change(screen.getByLabelText(/Address/), { target: { value: 'homeassistant.lan' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with Home Assistant' }));
+    expect(await screen.findByText(/Could not reach Home Assistant at that address/)).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it('says a sign-in that came back refused, in words', async () => {

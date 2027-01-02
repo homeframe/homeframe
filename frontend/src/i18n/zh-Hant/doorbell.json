@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "有人在{place}",
   "doorbell.ring.named": "{name} 在{place}",
   "doorbell.ring.namedMany": "{names} 在{place}",
+  "doorbell.theDoor": "門口",
   "doorbell.who.package": "門口有包裹",
   "doorbell.test": "測試門鈴",
   "doorbell.missed.none": "當時沒有畫面",

@@ -41,7 +41,8 @@ person):
 - Up to 24 **favorites**, pinned at the top of the Favorites section. A lock or
   an alarm panel is never a favorite: those go through Doors and alarm and
   their PIN.
-- `first` is the tab the app opens on at home and while away.
+- `first` is the tab the app opens on at home and while away
+  ([Home and away](#home-and-away)).
 
 The layout says what the app shows and where. It grants nothing: every control
 on it goes through the same checks as anywhere else (docs/PERMISSIONS.md). A
@@ -98,11 +99,11 @@ back to the browser's own share).
 | `hello` | yes | yes | version, mode and capabilities |
 | `haptic` | yes | yes | a tap under the finger on a switch or a scene |
 | `share` | yes | yes | the system share sheet |
-| `photo` | yes | later | the photo picker, handed to the page |
-| `biometric` | yes | later | the person's own PIN, kept behind Face ID or Touch ID: `{action: "status" \| "unlock" \| "offer" \| "forget"}` |
+| `photo` | yes | yes | the photo picker, handed to the page |
+| `biometric` | yes | yes, where the device has a strong fingerprint or face reader | the person's own PIN, kept behind Face ID, Touch ID or Android's fingerprint or face: `{action: "status" \| "unlock" \| "offer" \| "forget"}` |
 | `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
 | `quickAdd` | yes | yes | open the app's quick add sheet |
-| `sendPhoto` | yes | later | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
+| `sendPhoto` | yes | yes | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
 
 ### The quick add corner
 
@@ -129,8 +130,8 @@ leaves is still as large as the + both apps draw.
 Only the server's own page, in the main frame, in a Personal app, is listened
 to; anything else is ignored, as the older `openSettings` message was.
 
-**Face ID never replaces the PIN check.** The app keeps the person's own PIN in
-the Keychain behind their face or finger and hands it to the page to send; the
+**A face or finger never replaces the PIN check.** The app keeps the person's own
+PIN locked behind it and hands it to the page to send; the
 server checks it exactly as if it were typed, with the same lockout. Nothing in
 the app or the page says "it was them" to anybody.
 
@@ -138,31 +139,130 @@ the app or the page says "it was them" to anybody.
   is this app's person's own: the result then carries `own_pin`, a mark of
   their PIN as it is now (`panels/personal.py`). Another adult's PIN typed on
   this phone gets no mark. Then the app itself asks, once.
-- **Where:** `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` with
+- **Where, on the iPhone:** `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` with
   `.biometryCurrentSet` (`Personal/PinVault.swift`): in no backup, on no other
   device, and gone when a face or finger is added or removed.
+- **Where, on Android:** sealed (AES-GCM) by a key made in Android's keystore
+  (`PinVault.kt`) that needs a strong (Class 3) fingerprint or face for every
+  single use, through the prompt's `CryptoObject`, and that Android throws away
+  when a fingerprint or face is added. Never a weaker face unlock, never the
+  device's own PIN or pattern. The sealed PIN is in the app's no-backup folder.
+  A device without a strong reader does not name `biometric` in its `hello`, so
+  the page never offers it.
 - **Let go of when** the mark in `GET /api/agent/personal` changes or goes (the
   PIN was changed or removed, or they are no adult of the house any more), the
   server says the PIN is wrong, the app is unpaired or becomes a room's
   screen, or they turn it off in the app's settings. Until the app has heard of
   a change, the old PIN is refused like any wrong one.
 
+## Home and away
+
+Who decides whether the app opens on the home tab or the away tab:
+
+1. **Home Assistant, when it knows.** If the person's `person.*` says home or
+   away (a zone such as School is away), that is the answer, and the phone is
+   not asked. Home Assistant's own app already reports them, so a second
+   reporter would only disagree with it: the server refuses it (409), and
+   deletes what a phone said before.
+2. **The person's own phone, if they turned it on** (app settings → **Home or
+   away**). This is for a house without Home Assistant, or a person it has no
+   tracker for.
+3. **Otherwise nobody.** The app opens as the board's own context says (an
+   away board opens as away), and as before for everyone else.
+
+**What the server holds** (`backend/homeframe/panels/phone_where.py`): for each
+person who turned it on, which phone, and the word `home` or `away`. No
+coordinates (the route refuses any other field), no time, no history; the
+activity log says that it was turned on or off, never where anybody is. It is in
+no backup. It is deleted when they turn it off, unpair, remove the account, or
+the phone becomes a room's screen or somebody else's. One phone per person: turn
+it on at a second one, and the first is told to stop.
+
+**Only from that phone.** `GET` and `POST /api/agent/personal/where` take the
+app's own key and nothing else: not an admin's session, not another person's
+phone. So nobody can turn it on for somebody else.
+
+**What it is used for:** the tab the app opens on, and who is home in the
+household widget and the app's status line, by name. A parent sees a kid's home
+or away like anyone's, and nothing more. A Guest is not told. **What it is never
+used for:** it is no Home Assistant entity; no rule, alert, board choice,
+permission or PIN check reads it. A phone that says "home" unlocks, opens and
+disarms nothing, and every PIN is asked for as before
+(`tests/integration/test_phone_where.py`).
+
+**When a phone goes quiet** its word stops counting: 12 hours after it was last
+heard from, or two hours in a house with no address away from home, where the
+phone could not have said that it left.
+
+**Nobody's home is never a guess.** While somebody of the house is not known to
+be home or away, the answers say `unsure`, and the app and the widget name who is
+out instead.
+
+### How the phone knows
+
+**The home network first, on both platforms, with no permission.** The app
+checks in with the server anyway. If the server's home address answered over
+Wi-Fi, and that address is one on a home network, they are home. If the house
+answered only at its public address, they are away: at once on mobile data, and
+on other Wi-Fi the second time in a row. With a VPN on, or with no answer at
+all, it can't tell and says nothing. Its weak spot is mobile data at home, which
+looks like away.
+
+**The iPhone's location, as two more steps**, each with its own button and
+iOS's own question:
+
+- **While Using the App:** "I'm at home now" remembers the place in the
+  phone's keychain, on this device only. Each time the app opens it asks iOS for
+  one fix, good to 100 meters. Within 150 meters is home, clearly more than 200
+  is away, anything between or too rough decides nothing.
+- **Always:** iOS watches one circle of 200 meters around home and starts the
+  app when they cross it. Everything above keeps working if they say no.
+
+**Android has the home-network version only.** Google Play asks for a
+declaration and a review for precise location, and a second one with a video
+for location in the background, and approximate location (about two kilometers)
+can't tell home from the next street. The app asks for no location on Android 12
+and later.
+
+### Background refresh and the battery
+
+Nothing wakes the phone more often than before. The home-network check rides on
+the check the apps already make for messages and widgets: on Android every 15
+minutes, on the iPhone when iOS grants a background refresh (asked for no
+sooner than 15 minutes, and iOS decides). When the word changes, the household
+widget is drawn again.
+
+What the platforms say about the cost, with no figure from either:
+
+- Apple: `requestLocation` stops location services once it has its fix, "letting
+  location hardware power down if not being used elsewhere", and region
+  monitoring "should always be considered before significant-change location
+  updates"
+  ([Energy Efficiency Guide](https://developer.apple.com/library/archive/documentation/Performance/Conceptual/EnergyGuide-iOS/LocationBestPractices.html)).
+  The system itself watches the circle, also while the app is not running
+  ([Region Monitoring](https://developer.apple.com/library/archive/documentation/UserExperience/Conceptual/LocationAwarenessPG/RegionMonitoring/RegionMonitoring.html)).
+- The cost has not been measured on a real phone.
+
+### The page
+
+The layout answer (`GET /api/app/layout`, and the layout handed over at boot)
+carries `where` and `house`. The apps also tell the board's page directly:
+`window.__homeframeWhere` and a `homeframe:where` event
+(`frontend/src/core/native.js` `appWhere`), so the right tab shows without
+another request. The page moves to it only while the person has not gone anywhere
+themselves since the app came to the front.
+
 ## Next: what only the apps can do
 
 Planned, in order:
 
-1. **A fingerprint for PIN actions on Android**: `biometric` above, as the iPhone
-   has it.
-2. **Actionable notifications**: "Garage left open: Close" from the lock
+1. **Actionable notifications**: "Garage left open: Close" from the lock
    screen, through the same checks as the app.
-3. **Live Activities**: a timer, the washer, or now playing on the lock screen
+2. **Live Activities**: a timer, the washer, or now playing on the lock screen
    and in the Dynamic Island.
-4. **Lock screen and Control Center controls, and widgets**: a favorite as a
+3. **Lock screen and Control Center controls, and widgets**: a favorite as a
    control; "Add as widget" from a row.
-5. **App Intents, Siri and Shortcuts**: "Movie night" or "Lock up" by voice
+4. **App Intents, Siri and Shortcuts**: "Movie night" or "Lock up" by voice
    or in a Shortcut.
-6. **Home and away by the phone's own location**: a geofence that tells the
-   server, instead of waiting on Home Assistant's companion app.
-7. **Background refresh**: the app opens on fresh states.
 
 Each needs a build and signing on a Mac (iPhone) or a release build (Android).

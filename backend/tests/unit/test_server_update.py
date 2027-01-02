@@ -309,3 +309,40 @@ def test_set_owner_fills_only_the_repository(
     spec.loader.exec_module(module)
     assert module.REPOSITORY == f"{owner}/homeframe"
     assert module.repository() == f"{owner}/homeframe"
+
+
+def _moved(location: str, seen: list[str]) -> httpx.MockTransport:
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(str(request.url))
+        if request.url.path.startswith("/repositories/"):
+            return httpx.Response(200, json={"tag_name": "v9.1.0", "body": "- new"})
+        return httpx.Response(301, headers={"location": location})
+
+    return httpx.MockTransport(answer)
+
+
+@pytest.mark.parametrize("location", [
+    "https://api.github.com/repositories/7/releases/latest", "/repositories/7/releases/latest"])
+def test_a_repository_that_moved_is_followed_on_githubs_api(location: str) -> None:
+    seen: list[str] = []
+    found = asyncio.run(su.fetch_latest("a/b", transport=_moved(location, seen)))
+    assert found["version"] == "9.1.0"
+    assert seen[-1] == "https://api.github.com/repositories/7/releases/latest"
+
+
+@pytest.mark.parametrize("location", [
+    "https://example.com/repositories/7/releases/latest",
+    "http://api.github.com/repositories/7/releases/latest",
+    "https://api.github.com:8443/repositories/7/releases/latest"])
+def test_an_update_check_never_leaves_githubs_api(location: str) -> None:
+    seen: list[str] = []
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(su.fetch_latest("a/b", transport=_moved(location, seen)))
+    assert len(seen) == 1
+
+
+def test_an_update_check_sent_round_in_circles_ends() -> None:
+    seen: list[str] = []
+    with pytest.raises(httpx.HTTPStatusError):
+        asyncio.run(su.fetch_latest("a/b", transport=_moved("/repos/a/b/releases/latest", seen)))
+    assert len(seen) == su.MOVES_MAX + 1

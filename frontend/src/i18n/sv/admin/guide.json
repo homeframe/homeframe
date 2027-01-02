@@ -1,7 +1,7 @@
 {
   "admin.guide.step.have": "Vad har du?",
   "admin.guide.screen.add": "Lägg till en skärm",
-  "admin.guide.welcome.ha": "det mesta som skärmarna visar kommer från den. Har du ingen Home Assistant? Säg det i det steget.",
+  "admin.guide.welcome.ha": "det mesta som skärmarna visar kommer från den. Har du ingen Home Assistant? Säg det i det steget och fortsätt utan.",
   "admin.guide.rooms.none.title": "Home Assistant har inga områden än",
   "admin.guide.rooms.none.why": "Områden är hur en skärm vet att den är ”den i köket”. Lägg till dem i Home Assistant (Inställningar → Områden, etiketter och zoner) och kom sedan tillbaka. Du kan hoppa över det här för nu.",
   "admin.guide.rooms.none.action": "Så här lägger du till områden",
@@ -59,6 +59,7 @@
   "admin.guide.loading": "Läser in installationen…",
   "admin.guide.title": "Guidad installation",
   "admin.guide.steps": "Installationssteg",
+  "admin.guide.steps.all": "Visa alla steg",
   "admin.guide.stepDone": "(klart)",
   "admin.guide.back": "Tillbaka",
   "admin.guide.skip": "Hoppa över",
@@ -165,5 +166,8 @@
   "admin.guide.more.people": "Vem är vem, och inloggningar till familjens telefoner.",
   "admin.guide.more.have": "Kameror, musik, foton, recept: säg vad du har.",
   "admin.guide.more.sources": "Dina kalendrar och vädret för din stad.",
-  "admin.guide.more.pictures": "Dina egna foton, för när skärmarna vilar."
+  "admin.guide.more.pictures": "Dina egna foton, för när skärmarna vilar.",
+  "admin.guide.screen.another": "Lägg till en skärm till",
+  "admin.guide.screen.opening": "Öppnar tavlan…",
+  "admin.guide.done.ideaSolo": "En idé för nästa steg: visa dina kalendrar och vädret för din stad på den."
 }

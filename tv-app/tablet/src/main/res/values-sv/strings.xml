@@ -56,7 +56,7 @@
     <string name="settings_room_confirm">Använd för ett rum</string>
     <string name="settings_unreachable">Kan inte nå din Homeframe-server. Försök igen om en stund.</string>
     <string name="settings_shortcuts">Genvägar på startskärmen</string>
-    <string name="settings_shortcuts_detail">Lägg Lägg till händelse, Lägg till uppgift, Lägg till i lista, Lägg till måltid eller Skicka ett meddelande på startskärmen som en egen ikon. Tryck länge på appikonen för samma genvägar.</string>
+    <string name="settings_shortcuts_detail">Lägg Lägg till händelse, Lägg till uppgift, Lägg till i lista, Lägg till måltid, Skicka ett meddelande eller Skicka ett foto på startskärmen som en egen ikon. Tryck länge på appikonen för genvägarna till Snabbtillägg.</string>
     <string name="settings_shortcuts_add">Lägg till en genväg</string>
     <string name="settings_shortcuts_pick">Lägg till på startskärmen</string>
     <string name="settings_shortcuts_unsupported">Din startskärmsapp tar inte genvägar. Tryck länge på Homeframe-ikonen för Snabbtillägg i stället.</string>
@@ -425,4 +425,84 @@
     <!-- What a screen reader says for the share chooser's two groups of choices (#213) -->
     <string name="share_group_screen">Vilken skärm</string>
     <string name="share_group_how_long">Hur länge den visas</string>
+    <!-- Send a photo (#400, SendPhoto.kt): chosen or taken, then onto the screens -->
+    <string name="photo_title">Skicka ett foto</string>
+    <string name="photo_choose">Välj ett foto</string>
+    <string name="photo_choose_another">Välj ett annat foto</string>
+    <string name="photo_take">Ta ett foto</string>
+    <string name="photo_camera_off">Tillåt kameran för Homeframe i Androids inställningar för att ta ett foto.</string>
+    <string name="photo_preview">Fotot du skickar</string>
+    <string name="photo_unreadable">Det gick inte att läsa fotot. Välj ett annat.</string>
+    <string name="photo_caption">Lägg till en bildtext (valfritt)</string>
+    <string name="photo_everywhere">Överallt</string>
+    <!-- A room's every screen, told apart from one screen named after the room -->
+    <string name="photo_room">%1$s, alla skärmar</string>
+    <string name="photo_night">Skärmar som har natt förblir mörka. Välj en enskild skärm för att visa det där ändå.</string>
+    <string name="photo_finding">Letar efter skärmarna…</string>
+    <string name="photo_retry">Försök igen</string>
+    <string name="photo_send">Skicka</string>
+    <string name="photo_none">Ingen skärm kunde visa det just nu.</string>
+    <plurals name="photo_on">
+        <item quantity="one">På %1$d skärm.</item>
+        <item quantity="other">På %1$d skärmar.</item>
+    </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">Favoriter</string>
+    <string name="favorites_widget_description">Dina favoriter från Homeframe. Tryck på en för att använda den.</string>
+    <string name="favorites_widget_none">Fäst favoriter i Homeframe så visas de här.</string>
+    <string name="favorites_title">Favoriter utanför appen</string>
+    <string name="favorites_detail">Fäst favoriter på din Hem-flik och använd dem sedan från widgeten Favoriter, en ruta i snabbinställningar eller en ikon på startskärmen. Lås, dörrar, garaget och larmet stannar i appen, och det gör även allt som kräver en PIN-kod.</string>
+    <string name="favorites_none">Inga att använda utanför appen ännu</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">Favoritruta %1$d</string>
+    <string name="favorite_tile_1">Favoritruta 1</string>
+    <string name="favorite_tile_2">Favoritruta 2</string>
+    <string name="favorite_tile_3">Favoritruta 3</string>
+    <string name="favorite_tile_is">Ruta %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Ruta %1$d: välj en favorit</string>
+    <string name="favorite_tile_clear">Ingen</string>
+    <string name="favorite_pin">Lägg till en favorit på startskärmen</string>
+    <string name="favorite_gone">Det är inte längre en favorit som kan användas här.</string>
+    <string name="favorite_sending">Skickar…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">Körde %1$s</string>
+    <string name="favorite_run">Kör</string>
+    <string name="favorite_on">På</string>
+    <string name="favorite_off">Av</string>
+    <string name="favorite_open">Öppen</string>
+    <string name="favorite_closed">Stängd</string>
+    <string name="favorite_playing">Spelar</string>
+    <string name="favorite_paused">Spelar inte</string>
+    <string name="favorite_unavailable">Svarar inte</string>
+    <!-- Their own PIN behind a fingerprint or face (#400, PinVault.kt) -->
+    <string name="pin_use">Använd fingeravtryck eller ansikte</string>
+    <string name="pin_offer_title">Använda fingeravtryck eller ansikte i stället för din PIN-kod?</string>
+    <string name="pin_offer_detail">Din PIN-kod stannar låst på den här enheten, och din Homeframe-server kontrollerar den fortfarande varje gång.</string>
+    <string name="pin_not_now">Inte nu</string>
+    <!-- The title of Android's own fingerprint or face prompt -->
+    <string name="pin_prompt">Använd din PIN-kod i Homeframe</string>
+    <string name="pin_settings">Fingeravtryck eller ansikte för din PIN-kod</string>
+    <string name="pin_stop">Sluta använda fingeravtryck eller ansikte</string>
+    <string name="pin_offer_again">Fråga mig igen nästa gång</string>
+    <string name="pin_settings_how">Av. Skriv din PIN-kod när appen ber om den, så erbjuder den detta.</string>
+    <string name="pin_settings_detail">Bara för din egen PIN-kod. Det stängs av om du ändrar din PIN-kod eller lägger till ett fingeravtryck eller ansikte på den här enheten.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">Borta: %1$s</string>
+    <string name="household_unknown">Okänt vem som är hemma</string>
+    <string name="where_title">Hemma eller borta</string>
+    <string name="where_short">Ditt hem kan veta om du är hemma, och appen kan öppnas på den flik du valt för hemma eller borta.</string>
+    <string name="where_turn_on">Berätta för mitt hem om jag är hemma</string>
+    <string name="where_ask">Berätta för ditt hem om du är hemma?</string>
+    <string name="where_how">Den här telefonen känner av det via ditt hemnätverk och säger ett ord till din egen Homeframe-server: hemma eller borta. Den läser eller skickar aldrig var du är, och bara det senaste ordet sparas.</string>
+    <string name="where_who">De som bor hemma hos dig ser det i Homeframe-appen, men inte gäster. Det låser aldrig upp, öppnar eller stänger av något. Bara du kan slå på det, och när du stänger av raderas det.</string>
+    <string name="where_limits">Med mobildata räknas den här telefonen som borta, även hemma. När ett VPN är på kan den inte avgöra det.</string>
+    <string name="where_yes">Slå på</string>
+    <string name="where_on_home">På. Ditt hem visar dig som hemma.</string>
+    <string name="where_on_away">På. Ditt hem visar dig som borta.</string>
+    <string name="where_on_unknown">På. Den här telefonen kan inte avgöra det än.</string>
+    <string name="where_no_public">Ditt hem har ingen adress utifrån, så den här telefonen kan inte säga att du har gått. Du slutar visas som hemma ungefär två timmar senare.</string>
+    <string name="where_turn_off">Stäng av och radera</string>
+    <string name="where_off_waiting">Av. Din server raderar det den har nästa gång den här telefonen når den.</string>
+    <string name="where_ha">Home Assistant säger redan om du är hemma, så den här telefonen behöver inte göra det.</string>
 </resources>

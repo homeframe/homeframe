@@ -9,6 +9,7 @@ the identity function — the backward-compatibility clause.
 from __future__ import annotations
 
 import asyncio
+import threading
 from types import SimpleNamespace
 
 import pytest
@@ -454,6 +455,38 @@ async def test_a_person_change_moves_a_served_panel(dashboards, tmp_path) -> Non
 
     assert bus.reassigns_for("wall") == ["family-empty"]
     await engine.stop()
+
+
+def test_a_board_saved_while_the_watcher_decides_is_the_last_one_sent(
+    dashboards, tmp_path
+) -> None:
+    """#413's worse order: the watcher reads the old board, an admin's save (a
+    worker thread) sends the new one, and the watcher then sent the old."""
+    publish(dashboards, board("old"), board("new"))
+    engine, _states, bus, panels = resolver(dashboards, tmp_path, {})
+    panels.create("wall", "Wall", dashboard_id="old")
+    engine.note_shown("wall", "elsewhere")  # the watcher has a move to send
+    decide = engine.resolve_for_panel
+
+    def save() -> None:
+        before = engine.moves_sent("wall")
+        panels.update("wall", {"dashboard_id": "new"})
+        engine.send_own_board("wall", since=before)
+
+    saving = threading.Thread(target=save)
+
+    def decide_then_be_overtaken(panel):
+        answer = decide(panel)
+        if threading.current_thread() is not saving and not saving.ident:
+            saving.start()
+            saving.join(0.3)  # the save gets as far as it is let
+        return answer
+
+    engine.resolve_for_panel = decide_then_be_overtaken
+    engine.push()
+    saving.join(5)
+    assert not saving.is_alive()
+    assert bus.reassigns_for("wall") == ["old", "new"]
 
 
 @pytest.mark.asyncio

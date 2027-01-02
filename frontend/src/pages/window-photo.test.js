@@ -358,7 +358,7 @@ describe('showing a photo from the library (#122)', () => {
   });
 });
 
-describe('inside someone\'s own iPhone app (#400)', () => {
+describe('inside someone\'s own app (#400)', () => {
   afterEach(() => { _resetNative(); delete globalThis.HomeframeApp; });
 
   it('opens the app\'s own sheet, and a wall still has none', () => {
@@ -374,5 +374,19 @@ describe('inside someone\'s own iPhone app (#400)', () => {
       expect(sent.map((m) => m.cmd)).toEqual(['sendPhoto']);
       expect(w.openBuilt).not.toHaveBeenCalled();
     });
+  });
+
+  it('asks an Android app what it can do before the menu is opened', async () => {
+    const sent = [];
+    globalThis.HomeframeApp = { postMessage: (raw) => sent.push(JSON.parse(raw)) };
+    _resetNative();
+    const w = { live: { panelId: 'sams-phone', api: {} }, openBuilt: vi.fn() };
+    installPhoto(w);
+    await Promise.resolve();
+    expect(sent.map((m) => m.cmd)).toEqual(['hello']);
+    globalThis.HomeframeApp.onmessage({ data: JSON.stringify({ id: sent[0].id, ok: true, result: { capabilities: ['sendPhoto'] } }) });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(w.canSendPhoto()).toBe(true);
   });
 });

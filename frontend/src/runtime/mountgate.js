@@ -23,7 +23,7 @@ const MOUNT_GATE_SAFETY_MS = 2000;
  * it finally runs, so an older queued copy of the same remount has nothing to
  * add.
  */
-export function createMountGate(doc = document, { busy = () => false, maxBusyMs = 10 * 60 * 1000, recheckMs = 15_000, onFree = null } = {}) {
+export function createMountGate(doc = document, { busy = () => false, busyForWords = busy, maxBusyMs = 10 * 60 * 1000, recheckMs = 15_000, onFree = null } = {}) {
   let held = false;
   let safety = null;
   let busyTimer = null;
@@ -51,6 +51,12 @@ export function createMountGate(doc = document, { busy = () => false, maxBusyMs 
     return Date.now() - busySince < maxBusyMs;
   };
 
+  /* New words (the screen's language arriving, or changed) wait for less: not
+   * for a card the house raised, which the redrawn board raises again. A
+   * screen that reloaded with a message up drew both in English, and waited
+   * for somebody to close the message before it said another word (#332). */
+  const holds = (words) => inTask() && !(words && !busyForWords());
+
   const flush = () => {
     if (safety !== null) {
       clearTimeout(safety);
@@ -60,14 +66,21 @@ export function createMountGate(doc = document, { busy = () => false, maxBusyMs 
       clearTimeout(busyTimer);
       busyTimer = null;
     }
-    const fns = [...pending.values()];
+    const waiting = [...pending.values()];
     pending.clear();
-    for (const fn of fns) fn();
+    for (const { fn } of waiting) fn();
   };
 
   /** Run what waits, unless a finger or a task still holds it. */
   const tryFlush = () => {
     if (held || !pending.size) return;
+    // What need not wait goes first, by itself; the rest stays queued.
+    for (const [reason, { fn, words }] of [...pending]) {
+      if (!words || holds(true) || !inTask()) continue;
+      pending.delete(reason);
+      fn();
+    }
+    if (!pending.size) return;
     if (inTask()) {
       if (busyTimer === null) {
         // Looked at again every `recheckMs` as well: busy() can end by itself
@@ -102,12 +115,13 @@ export function createMountGate(doc = document, { busy = () => false, maxBusyMs 
   onFree?.(() => tryFlush());
 
   return {
-    run(reason, fn) {
-      if (!held && !inTask()) {
+    /** `words`: this remount draws the page's words again (see `holds`). */
+    run(reason, fn, { words = false } = {}) {
+      if (!held && !holds(words)) {
         fn();
         return;
       }
-      pending.set(reason, fn);
+      pending.set(reason, { fn, words });
       if (!held) {
         tryFlush();
         return;

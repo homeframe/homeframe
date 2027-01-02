@@ -1,7 +1,7 @@
 {
   "admin.guide.step.have": "Was hast du?",
   "admin.guide.screen.add": "Bildschirm hinzufügen",
-  "admin.guide.welcome.ha": "das meiste, was die Bildschirme zeigen, kommt daher. Kein Home Assistant? Sag das in diesem Schritt.",
+  "admin.guide.welcome.ha": "das meiste, was die Bildschirme zeigen, kommt daher. Kein Home Assistant? Sag das in diesem Schritt, und mach ohne weiter.",
   "admin.guide.rooms.none.title": "Home Assistant hat noch keine Bereiche",
   "admin.guide.rooms.none.why": "Bereiche sind der Weg, wie ein Bildschirm weiß, dass er „der in der Küche“ ist. Lege sie in Home Assistant an (Einstellungen → Bereiche, Labels & Zonen) und komm dann zurück. Du kannst das vorerst überspringen.",
   "admin.guide.rooms.none.action": "So legst du Bereiche an",
@@ -59,6 +59,7 @@
   "admin.guide.loading": "Einrichtung wird geladen…",
   "admin.guide.title": "Geführte Einrichtung",
   "admin.guide.steps": "Einrichtungsschritte",
+  "admin.guide.steps.all": "Alle Schritte zeigen",
   "admin.guide.stepDone": "(erledigt)",
   "admin.guide.back": "Zurück",
   "admin.guide.skip": "Überspringen",
@@ -167,5 +168,8 @@
   "admin.guide.more.sources": "Deine Kalender und das Wetter für deinen Ort.",
   "admin.guide.more.pictures": "Deine eigenen Fotos, für wenn die Bildschirme ruhen.",
   "admin.guide.done.hosts": "{count, plural, one {Homeframe antwortet jetzt nur auf diesen Namen. Deine Bildschirme nutzen ihn:} other {Homeframe antwortet jetzt nur auf diese Namen. Deine Bildschirme nutzen sie:}}",
-  "admin.guide.done.hostsEdit": "Namen ändern"
+  "admin.guide.done.hostsEdit": "Namen ändern",
+  "admin.guide.screen.another": "Weiteren Bildschirm hinzufügen",
+  "admin.guide.screen.opening": "Das Board wird geöffnet…",
+  "admin.guide.done.ideaSolo": "Eine Idee für danach: Zeig darauf deine Kalender und das Wetter für deinen Ort."
 }

@@ -221,6 +221,7 @@ built from [docs/](docs/):
 | Get help with a dependency (Frigate, MQTT, Music Assistant…) | [docs/help/](docs/help/index.md) |
 | Go further: my own tiles, rules, the API and AI assistants | [docs/POWER-USERS.md](docs/POWER-USERS.md) |
 | Write a tile of my own | [docs/CUSTOM-TILES.md](docs/CUSTOM-TILES.md) |
+| Write a game for the family's phones | [docs/GAME-PACKAGES.md](docs/GAME-PACKAGES.md) |
 | Drive the screens from a script, a webhook or an assistant | [docs/AUTOMATION-API.md](docs/AUTOMATION-API.md) |
 
 ## Contributing

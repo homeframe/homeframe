@@ -20,6 +20,7 @@ import { gameSocket } from './io.js';
 import { VIEWS } from './catalog.js';
 import { ranked } from './screen.js';
 import { styles } from './sheet.js';
+import { gameName, packagedPhone } from './packaged.js';
 import * as hg from './parts.js';
 
 const KEY = 'hd.games.player';
@@ -73,6 +74,8 @@ export function createPlayPage({ search = '', storage = globalThis.localStorage,
   let askName = false;
 
   const root = hg.frame('main', { class: 'hd-games--phone', attrs: { 'data-surface': 'phone' } });
+
+  const packaged = packagedPhone({ send: (move) => conn?.send({ type: 'move', move }) });
 
   const keep = (value) => {
     kept = value;
@@ -157,7 +160,7 @@ export function createPlayPage({ search = '', storage = globalThis.localStorage,
   function lobby(session, you) {
     const parts = [
       hg.big('p', { text: t('games.phone.welcome', { name: you.name }) }),
-      hg.sub('p', { text: t(`games.${session.game}.name`) }),
+      hg.sub('p', { attrs: { dir: 'auto' }, text: gameName(session) }),
       hg.label('p', { text: t('games.players', { count: session.players.length }) }),
       el('ul', { class: 'hd-games__names', children: session.players.map((p) => el('li', { attrs: { dir: 'auto' }, text: p.name })) }),
     ];
@@ -188,12 +191,14 @@ export function createPlayPage({ search = '', storage = globalThis.localStorage,
   function draw() {
     const parts = [hg.heading('h1', { text: t('games.title') })];
     if (status === 'lost') parts.push(hg.status('p', { attrs: { role: 'status' }, text: t('games.lost') }));
+    if (!(state?.session?.package && state.session.phase === 'playing')) packaged.close();
     if (state && kept) {
       const { session, you, view } = state;
       if (session.phase === 'lobby') parts.push(...lobby(session, you));
       else if (session.phase === 'playing') {
         const module = VIEWS[session.game];
-        if (module) parts.push(module.phone(view, { session, send: (move) => conn?.send({ type: 'move', move }), speak }));
+        if (session.package) parts.push(...packaged.nodes(session, view));
+        else if (module) parts.push(module.phone(view, { session, send: (move) => conn?.send({ type: 'move', move }), speak }));
       } else parts.push(...results(session, you));
       parts.push(hg.btn('button', {
         class: ['is-quiet'], attrs: { type: 'button' }, text: t('games.phone.leave'),
@@ -221,7 +226,10 @@ export function createPlayPage({ search = '', storage = globalThis.localStorage,
       } else if (kept) connect();
       draw();
     },
-    destroy() { conn?.close(); },
+    destroy() {
+      packaged.close();
+      conn?.close();
+    },
     _state: () => ({ state, status, kept, secret, askName }),
   };
 }

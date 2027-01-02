@@ -5,6 +5,7 @@
   "admin.featureName.alerts": "Warnungen",
   "admin.featureName.photos": "Fotos und Ruhebildschirme",
   "admin.featureName.synology_albums": "Fotos aus Synology Photos",
+  "admin.featureName.frame_tv_art": "Fotos auf Samsung-Frame-Fernsehern",
   "admin.featureName.send_photo": "Foto an einen Bildschirm senden",
   "admin.featureName.notes": "Familiennotizen und Nachrichten",
   "admin.featureName.night_mode": "Bildschirme bei Nacht",
@@ -97,5 +98,6 @@
   "admin.featureName.twitch_live": "Twitch-Reihe „Jetzt live“ auf Fernsehern",
   "admin.featureName.game_mode": "Spielmodus und „Spielt gerade“",
   "admin.featureName.party_games": "Spiele",
+  "admin.featureName.game_packages": "Spiele von anderen",
   "admin.featureName.guest_staying": "Gast übernachtet"
 }

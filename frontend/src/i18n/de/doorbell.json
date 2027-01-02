@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "{place}: Jemand ist da",
   "doorbell.ring.named": "{place}: {name} ist da",
   "doorbell.ring.namedMany": "{place}: {names} sind da",
+  "doorbell.theDoor": "Haustür",
   "doorbell.who.package": "Ein Paket ist an der Tür",
   "doorbell.test": "Testklingeln",
   "doorbell.missed.none": "Kein Bild von diesem Moment",

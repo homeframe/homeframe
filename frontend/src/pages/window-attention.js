@@ -27,6 +27,9 @@ import { cameraSheet } from './window-camera-sheet.js';
 const PHOTO_WAIT_MS = 3000;
 
 /** The attention part of a window face: `w` is the face's shared state (pages/window.js). */
+/** An alert that raises the card by itself, once. */
+const interrupts = (a) => a.severity === 'critical' || a.kind === 'timer' || a.kind === 'doorbell';
+
 export function installAttention(w) {
   const { root } = w;
 
@@ -248,6 +251,10 @@ export function installAttention(w) {
       children,
     });
     const overlay = overlayFrame([card], () => { closeCard(); endPopup(); }, 'is-attention');
+    // A redrawn board raises this card again by itself (`alertList`, and the
+    // messages), so new words need not wait for it to close (core/activity.js).
+    // Not with a popup on it: that came once, and would be lost.
+    if (!w.alerts.some((a) => a.popup) && w.alerts.some((a) => a.message || interrupts(a))) overlay.dataset.hdReturns = '';
     // Its own layer: one card for another settles in place (is-swap, taken off
     // once settled); covered by something higher it is hidden and out of reach.
     const layer = createLayer(overlay, { kind: 'card', host: root, maxMs: 260 });
@@ -432,8 +439,7 @@ export function installAttention(w) {
     // critical alert without being one: the pasta needs you now, but it is not
     // a smoke alarm and should not look like one. So does the doorbell
     // (backend moments/doorbell.py): somebody is at the door now.
-    const fresh = w.alerts.find((a) => (a.severity === 'critical' || a.kind === 'timer' || a.kind === 'doorbell')
-      && !raised.has(alertId(a)));
+    const fresh = w.alerts.find((a) => interrupts(a) && !raised.has(alertId(a)));
     if (fresh) {
       raised.add(alertId(fresh));
       openAttention();

@@ -115,6 +115,11 @@ object Personal {
     /** Every address that is the server's (home and public), for the board's links. */
     fun servers(): List<String> = listOf(Prefs.serverUrl, Prefs.publicUrl).filter { it.isNotBlank() }
 
+    private var vault: PinVault? = null
+
+    /** Their own PIN behind their fingerprint or face (#400): one for the whole app. */
+    @Synchronized fun pinVault(ctx: Context): PinVault = vault ?: PinVault(KeystorePin(ctx)).also { vault = it }
+
     /** Open the personal app from an activity that is in front, and let that one go. */
     fun open(from: Activity) {
         from.startActivity(Intent(from, PersonalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -128,6 +133,9 @@ object Personal {
     fun becomePersonal(ctx: Context) {
         Prefs.init(ctx)
         Prefs.use = UsePolicy.PERSONAL
+        // Perhaps somebody else's now: a PIN kept before is not theirs.
+        pinVault(ctx).forget()
+        PhoneWhere.forget()
         ctx.stopService(Intent(ctx, AgentService::class.java))
         AlarmScheduler.clear(ctx)
         Lockdown.release(ctx)
@@ -145,6 +153,10 @@ object Personal {
         NextEventWidget.update(ctx)
         ChoresWidget.update(ctx)
         HouseholdWidget.update(ctx)
+        Favorites.clear(ctx)
+        pinVault(ctx).forget()
+        // The server deletes its half as the use changes.
+        PhoneWhere.forget()
     }
 
     /**
@@ -158,15 +170,19 @@ object Personal {
         var raw: kotlinx.serialization.json.JsonObject? = null
         var wall = false
         // The widgets on the home screen say what else to bring (#127).
-        val widgets = Quick.widgetsPlaced(ctx)
+        // The favorites always: the tiles, the shortcuts and Settings list them too (#400).
+        val widgets = Quick.widgetsPlaced(ctx) + "favorites"
+        val whereTurn = PhoneWhere.turn()
+        var answered: AgentClient? = null
         // At home first on an open or a network change, else the address that answered last.
-        for (base in ServerChoice.order(Prefs.serverUrl, Prefs.publicUrl, Prefs.activeUrl, recheckLan)) {
+        for (base in ServerChoice.order(Prefs.serverUrl, Prefs.publicUrl, Prefs.activeUrl, recheckLan || PhoneWhere.wantsHomeFirst(ctx))) {
             // The home address answers at once when it answers at all.
             val c = client(base, connectSeconds = if (base == Prefs.serverUrl.trimEnd('/')) 4 else 10)
             val answer = c.personal(widgets)
             if (answer != null) {
                 said = PersonalState.from(answer)
                 raw = answer
+                answered = c
                 Prefs.activeUrl = base
                 break
             }
@@ -181,13 +197,21 @@ object Personal {
             becomeRoom(ctx)
             return said
         }
+        // Their PIN was changed or removed on the server: the one kept here goes (#400).
+        pinVault(ctx).check(raw?.str("own_pin"))
         Prefs.personName = said.person.orEmpty()
         notify(ctx, said.messages)
         Prefs.nextEvent = said.nextEvent?.let {
             """{"title":${quote(it.title)},"start_ms":${it.startMs},"all_day":${it.allDay},"location":${quote(it.location)}}"""
         }.orEmpty()
         NextEventWidget.update(ctx)
-        raw?.let { Quick.fromPoll(ctx, it); InboxNotify.fromPoll(ctx, it) }
+        // Home or away, by which address answered (#400): the widget is asked for again when that changed.
+        answered?.let { c ->
+            if (PhoneWhere.afterPoll(ctx, c, Prefs.activeUrl, raw, whereTurn) && "household" in widgets) {
+                raw = c.personal(widgets) ?: raw
+            }
+        }
+        raw?.let { Quick.fromPoll(ctx, it); Favorites.take(ctx, it); InboxNotify.fromPoll(ctx, it) }
         return said
     }
 
@@ -400,7 +424,7 @@ class PersonalActivity : Activity() {
                 quick?.visibility = View.VISIBLE
             }
             override fun onPageFinished(view: WebView, url: String?) {
-                if (!failed) { backoff.reset(); waiting.visibility = View.GONE }
+                if (!failed) { backoff.reset(); waiting.visibility = View.GONE; tellWhere() }
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (request.isForMainFrame) { failed = true; retryLater() }
@@ -464,7 +488,7 @@ class PersonalActivity : Activity() {
         scope.launch {
             Personal.poll(this@PersonalActivity, recheckLan = true)
             if (Prefs.use == UsePolicy.ROOM) { toRoom(); return@launch }
-            if (web != null && Personal.currentUrl() != loadedFrom) load()
+            if (web != null && Personal.currentUrl() != loadedFrom) load() else tellWhere()
             // Quick add opens with what is current, and anything queued goes now (#127).
             launch(Dispatchers.IO) { runCatching { Quick.refreshChoices(applicationContext); Outbox.flush(applicationContext) } }
             if (Prefs.signInNeeded && web != null) {
@@ -476,6 +500,19 @@ class PersonalActivity : Activity() {
             }
         }
     }
+
+    /** The board's page opens on the tab for home or away (#400): only the server's own page is told. */
+    private fun tellWhere() {
+        val w = web ?: return
+        // Turned off since: the page forgets the word it was told.
+        val script = WherePolicy.script(Prefs.whereOn, Prefs.whereSaid) ?: if (whereTold) WherePolicy.SILENCE else return
+        if (AppBridge.maySettings(Prefs.use, w.url, Personal.servers())) {
+            whereTold = true
+            w.evaluateJavascript(script, null)
+        }
+    }
+
+    private var whereTold = false
 
     /** A network change (Wi-Fi at home, mobile data out) is a moment to look again. */
     private fun watchNetwork() {
@@ -501,6 +538,8 @@ class PersonalActivity : Activity() {
         watching = null
         super.onPause()
     }
+
+    override fun onStop() { pinDesk.close(); super.onStop() }
 
     override fun onDestroy() {
         scope.cancel()
@@ -538,14 +577,20 @@ class PersonalActivity : Activity() {
                 }
                 if (!AppBridge.mayAsk(Prefs.use, sourceOrigin.toString(), isMainFrame, Personal.servers())) return@addWebMessageListener
                 val ask = AppBridge.parse(text) ?: return@addWebMessageListener
-                runCatching { replies.postMessage(answerBridge(w, ask)) }
+                answerBridge(w, ask) { said -> runCatching { replies.postMessage(said) } }
             }
         }.onFailure { Log.w("Personal", "no board bridge: ${it.message}") }
     }
 
     /** What the board's page asked ([AppBridge.Request]): one answer per request. */
-    private fun answerBridge(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
-        "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello())
+    private fun answerBridge(w: WebView, ask: AppBridge.Request, say: (String) -> Unit) = when (ask.cmd) {
+        "photo" -> pickForPage(ask.id, say)
+        "biometric" -> pinDesk.answer(ask, say)
+        else -> say(answerNow(w, ask))
+    }
+
+    private fun answerNow(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
+        "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello(KeystorePin.possible(this)))
         "haptic" -> {
             val strong = ask.args["style"] == "medium" || ask.args["style"] == "heavy"
             w.performHapticFeedback(if (strong) HapticFeedbackConstants.CONTEXT_CLICK else HapticFeedbackConstants.KEYBOARD_TAP)
@@ -570,7 +615,36 @@ class PersonalActivity : Activity() {
         }
         "quickAdd" -> runCatching { startActivity(Intent(this, QuickAddActivity::class.java)) }
             .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
+        "sendPhoto" -> runCatching { startActivity(Intent(this, SendPhotoActivity::class.java)) }
+            .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
         else -> AppBridge.reply(ask.id, false, error = "unsupported")
+    }
+
+    private val pinDesk by lazy { PinDesk(this, Personal.pinVault(this)) }
+
+    /** The page's wait for a photo from the picker: its answer, once there is one. */
+    private var picking: ((ByteArray?) -> Unit)? = null
+
+    /** `photo`: one photo from Android's picker, made ready to send ([PhotoPrep]), for the page itself. */
+    private fun pickForPage(id: Int, say: (String) -> Unit) {
+        if (picking != null) { say(AppBridge.reply(id, false, error = "busy")); return }
+        picking = { jpeg ->
+            say(if (jpeg == null) AppBridge.reply(id, false, error = "nothing") else AppBridge.reply(id, true,
+                AppBridge.photo(android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP))))
+        }
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(PhotoSource.pick(), PICK) }.onFailure { picking?.invoke(null); picking = null }
+    }
+
+    @Deprecated("A plain Activity's results")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK) return
+        val answer = picking ?: return
+        picking = null
+        val uri = data?.data.takeIf { resultCode == RESULT_OK }
+        if (uri == null) { answer(null); return }
+        scope.launch { answer(withContext(Dispatchers.IO) { PhotoPrep.jpeg(contentResolver, uri) }) }
     }
 
     /** A screen for a room: the wall's activity, its agent and its lock take over. */
@@ -581,6 +655,7 @@ class PersonalActivity : Activity() {
 
     companion object {
         private const val ASK = 4712
+        private const val PICK = 4713
         val TEXT = Color.rgb(0xE8, 0xEA, 0xED)
         val SUB = Color.rgb(0x9A, 0xA0, 0xA6)
     }
@@ -626,6 +701,7 @@ class PersonalSettingsActivity : Activity() {
             render()
             // The app's own update (#111): the direct build's; the Play build's does nothing.
             SelfUpdate.resumed(this)
+            if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) scope.launch { if (PhoneWhere.ask()) refresh() }
         }
     }
 
@@ -703,6 +779,8 @@ class PersonalSettingsActivity : Activity() {
         box.addView(text(if (tile != null) getString(R.string.settings_tile_runs, tile) else getString(R.string.settings_tile_detail), 15f))
         if (Prefs.provisioned) box.addView(button(getString(if (tile != null) R.string.settings_tile_another else R.string.settings_tile_choose)) { chooseTile() })
 
+        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); whereSection(box); pinSection(box) }
+
         box.addView(heading(getString(R.string.settings_notifications)))
         box.addView(text(getString(if (Personal.mayNotify(this)) R.string.settings_notifications_on else R.string.settings_notifications_off), 15f))
         box.addView(button(getString(R.string.settings_notifications_open)) {
@@ -723,6 +801,15 @@ class PersonalSettingsActivity : Activity() {
     private fun say(t: String, ok: Boolean = true) {
         note.text = t
         note.setTextColor(if (ok) Color.rgb(0x81, 0xC9, 0x95) else Color.rgb(0xF2, 0x8B, 0x82))
+    }
+
+    /** Home or away from this phone, turned on or off here by its person (#400). */
+    internal fun whereTurn(on: Boolean) {
+        scope.launch {
+            if (on) PhoneWhere.turnOn(applicationContext)?.let { say(it.ifBlank { getString(R.string.settings_unreachable) }, ok = false) }
+            else PhoneWhere.turnOff()
+            refresh()
+        }
     }
 
     private fun confirmRoom() {
@@ -780,6 +867,7 @@ class PersonalSettingsActivity : Activity() {
             .setMessage(R.string.settings_unpair_message)
             .setPositiveButton(R.string.settings_unpair) { _, _ ->
                 PersonalJob.cancel(this)
+                PhoneWhere.unpaired()
                 Prefs.forgetPairing()
                 Prefs.use = ""
                 Prefs.tileEntity = ""; Prefs.tileName = ""
@@ -788,6 +876,8 @@ class PersonalSettingsActivity : Activity() {
                 NextEventWidget.update(this)
                 ChoresWidget.update(this)
                 HouseholdWidget.update(this)
+                Favorites.clear(this)
+                Personal.pinVault(this).apply { forget(); declined = false }
                 startActivity(Intent(this, KioskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
             }

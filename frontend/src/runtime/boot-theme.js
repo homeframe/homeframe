@@ -238,7 +238,7 @@ export function wireTheme(rt) {
         connection.dashboard, connection.profile, connection.states,
         renderer.pageId ?? pageId,
       );
-    });
+    }, { words: true });
   });
 
   // The screen's own language changed on its admin page (the `language`
@@ -254,7 +254,7 @@ export function wireTheme(rt) {
           connection.dashboard, connection.profile, connection.states,
           renderer.pageId ?? pageId,
         );
-      });
+      }, { words: true });
     },
   });
 

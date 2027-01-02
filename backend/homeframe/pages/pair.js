@@ -84,6 +84,9 @@ function wait() {
       clearInterval(ticking);
       codeEl.classList.add('done');
       say(t('pair_paired', 'Paired. Opening this screen’s board…'));
+      // Somebody is standing at it: its board stays up as after a touch,
+      // rather than resting at once (runtime/boot-saver.js).
+      try { sessionStorage.setItem('homeframe.justPaired', '1'); } catch (e) { /* no storage: it rests as usual */ }
       // A browser too old for the boards goes straight to the basic face.
       location.replace(tooOld ? '/basic' : (data.next || '/panel'));
     } else if (data.status === 'expired') {

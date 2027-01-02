@@ -241,17 +241,16 @@ class PanelConnection(HelloMixin, TemplateMixin, ServiceCallMixin):
             await self._ctx.states.release(self._entity_ids)
 
     def _resend_reassign(self) -> None:
-        panel = self._ctx.panels.get(self._panel_id) if self._panel_id else None
-        if panel is None or self._dashboard is None:
-            return
-        if self._ctx.presence.held_board(panel) == self._dashboard.id:
-            # A rule or the automation API sent it here, for a while: the page
-            # opening that board is the move arriving, not a stale page.
-            return
-        wanted = self._ctx.presence.resolve_for_panel(panel)
-        if wanted and wanted != self._dashboard.id:
-            self._ctx.presence.note_shown(panel.id, wanted)
-            self._ctx.directives.reassign(panel.id, wanted)
+        if self._panel_id and self._dashboard is not None:
+            self._ctx.presence.catch_up(self._panel_id, self._dashboard.id, self._told_board)
+
+    def _told_board(self) -> str | None:
+        """The board this page was last told to go to since it subscribed. Its
+        queue holds everything sent so far: nothing is flushed before hello."""
+        for directive in reversed(self._pending_directives):
+            if directive.get("type") == "reassign":
+                return directive.get("dashboard_id")
+        return None
 
     def _resend_alarms(self) -> None:
         from homeframe.alarms.service import alarms_of

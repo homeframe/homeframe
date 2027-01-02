@@ -42,6 +42,7 @@ files, calendar, contacts, web browsing.
 
 | Category → type | Required? | What it is |
 | --- | --- | --- |
+| Photos and videos → Photos | **Optional** | A photo the person chooses, takes or shares to show on their screens or put in the household inbox, only when they tap Send, only to the user's server. To a screen it goes without its location or time |
 | Photos and videos → Videos | **Optional** | The camera stream, only when the user turns it on, only to the address they set (their NVR or server), only in the mode they choose |
 | Audio → Voice or sound recordings | **Optional** | After the wake word, speech goes to the user's Home Assistant (voice assistant); intercom calls go to the user's server. The wake word itself is heard on the tablet. Mark **processed ephemerally: yes** for the voice assistant (streamed, not stored by the app) |
 | App activity → App interactions | Required | Touches (so the screen's idle timer agrees), screen on/off, which app is in front |
@@ -49,6 +50,7 @@ files, calendar, contacts, web browsing.
 | App info and performance → Diagnostics | Required | App version, battery level, temperature, charging, memory, a screenshot of the panel when the admin asks for one |
 | Device or other IDs | Required | The tablet's IP address; a made-up MAC address the voice assistant uses as its id in Home Assistant |
 | Personal info → Other info | Optional | Room occupancy counts (people and dogs) from the camera, when turned on; no images |
+| Personal info → Other info | Optional | "Home" or "away", one word to the user's own server, only after the person turns it on in the app. Worked out from the home network; the app reads no location |
 
 Not collected: location, financial info, health, messages, contacts, calendar
 (the panel shows the user's calendar from their server but the app sends none

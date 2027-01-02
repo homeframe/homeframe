@@ -779,6 +779,17 @@ dependencies:
       configured: {method: service_record, record: synology_photos}
       working: {method: server_check, check: synology_albums_read}
 
+  - id: samsung_frame_tv
+    name: Samsung Frame TV
+    kind: hardware
+    core: false
+    what_it_is: A Samsung TV that hangs like a picture and shows art while nobody is watching, in its Art Mode.
+    why_you_might_want_it: Your own photos on it instead of stock art, without the SmartThings app.
+    setup_link: help:samsung-frame-tv
+    help_article: samsung-frame-tv
+    detect:
+      configured: {method: service_record, record: art_tvs}
+
   - id: mealie
     name: Mealie
     kind: service
@@ -1204,6 +1215,26 @@ features:
         required: true
         user_explanation: Needs a Synology NAS with Synology Photos, and a DSM account that can see the photos.
         when_missing: Photos kept in Synology Photos do not show.
+
+  - id: frame_tv_art
+    name: Photos on Samsung Frame TVs
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: connecting a TV turns it on.
+    opt_in: true
+    maturity: beta
+    maturity_note: "Built against a pretend TV that follows what open-source projects have recorded from real ones; it has not yet run on a real Samsung Frame. Samsung does not document this, so a TV update can change it. Frames from 2021 to 2024 are the ones it is made for. If the TV lights up, leaves Art Mode or keeps old photos, remove it under Design → Pictures and tell us the model on GitHub."
+    standalone: full
+    summary: Your own photos in Art Mode on a Samsung Frame TV, one a day or every few hours, from the albums you choose. What is already on the TV stays, and the picture changes only while the TV is in Art Mode. Off until you connect a TV.
+    devices: [tv]
+    builds_on: [photos]
+    enable:
+      admin: "Design → Pictures → Samsung Frame TVs"
+    help_article: samsung-frame-tv
+    depends_on:
+      - id: samsung_frame_tv
+        required: true
+        user_explanation: Needs a Samsung Frame TV on the same network, and somebody to choose Allow on it once.
+        when_missing: The TV keeps showing its own art.
 
   - id: send_photo
     name: Send a photo to a screen
@@ -3075,6 +3106,23 @@ features:
         adds: Household trivia's questions about your rooms and lights.
         user_explanation: Rooms and lights come from Home Assistant.
         when_missing: Household trivia asks about chores, points and birthdays only.
+
+  - id: game_packages
+    name: Games people made
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: only a person, here.
+    # It runs code that did not come with Homeframe (docs/GAME-PACKAGES.md).
+    opt_in: true
+    maturity: beta
+    maturity_note: "Built and tested in a browser, with the sandbox checked there, and against stand-in phones; not yet played at a real party. A game runs on a screen that uses Chrome, Edge or Firefox, not in the tablet app or on a TV yet; any phone can join. If a game is stopped or shows something it should not, remove it and tell us on GitHub which game and which screen it was."
+    standalone: full
+    summary: Add games other people wrote to Games. Each one runs in a sandbox on the shared screen, with no internet, nothing of your house and not even the players' names, and it can never pay chore points or TV time. Off until you turn it on.
+    devices: [wall, phone, admin]
+    builds_on: [party_games]
+    enable:
+      admin: "Features → Games people made, then Household → Chores → Games people made"
+    help_article: game-packages
+    depends_on: []
 
   - id: ok_to_wake
     name: OK-to-wake clock

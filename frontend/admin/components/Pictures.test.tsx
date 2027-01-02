@@ -21,6 +21,7 @@ vi.mock('../tvhub', async (importOriginal) => {
 });
 // The shared-album link has its own form and tests.
 vi.mock('./standalone/LinkedAlbum', () => ({ LinkedAlbum: () => null }));
+vi.mock('./FrameTvs', () => ({ FrameTvs: () => null }));
 
 import { registerCatalog } from '../../src/core/i18n.js';
 import adminWords from '../../src/i18n/en/admin';

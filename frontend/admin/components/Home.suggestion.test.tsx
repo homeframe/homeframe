@@ -56,7 +56,7 @@ describe('Home, once a screen works', () => {
     home();
     await waitFor(() => expect(document.querySelectorAll('[data-suggestion]')).toHaveLength(1));
     expect(screen.getByRole('heading', { name: 'What do you want your home to do?' })).toBeTruthy();
-    expect(document.querySelector('[data-suggestion]')!.getAttribute('data-suggestion')).toBe('goal:door');
+    expect(document.querySelector('[data-suggestion]')!.getAttribute('data-suggestion')).toBe('goal:calendar');
     expect(screen.getByRole('link', { name: 'See everything' }).getAttribute('href')).toBe('#/features/goals');
   });
 
@@ -66,7 +66,7 @@ describe('Home, once a screen works', () => {
     expect(document.querySelector('[data-suggestion]')).toBeNull();
     unmount();
     home();
-    await waitFor(() => expect(document.querySelector('[data-suggestion]')?.getAttribute('data-suggestion')).toBe('goal:kids'));
+    await waitFor(() => expect(document.querySelector('[data-suggestion]')?.getAttribute('data-suggestion')).toBe('goal:door'));
   });
 
   it('stops suggesting for good with Stop suggesting', async () => {

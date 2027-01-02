@@ -28,6 +28,7 @@
   "admin.home.setup.skipped": "{count, plural, one {Ein optionaler Schritt} other {# optionale Schritte}} bei der Einrichtung übersprungen",
   "admin.home.setup.skippedDetail": "{steps}. Richte {count, plural, one {ihn} other {sie}} ein, wann immer du willst.",
   "admin.home.recommended.one": "{name} einschalten",
+  "admin.home.recommended.setUp": "{name} einrichten",
   "admin.home.readError": "Die Bildschirme konnten nicht gelesen werden: {error}. Neuer Versuch alle 30 Sekunden.",
   "admin.home.looking": "Das Haus wird angesehen…",
   "admin.home.allWorking": "Alles läuft",

@@ -21,13 +21,13 @@ task at a time, and **Look up** for what you come back to check.
 ## Do
 
 ### Run the household
-- [A house with many screens](many-screens.md) · [Who can do what, one person at a time](who-can-do-what.md) · [Chores the house knows about](chores.md) · [Chores made by sensors](sensor-chores.md) · [Allowance money](allowance-money.md) · [Game mode and playing now](game-mode.md) · [Internet time](internet-time.md) · [Games with phones as controllers](party-games.md) · [Trash day](trash-day.md) · [Pets](pets.md) · [Household records](household-records.md)
+- [A house with many screens](many-screens.md) · [Who can do what, one person at a time](who-can-do-what.md) · [Chores the house knows about](chores.md) · [Chores made by sensors](sensor-chores.md) · [Allowance money](allowance-money.md) · [Game mode and playing now](game-mode.md) · [Internet time](internet-time.md) · [Games with phones as controllers](party-games.md) · [Games people made](game-packages.md) · [Trash day](trash-day.md) · [Pets](pets.md) · [Household records](household-records.md)
 - [Alerts on phones](phone-notifications.md) · [MQTT broker](mqtt.md)
 
 ### Show the day: calendars, weather, lists
 - [Calendar links](calendar-links.md) · [Calendars by signing in](calendar-sign-in.md) · [Weather without Home Assistant](weather-open-meteo.md) · [Weather services](weather-providers.md)
 - [Weather](weather.md) · [Air quality, pollen and UV](air-quality.md) · [Calendars](calendars.md) · [Calendar on your phone](calendar-feed.md) · [Household inbox](household-inbox.md) · [Shopping and to-do lists](todo-lists.md) · [Travel time](travel-time.md) · [Your car](car.md) · [Sports scores](sports.md) · [Packages](packages.md)
-- Your own accounts: [Apple iCloud calendars](icloud-calendar.md) · [Nextcloud](nextcloud.md) · [Photos from Nextcloud](nextcloud-photos.md) · [Photos from Synology Photos](synology-photos.md) · [Photos from Google Photos](google-photos.md) · [iPhone photos (HEIC)](iphone-photos.md) · [CalDAV accounts](caldav.md) · [Todoist](todoist.md) · [Microsoft To Do](microsoft-to-do.md) · [Paperless-ngx](paperless.md)
+- Your own accounts: [Apple iCloud calendars](icloud-calendar.md) · [Nextcloud](nextcloud.md) · [Photos from Nextcloud](nextcloud-photos.md) · [Photos from Synology Photos](synology-photos.md) · [Photos on a Samsung Frame TV](samsung-frame-tv.md) · [Photos from Google Photos](google-photos.md) · [iPhone photos (HEIC)](iphone-photos.md) · [CalDAV accounts](caldav.md) · [Todoist](todoist.md) · [Microsoft To Do](microsoft-to-do.md) · [Paperless-ngx](paperless.md)
 
 ### Control the home
 - [Lights](lights.md) · [Blinds and garage](blinds-and-covers.md) · [Heating and cooling](thermostat.md) · [Heating schedule](heating-schedule.md) · [Robot vacuum](vacuum.md) · [Energy](energy.md) · [Energy on the screens](energy-on-screens.md) · [Tiles for any device](tiles-for-any-device.md) · [Guest Wi-Fi](guest-wifi.md) · [A guest staying over](guest-staying.md)
