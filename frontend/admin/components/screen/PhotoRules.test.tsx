@@ -42,7 +42,7 @@ import adminWords from '../../../src/i18n/en/admin';
 import { NO_RULES } from '../../api';
 import { RoomPhotosEditor } from '../RoomPhotos';
 import { FrameSection } from './FrameSettings';
-import { PhotosFromRow } from './PhotosFrom';
+import { PhotoOffsetRow, PhotosFromRow } from './PhotosFrom';
 import { ShowPhotoNow } from './ShowPhotoNow';
 
 registerCatalog('en', adminWords);
@@ -124,7 +124,46 @@ describe('whose photos a screen shows', () => {
   });
 });
 
+describe('how much later a screen changes its photos (#412)', () => {
+  it('is none until chosen, and saves the seconds', () => {
+    const onSave = vi.fn(async () => undefined);
+    render(<PhotoOffsetRow panel={HALL} rooms={[KITCHEN]} onSave={onSave} />);
+    const select = screen.getByRole('combobox', { name: 'Change its photos later by' }) as HTMLSelectElement;
+    expect(select.selectedOptions[0]!.textContent).toBe('No delay');
+    fireEvent.change(select, { target: { value: '10' } });
+    const [patch, said, before] = onSave.mock.calls[0] as unknown as [Partial<PanelInfo>, (next: PanelInfo) => string, Partial<PanelInfo>];
+    expect(patch).toEqual({ photo_offset_seconds: 10 });
+    expect(before).toEqual({ photo_offset_seconds: 0 });
+    expect(said({ ...HALL, photo_offset_seconds: 10 })).toBe('Hall changes its photos 10 seconds later now.');
+    expect(said({ ...HALL, photo_offset_seconds: 0 })).toBe('Hall changes its photos with no delay now.');
+  });
+
+  it('keeps a time the list does not have, and says when the room decides instead', () => {
+    const turns = { ...KITCHEN, id: 'hall', name: 'Hallway', spread_photos: true };
+    const { rerender } = render(<PhotoOffsetRow panel={{ ...HALL, photo_offset_seconds: 7 }} rooms={[turns]} onSave={vi.fn()} />);
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('7');
+    expect(screen.getByText(/the Frames in Hallway take turns/)).toBeTruthy();
+    // A wall that only rests on its photos is not one of the Frames.
+    rerender(<PhotoOffsetRow panel={{ ...HALL, frame: null }} rooms={[turns]} onSave={vi.fn()} />);
+    expect(screen.queryByText(/take turns/)).toBeNull();
+  });
+});
+
 describe('a room’s photos', () => {
+  it('spreads pictures across its Frames without touching its albums (#412)', async () => {
+    mocks.saveRoom.mockImplementation(async (_id: string, body: object) => ({ ...KITCHEN, ...body }));
+    render(<RoomPhotosEditor room={KITCHEN} onSaved={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    const box = screen.getByRole('checkbox', { name: 'Spread pictures across the room’s Frames' }) as HTMLInputElement;
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save the room’s photos' }));
+    await waitFor(() => expect(mocks.saveRoom).toHaveBeenCalledWith('kitchen', {
+      name: 'Kitchen', occupancy_sources: [], spread_photos: true,
+    }, 3));
+    expect(await screen.findByText('Saved. The Frames in Kitchen take turns now.')).toBeTruthy();
+  });
+
   it('says what the room shows, and saves albums and rules as a whole', async () => {
     mocks.saveRoom.mockImplementation(async (_id: string, body: { photos?: unknown }) => ({ ...BEDROOM, photos: body.photos }));
     const onSaved = vi.fn();

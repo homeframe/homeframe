@@ -24,6 +24,10 @@ Three layouts, picked by shape rather than by model: `wide` (7.5" 800x480,
 a portrait panel) and `strip` (2.9" 296x128 and other small panels: the date,
 the weather and the one thing worth knowing). Sizes inside a layout scale from
 its 800x480 design, and the body takes whatever height the panel has.
+
+That is the house's own face, `day`. The others a display can be given (the
+week, a big-type day, the family board, a photo: #398) are in eink/layouts.py,
+drawn with the parts here.
 """
 
 from __future__ import annotations
@@ -42,7 +46,14 @@ from PIL import Image, ImageDraw, ImageFont
 
 from homeframe.eink import text as script
 from homeframe.eink import words
-from homeframe.eink.dither import Dither, check_levels, dither, grey_values, quantize_nearest
+from homeframe.eink.dither import (
+    Dither,
+    check_levels,
+    dither,
+    floyd_steinberg,
+    grey_values,
+    quantize_nearest,
+)
 from homeframe.eink.face import Face, Weather, clock
 from homeframe.eink.style import DEFAULT as DEFAULT_STYLE
 from homeframe.eink.style import Style
@@ -273,12 +284,13 @@ class Canvas:
         self._mask.polygon(points, fill=255)
 
     def text(self, xy, text: str, f: ImageFont.FreeTypeFont, *, fill: int = BLACK,
-             anchor: str = "la", slant: float = 0.0) -> None:
+             anchor: str = "la", slant: float = 0.0, over: bool = False) -> None:
         """Glyphs into the coverage mask, the color into the ink where they fall.
 
         `slant` leans them right by that much of their height (0.2 reads as
         italic): the faces ship no italic, and a sheared upright is what a
-        panel this coarse would show of one anyway.
+        panel this coarse would show of one anyway. `over`: the text sits on
+        ink (white on a black bar), so its soft edges blend with that.
         """
         if not text:
             return
@@ -316,7 +328,7 @@ class Canvas:
             shift = lean // 2
             box = (box[0] - shift, box[1], box[2] - shift + lean, box[3])
         solid = glyphs.point(lambda v: 255 if v else 0)
-        self.ink.paste(fill, box[:2], mask=solid)
+        self.ink.paste(fill, box[:2], mask=glyphs if over else solid)
         # The mask keeps the brighter of what was there and the new glyphs.
         region = self.mask.crop(box)
         self.mask.paste(Image.composite(glyphs, region, glyphs), box[:2])
@@ -352,6 +364,13 @@ class Canvas:
             draw.text((round(pen - left), baseline - top), run.drawn, font=run.font, fill=255,
                       anchor="ls", **run.kwargs())
         return glyphs, (left, top)
+
+    def picture(self, grey: Image.Image, at: tuple[int, int]) -> None:
+        """A photo, its corner at `at` in the panel's own pixels: dithered here,
+        always by error diffusion (an ordered pattern eats a face), and laid
+        down as ink, so the art's dither never touches it."""
+        self.ink.paste(floyd_steinberg(grey, self.spec.levels), at)
+        self.mask.paste(255, (*at, at[0] + grey.width, at[1] + grey.height))
 
     # --- the panel's image -------------------------------------------------
 
@@ -951,8 +970,10 @@ def _strip(c: Canvas, face: Face) -> None:
 
 
 def render(face: Face, spec: Spec, theme: Style | None = None, *,
-           large_text: bool = False) -> Image.Image:
+           large_text: bool = False, layout: str = "day") -> Image.Image:
     """The face, drawn for `spec`'s panel: mode `1` on 1-bit, else `L`.
+
+    `layout`: which face (eink/layouts.py LAYOUTS); `day` is the house's own.
 
     `theme` is the display's theme as a panel wears it (eink/style.py
     `style_for`); none is the house's own face, unchanged."""
@@ -961,7 +982,12 @@ def render(face: Face, spec: Spec, theme: Style | None = None, *,
     scale = _TEXT.set(LARGE_TEXT if large_text else 1.0)
     try:
         c = Canvas(spec)
-        if spec.layout == "strip":
+        # A room with a guest in it: the usual face too is the day in big type.
+        if layout != "day" or face.guest:
+            from homeframe.eink import layouts  # it draws with this module's parts
+
+            layouts.draw(c, face, layout)
+        elif spec.layout == "strip":
             _strip(c, face)
         else:
             _wide(c, face, stacked=spec.layout == "tall")
@@ -973,7 +999,8 @@ def render(face: Face, spec: Spec, theme: Style | None = None, *,
 
 
 def render_paged(face: Face, spec: Spec, theme: Style | None = None, *,
-                 large_text: bool = False, page: int = 0) -> tuple[Image.Image, int]:
+                 large_text: bool = False, page: int = 0, layout: str = "day",
+                 ) -> tuple[Image.Image, int]:
     """The face with its house list a page at a time (eink/pages.py): page
     `page` of however many the list needs here, and that count. A list that
     fits, a strip (it shows one line) or a face with no room for the list is
@@ -981,7 +1008,12 @@ def render_paged(face: Face, spec: Spec, theme: Style | None = None, *,
 
     A board with named pages (#305, `face.named`) has a list per page, each
     under its own name, and each a page at a time when it is long: the pages
-    are its named pages' in turn, the first (home) first."""
+    are its named pages' in turn, the first (home) first.
+
+    A picked `layout` (eink/layouts.py) has no house list, so it is one page,
+    and so is the face for a guest."""
+    if layout != "day" or face.guest:
+        return render(face, spec, theme, large_text=large_text, layout=layout), 1
     named = [n for n in face.named if n.states] or face.named
     lists = [(n.name, n.states) for n in named] if named else [(None, face.states)]
     # How many lines fit, measured on the longest list: one drawn in full says

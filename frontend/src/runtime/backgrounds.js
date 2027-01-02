@@ -16,6 +16,7 @@
  */
 
 import { el, safeUrl } from '../core/dom.js';
+import { leadMs } from '../core/photo-pace.js';
 import { decodeWithin } from '../core/picture-bg.js';
 import { refreshGlass } from '../core/glass.js';
 import { isResting, onWake, restFace } from '../core/rest.js';
@@ -246,7 +247,7 @@ export class BackgroundHost {
     // A variant key rather than deep equality: repainting a camera background
     // every minute would tear down and restart a live stream for no reason.
     const key = active
-      ? `${active.kind}:${active.value}:${active.blur}:${active.dim}:${active.kind === 'album' ? albumRotateMs(active) : ''}`
+      ? `${active.kind}:${active.value}:${active.blur}:${active.dim}:${active.kind === 'album' ? `${albumRotateMs(active)}+${active.offset_seconds ?? 0}` : ''}`
       : 'none';
     if (key === this._appliedVariant) return;
     this._appliedVariant = key;
@@ -524,7 +525,13 @@ export class BackgroundHost {
     // The board's own pace, else the wall's screensaver's, else a quarter hour.
     const every = albumRotateMs(active);
     load();
-    const interval = every > 0 ? setInterval(show, every) : null;
+    // With the screen's start offset (#412) the first change waits that much
+    // more, and every one after it keeps the pace.
+    const lead = leadMs(active.offset_seconds, every);
+    let interval = null;
+    const turn = () => { interval = setInterval(show, every); };
+    const leading = lead > 0 ? setTimeout(turn, lead) : null;
+    if (every > 0 && !lead) turn();
     // A day's worth of rotation is enough; re-list so new photos arrive.
     const relist = setInterval(load, 6 * 60 * 60 * 1000);
     const offWake = onWake(() => {
@@ -532,6 +539,7 @@ export class BackgroundHost {
     });
     this._releaseStream = () => {
       stopped = true;
+      clearTimeout(leading);
       if (interval !== null) clearInterval(interval);
       clearInterval(relist);
       offWake();

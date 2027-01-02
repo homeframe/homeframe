@@ -21,6 +21,7 @@ are its callers.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -325,6 +326,49 @@ def photo_source(ctx: Any, panel: Any) -> tuple[list[str], int]:
         return albums, int(profile.interval_seconds)
     seconds = getattr(settings, "interval_seconds", None) or profile.interval_seconds
     return albums, int(seconds)
+
+
+# --- taking turns in a room (#412) ---------------------------------------------
+
+
+def frames_in(ctx: Any, room_id: str) -> list[Any]:
+    """A room's Frames by name, the order they take turns in."""
+    return sorted((p for p in ctx.panels.list() if p.room_id == room_id and is_frame(p)),
+                  key=lambda p: (str(p.name or "").casefold(), p.id))
+
+
+def turn_of(ctx: Any, panel: Any) -> tuple[int, list[Any]] | None:
+    """(this Frame's place, the Frames it takes turns with) where its room
+    spreads its photos (`Room.spread_photos`); None for everything else, and
+    for a Frame alone in its room."""
+    if panel is None or not is_frame(panel) or not panel.room_id:
+        return None
+    room = ctx.panels.get_room(panel.room_id)
+    if room is None or not room.spread_photos:
+        return None
+    group = frames_in(ctx, panel.room_id)
+    if len(group) < 2:
+        return None
+    return [p.id for p in group].index(panel.id), group
+
+
+async def turn_share(ctx: Any, place: int, group: list[Any], day: int) -> set[str]:
+    """The refs that are this Frame's today: every photo of every Frame in the
+    group dealt out one each in a fixed order, so no photo is in two shares
+    whatever each screen is doing, and dealt one place on each day, so every
+    Frame comes to show them all. Empty when there are too few to deal (fewer
+    than two each): a Frame on one photo all day would never change."""
+    from homeframe.pictures import library
+
+    plans = {(plan.albums, plan.options.videos)
+             for plan in (photo_plan(ctx, panel) for panel in group)}
+    pool: set[str] = set()
+    for albums, videos in plans:
+        pool.update(await library.album_items(list(albums), videos=videos))
+    if len(pool) < 2 * len(group):
+        return set()
+    dealt = sorted(pool, key=lambda ref: hashlib.sha256(ref.encode()).hexdigest())
+    return {ref for at, ref in enumerate(dealt) if (at + day) % len(group) == place}
 
 
 def caption_choice(ctx: Any, panel: Any) -> tuple[bool, bool]:

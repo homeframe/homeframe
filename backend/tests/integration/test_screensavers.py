@@ -53,6 +53,10 @@ def test_a_window_board_draws_the_walls_screensaver_photos():
         out["background"]["value"] == "family,trips" and out["background"]["interval_seconds"] == 60
     )
     assert board["background"]["value"] == "old"  # the stored board is untouched
+    # The wall's own start offset (#412) rides along only when it has one.
+    assert "offset_seconds" not in out["background"]
+    late = board_for_wall(board, Screensaver(id="a", name="A"), offset=12)
+    assert late["background"]["offset_seconds"] == 12
     colour = {"id": "c", "background": {"kind": "color", "value": "#000"}}
     assert board_for_wall(colour, Screensaver(id="a", name="A", albums=["family"])) == colour
     empty = board_for_wall(board, Screensaver(id="a", name="A"))

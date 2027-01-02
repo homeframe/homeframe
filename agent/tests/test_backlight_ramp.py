@@ -285,7 +285,10 @@ def test_writes_that_keep_failing_under_a_walk_end_as_they_always_did(sysfs: Pat
 def test_a_step_the_driver_sits_on_ends_the_walk(sysfs: Path) -> None:
     device = make_backlight_sysfs(sysfs)
     writer = Recorder()
-    controller = _controller(sysfs, writer, write_deadline=0.05)
+    # Long enough that only the held write can outlast it. At 0.05 s a slow
+    # machine's first step did too: that ended the walk, the write held below
+    # was the wanted level itself, and no third write was left to count.
+    controller = _controller(sysfs, writer, write_deadline=1.0)
     try:
         controller.set_brightness(100)
         writer.forget()
@@ -294,9 +297,10 @@ def test_a_step_the_driver_sits_on_ends_the_walk(sysfs: Path) -> None:
         assert writer.entered.wait(5)
         _walked(controller)
         # The walk gave up while the driver still held its second step.
-        assert len(writer.levels()) == 2
-        writer.release.set()
         wanted = raw_brightness(255, 40)
+        assert len(writer.levels()) == 2 and writer.levels()[-1] != wanted
+        writer.release.set()
+        assert _until(lambda: len(writer.levels()) >= 3)
         assert _until(lambda: (device / "brightness").read_text().strip() == str(wanted))
         time.sleep(0.1)
         # The step that came back, then the wanted level: one write, no walk.

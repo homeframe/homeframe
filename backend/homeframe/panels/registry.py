@@ -596,6 +596,14 @@ def update(
     if "photos_from" in patch or "room_id" in patch:
         # Its photos are somebody else's now (#122): a Frame fetches them again.
         ctx.directives.send(panel_id, {"type": "frame", "action": "photos"})
+    elif ("photo_offset_seconds" in patch
+          and updated.photo_offset_seconds != panel.photo_offset_seconds):
+        # Counted from a load (#412): a Frame starts its photos again; another
+        # screen loads again, as its board carries the offset.
+        if getattr(updated, "frame", None) is not None:
+            ctx.directives.send(panel_id, {"type": "frame", "action": "photos"})
+        else:
+            ctx.directives.reload(panel_id, by="person")
     if "screensaver_id" in patch or "screen" in patch:
         # The profile owns the idle fields: an assignment (or a screen edit
         # that touched them) is re-applied from it.

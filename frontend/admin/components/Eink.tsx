@@ -26,6 +26,7 @@ import {
   previewUrl,
   type EinkDisplay,
   type EinkKeyed,
+  type EinkLayout,
   type EinkListing,
   type EinkModelId,
   type EinkReaderKeyed,
@@ -179,9 +180,26 @@ function AddEsphome({ listing, rooms, boards, onKeyed }: {
   );
 }
 
+/** "800 × 480", width first on a right-to-left page too. */
+const sizeText = (width: number, height: number) => `\u2066${width} × ${height}\u2069`;
+
+/** Which face a display shows, with what the picked one is for. */
+function LayoutField({ layouts, value, onChange }: { layouts: EinkLayout[]; value: EinkLayout; onChange: (layout: EinkLayout) => void }) {
+  return (
+    <Field label={t('admin.eink.layout.label')} hint={t(`admin.eink.layout.${value}.hint`)}>
+      <Select value={value} onChange={(event) => onChange(event.target.value as EinkLayout)}>
+        {layouts.map((layout) => (
+          <option key={layout} value={layout}>{t(`admin.eink.layout.${layout}`)}</option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
 function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: RoomInfo[]; boards: DashboardSummary[] }) {
   const [size, setSize] = useState('800x480');
   const [levels, setLevels] = useState(2);
+  const [layout, setLayout] = useState<EinkLayout>('day');
   const [room, setRoom] = useState('');
   const [board, setBoard] = useState('');
   const [sample, setSample] = useState(false);
@@ -194,7 +212,7 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
       <Field label={t('admin.eink.preview.size')}>
         <Select value={size} onChange={(event) => setSize(event.target.value)}>
           {listing.sizes.map((s) => (
-            <option key={`${s.width}x${s.height}`} value={`${s.width}x${s.height}`}>{s.width} × {s.height}</option>
+            <option key={`${s.width}x${s.height}`} value={`${s.width}x${s.height}`}>{sizeText(s.width, s.height)}</option>
           ))}
         </Select>
       </Field>
@@ -205,6 +223,7 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
           <option value="16">{t('admin.eink.preview.gray16')}</option>
         </Select>
       </Field>
+      {listing.layouts ? <LayoutField layouts={listing.layouts} value={layout} onChange={setLayout} /> : null}
       <RoomBoard rooms={rooms} boards={boards} room={room} board={board} onRoom={setRoom} onBoard={setBoard} />
       <div className="hda-field">
         <label className="hda-field__label" htmlFor="eink-preview-language">{t('admin.eink.preview.language.label')}</label>
@@ -217,7 +236,7 @@ function Preview({ listing, rooms, boards }: { listing: EinkListing; rooms: Room
       <img
         className="max-w-full border"
         alt={t('admin.eink.preview.alt', { width: String(width), height: String(height) })}
-        src={withBase(previewUrl({ width, height, levels, room_id: room || undefined, board_id: board || undefined, sample, locale: locale || undefined }, nonce))}
+        src={withBase(previewUrl({ width, height, levels, room_id: room || undefined, board_id: board || undefined, sample, locale: locale || undefined, layout: layout === 'day' ? undefined : layout }, nonce))}
       />
     </Section>
   );
@@ -263,10 +282,12 @@ export function pageWords(minutes: number): string {
 type Urgent = Pick<EinkRefresh, 'urgent_severity' | 'urgent_seconds' | 'urgent_per_alert' | 'urgent_per_day'>;
 
 /** A display's own settings: the notes along the bottom, and waking early for alerts. */
-function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: () => void }) {
+function DisplaySettings({ display, layouts, onSaved }: { display: EinkDisplay; layouts?: EinkLayout[]; onSaved: () => void }) {
   const [notes, setNotes] = useState(display.notes.join('\n'));
   const [override, setOverride] = useState(display.note_override ?? '');
   const [largeText, setLargeText] = useState(Boolean(display.large_text));
+  const [layout, setLayout] = useState<EinkLayout>(display.layout ?? 'day');
+  const [opened] = useState(() => Date.now());
   const floor = display.page_floor ?? PAGE_FLOOR;
   const [pageMinutes, setPageMinutes] = useState(pageStart(display.page_minutes ?? 30, floor));
   // Its board's named pages (#353): all of them in turn, or one alone.
@@ -299,6 +320,7 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
         note_override: override.trim(),
         locale: locale ?? '',
         large_text: largeText,
+        ...(layouts && display.layout ? { layout } : {}),
         page_minutes: pageMinutes,
         ...(boardPages.length > 1 ? { named_page: namedPage } : {}),
         refresh: {
@@ -316,7 +338,15 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
     }
   };
   return (
-    <div className="basis-full" role="group" aria-label={t('admin.eink.settings.group', { name: isolate(display.name) })}>
+    <div className="grid basis-full grid-cols-1 gap-md" role="group" aria-label={t('admin.eink.settings.group', { name: isolate(display.name) })}>
+      {layouts && display.layout ? (
+        <>
+          <LayoutField layouts={layouts} value={layout} onChange={setLayout} />
+          {display.room_id ? <p className="hda-field__hint">{t('admin.eink.layout.guest')}</p> : null}
+          <img className="max-w-full border" alt={t('admin.eink.layout.preview', { name: isolate(display.name), layout: t(`admin.eink.layout.${layout}`) })}
+            src={withBase(displayPreviewUrl(display.id, opened, { layout, large_text: largeText }))} />
+        </>
+      ) : null}
       <Field label={t('admin.eink.notes.label')}
         hint={t('admin.eink.notes.hint', { count: lines.length, max: MAX_NOTES, length: MAX_NOTE_LENGTH })}
         error={problem ?? undefined}>
@@ -335,7 +365,7 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           onChange={(event) => setLargeText(event.target.checked)} />
         <span className="hda-field__hint">{t('admin.eink.largeText.hint')}</span>
       </div>
-      {boardPages.length > 1 ? (
+      {boardPages.length > 1 && layout === 'day' ? (
         <Field label={t('admin.eink.namedPage.label')} hint={t('admin.eink.namedPage.hint')}>
           <Select value={namedPage} onChange={(event) => setNamedPage(event.target.value)}>
             <option value="">{t('admin.eink.namedPage.all')}</option>
@@ -345,14 +375,16 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           </Select>
         </Field>
       ) : null}
-      <Field label={t('admin.eink.pages.label')}
-        hint={`${t('admin.eink.pages.hint')} ${t('admin.eink.pages.floor', { minutes: floor })}`}>
-        <Select value={String(pageMinutes)} onChange={(event) => setPageMinutes(Number(event.target.value))}>
-          {pageChoices(pageMinutes, floor).map((minutes) => (
-            <option key={minutes} value={String(minutes)}>{pageWords(minutes)}</option>
-          ))}
-        </Select>
-      </Field>
+      {layout === 'day' ? (
+        <Field label={t('admin.eink.pages.label')}
+          hint={`${t('admin.eink.pages.hint')} ${t('admin.eink.pages.floor', { minutes: floor })}`}>
+          <Select value={String(pageMinutes)} onChange={(event) => setPageMinutes(Number(event.target.value))}>
+            {pageChoices(pageMinutes, floor).map((minutes) => (
+              <option key={minutes} value={String(minutes)}>{pageWords(minutes)}</option>
+            ))}
+          </Select>
+        </Field>
+      ) : null}
       <Field label={t('admin.eink.urgent.label')}
         hint={t('admin.eink.urgent.hint')}>
         <Select value={urgent.urgent_severity}
@@ -379,14 +411,16 @@ function DisplaySettings({ display, onSaved }: { display: EinkDisplay; onSaved: 
           </Field>
         </div>
       ) : null}
-      <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>{t('admin.eink.settings.save')}</Button>
-      <Status status={status} />
+      <div>
+        <Button variant="primary" size="sm" disabled={Boolean(problem)} onClick={save}>{t('admin.eink.settings.save')}</Button>
+        <Status status={status} />
+      </div>
     </div>
   );
 }
 
-function DisplayRow({ display, rooms, onChanged, onKeyed }: {
-  display: EinkDisplay; rooms: RoomInfo[]; onChanged: () => void; onKeyed: (keyed: EinkKeyed | EinkReaderKeyed) => void;
+function DisplayRow({ display, layouts, rooms, onChanged, onKeyed }: {
+  display: EinkDisplay; layouts?: EinkLayout[]; rooms: RoomInfo[]; onChanged: () => void; onKeyed: (keyed: EinkKeyed | EinkReaderKeyed) => void;
 }) {
   const origin = useServerOrigin();
   const [preview, setPreview] = useState<number | null>(null);
@@ -427,7 +461,7 @@ function DisplayRow({ display, rooms, onChanged, onKeyed }: {
           : <Chip tone="ok">{display.reader ? t(`admin.eink.reader.chip.${display.reader}`) : display.protocol === 'trmnl' ? 'TRMNL' : 'ESPHome'}</Chip>}
         {display.overdue ? <>{' '}<Chip tone="alert">{t('admin.eink.overdue.chip')}</Chip></> : null}
         <div>
-          {display.model_name} · {display.width} × {display.height} · {display.levels === 2 ? t('admin.eink.row.blackWhite') : t('admin.eink.row.grays', { levels: display.levels })}
+          {display.model_name} · {sizeText(display.width, display.height)} · {display.levels === 2 ? t('admin.eink.row.blackWhite') : t('admin.eink.row.grays', { levels: display.levels })}
           {room ? ` · ${room}` : ''}
         </div>
         <div>
@@ -456,7 +490,7 @@ function DisplayRow({ display, rooms, onChanged, onKeyed }: {
         <img className="max-w-full border basis-full" alt={t('admin.eink.row.shows', { name: display.name })} src={withBase(displayPreviewUrl(display.id, preview))} />
       ) : null}
       {settings && display.reader ? <div className="basis-full"><ReaderTurn display={display} onSaved={onChanged} /></div> : null}
-      {settings ? <DisplaySettings display={display} onSaved={onChanged} /> : null}
+      {settings ? <DisplaySettings display={display} layouts={layouts} onSaved={onChanged} /> : null}
       {config !== null ? <div className="basis-full"><Copyable label={t('admin.eink.row.configOf', { name: display.name })} text={config} rows={18} /></div> : null}
     </li>
   );
@@ -516,7 +550,7 @@ export function Eink({ dashboards, focus }: { dashboards: DashboardSummary[]; fo
         ) : (
           <ul className="m-0 list-none p-0" aria-label={t('admin.eink.list.title')}>
             {listing.displays.map((display) => (
-              <DisplayRow key={display.id} display={display} rooms={rooms} onChanged={load} onKeyed={setKeyed} />
+              <DisplayRow layouts={listing.layouts} key={display.id} display={display} rooms={rooms} onChanged={load} onKeyed={setKeyed} />
             ))}
           </ul>
         )}

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectionState, PanelConnection } from './connection.js';
+import { serverNow } from './server-clock.js';
 
 /**
  * A WebSocket double. Real enough to exercise readyState transitions, which is
@@ -361,6 +362,8 @@ describe('inbound messages', () => {
     // The server's clock is ten minutes behind this device's (a Pi without NTP).
     socket.deliver({ type: 'pong', now: Date.now() / 1000 - 600 });
     expect(Math.round(connection.clockSkewMs / 1000)).toBe(600);
+    // What screens do together goes by the server's (#412).
+    expect(Math.abs(serverNow() - (Date.now() - 600_000))).toBeLessThan(1000);
     socket.deliver({ type: 'hello', dashboard: DASHBOARD, profile: {} });
     expect(socket.sent.at(-1).clock_skew_s).toBe(600);
   });
