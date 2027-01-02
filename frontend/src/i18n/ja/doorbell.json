@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "{place}に誰か来ています",
   "doorbell.ring.named": "{place}に{name}が来ています",
   "doorbell.ring.namedMany": "{place}に{names}が来ています",
+  "doorbell.theDoor": "玄関",
   "doorbell.who.package": "玄関に荷物があります",
   "doorbell.test": "テスト呼び出し",
   "doorbell.missed.none": "その時の画像はありません",

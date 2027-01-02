@@ -9,7 +9,7 @@ vi.mock('../api', async (importOriginal) => {
   return { ...real, api: { ...real.api, ...mocks } };
 });
 
-import { registerCatalog } from '../../src/core/i18n.js';
+import { registerCatalog, setLocale } from '../../src/core/i18n.js';
 import adminWords from '../../src/i18n/en/admin';
 import { StarterBoard } from './StarterBoard';
 
@@ -40,6 +40,19 @@ describe('a starter board', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use this board' }));
     await waitFor(() => expect(mocks.makeStarter).toHaveBeenCalledWith('kitchen', 'starter'));
     expect(await screen.findByText('Kitchen’s screens now show this board.')).toBeTruthy();
+  });
+
+  it('says the names Homeframe gave in the admin\'s language, and the household\'s as they are (#332)', async () => {
+    await setLocale('de');
+    try {
+      mocks.starterPreview.mockResolvedValue({ ...PREVIEW, tiles: [{ kind: 'list', label: 'Shopping list' }, { kind: 'light', label: 'Kitchen lights' }] });
+      render(<StarterBoard scope="kitchen" />);
+      expect(await screen.findByText('Kitchen lights')).toBeTruthy();
+      expect(screen.getByText('Einkaufsliste')).toBeTruthy();
+      expect(screen.queryByText('Shopping list')).toBeNull();
+    } finally {
+      await setLocale('en-US');
+    }
   });
 
   it('Start blank makes the blank board', async () => {

@@ -351,11 +351,26 @@ describe('one suggestion at a time (review, Dec 29)', () => {
     expect(before.some((id) => id.startsWith('goal:'))).toBe(false);
     const after = suggestionIds({ screenWorks: true, catalog: catalog(every), moments });
     expect(after.filter((id) => id.startsWith('goal:'))).toEqual(
-      ['goal:door', 'goal:kids', 'goal:calendar', 'goal:photos', 'goal:music', 'goal:cameras', 'goal:tv']);
+      ['goal:calendar', 'goal:door', 'goal:kids', 'goal:photos', 'goal:music', 'goal:cameras', 'goal:tv']);
     const musicWorks = every.map((one) => (one.id === 'music' ? { ...one, enabled: true, state: 'ready' } : one));
     expect(suggestionIds({ screenWorks: true, catalog: catalog(musicWorks), moments })).not.toContain('goal:music');
     // The doorbells still being read: no goal yet, so the first one shown does not change under the reader.
     expect(suggestionIds({ screenWorks: true, catalog: catalog(every), moments: undefined }).some((id) => id.startsWith('goal:'))).toBe(false);
+  });
+
+  it('puts what fills the first screen first: the weather, then the calendar, each until it works (#332)', () => {
+    const list = (weather: Record<string, unknown>, calendar: Record<string, unknown> = {}) => catalog([
+      feature('weather', { tier: 'recommended', ...weather }),
+      ...every.map((one) => (one.id === 'calendar' ? { ...one, ...calendar } : one)),
+    ]);
+    const ids = (one: FeatureCatalog) => suggestionIds({ screenWorks: true, catalog: one, moments, people: 1 });
+    expect(ids(list({ enabled: true })).slice(0, 2)).toEqual(['feature:weather', 'goal:calendar']);
+    expect(ids(list({ enabled: false })).filter((id) => id === 'feature:weather')).toHaveLength(1);
+    const ready = { enabled: true, state: 'ready' };
+    expect(ids(list(ready))[0]).toBe('goal:calendar');
+    expect(ids(list(ready, ready))).not.toContain('goal:calendar');
+    expect(suggestionIds({ screenWorks: true, catalog: list({ enabled: true }), moments, declined: new Set(['weather']) }))
+      .not.toContain('feature:weather');
   });
 
   it('then the household with nobody in it, then the recommended features still off, not the declined', () => {

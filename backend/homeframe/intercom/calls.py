@@ -1001,6 +1001,7 @@ class Intercom:
         door: End,
         *,
         place: str,
+        name: str | None = None,
         camera: str = "",
         on_end: Callable[[Call], None] | None = None,
         test: bool = False,
@@ -1025,6 +1026,10 @@ class Intercom:
         quiet hours. `skipped`, when given, is filled with why each screen
         did not ring: {"screen": panel id, "name", "why": quiet | busy |
         no_page | access}.
+
+        `place` is English ("the front door"); `name` is the door as the
+        household named it ("Front Door", "" when it has no name), which a
+        screen in another language says instead (#332).
 
         `replies` with `say` (a door with a speaker, #211): the quick replies
         the card offers, and how one is said out there (`door_reply`)."""
@@ -1067,7 +1072,8 @@ class Intercom:
             id=call_id, caller=door, callee=rung[0], mode="doorbell", state="ringing",
             urgent=False, created=self._clock(), started_ms=started_ms, target=door.key,
             ringing={e.key: e for e in rung}, group=True, ring_seconds=DOOR_RING_SECONDS,
-            door={"place": place, "camera": camera, "who": None},
+            door={"place": place, "camera": camera, "who": None,
+                  **({"name": name} if name is not None else {})},
             plain={e.key for e in rung if not self._sees_cameras(e)}, on_end=on_end,
             test=test, silent=silent,
             replies=tuple(replies) if say is not None else (), say=say,

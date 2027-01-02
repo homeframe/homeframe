@@ -551,6 +551,7 @@
   "window.state.dry": "除濕",
   "window.state.fan_only": "送風",
   "window.tile.open": "{count} 個已開啟",
+  "window.tile.listEmpty": "沒有項目",
   "window.tile.tvSound": "電視聲音",
   "window.tile.playing": "播放中",
   "window.tile.ready": "就緒",

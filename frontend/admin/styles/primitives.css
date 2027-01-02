@@ -411,6 +411,38 @@ button.hda-chip:active { transform: scale(0.98); }
 button.hda-chip[aria-pressed='true'] { background: var(--color-accent); color: var(--color-accent-ink); border-color: var(--color-accent); --_dot: var(--color-accent-ink); }
 .hda-chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 
+/* --- the guided setup's steps: chips, or one line and a slim bar on a phone --- */
+.hda-steps__list { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.hda-steps__now, .hda-steps__bar { display: none; }
+@media (max-width: 720px) {
+  .hda-steps { display: grid; gap: var(--space-xs); }
+  .hda-steps__now {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-ink);
+    font: 600 var(--text-base) / 1.3 var(--font-body);
+    text-align: start;
+    cursor: pointer;
+  }
+  .hda-steps__now:focus-visible { outline: none; box-shadow: var(--ring-offset); }
+  .hda-steps__now svg { flex: none; color: var(--color-ink-2); }
+  .hda-steps__now[aria-expanded='true'] svg { transform: scaleY(-1); }
+  .hda-steps__bar { display: flex; gap: 3px; }
+  .hda-steps__bar > span { flex: 1; height: 4px; border-radius: 2px; background: var(--color-rule); }
+  .hda-steps__bar > [data-state='done'] { background: var(--color-ok); }
+  .hda-steps__bar > [data-state='now'] { background: var(--color-accent); }
+  .hda-steps__list { display: none; }
+  .hda-steps__list[data-open] { display: grid; gap: var(--space-2xs); padding-block-start: var(--space-2xs); }
+  .hda-steps__list .hda-chip { min-height: 44px; width: 100%; }
+}
+
 /* --- table: cap heads, 48px rows, hairlines, numbers that line up ------------ */
 /* position: relative makes the wrap the containing block of what is absolutely
    placed inside it: the screen-reader-only labels in the header cells were

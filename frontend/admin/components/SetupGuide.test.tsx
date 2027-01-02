@@ -480,7 +480,8 @@ describe('the way to the first screen (release review)', () => {
     mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'ha' }));
     render(<SetupGuide />);
     const steps = await screen.findByRole('navigation', { name: 'Setup steps' });
-    await waitFor(() => expect(within(steps).getAllByRole('button').map((b) => b.textContent)).toEqual([
+    // The list itself: a phone's one line above it is a button too.
+    await waitFor(() => expect(within(within(steps).getByRole('list')).getAllByRole('button').map((b) => b.textContent)).toEqual([
       '1. Welcome', '2. Home Assistant', '3. Room', '4. Screen', '5. Board', '6. Try it', '7. Done',
     ]));
   });
@@ -700,6 +701,30 @@ describe('first-time review (#332)', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Step 2 of 7' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Guided setup' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Calendars & weather/ })).toBeNull();
+  });
+
+  it('a phone opens the step list from one line, goes back to a done step, and Escape closes it (#332)', async () => {
+    mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'room', steps: { welcome: { state: 'done', at: 'x' } } }));
+    render(<SetupGuide />);
+    const steps = await screen.findByRole('navigation', { name: 'Setup steps' });
+    const now = within(steps).getByRole('button', { name: 'Show every step: 3. Room' });
+    const list = document.getElementById(now.getAttribute('aria-controls')!)!;
+    expect(now.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(now);
+    expect(now.getAttribute('aria-expanded')).toBe('true');
+    expect(list.hasAttribute('data-open')).toBe(true);
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(list.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(now);
+    // The step it is on, picked again: nothing moves, and the focus is not lost with the list.
+    fireEvent.click(now);
+    fireEvent.click(within(list).getByRole('button', { name: /Room/ }));
+    expect(document.activeElement).toBe(now);
+    fireEvent.click(now);
+    fireEvent.click(within(list).getByRole('button', { name: /Welcome \(done\)/ }));
+    await waitFor(() => expect(heading().textContent).toBe('Welcome'));
+    expect(list.hasAttribute('data-open')).toBe(false);
+    expect(document.activeElement).toBe(heading());
   });
 
   it('a step passed over says optional in the step list, not skipped', async () => {

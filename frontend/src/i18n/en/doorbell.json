@@ -2,6 +2,7 @@
   "doorbell.ring.someone": "Someone is at {place}",
   "doorbell.ring.named": "{name} is at {place}",
   "doorbell.ring.namedMany": "{names} are at {place}",
+  "doorbell.theDoor": "the door",
   "doorbell.who.package": "A package is at the door",
   "doorbell.test": "Test ring",
   "doorbell.missed.none": "No picture of that moment",

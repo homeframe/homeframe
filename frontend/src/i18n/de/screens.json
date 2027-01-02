@@ -523,6 +523,7 @@
   "window.state.dry": "Trocknen",
   "window.state.fan_only": "Lüfter",
   "window.tile.open": "{count} offen",
+  "window.tile.listEmpty": "Leer",
   "window.tile.tvSound": "TV-Ton",
   "window.tile.playing": "spielt",
   "window.tile.ready": "Bereit",

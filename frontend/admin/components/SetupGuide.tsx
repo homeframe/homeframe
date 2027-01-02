@@ -33,6 +33,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { ChevronDown } from 'lucide-react';
 
 import {
   api,
@@ -50,7 +51,7 @@ import {
 import { freeId } from '../lib/ids';
 import { useServerOrigin } from '../lib/serverOrigin';
 import { tvHub } from '../tvhub';
-import { CONNECTION_STEPS, SETUP_GROUPS, SETUP_STEPS, asked, setupStep, type SetupStep } from '../lib/setupSteps';
+import { CONNECTION_STEPS, SETUP_GROUPS, SETUP_STEPS, asked, setupGroupLabel, setupStep, type SetupStep } from '../lib/setupSteps';
 import { t } from '../../src/core/i18n.js';
 import { WhatYouHave, type HaveSaver } from './guide/WhatYouHave';
 import { forgetGuide, rememberGuide } from './guide/BackToSetup';
@@ -755,6 +756,9 @@ export function SetupGuide() {
   const [status, setStatus] = useState<Feedback>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  /** On a phone the step list is one line until it is opened. */
+  const [listOpen, setListOpen] = useState(false);
+  const listToggle = useRef<HTMLButtonElement>(null);
   const moved = useRef(false);
   /** The "What do you have?" answers: which connection steps are asked (null: all). */
   const [have, setHave] = useState<Set<string> | null>(null);
@@ -878,6 +882,13 @@ export function SetupGuide() {
     go(after?.id ?? returnTo(), 'done');
   };
 
+  /** A step picked from the list: a phone's list closes, and the focus is never left on what it hid. */
+  const pickStep = (target: SetupStepId) => {
+    setListOpen(false);
+    if (listOpen && target === step) listToggle.current?.focus();
+    else go(target);
+  };
+
   const startOver = async () => {
     const sure = await confirmDialog({
       title: t('admin.guide.over.confirm'),
@@ -976,8 +987,40 @@ export function SetupGuide() {
       hint={t('admin.guide.savedAsYouGo')}
       actions={<Button size="sm" variant="quiet" onClick={() => void startOver()}>{t('admin.guide.over.button')}</Button>}
     >
-      <nav aria-label={t('admin.guide.steps')}>
-        <ol className="m-0 flex list-none flex-wrap gap-xs p-0">
+      <nav
+        aria-label={t('admin.guide.steps')}
+        className="hda-steps"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !listOpen) return;
+          setListOpen(false);
+          listToggle.current?.focus();
+        }}
+      >
+        {/* A phone (#332): the step it is on and a slim bar; the chips took
+            three rows above every step. Pressed, the whole list, to go back. */}
+        <button
+          ref={listToggle}
+          type="button"
+          className="hda-steps__now"
+          aria-expanded={listOpen}
+          aria-controls="setup-steps"
+          onClick={() => setListOpen((open) => !open)}
+        >
+          <span>
+            <span className="hda-sr-only">{t('admin.guide.steps.all')}: </span>
+            {extra ? setupGroupLabel(current.group) : `${groupIndex + 1}. ${setupGroupLabel(current.group)}`}
+          </span>
+          <ChevronDown size={18} aria-hidden="true" />
+        </button>
+        <span className="hda-steps__bar" aria-hidden="true">
+          {counted.map((group) => (
+            <span
+              key={group.id}
+              data-state={group.id === current.group ? 'now' : groupState(group.id) === 'done' ? 'done' : undefined}
+            />
+          ))}
+        </span>
+        <ol id="setup-steps" className="hda-steps__list" data-open={listOpen || undefined}>
           {groups.map((group, at) => {
             const state = group.id === 'more' ? null : groupState(group.id);
             const first = SETUP_STEPS.find((entry) => entry.group === group.id && shown(entry))
@@ -989,7 +1032,7 @@ export function SetupGuide() {
                   tone={state === 'done' ? 'ok' : 'plain'}
                   pressed={group.id === current.group}
                   aria-current={group.id === current.group ? 'step' : undefined}
-                  onClick={() => go(target.id)}
+                  onClick={() => pickStep(target.id)}
                 >
                   {group.id === 'more' ? group.label : `${at + 1}. ${group.label}`}
                   {state === 'done' ? <span className="hda-sr-only"> {t('admin.guide.stepDone')}</span> : null}

@@ -312,21 +312,29 @@ export interface SuggestionFacts {
 }
 
 /**
- * Every suggestion Home could make now, best first: the outcomes not working
- * yet (once a screen works), the household with nobody in it, then the
+ * Every suggestion Home could make now, best first. Once a screen works: the
+ * weather and the calendar, which make that first screen worth looking at
+ * (#332: a new house was asked about the kids' screen over an empty board),
+ * then the other outcomes not working yet. Then the household with nobody in it, then the
  * recommended features still off. Home shows the first not put away
  * (lib/suggestions.ts), and never more than one.
  */
 export function suggestionIds(facts: SuggestionFacts): string[] {
   const ids: string[] = [];
+  const weather = facts.catalog?.features.find((feature) => feature.id === 'weather');
+  if (facts.screenWorks && weather && (!weather.enabled || weather.state === 'unavailable') && !facts.declined?.has('weather')) {
+    ids.push('feature:weather');
+  }
   if (facts.screenWorks && facts.catalog && facts.moments !== undefined) {
-    for (const goal of goalsFor(facts.catalog)) {
+    const goals = goalsFor(facts.catalog);
+    for (const goal of [...goals.filter((one) => one.id === 'calendar'), ...goals.filter((one) => one.id !== 'calendar')]) {
       if (!goalWorking(goal, { catalog: facts.catalog, moments: facts.moments })) ids.push(`goal:${goal.id}`);
     }
   }
   if (facts.people !== undefined && facts.people <= 1) ids.push('people');
   for (const feature of facts.catalog?.features ?? []) {
-    if (feature.tier === 'recommended' && !feature.enabled && !facts.declined?.has(feature.id)) ids.push(`feature:${feature.id}`);
+    const id = `feature:${feature.id}`;
+    if (feature.tier === 'recommended' && !feature.enabled && !facts.declined?.has(feature.id) && !ids.includes(id)) ids.push(id);
   }
   return ids;
 }
@@ -362,7 +370,7 @@ function HomeSuggestion({ id, catalog, moments, onMoments, onPut }: {
   const row = id === 'people'
     ? { title: t('admin.home.next.people.title'), detail: t('admin.home.next.people.detail'), href: '#/people' }
     : feature
-      ? { title: t('admin.home.recommended.one', { name: featureName(feature) }), detail: featureSummary(feature), href: `#/features/${feature.id}` }
+      ? { title: t(feature.enabled ? 'admin.home.recommended.setUp' : 'admin.home.recommended.one', { name: featureName(feature) }), detail: featureSummary(feature), href: `#/features/${feature.id}` }
       : null;
   if (!row) return null;
   return (

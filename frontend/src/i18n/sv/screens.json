@@ -531,6 +531,7 @@
   "window.state.dry": "Tork",
   "window.state.fan_only": "Fläkt",
   "window.tile.open": "{count} öppna",
+  "window.tile.listEmpty": "Tom",
   "window.tile.tvSound": "TV-ljud",
   "window.tile.playing": "spelar",
   "window.tile.ready": "Klar",

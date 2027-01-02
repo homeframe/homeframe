@@ -59,6 +59,7 @@
   "admin.guide.loading": "Loading setup…",
   "admin.guide.title": "Guided setup",
   "admin.guide.steps": "Setup steps",
+  "admin.guide.steps.all": "Show every step",
   "admin.guide.stepDone": "(done)",
   "admin.guide.back": "Back",
   "admin.guide.skip": "Skip",

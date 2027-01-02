@@ -19,6 +19,7 @@ import { api, ApiError } from '../api';
 import type { StarterChoice, StarterPreview } from '../api';
 import { t } from '../../src/core/i18n.js';
 import { isolate } from '../../src/core/format.js';
+import { ownName } from '../../src/pages/window-names.js';
 import { Button, Chip, Note, Segmented, Status } from './ui/ad';
 
 type Feedback = { tone: 'ok' | 'error' | 'busy'; message: string } | null;
@@ -129,7 +130,7 @@ export function StarterBoard({ scope, deferred = false, onScreen = false, choice
             <h4 className="m-0 text-sm font-semibold">{t('admin.starter.tiles')}</h4>
             {preview.tiles.length ? (
               <ul className="m-0 flex list-none flex-wrap gap-xs p-0" aria-label={t('admin.starter.tiles')}>
-                {preview.tiles.map((tile, at) => <li key={`${tile.label}-${at}`}><Chip tone="plain"><bdi>{tile.label}</bdi></Chip></li>)}
+                {preview.tiles.map((tile, at) => <li key={`${tile.label}-${at}`}><Chip tone="plain"><bdi>{ownName(tile.label)}</bdi></Chip></li>)}
               </ul>
             ) : <p className="m-0 text-sm">{t('admin.starter.tiles.none')}</p>}
             {preview.scenes.length ? (

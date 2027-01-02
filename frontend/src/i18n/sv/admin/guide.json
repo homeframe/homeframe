@@ -59,6 +59,7 @@
   "admin.guide.loading": "Läser in installationen…",
   "admin.guide.title": "Guidad installation",
   "admin.guide.steps": "Installationssteg",
+  "admin.guide.steps.all": "Visa alla steg",
   "admin.guide.stepDone": "(klart)",
   "admin.guide.back": "Tillbaka",
   "admin.guide.skip": "Hoppa över",

@@ -537,6 +537,7 @@
   "window.state.dry": "Dry",
   "window.state.fan_only": "Fan",
   "window.tile.open": "{count} open",
+  "window.tile.listEmpty": "Empty",
   "window.tile.tvSound": "TV sound",
   "window.tile.playing": "playing",
   "window.tile.ready": "Ready",

@@ -59,6 +59,7 @@
   "admin.guide.loading": "Einrichtung wird geladen…",
   "admin.guide.title": "Geführte Einrichtung",
   "admin.guide.steps": "Einrichtungsschritte",
+  "admin.guide.steps.all": "Alle Schritte zeigen",
   "admin.guide.stepDone": "(erledigt)",
   "admin.guide.back": "Zurück",
   "admin.guide.skip": "Überspringen",

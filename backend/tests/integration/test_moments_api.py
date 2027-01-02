@@ -126,8 +126,8 @@ def test_the_demo_houses_doorbell_rings_where_people_are_awake(
 
         call = _until(lambda: _door_call(kitchen))
         assert (call["state"], call["role"]) == ("ringing", "callee")
-        assert call["door"] == {"place": "the front door", "camera": "camera.front_door",
-                                "who": None,
+        assert call["door"] == {"place": "the front door", "name": "Front Door",
+                                "camera": "camera.front_door", "who": None,
                                 "by": None, "test": False, "silent": False, "rings": 1}
         assert call["peer"]["kind"] == "doorbell"
         # Not the bedroom: it is asleep, and keeps the ring for the morning.

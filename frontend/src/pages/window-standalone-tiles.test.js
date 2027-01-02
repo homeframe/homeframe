@@ -29,7 +29,7 @@ describe('a list as a tile on any board (#398)', () => {
 
   it('says how much is still to do', () => {
     expect(tileValue({ kind: 'list', entity: 'todo.homeframe_shopping' }, states)).toEqual({ value: '3 open' });
-    expect(tileValue({ kind: 'list', entity: 'todo.groceries' }, states)).toEqual({ value: 'Done' });
+    expect(tileValue({ kind: 'list', entity: 'todo.groceries' }, states)).toEqual({ value: 'Empty' });
     expect(tileValue({ kind: 'list', entity: 'todo.gone' }, states)).toEqual({ value: '—' });
   });
 

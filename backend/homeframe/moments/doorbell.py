@@ -739,7 +739,7 @@ class DoorbellMoment:
         despite quiet hours. `skipped`: why each screen did not ring."""
         found = list(self.bells.values()) or self.found()
         base = found[0] if found else None
-        bell = Doorbell("event.test_ring", base.name if base else "Door",
+        bell = Doorbell("event.test_ring", base.name if base else "",
                         base.area if base else None, base.camera if base else "")
         skipped: list[dict[str, str]] = []
         decided = self.ring(bell, test=True, silent=silent, only=screen, tvs=tvs,
@@ -771,6 +771,7 @@ class DoorbellMoment:
         try:
             call = intercom.ring_door(
                 intercom.door_end(bell.entity_id, bell.place), place=bell.place,
+                name=bell.words,
                 camera=bell.camera, on_end=lambda ended: self._call_ended(bell, ended),
                 **({"test": True, "silent": silent, "only": only, "anyway": anyway,
                     "skipped": skipped} if test else {}),

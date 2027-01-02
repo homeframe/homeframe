@@ -28,6 +28,7 @@
   "admin.home.setup.skipped": "{count, plural, one {تُخطّيت خطوة اختيارية واحدة} two {تُخطّيت خطوتان اختياريتان} few {تُخطّيت # خطوات اختيارية} many {تُخطّيت # خطوة اختيارية} other {تُخطّيت # خطوة اختيارية}} أثناء الإعداد",
   "admin.home.setup.skippedDetail": "{steps}. أعدّها متى شئت.",
   "admin.home.recommended.one": "فعّل {name}",
+  "admin.home.recommended.setUp": "إعداد {name}",
   "admin.home.readError": "تعذّرت قراءة الشاشات: {error}. ستُعاد المحاولة كل 30 ثانية.",
   "admin.home.looking": "جارٍ النظر في البيت…",
   "admin.home.allWorking": "كل شيء يعمل",

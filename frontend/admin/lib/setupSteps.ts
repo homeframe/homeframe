@@ -45,6 +45,9 @@ export const SETUP_GROUPS: { id: SetupGroupId; label: string }[] = [
   { id: 'more', get label() { return t('admin.guide.group.more'); } },
 ];
 
+/** A step list entry's name. */
+export const setupGroupLabel = (id: SetupGroupId): string => SETUP_GROUPS.find((group) => group.id === id)?.label ?? '';
+
 const more = { group: 'more' as const, optional: true, extra: true };
 
 export const SETUP_STEPS: SetupStep[] = [

@@ -40,6 +40,7 @@ import { StarterBoard } from './StarterBoard';
 import { LoopbackNote } from './screen/ServerAddress';
 import { sentence } from '../lib/sentence';
 import { t } from '../../src/core/i18n.js';
+import { isolate } from '../../src/core/format.js';
 
 type Mode = 'new' | 'existing';
 /** What a new screen shows: a board somebody touches, or a Frame's photos. */
@@ -277,15 +278,15 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
   return (
     <Section
       id="code-add"
-      title={adopting ? `Adopt ${adopting.label || 'the screen'}` : t(picked ? 'admin.found.waiting.setUp' : boardLater ? 'admin.pair.code.orType' : 'admin.pair.code.title')}
+      title={adopting ? (adopting.label ? t('admin.pair.code.adopt.title', { name: isolate(adopting.label) }) : t('admin.pair.code.adopt.titleBare')) : t(picked ? 'admin.found.waiting.setUp' : boardLater ? 'admin.pair.code.orType' : 'admin.pair.code.title')}
       hint={adopting
-        ? 'The code proves you can see the screen, so nobody can adopt a screen they cannot see.'
+        ? t('admin.pair.code.adopt.hint')
         : picked ? undefined : t(boardLater ? 'admin.pair.code.orTypeHint' : 'admin.pair.code.hint')}
     >
       <div className="hda-stack min-w-0 max-w-(--measure)">
         {adopting ? (
           <p className="m-0">
-            The screen at {adopting.address} shows a code like <strong>ACD-3FG</strong> on its screen. Type it here.
+            {sentence('admin.pair.code.adopt.open', { address: <bdi>{adopting.address}</bdi>, code: <strong>ACD-3FG</strong> })}
           </p>
         ) : boardLater ? null : (
           <p className="m-0">
@@ -331,13 +332,13 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
               elsewhere ? (
                 <>
                   <Note tone="alert">
-                    This screen reached Homeframe at <strong>{hostOf(waiting.screen_url)}</strong>, but its request
-                    came to this Homeframe from <strong>{waiting.address}</strong>, another computer. Something on
-                    your network may be passing the screen on. Only go on if {hostOf(waiting.screen_url)} is this
-                    Homeframe.
+                    {sentence('admin.pair.code.relayed', {
+                      host: <strong><bdi>{hostOf(waiting.screen_url)}</bdi></strong>,
+                      address: <strong><bdi>{waiting.address}</bdi></strong>,
+                    })}
                   </Note>
                   <Check
-                    label="That address is my Homeframe"
+                    label={t('admin.pair.code.relayed.confirm')}
                     checked={addressOk}
                     onChange={(event) => setAddressOk(event.target.checked)}
                   />
@@ -348,14 +349,13 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
             ) : null}
             {waiting.kind === 'agent' && !needsSetupKey ? (
               <Note>
-                If this screen shows a <strong>setup key</strong> under its code, stop: Homeframe should be asking
-                for it here. Something on your network may be between the screen and Homeframe.
+                {sentence('admin.pair.code.noKey', { key: <strong>{t('admin.pair.code.noKey.key')}</strong> })}
               </Note>
             ) : null}
             {needsSetupKey ? (
               <Field
-                label="Setup key"
-                hint="The screen shows it under the code, like ABCD-EFGH. The setup key proves this screen is talking to your Homeframe, not another one on the network."
+                label={t('admin.pair.code.setupKey')}
+                hint={t('admin.pair.code.setupKey.hint')}
               >
                 <Input
                   mono
@@ -363,7 +363,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
                   placeholder="ABCD-EFGH"
                   autoComplete="off"
                   spellCheck={false}
-                  aria-label="Setup key on the screen"
+                  aria-label={t('admin.pair.code.setupKey.aria')}
                   required
                   onChange={(event) => setSetupKey(formatSetupKey(event.target.value))}
                 />

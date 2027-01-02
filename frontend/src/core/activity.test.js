@@ -115,6 +115,19 @@ describe('the user-active gate', () => {
       document.documentElement.classList.remove('hd-has-detail');
     });
 
+    it('a card the house raises again by itself is not a person\'s, for new words (#332)', () => {
+      const a = withOpen();
+      const overlay = document.createElement('div');
+      overlay.className = 'hd-win__overlay';
+      overlay.dataset.hdReturns = '';
+      document.body.append(overlay);
+      expect(a.inTask()).toBe(true);
+      expect(a.inTask({ returning: false })).toBe(false);
+      delete overlay.dataset.hdReturns; // a sheet somebody opened
+      expect(a.inTask({ returning: false })).toBe(true);
+      overlay.remove();
+    });
+
     it('a recipe being cooked holds the panel awake far longer than a sheet left open', () => {
       const a = withOpen();
       tap();

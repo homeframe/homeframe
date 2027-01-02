@@ -28,6 +28,7 @@
   "admin.home.setup.skipped": "{count, plural, one {One optional step} other {# optional steps}} skipped during setup",
   "admin.home.setup.skippedDetail": "{steps}. Set {count, plural, one {it} other {them}} up whenever you like.",
   "admin.home.recommended.one": "Turn on {name}",
+  "admin.home.recommended.setUp": "Set up {name}",
   "admin.home.readError": "Could not read the screens: {error}. Trying again every 30 seconds.",
   "admin.home.looking": "Looking at the house…",
   "admin.home.allWorking": "Everything’s working",
