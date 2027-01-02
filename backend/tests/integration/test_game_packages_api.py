@@ -35,7 +35,7 @@ def _file(version: str = "1.0.0", **more: bytes) -> bytes:
     manifest = {"schema": "homeframe-game/v1", "id": "test-game", "name": "Test game",
                 "version": version, "api": 1, "author": "Alex"}
     out = io.BytesIO()
-    with zipfile.ZipFile(out, "w") as archive:
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, data in {"manifest.json": json.dumps(manifest).encode(),
                            "screen.js": b"SCREEN_SECRET;", "phone.js": b"2;", **more}.items():
             archive.writestr(name, data)
