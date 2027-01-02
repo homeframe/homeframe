@@ -163,6 +163,7 @@ nav:
           - Nextcloud: help/nextcloud.md
           - Photos from Nextcloud: help/nextcloud-photos.md
           - Photos from Synology Photos: help/synology-photos.md
+          - Photos on a Samsung Frame TV: help/samsung-frame-tv.md
           - Photos from Google Photos: help/google-photos.md
           - iPhone photos (HEIC): help/iphone-photos.md
           - CalDAV accounts: help/caldav.md
@@ -322,6 +323,7 @@ nav:
       - Custom tiles: CUSTOM-TILES.md
       - Live TV for TV apps: LIVE-TV-API.md
       - Tested hardware: HARDWARE.md
+      - Photos on Samsung and LG TVs: ART-TVS.md
       - What keeps working offline: OFFLINE.md
       - Integrations and their health: INTEGRATIONS.md
       - Monitoring: MONITORING.md

@@ -75,5 +75,6 @@
   "admin.depWhat.jellyfin": "En gratis medieserver med öppen källkod för dina egna filmer och TV-serier.",
   "admin.depWhat.emby": "En medieserver för dina egna filmer och TV-serier.",
   "admin.depWhat.ha_jellyfin": "Home Assistants Jellyfin- eller Emby-integration, som visar din servers spelare och låter dig bläddra i dess bibliotek.",
-  "admin.depWhat.ha_twitch": "Home Assistants Twitch-integration, som loggar in på ditt Twitch-konto och säger om kanalerna du följer sänder live."
+  "admin.depWhat.ha_twitch": "Home Assistants Twitch-integration, som loggar in på ditt Twitch-konto och säger om kanalerna du följer sänder live.",
+  "admin.depWhat.samsung_frame_tv": "En Samsung-tv som hänger som en tavla och visar konst i Art Mode när ingen tittar."
 }

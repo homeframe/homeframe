@@ -5,6 +5,7 @@
   "admin.featureSummary.alerts": "Screens show what needs attention, such as a door left unlocked, the garage open, a leak, smoke or a screen that went offline.",
   "admin.featureSummary.photos": "When nobody is using a screen it shows photos, a clock or a calm picture, and TVs get a photo screensaver.",
   "admin.featureSummary.synology_albums": "A Synology Photos album, or the whole Personal or Shared Space, on resting screens, TV screensavers and photo frames, iPhone photos included.",
+  "admin.featureSummary.frame_tv_art": "Your own photos in Art Mode on a Samsung Frame TV, one a day or every few hours, from the albums you choose. What is already on the TV stays, and the picture changes only while the TV is in Art Mode. Off until you connect a TV.",
   "admin.featureSummary.send_photo": "Send a photo from your phone to one screen or every screen.",
   "admin.featureSummary.notes": "A short note (\"Pick up milk\") shown quietly on screens and TVs until it expires.",
   "admin.featureSummary.night_mode": "Screens dim at night and bedroom screens go fully dark, waking on a touch.",

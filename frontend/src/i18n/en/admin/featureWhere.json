@@ -5,6 +5,7 @@
   "admin.featureWhere.alerts": "Automations → Alerts (built-in rules are on from the start)",
   "admin.featureWhere.photos": "Design → Screensavers; Design → Pictures",
   "admin.featureWhere.synology_albums": "Settings → Connections → Synology Photos; then Design → Pictures → An album from a link",
+  "admin.featureWhere.frame_tv_art": "Design → Pictures → Samsung Frame TVs",
   "admin.featureWhere.send_photo": "People → Accounts (each person can send from their phone)",
   "admin.featureWhere.notes": "Household → Messages → Notes",
   "admin.featureWhere.night_mode": "Design → Night; each screen's Night and resting",

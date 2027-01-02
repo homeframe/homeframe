@@ -173,6 +173,7 @@
   "admin.featureNeed.custom_links.home_assistant": "Wähle eine Seite aus der Seitenleiste von Home Assistant, statt ihre Adresse einzutippen.",
   "admin.featureNeed.party_games.home_assistant": "Räume und Lichter kommen aus Home Assistant.",
   "admin.featureNeed.synology_albums.synology_photos": "Braucht ein Synology-NAS mit Synology Photos und ein DSM-Konto, das die Fotos sehen kann.",
+  "admin.featureNeed.frame_tv_art.samsung_frame_tv": "Braucht einen Samsung-Frame-Fernseher im selben Netzwerk und jemanden, der dort einmal „Zulassen“ wählt.",
   "admin.featureNeed.guest_staying.home_assistant": "Die Lichter und ihre Räume kommen aus Home Assistant.",
   "admin.featureNeed.guest_staying.homeframe_integration": "Füge die Homeframe-Integration zu Home Assistant hinzu, um den Schalter in deinen eigenen Automationen zu nutzen."
 }

@@ -173,6 +173,7 @@
   "admin.featureNeed.custom_links.home_assistant": "اختر صفحة من الشريط الجانبي في Home Assistant بدلًا من كتابة عنوانها.",
   "admin.featureNeed.party_games.home_assistant": "الغرف والأضواء تأتي من Home Assistant.",
   "admin.featureNeed.synology_albums.synology_photos": "يحتاج إلى جهاز Synology NAS عليه Synology Photos، وحساب DSM يمكنه رؤية الصور.",
+  "admin.featureNeed.frame_tv_art.samsung_frame_tv": "تحتاج إلى تلفاز Samsung Frame على الشبكة نفسها، وشخص يختار «السماح» عليه مرة واحدة.",
   "admin.featureNeed.guest_staying.home_assistant": "تأتي الأضواء والغرف التي هي فيها من Home Assistant.",
   "admin.featureNeed.guest_staying.homeframe_integration": "أضف تكامل Homeframe إلى Home Assistant لتستخدم المفتاح في أتمتتك الخاصة."
 }

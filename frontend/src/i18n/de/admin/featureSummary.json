@@ -5,6 +5,7 @@
   "admin.featureSummary.alerts": "Bildschirme zeigen, was Aufmerksamkeit braucht, etwa eine unverschlossene Tür, ein offenes Garagentor, ein Leck, Rauch oder einen Bildschirm, der offline gegangen ist.",
   "admin.featureSummary.photos": "Wenn niemand einen Bildschirm benutzt, zeigt er Fotos, eine Uhr oder ein ruhiges Bild, und TVs bekommen einen Foto-Bildschirmschoner.",
   "admin.featureSummary.synology_albums": "Ein Album aus Synology Photos oder der ganze persönliche oder geteilte Bereich auf ruhenden Bildschirmen, TV-Bildschirmschonern und Bilderrahmen, iPhone-Fotos inklusive.",
+  "admin.featureSummary.frame_tv_art": "Ihre eigenen Fotos im Art Mode eines Samsung-Frame-Fernsehers, eines pro Tag oder alle paar Stunden, aus den Alben Ihrer Wahl. Was schon auf dem Fernseher ist, bleibt, und das Bild wechselt nur, solange der Fernseher im Art Mode ist. Aus, bis Sie einen Fernseher verbinden.",
   "admin.featureSummary.send_photo": "Schicke ein Foto von deinem Handy an einen Bildschirm oder an alle Bildschirme.",
   "admin.featureSummary.notes": "Eine kurze Notiz („Milch holen“) erscheint dezent auf Bildschirmen und TVs, bis sie abläuft.",
   "admin.featureSummary.night_mode": "Bildschirme werden nachts gedimmt, und Schlafzimmer-Bildschirme werden ganz dunkel und wachen bei Berührung auf.",
