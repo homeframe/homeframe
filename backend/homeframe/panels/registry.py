@@ -512,6 +512,7 @@ def update(
     # threadpool while heartbeats write the same record, and the unlocked
     # `save(panel.model_copy(...))` it replaced could be silently reverted
     # by a heartbeat that read the record a moment earlier.
+    moves_before = ctx.presence.moves_sent(panel_id)
     try:
         updated = ctx.panels.update(panel_id, patch, edit=edit)
     except RecordNotFound as exc:
@@ -612,21 +613,16 @@ def update(
     # goes over the panel's existing socket, with the board the one rule
     # gives now (its own pick, or its room's once the pick is cleared or the
     # room changes), resolved through that board's presence rules (#75).
+    # Once: the watcher or the screen's reconnect may have sent it already,
+    # between the save above and here (#413).
     if "use" in patch or "user_id" in patch:
         # The app hears its new use at its next config read (#90); the page
         # reloads now, onto the board that use gives.
         ctx.directives.send(panel_id, {"type": "use", "use": updated.use})
-        resolved = ctx.presence.resolve_for_panel(updated)
-        if resolved:
-            ctx.presence.note_shown(panel_id, resolved)
-            ctx.directives.reassign(panel_id, resolved)
-        else:
+        if ctx.presence.send_own_board(panel_id, since=moves_before) is None:
             ctx.directives.reload(panel_id, by="person")
     elif "dashboard_id" in patch or "room_id" in patch:
-        resolved = ctx.presence.resolve_for_panel(updated)
-        if resolved:
-            ctx.presence.note_shown(panel_id, resolved)
-            ctx.directives.reassign(panel_id, resolved)
+        ctx.presence.send_own_board(panel_id, since=moves_before)
     return updated
 
 

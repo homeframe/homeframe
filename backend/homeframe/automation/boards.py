@@ -117,11 +117,9 @@ def _go_back(ctx: Any, panel_id: str) -> None:
     panel = ctx.panels.get(panel_id)
     if panel is None:
         return
+    before = ctx.presence.moves_sent(panel_id)
     ctx.presence.release(panel_id)
-    resolved = ctx.presence.resolve_for_panel(panel)
-    if resolved:
-        ctx.presence.note_shown(panel_id, resolved)
-        ctx.directives.reassign(panel_id, resolved)
+    ctx.presence.send_own_board(panel_id, since=before)
 
 
 @action(
