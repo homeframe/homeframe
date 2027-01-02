@@ -157,10 +157,11 @@ struct QuickDraft: Equatable {
 }
 
 /// Links into the app's own sheets: `homeframe://quick` (or `/event`, `/task`,
-/// `/todo`, `/meal`) and `homeframe://inbox` (or `/<item id>`).
+/// `/todo`, `/meal`), `homeframe://inbox` (or `/<item id>`) and `homeframe://photo`.
 enum PersonalLink: Equatable {
     case quick(QuickKind?)
     case inbox(String?)
+    case photo
 
     static func of(_ url: URL) -> PersonalLink? {
         guard url.scheme?.lowercased() == MessageLink.scheme else { return nil }
@@ -168,6 +169,7 @@ enum PersonalLink: Equatable {
         switch url.host?.lowercased() {
         case "quick": return .quick(QuickKind(rawValue: tail))
         case "inbox": return .inbox(InboxNames.isItemId(tail) ? tail : nil)
+        case "photo": return .photo
         default: return nil
         }
     }

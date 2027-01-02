@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { attachGestures, confirmDialog, runAction, toggleEntity, withPinRetry } from './actions.js';
+import { _resetNative } from './native.js';
 import { attachDragLevel, DRAG_THRESHOLD_PX } from './dragcontrol.js';
 import { getLocale, registerCatalog, setLocale } from './i18n.js';
 import german from '../i18n/de/screens.json';
@@ -205,6 +206,60 @@ describe('require_pin', () => {
     const payload = c.callService.mock.calls[0][2];
     expect(payload).not.toHaveProperty('pin');
     expect(payload).not.toHaveProperty('requirePin');
+  });
+});
+
+describe('a PIN kept behind Face ID by the app around the page (#400)', () => {
+  const wrong = () => Object.assign(new Error('no'), { code: 'pin_required' });
+  const app = (answers) => {
+    const sent = [];
+    globalThis.HomeframeApp = {
+      capabilities: ['biometric'],
+      postMessage: (raw) => {
+        const msg = JSON.parse(raw);
+        sent.push(msg.args);
+        queueMicrotask(() => globalThis.__homeframeNative({ id: msg.id, ...answers(msg.args) }));
+      },
+    };
+    return sent;
+  };
+  afterEach(() => { _resetNative(); delete globalThis.HomeframeApp; document.body.replaceChildren(); });
+
+  it('sends the PIN Face ID released, which the server checks as a typed one', async () => {
+    const sent = app((args) => (args.action === 'status' ? { ok: true, result: { kept: true, label: 'Use Face ID' } }
+      : { ok: true, result: { secret: '2468' } }));
+    const call = vi.fn().mockRejectedValueOnce(wrong()).mockResolvedValueOnce({ success: true, own_pin: 'm' });
+    const pressed = withPinRetry(call)('lock', 'unlock', { target: { entity_id: 'lock.a' } });
+    await vi.waitFor(() => expect(document.querySelector('.hd-confirm__face')).not.toBeNull());
+    // Nothing is sent, and nobody's face asked for, until they press it.
+    expect(call).toHaveBeenCalledTimes(1);
+    expect(sent.map((a) => a.action)).toEqual(['status']);
+    document.querySelector('.hd-confirm__face').click();
+    await pressed;
+    expect(call.mock.calls[1][2]).toMatchObject({ pin: '2468', requirePin: true });
+    expect(document.querySelector('.hd-confirm')).toBeNull();
+  });
+
+  it('a face that is not theirs leaves the field to type in', async () => {
+    app((args) => (args.action === 'status' ? { ok: true, result: { kept: true, label: 'Use Face ID' } }
+      : { ok: false, error: 'cancelled' }));
+    const asked = confirmDialog('Unlock?', { requirePin: true });
+    await vi.waitFor(() => expect(document.querySelector('.hd-confirm__face')).not.toBeNull());
+    const face = document.querySelector('.hd-confirm__face');
+    face.click();
+    await vi.waitFor(() => expect(face.disabled).toBe(false));
+    document.querySelector('.hd-confirm__pin').value = '1357';
+    document.querySelector('.hd-confirm .hd-btn--primary').click();
+    await expect(asked).resolves.toBe('1357');
+  });
+
+  it('a screen with no app, or nothing kept, has no such button', async () => {
+    app(() => ({ ok: true, result: { kept: false, label: 'Use Face ID' } }));
+    const asked = confirmDialog('Unlock?', { requirePin: true });
+    await new Promise((done) => { setTimeout(done, 5); });
+    expect(document.querySelector('.hd-confirm__face')).toBeNull();
+    document.querySelector('.hd-confirm .hd-btn--ghost').click();
+    await expect(asked).resolves.toBe(false);
   });
 });
 

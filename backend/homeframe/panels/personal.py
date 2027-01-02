@@ -27,6 +27,7 @@ Nothing here is a second credential: the token is the panel's own.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from datetime import UTC, datetime
 from typing import Any
@@ -83,6 +84,28 @@ def summary(ctx: Any, panel: Any) -> dict[str, Any]:
         # address does not answer.
         "public_url": public_url(getattr(ctx, "settings", None)),
     }
+
+
+def own_pin(ctx: Any, panel: Any, pin_user: str | None = None) -> str | None:
+    """A mark of this app's person's own PIN, as it is now (#400), or None when
+    they have none a wall would take, or `pin_user` (whose PIN was typed) is
+    somebody else.
+
+    The iPhone app may keep the person's PIN behind Face ID. It keeps this
+    beside it and lets go of the PIN when the mark changes or goes: the PIN was
+    changed or removed, or they are no longer an adult of the house. It proves
+    nothing and opens nothing: the PIN itself is checked at every use, as typed
+    (ha/service.py). Made from the PIN's salted hash, whose salt never leaves the
+    server, so the PIN cannot be guessed from it.
+    """
+    from homeframe.chores.household import pin_adults
+
+    account = owner(ctx, panel)
+    if account is None or (pin_user is not None and pin_user != account.id):
+        return None
+    if not account.pin_hash or account.id not in {adult.id for adult in pin_adults(ctx)}:
+        return None
+    return hashlib.sha256(f"own-pin:{account.id}:{account.pin_hash}".encode()).hexdigest()[:32]
 
 
 # --- the inbox: what the app polls for while it is closed -----------------------

@@ -12,6 +12,7 @@ final class PersonalServer: @unchecked Sendable {
         let query: String
         let body: [String: Any]
         let headers: [String: String]
+        var raw = Data()
     }
 
     private let lock = NSLock()
@@ -29,6 +30,10 @@ final class PersonalServer: @unchecked Sendable {
     var quickAnswer: (Int, [String: Any]) = (200, [:])
     var inboxAnswer: (Int, [String: Any]) = (200, ["items": []])
     var decideAnswer: (Int, [String: Any]) = (200, [:])
+    /// `POST /api/agent/personal/share`: a photo shown on the screens.
+    var shareAnswer: (Int, [String: Any]) = (200, ["ok": true, "shown": 1, "held": []])
+    /// `POST /api/agent/personal/favorite`.
+    var favoriteAnswer: (Int, [String: Any]) = (200, ["ok": true])
     /// Hosts that do not answer at all.
     var deadHosts: Set<String> = []
     var validToken = "key-1"
@@ -51,7 +56,8 @@ final class PersonalServer: @unchecked Sendable {
             try? JSONSerialization.jsonObject(with: $0) as? [String: Any]
         } ?? [:]
         let call = Call(method: request.httpMethod ?? "GET", host: url.host ?? "", path: url.path,
-                        query: url.query ?? "", body: body, headers: request.allHTTPHeaderFields ?? [:])
+                        query: url.query ?? "", body: body, headers: request.allHTTPHeaderFields ?? [:],
+                        raw: request.httpBody ?? Data())
         lock.lock()
         kept.append(call)
         lock.unlock()
@@ -67,6 +73,8 @@ final class PersonalServer: @unchecked Sendable {
         case "/api/agent/personal": return (200, personal)
         case "/api/agent/personal/do": return doAnswer
         case "/api/agent/personal/push": return pushAnswer
+        case "/api/agent/personal/share": return shareAnswer
+        case "/api/agent/personal/favorite": return favoriteAnswer
         case "/api/agent/personal/quick": return quickAnswer
         case "/api/agent/personal/inbox": return inboxAnswer
         case "/api/agent/tile":

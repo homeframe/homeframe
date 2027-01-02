@@ -34,6 +34,10 @@ The app is then listed under that person in **Accounts**.
   - **Household inbox**: a photo, a PDF (a school flyer, a permission slip) or text (an email, a message, a link) goes to the [household inbox](household-inbox.md). A single link to a photo (an Immich photo, a picture on the web) is kept as a [photo by link](household-inbox.md#photos-by-link) instead of words. When your house has turned reading on, Homeframe reads it and your phone says **3 things from the school flyer**: tap it to approve, edit or reject each event, list item or meal. Nothing is added until someone approves it, and a Kid's phone approves list items but not calendar events. The file stays on your server.
   - **Show on a screen now**: a photo (not a PDF or text) on the wall, Frame or TV you pick, **For a minute** or **Until dismissed** (up to 10 minutes, or a tap on the screen). A screen in its night waits for morning unless you picked it.
 - **Show a photo on a screen**: at the bottom of Quick add. Pick one of the house's albums (Pictures in the admin; Immich's albums among them), then a photo, then the screen and how long, as for a shared photo. Nothing is uploaded: the screen shows the house's own copy. It needs a connection to your house ("now" cannot wait), and away from home behind a sign-in page it works once you have signed in: it is not one of the paths the example below lets through. See [Frames](frames.md#show-a-photo-now).
+- **On an iPhone**, also:
+  - **Send a photo** from the board's menu or the **+**: choose one or take one, and pick the screens. **Share → Homeframe** in Photos does the same. See [Send a photo](send-a-photo.md).
+  - **Your favorites without opening the app**: add the **Favorites** widget to your home screen, the **Homeframe favorite** control to Control Center or the lock screen, or say "Turn on Kitchen in Homeframe" to Siri. They are the favorites you pinned in the app. Locks, doors, the garage, the alarm and anything that asks for a PIN stay in the app.
+  - **Face ID for your PIN**: type your own PIN once when the house asks for it, and the app offers to use Face ID (or Touch ID) from then on. Your PIN stays locked on the phone, and your server still checks it. It works only for your own PIN, and it turns itself off if you change your PIN or the phone's Face ID. Turn it off in the app's [Settings](#settings).
 - **No connection**: anything you add, share to the inbox, send as a message or tick with no connection waits on the phone and is sent, in order, when the phone is online again. It's added once, even if the app has to try more than once. If Homeframe refuses it (for example, your profile doesn't allow it), you get a notification saying so.
 - **Tile**: pull down quick settings, edit, and add **Goodnight**. Choose the scene or script it runs in the app's [Settings](#settings). It never runs anything that locks a door, opens the garage or sets the alarm.
 
@@ -81,12 +85,12 @@ access_control:
         - "^/api/messages/[a-f0-9]{12}/seen$"
         - "^/api/messages/[a-f0-9]{12}/opened"
         - "^/api/agent/app-update(/apk)?$"
-        - "^/api/agent/personal/(quick|do|share)$"
+        - "^/api/agent/personal/(quick|do|share|favorite)$"
       policy: "bypass"
     # ... then your existing rules for home.example.com (two_factor)
 ```
 
-The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe and the chores widget's ticks go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
+The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe the chores widget's ticks and the iPhone's favorites go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
 
 Trade-off: anyone on the internet can reach those addresses (as on your home network today). Without the app's key they get "not signed in" and learn nothing. The board itself stays behind your sign-in. Details: [Proxy sign-in](../PROXY-SIGN-IN.md#the-phone-app-away-from-home).
 

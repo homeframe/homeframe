@@ -5,7 +5,8 @@ import { offerAttention } from '../core/attention.js';
 import { whenFreeToShow } from '../core/greet.js';
 import { nightHint, photoSheet, resultLine, targetChoices } from './window-photo.js';
 import windowWidget from './window.js';
-import { photoSheetPart } from './window-photo-menu.js';
+import { installPhoto, photoSheetPart } from './window-photo-menu.js';
+import { _resetNative } from '../core/native.js';
 import { _resetSurfaceManager } from '../core/surface-manager.js';
 
 // One arbiter per test (core/surface-manager.js): a board a test leaves open must not stand in front of the next.
@@ -354,5 +355,24 @@ describe('showing a photo from the library (#122)', () => {
     chipNamed(root, 'From the library').click();
     await flush();
     expect(root.textContent).toContain('Could not reach the house');
+  });
+});
+
+describe('inside someone\'s own iPhone app (#400)', () => {
+  afterEach(() => { _resetNative(); delete globalThis.HomeframeApp; });
+
+  it('opens the app\'s own sheet, and a wall still has none', () => {
+    const sent = [];
+    const w = { live: { panelId: 'sams-iphone', api: {} }, openBuilt: vi.fn() };
+    installPhoto(w);
+    expect(w.canSendPhoto()).toBe(false);
+    _resetNative();
+    globalThis.HomeframeApp = { version: 2, capabilities: ['sendPhoto'], postMessage: (raw) => sent.push(JSON.parse(raw)) };
+    expect(w.canSendPhoto()).toBe(true);
+    w.openSendPhoto();
+    return Promise.resolve().then(() => Promise.resolve()).then(() => {
+      expect(sent.map((m) => m.cmd)).toEqual(['sendPhoto']);
+      expect(w.openBuilt).not.toHaveBeenCalled();
+    });
   });
 });

@@ -12,11 +12,14 @@ enum PersonalSheet: Identifiable, Equatable {
     case quick(QuickKind?)
     /// The household inbox, this item first.
     case inbox(String?)
+    /// Send a photo to the screens (#400).
+    case photo
 
     var id: String {
         switch self {
         case .quick(let kind): return "quick-" + (kind?.rawValue ?? "")
         case .inbox(let item): return "inbox-" + (item ?? "")
+        case .photo: return "photo"
         }
     }
 }
@@ -46,6 +49,9 @@ final class PersonalRuntime: NSObject, ObservableObject {
     private var network: NWPathMonitor?
     private var online = true
 
+    /// Their own PIN behind Face ID or Touch ID (#400).
+    lazy var pinVault = PinVault(store: KeychainBiometrySecret(service: AppInfo.bundleId + ".pin"))
+
     /// iOS's name for the background check (Info.plist `BGTaskSchedulerPermittedIdentifiers`).
     static var refreshTask: String { AppGroup.appBundleId + ".refresh" }
     /// How soon iOS is asked to run it again; iOS decides when it really does.
@@ -73,7 +79,11 @@ final class PersonalRuntime: NSObject, ObservableObject {
             store: PairingStore(secrets: KeychainSecrets.forThisBuild(service: AppInfo.bundleId)),
             prefs: PersonalPrefs(), files: .group, notifier: notifier,
             send: { try await transport.send($0) }, form: PairLogic.form(isPhone: isPhone))
+        sync.pinVault = pinVault
         sync.reloadWidgets = { PersonalRuntime.reloadWidgets() }
+        sync.favoritesChanged = {
+            if #available(iOS 16.0, *) { HomeframeShortcuts.updateAppShortcutParameters() }
+        }
         self.sync = sync
         AppLinks.opener = { [weak self] in self?.open($0) }
         tileName = sync.prefs.tileName
@@ -229,11 +239,12 @@ final class PersonalRuntime: NSObject, ObservableObject {
 
     /// `homeframe://message/<id>`: a notification of Home Assistant's app or
     /// ntfy was tapped. The board is open; the message is seen.
-    /// `homeframe://quick` and `homeframe://inbox` open the app's own sheets.
+    /// `homeframe://quick`, `homeframe://inbox` and `homeframe://photo` open the app's own sheets.
     func open(_ url: URL) {
         switch PersonalLink.of(url) {
         case .quick(let kind): return show(.quick(kind))
         case .inbox(let item): return show(.inbox(item))
+        case .photo: return show(.photo)
         case nil: break
         }
         guard let id = MessageLink.id(url) else { return }
@@ -382,6 +393,8 @@ struct PersonalAppModifier: ViewModifier {
                                 InboxView(sync: sync, focus: item, close: { runtime.sheet = nil })
                             }
                             .navigationViewStyle(.stack)
+                        case .photo:
+                            SendPhotoSheet(sync: sync) { runtime.sheet = nil }
                         }
                     }
                 })

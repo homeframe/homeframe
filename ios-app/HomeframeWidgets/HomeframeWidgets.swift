@@ -5,7 +5,8 @@ import WidgetKit
 /// `NextEventWidget`, `ChoresWidget`, `HouseholdWidget`, `MessagesWidget`), on
 /// the Home Screen and, from iOS 16, the Lock Screen; and from iOS 18 its two
 /// quick-settings tiles as controls (Control Center, the Lock Screen, the
-/// Action button).
+/// Action button). The favorites (#400) are a widget, one-favorite widgets and
+/// a control.
 @main
 struct HomeframeWidgets: WidgetBundle {
     var body: some Widget {
@@ -13,13 +14,20 @@ struct HomeframeWidgets: WidgetBundle {
         ChoresWidget()
         HouseholdWidget()
         MessagesWidget()
+        FavoritesWidget()
+        favorite
         controls
+    }
+
+    @WidgetBundleBuilder private var favorite: some Widget {
+        if #available(iOS 17.0, *) { FavoriteWidget() }
     }
 
     @WidgetBundleBuilder private var controls: some Widget {
         if #available(iOS 18.0, *) {
             SceneControl()
             QuickAddControl()
+            FavoriteControl()
         }
     }
 }
@@ -33,7 +41,7 @@ struct HomeEntry: TimelineEntry {
 /// Asks the server itself (`WidgetLoader`), so a widget is current without
 /// the app being opened; iOS decides how often it really may.
 struct HomeProvider: TimelineProvider {
-    /// What to bring beside the next event: "chores", "household", "messages".
+    /// What to bring beside the next event: "chores", "household", "messages", "favorites".
     let widgets: [String]
 
     private static let sample = WidgetSnapshot(
@@ -42,7 +50,13 @@ struct HomeProvider: TimelineProvider {
                  ChoreItem(id: "2", name: "Take out the recycling", points: 2, done: false)],
         household: Household(home: ["Ada", "Sam"], away: [], open: [], openCount: 0),
         messages: [RecentMessage(id: "0123456789ab", text: "Dinner’s ready", from: "Ada",
-                                 urgent: false, sentAt: 0, live: true)])
+                                 urgent: false, sentAt: 0, live: true)],
+        favorites: [
+            FavoriteItem(id: "light.1", name: "Kitchen", domain: "light", runs: false, on: true, available: true),
+            FavoriteItem(id: "scene.1", name: "Goodnight", domain: "scene", runs: true, on: false, available: true),
+            FavoriteItem(id: "cover.1", name: "Blinds", domain: "cover", runs: false, on: false, available: true),
+            FavoriteItem(id: "media_player.1", name: "Speaker", domain: "media_player", runs: false, on: false,
+                         available: true)])
 
     func placeholder(in context: Context) -> HomeEntry {
         HomeEntry(date: Date(), content: .ready(Self.sample))

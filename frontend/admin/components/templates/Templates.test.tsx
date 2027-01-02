@@ -183,6 +183,26 @@ describe('share', () => {
     });
     expect(mocks.download.mock.calls[0]?.[0]).toBe('quiet.homeframe');
   });
+
+  it('keeps both buttons on while the preview follows a field that was left', async () => {
+    render(<Templates route={['templates', 'share', 'template', 'kitchen']} go={go} />);
+    const name = await screen.findByLabelText('Name');
+    fireEvent.click(screen.getByRole('button', { name: 'CC BY: credit me' }));
+    await waitFor(() => expect(mocks.exportPackage).toHaveBeenCalledTimes(2));
+    // Left as it was: nothing to ask for.
+    fireEvent.blur(name);
+    expect(mocks.exportPackage).toHaveBeenCalledTimes(2);
+    // Changed and left, with the answer still on its way: a Tab or a click finds them.
+    mocks.exportPackage.mockImplementationOnce(() => new Promise(() => {}));
+    fireEvent.change(name, { target: { value: 'Quiet' } });
+    fireEvent.blur(name);
+    expect(mocks.exportPackage).toHaveBeenCalledTimes(3);
+    expect((screen.getByRole('button', { name: /Download/ }) as HTMLButtonElement).disabled).toBe(false);
+    const gallery = screen.getByRole('button', { name: 'Export for the gallery' }) as HTMLButtonElement;
+    expect(gallery.disabled).toBe(false);
+    fireEvent.click(gallery);
+    await waitFor(() => expect(mocks.galleryFolder).toHaveBeenCalled());
+  });
 });
 
 describe('import', () => {

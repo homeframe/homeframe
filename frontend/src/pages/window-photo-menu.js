@@ -4,9 +4,13 @@
  * loaded on demand (core/lazy.js, issue 75): only a person signed in on a
  * phone ever opens it, never a wall. Fetched ahead in idle time, so a tap
  * finds it in memory.
+ *
+ * Inside someone's own iPhone app the app has a sheet of its own (#400: the
+ * camera, the photo picker), opened through the bridge instead.
  */
 
 import { busyUntil, lazyPart } from '../core/lazy.js';
+import { knownCapabilities, openSendPhoto as openInApp } from '../core/native.js';
 
 export const photoSheetPart = lazyPart('photo sheet', () => import('./window-photo.js')
   // Its stylesheet with it: in before the first build (#327).
@@ -14,9 +18,14 @@ export const photoSheetPart = lazyPart('photo sheet', () => import('./window-pho
 
 /** The send-a-photo part of a window face: `w` is the face's shared state (pages/window.js). */
 export function installPhoto(w) {
-  /** Only for a person signed in on their phone: a wall does not send photos. */
-  const canSendPhoto = () => !w.live.panelId && typeof w.live.api?.sendPhoto === 'function';
+  const inApp = () => knownCapabilities().has('sendPhoto');
+  /** Only for a person on their own phone: a wall does not send photos. */
+  const canSendPhoto = () => inApp() || (!w.live.panelId && typeof w.live.api?.sendPhoto === 'function');
   const openSendPhoto = (back = null, pressed = null) => {
+    if (inApp()) {
+      openInApp();
+      return;
+    }
     const open = ({ photoSheet }) => w.openBuilt(photoSheet(w.live.api), { back });
     if (photoSheetPart.loaded) {
       open(photoSheetPart.loaded);

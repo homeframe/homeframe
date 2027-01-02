@@ -97,6 +97,8 @@
   background: var(--hd-surface-2);
   color: inherit;
 }
+/* The phone app's Face ID in place of typing (#400). */
+.hd-confirm__face { justify-content: center; min-height: var(--hd-touch-min); }
 .hd-confirm__buttons { display: flex; gap: 8px; justify-content: flex-end; }
 /* The PIN's number pad on a screen with Homeframe's own keyboard (#389): the
    alarm keypad's three columns, each key a full touch target. */
