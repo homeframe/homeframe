@@ -50,6 +50,8 @@
   "admin.moments.doorbell.replyAdd": "أضف ردًا",
   "admin.moments.doorbell.none": "لم يُعثر على جرس باب في Home Assistant بعد. يُعثر من تلقاء نفسه على كيان حدث لجرس باب، أو على مستشعر سُمّي باسمه.",
   "admin.moments.doorbell.phones": "أرسله إلى هواتف من هم خارج البيت",
+  "admin.moments.doorbell.phonePicture": "مع صورة كاميرا الباب",
+  "admin.moments.doorbell.phonePictureHint": "فقط لمن يُسمح له برؤية الكاميرات. يجلبها تطبيق Home Assistant من Home Assistant. أما ntfy فاسمح به لكل شخص على حدة ضمن الأشخاص.",
   "admin.moments.dinner.title": "العشاء جاهز",
   "admin.moments.dinner.on": "اعرض «العشاء جاهز» في قائمة كل شاشة: نقرة واحدة تُخبر كل من في البيت، حيث هم",
   "admin.moments.dinner.text": "ما يقوله",

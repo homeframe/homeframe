@@ -280,6 +280,7 @@ them and `PUT /api/moments/settings` changes them, all at once:
 | `doorbell_tts` | empty | Which text-to-speech entity speaks to a media player at a doorbell's door, by the doorbell's entity id (`{"event.front_door_doorbell": "tts.piper"}`). None for a doorbell: the first one Home Assistant has, by entity id. A voice satellite speaks with its own. |
 | `doorbell_replies` | "Be right there", "Leave it at the door", "No thanks" | The quick replies, in the card's order: up to 6, 80 characters each. Shown only for a doorbell with a speaker. |
 | `doorbell_phones` | on | The phones of whoever is out get it. |
+| `doorbell_phone_picture` | on | With the door camera's picture, for a person whose profile may see cameras, where their notification service can carry it ([Messages](MESSAGES.md#the-doorbell-on-a-phone)). Each ntfy server is asked about separately. |
 | `doorbell_warm` | on | When it rings, the server holds the door camera's stream open for about twelve seconds, so the picture on the card starts at once. Costs a few seconds of LAN traffic per ring, no decode. |
 | `dinner` | on | **Dinner's ready** in the screens' menus. |
 | `dinner_text` | "Dinner's ready." | What it says. |

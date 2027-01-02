@@ -47,6 +47,20 @@ const overview = (over: Partial<MomentsOverview> = {}): MomentsOverview => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe('What Homeframe does on its own', () => {
+  it('leaves the picture out of the phones\' doorbell message', async () => {
+    mocked.moments!.mockResolvedValue(overview());
+    mocked.saveMoments!.mockResolvedValue(overview());
+    render(<Moments />);
+    const picture = await screen.findByRole('checkbox', { name: /door camera’s picture/ }) as HTMLInputElement;
+    expect(picture.checked).toBe(true);
+    fireEvent.click(picture);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocked.saveMoments).toHaveBeenCalledWith(
+      expect.objectContaining({ doorbell_phones: true, doorbell_phone_picture: false })));
+    fireEvent.click(screen.getByRole('checkbox', { name: /phones of whoever is out/ }));
+    expect(screen.queryByRole('checkbox', { name: /door camera’s picture/ })).toBeNull();
+  });
+
   it('tries the doorbell on one screen, silently, and says how many rang', async () => {
     mocked.moments!.mockResolvedValue(overview());
     mocked.testDoorbell!.mockResolvedValue({ rang: 1, screens: ['Kitchen wall'], camera: null, place: 'the door' });

@@ -66,6 +66,26 @@ describe('where messages to a person go', () => {
     expect(await screen.findByRole('button', { name: 'Forget the token' })).toBeTruthy();
   });
 
+  it('sends the doorbell\'s picture through an ntfy server only once it is ticked for that server', async () => {
+    mocked.personPush!.mockResolvedValue({ services: [], suggested: null, ntfy_token_set: false });
+    mocked.updatePerson!.mockResolvedValue(sam());
+    const push = { ha_notify: null, ntfy_url: 'https://ntfy.example.com', ntfy_topic: 'sam' };
+    const { rerender } = render(<PersonDelivery person={sam({ push })} onSaved={vi.fn()} onStatus={vi.fn()} />);
+    const tick = () => screen.getByRole('checkbox', { name: /doorbell’s picture/ }) as HTMLInputElement;
+    expect(tick().checked).toBe(false);
+    expect(screen.getByText(/could see who is at the door/)).toBeTruthy();
+    fireEvent.click(tick());
+    await waitFor(() => expect(mocked.updatePerson).toHaveBeenLastCalledWith('person_sam', {
+      push: { ...push, ntfy_doorbell: 'https://ntfy.example.com' }, entity_id: 'person.sam',
+    }, 2));
+    rerender(<PersonDelivery person={sam({ push: { ...push, ntfy_doorbell: push.ntfy_url } })} onSaved={vi.fn()} onStatus={vi.fn()} />);
+    expect(tick().checked).toBe(true);
+    // Another server is asked about again.
+    rerender(<PersonDelivery person={sam({ push: { ...push, ntfy_url: 'https://ntfy.sh', ntfy_doorbell: push.ntfy_url } })}
+      onSaved={vi.fn()} onStatus={vi.fn()} />);
+    expect(tick().checked).toBe(false);
+  });
+
   it('refuses a topic with spaces before saving', async () => {
     mocked.personPush!.mockResolvedValue({ services: [], suggested: null, ntfy_token_set: false });
     render(<PersonDelivery person={sam()} onSaved={vi.fn()} onStatus={vi.fn()} />);

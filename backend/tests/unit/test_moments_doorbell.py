@@ -1046,3 +1046,98 @@ def test_a_doorbell_with_no_camera_and_a_slow_automation_rings_once(monkeypatch)
     assert ctx.calls.cancelled == ["call-1"]
     assert ctx.learned == [1000.0]
     assert not moment.press(NO_CAMERA)
+
+
+# --- the message on a phone: its picture and its buttons (#400) ------------------------
+
+
+def phone_ring(monkeypatch, *, rights=(True, True), settings=None, bell=None, calls=None):
+    """Ring with Sam out; returns the moment, its context and the notes sent."""
+    from homeframe.messages import service as service_mod
+    from homeframe.messages import world
+
+    notes: list = []
+
+    class Service:
+        def send(self, **kwargs):
+            notes.append(kwargs.get("door"))
+            return SimpleNamespace(id=f"m{len(notes)}")
+
+        def cancel(self, message_id):
+            pass
+
+    monkeypatch.setattr(service_mod, "messages_of", lambda _ctx: Service())
+    monkeypatch.setattr(world, "household", lambda _ctx: [("person.sam", "Sam")])
+    people = [PersonView("person.sam", "Sam", False, True)]
+    moment, ctx = moment_with(monkeypatch, settings=settings, gathered=([], people), calls=calls)
+    ctx.permissions = SimpleNamespace(phone_rights=lambda _entity: rights)
+    ctx.calls.taken = False
+    ctx.calls.door_taken = lambda _call: ctx.calls.taken
+    ctx.calls.door_rings = lambda _call: bool(ctx.calls.rung)
+    moment.ring(bell or BELL)
+    return moment, ctx, notes
+
+
+SPEAKING = Doorbell("event.front_door_doorbell", "Front Door Doorbell", "hall", "front_door",
+                    "media_player.porch")
+
+
+def test_the_picture_follows_the_persons_profile_and_the_setting(monkeypatch) -> None:
+    from homeframe.moments.settings import MomentSettings
+
+    _m, _c, [note] = phone_ring(monkeypatch)
+    assert note.picture is not None and note.replies == ()
+    # A child or a guest who may not see cameras: the words alone.
+    assert phone_ring(monkeypatch, rights=(False, True))[2] == [None]
+    off = MomentSettings(doorbell_phone_picture=False)
+    assert phone_ring(monkeypatch, settings=off)[2] == [None]
+    plain = Doorbell("event.front_door_doorbell", "Front Door Doorbell", "hall")
+    assert phone_ring(monkeypatch, bell=plain)[2] == [None]
+
+
+def test_the_buttons_need_a_speaker_and_a_profile_that_answers(monkeypatch) -> None:
+    _m, _c, [note] = phone_ring(monkeypatch, bell=SPEAKING)
+    assert [words for _key, words in note.replies] == ["Be right there", "Leave it at the door"]
+    _m, _c, [note] = phone_ring(monkeypatch, bell=SPEAKING, rights=(True, False))
+    assert note.replies == ()
+
+
+def test_a_phones_reply_is_said_when_nothing_rings_here_and_only_for_its_own_ring(
+    monkeypatch,
+) -> None:
+    moment, ctx, [note] = phone_ring(monkeypatch, bell=SPEAKING, calls=Calls(rung=()))
+    said: list[tuple[str, str]] = []
+
+    async def say(bell, words, *, by=""):
+        said.append((words, by))
+
+    monkeypatch.setattr(moment, "say", say)
+    assert asyncio.run(note.say("Be right there")) is None
+    assert said == [("Be right there", "person:person.sam")]
+    assert asyncio.run(note.say("Be right there")) == "too_soon"
+    # The next visitor is not answered by the last one's buttons.
+    moment.ring(SPEAKING)
+    assert asyncio.run(note.say("Be right there")) == "over"
+    assert len(said) == 1
+
+
+def test_a_phones_reply_goes_through_the_call_while_it_rings(monkeypatch) -> None:
+    from homeframe.intercom.calls import IntercomError
+
+    moment, ctx, [note] = phone_ring(monkeypatch, bell=SPEAKING)
+    asked: list[tuple] = []
+
+    async def door_reply_phone(call_id, person, name, words):
+        asked.append((call_id, person, name, words))
+        if len(asked) > 1:
+            raise IntercomError(429, "Give the last one a moment", "too_soon")
+
+    ctx.calls.door_reply_phone = door_reply_phone
+    assert asyncio.run(note.say("Be right there")) is None
+    assert asked == [("call-1", "person.sam", "Sam", "Be right there")]
+    assert asyncio.run(note.say("Be right there")) == "too_soon"
+    ctx.permissions.phone_rights = lambda _entity: (True, False)
+    assert asyncio.run(note.say("Be right there")) == "not_allowed"
+    ctx.calls.taken = True
+    assert asyncio.run(note.say("Be right there")) == "over"
+    assert len(asked) == 2

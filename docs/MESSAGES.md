@@ -148,8 +148,65 @@ Homeframe app paired to them still shows it at its next check either way.
 
 The **Got it** links carry a key made for that one message, so ntfy's button
 works from the phone without signing in. Behind a sign-in proxy (Authelia and
-the like), let `^/api/messages/[a-f0-9]{12}/opened` through, as for the app's
-own checks ([PROXY-SIGN-IN.md](PROXY-SIGN-IN.md)).
+the like), let `^/api/messages/[a-f0-9]{12}/opened` through, and for the doorbell
+`^/api/messages/[a-f0-9]{12}/(reply$|picture/)`, as for the app's own checks ([PROXY-SIGN-IN.md](PROXY-SIGN-IN.md)).
+
+### The doorbell on a phone
+
+When the doorbell rings, whoever is out is told on their phone ([What
+Homeframe does on its own](MOMENTS.md#the-doorbell-rings)). Through the Home
+Assistant app and ntfy that message can also carry **the door camera's
+picture** and **two of the door's quick replies** as buttons, beside **Got
+it** (Android and ntfy show three buttons).
+
+**The words go first.** The Home Assistant app gets the words at once, then
+the same notification again, silently, with the picture. An ntfy message waits
+up to two seconds for the picture; after that the words go alone and the
+picture follows.
+
+| | The picture | The reply buttons |
+| --- | --- | --- |
+| **Home Assistant app** | On by default (**Automations → Ready-made → With the door camera's picture**), as a camera rule's push to a phone is. | Shown when the door has a speaker. |
+| **ntfy** | Off until you tick **Send the doorbell's picture and reply buttons through this ntfy server** for that person. Another server asks again. | With the same tick, when the door has a speaker and Homeframe has a public address. |
+
+What works where:
+
+| Case | What the phone shows |
+| --- | --- |
+| Home Assistant app, and Home Assistant can be reached from outside | The picture, on Android and iPhone. The app reads it from Home Assistant with its own sign-in, as it arrives, so it is the door at that moment. On an iPhone, opening the notification shows the camera live. |
+| Home Assistant app, away, and Home Assistant can't be reached from outside | The words and the buttons. The picture can't be loaded. A pressed button can't reach Home Assistant either, so nothing is said at the door. |
+| Home Assistant app, with a Frigate camera that isn't in Home Assistant | The picture comes from Homeframe's own public address through a random link that works for five minutes and stops when the message is done. With no public address: the words. |
+| ntfy on Android, server 2.16 or later | The picture. A late one takes the place of the words. |
+| ntfy on iPhone, or an older server | The picture (the iPhone app from version 1.7). A late one comes as a second notification, because ntfy's iPhone app can't replace one. |
+| An ntfy server without attachments | The words and the buttons. |
+| A `notify` group, or any service that isn't one phone | The words and **Got it**. |
+
+**Who gets the picture.** Only a person whose [permissions
+profile](PERMISSIONS.md) may see cameras: a guest, or anybody you've turned
+cameras off for, gets the words.
+
+**Who else could see it.** Through the Home Assistant app, nobody: only the
+camera's name goes through Apple or Google. (With the link of a camera that
+isn't in Home Assistant, the link does, for its five minutes.) Through ntfy, the
+picture itself is kept on the ntfy server, for three hours unless the server
+says otherwise, and anyone who knows the topic's name, and whoever runs the
+server, could see it and press the buttons. `ntfy.sh` is a public server. Use
+your own server and a protected topic.
+
+**A button** says that reply at the door's speaker and nothing else. It never
+unlocks, opens or disarms anything. One press counts, for that ring, for three
+minutes; then, or once somebody at home has the door, nothing is said and the
+Home Assistant app's notification says so.
+
+A camera that only takes a picture now and then (a battery doorbell) may still
+hold the last visitor's. A picture from more than a minute before the ring is
+never sent; Homeframe looks for a new one for about twelve seconds.
+
+These follow the apps' own documentation
+([attachments](https://companion.home-assistant.io/docs/notifications/notification-attachments/),
+[buttons](https://companion.home-assistant.io/docs/notifications/actionable-notifications/),
+[ntfy](https://docs.ntfy.sh/publish/)). They haven't been tried on a real phone
+yet.
 
 ## Quiet hours
 

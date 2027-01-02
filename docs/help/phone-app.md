@@ -77,7 +77,7 @@ The public address needs [Remote access](remote-access.md) set up: a tunnel, Tai
 
 **Behind a sign-in page** (single sign-on such as Authelia in front of Homeframe): the first time away, the app shows your proxy's sign-in page in the board. Sign in once there. The app's checks then use the same sign-in for as long as your proxy keeps it. When it ends, the app says "Away from home: sign in to your house once here", and you sign in again.
 
-For checks that never need that sign-in, let the proxy pass the app's two background calls (and the **Got it** link of a Home Assistant app or ntfy notification). They are useless without the app's key. With Authelia, add this rule **above** the rule for your Homeframe name:
+For checks that never need that sign-in, let the proxy pass the app's two background calls (and, for a Home Assistant app or ntfy notification, the **Got it** link and the doorbell's picture and replies). They are useless without the app's key. With Authelia, add this rule **above** the rule for your Homeframe name:
 
 ```yaml
 access_control:
@@ -87,6 +87,7 @@ access_control:
         - "^/api/agent/personal$"
         - "^/api/messages/[a-f0-9]{12}/seen$"
         - "^/api/messages/[a-f0-9]{12}/opened"
+        - "^/api/messages/[a-f0-9]{12}/(reply$|picture/)"
         - "^/api/agent/app-update(/apk)?$"
         - "^/api/agent/personal/(quick|do|share|favorite)$"
       policy: "bypass"

@@ -524,6 +524,8 @@ export interface PersonPush {
   ha_notify: string | null;
   ntfy_url: string | null;
   ntfy_topic: string | null;
+  /** The ntfy server the doorbell's picture and reply buttons may go through: the one said yes to. */
+  ntfy_doorbell?: string | null;
   /**
    * Send to the phone: every time, only while they are not home (the default
    * for a new setup), or only an urgent message. A message sent to their
