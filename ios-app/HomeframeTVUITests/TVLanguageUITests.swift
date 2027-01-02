@@ -38,6 +38,28 @@ final class TVLanguageUITests: XCTestCase {
         }
     }
 
+    /// Screens that ask the server when they open, by their tiles on the home screen
+    /// (`HF_TILES`: `tile-wifi,tile-watch` or `tile-games`).
+    func testTheTiles() {
+        for tile in (env["HF_TILES"] ?? "tile-wifi,tile-watch").components(separatedBy: ",") {
+            launch([])
+            XCTAssertTrue(app.buttons[tile].waitForExistence(timeout: 30), tile)
+            sleep(3)
+            for _ in 0..<3 { XCUIRemote.shared.press(.down); usleep(450_000) }
+            for direction in [XCUIRemote.Button.left, .right] {
+                for _ in 0..<8 where !app.buttons[tile].hasFocus { XCUIRemote.shared.press(direction); usleep(450_000) }
+            }
+            XCTAssertTrue(app.buttons[tile].hasFocus, tile)
+            XCUIRemote.shared.press(.select)
+            sleep(4)
+            shot(tile)
+            // One level further in: a game's setup, a channel's answer.
+            XCUIRemote.shared.press(.select)
+            sleep(3)
+            shot(tile + "-in")
+        }
+    }
+
     /// The PIN pad: the stand-in server's `who` (Sam's PIN).
     func testThePinPad() throws {
         try XCTSkipUnless(env["HF_KID"] == "who", "needs the server's who scenario")
