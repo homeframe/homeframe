@@ -760,16 +760,31 @@ def widget_pets(ctx: Any) -> list[dict[str, Any]]:
 async def household(ctx: Any, panel: Any) -> dict[str, Any]:
     """Who is home, what is open (doors, windows, the garage) and the count."""
     everything = await states(ctx)
+    profiles = _profiles(_policies(ctx, panel))
     home: list[str] = []
     away: list[str] = []
+    told: set[str] = set()
+    unsure = False
+    if "guest" not in profiles:
+        # Those whose own phone says it (#400), where Home Assistant doesn't.
+        from homeframe.panels import phone_where
+
+        for _user, entity_id, name, where in phone_where.household(ctx):
+            if phone_where.word(everything.get(entity_id) if entity_id else None) is None:
+                (home if where == "home" else away).append(name)
+                told.add(entity_id or "")
+        if told or not any(entity_id.startswith("person.") for entity_id in everything):
+            unsure = phone_where.unsure(ctx, everything.get)
     for entity_id, state in everything.items():
-        if not entity_id.startswith("person."):
+        if not entity_id.startswith("person.") or entity_id in told:
             continue
         name = _name(state, entity_id)
         (home if state.get("state") == "home" else away).append(name)
     out: dict[str, Any] = {"home": sorted(home, key=str.casefold),
                            "away": sorted(away, key=str.casefold)}
-    if _profiles(_policies(ctx, panel)) & NOT_TOLD_OPEN:
+    if unsure:
+        out["unsure"] = True
+    if profiles & NOT_TOLD_OPEN:
         return out
     opened: list[str] = []
     for entity_id, state in everything.items():

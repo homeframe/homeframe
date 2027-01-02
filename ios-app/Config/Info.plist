@@ -64,6 +64,10 @@
 	<string>If you turn it on, Homeframe uses Face ID in place of typing your own PIN when your house asks for it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Homeframe finds your Homeframe server on your home network and shows its screens. A screen for a room that is a voice assistant is also found by Home Assistant there, and one that is a speaker finds Music Assistant there.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>If you turn it on, iOS tells Homeframe when you come home or leave, so your house knows while the app is closed. Where home is stays on this device; your own server is told only “home” or “away”.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>If you turn it on, Homeframe looks at this device’s location once when you open the app, to see whether you’re home. Where home is stays on this device; your own server is told only “home” or “away”.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Homeframe uses the microphone for intercom calls between rooms, to record a message, and for the voice assistant: a screen for a room listens for its wake word on this device while the app is open, and sends nothing until it hears it.</string>
 	<key>UIApplicationSceneManifest</key>

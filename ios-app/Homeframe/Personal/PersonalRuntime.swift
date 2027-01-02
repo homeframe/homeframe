@@ -42,6 +42,10 @@ final class PersonalRuntime: NSObject, ObservableObject {
     @Published var sheet: PersonalSheet?
 
     private(set) var sync: PersonalSync?
+    /// Home or away from this phone (#400); the board's page follows `whereScript`.
+    private(set) var phoneWhere: PhoneWhere?
+    @Published private(set) var whereScript: String?
+    private var whereWatch: AnyCancellable?
     private let notifier = SystemNotifier()
     private var watching: AnyCancellable?
     private var ticking: Task<Void, Never>?
@@ -85,6 +89,30 @@ final class PersonalRuntime: NSObject, ObservableObject {
             if #available(iOS 16.0, *) { HomeframeShortcuts.updateAppShortcutParameters() }
         }
         self.sync = sync
+        // Made at every launch: iOS starts the app for a crossing of the circle
+        // around home, and tells the location manager that is there.
+        let secrets = KeychainSecrets.forThisBuild(service: AppInfo.bundleId)
+        let phoneWhere = PhoneWhere(
+            store: PairingStore(secrets: secrets), secrets: secrets, send: { try await transport.send($0) },
+            network: PhoneNetwork(), location: PhoneLocation())
+        phoneWhere.changed = { PersonalRuntime.reloadWidgets() }
+        phoneWhere.inBackground = { work in
+            var id = UIBackgroundTaskIdentifier.invalid
+            let end = {
+                guard id != .invalid else { return }
+                UIApplication.shared.endBackgroundTask(id)
+                id = .invalid
+            }
+            id = UIApplication.shared.beginBackgroundTask(withName: "where", expirationHandler: end)
+            Task {
+                await work()
+                end()
+            }
+        }
+        sync.phoneWhere = phoneWhere
+        self.phoneWhere = phoneWhere
+        whereWatch = phoneWhere.$shown.map { WherePolicy.script($0.state) }.removeDuplicates()
+            .sink { [weak self] in self?.whereScript = $0 }
         AppLinks.opener = { [weak self] in self?.open($0) }
         tileName = sync.prefs.tileName
         UNUserNotificationCenter.current().delegate = self

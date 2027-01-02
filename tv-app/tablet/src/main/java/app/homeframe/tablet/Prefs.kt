@@ -206,6 +206,26 @@ object Prefs {
     var pinDeclined: Boolean
         get() = p.getBoolean("pin_declined", false)
         set(v) = p.edit().putBoolean("pin_declined", v).apply()
+    /** Home or away from this phone ([PhoneWhere], #400): on, by this person, here. */
+    var whereOn: Boolean
+        get() = p.getBoolean("where_on", false)
+        set(v) { p.edit().putBoolean("where_on", v).commit() }
+    /** The word the server has from this phone; "" for none. */
+    var whereSaid: String
+        get() = p.getString("where_said", "") ?: ""
+        set(v) = p.edit().putString("where_said", v).apply()
+    /** Checks in a row on Wi-Fi that did not find the home address ([WherePolicy]). */
+    var whereMisses: Int
+        get() = p.getInt("where_misses", 0)
+        set(v) = p.edit().putInt("where_misses", v).apply()
+    /** The home address, once it was seen to be one on a home network. */
+    var whereHome: String
+        get() = p.getString("where_home", "") ?: ""
+        set(v) = p.edit().putString("where_home", v).apply()
+    /** Turned off while the server was away: it is told to delete at the next check. */
+    var whereOffWaiting: Boolean
+        get() = p.getBoolean("where_off_waiting", false)
+        set(v) { p.edit().putBoolean("where_off_waiting", v).commit() }
     /** The household widget's answer, as last polled (JSON), "" for none. */
     var household: String
         get() = p.getString("household", "") ?: ""

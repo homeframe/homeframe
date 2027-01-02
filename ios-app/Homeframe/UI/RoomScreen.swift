@@ -9,6 +9,7 @@ struct RoomScreen: View {
     var openSettings: () -> Void = {}
     /// The board's page offers quick add itself (app mode, #411): the + is hidden.
     @State private var quickShown = true
+    @ObservedObject private var runtime = PersonalRuntime.shared
 
     private var kiosk: Bool { room.use == .room }
 
@@ -31,7 +32,7 @@ struct RoomScreen: View {
                 onLoaded: { room.pageLoaded() }, onFailed: { room.pageFailed() },
                 onTouch: { point in room.touch(x: point.x, y: point.y) },
                 onSettings: openSettings, page: room.features?.page,
-                onQuickButton: { quickShown = $0 })
+                onQuickButton: { quickShown = $0 }, whereScript: kiosk ? nil : runtime.whereScript)
             if let voice = room.features?.voice {
                 // The voice satellite's microphone button, while the server has it on.
                 VoiceButton(voice: voice)

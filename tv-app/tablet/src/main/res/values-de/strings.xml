@@ -487,4 +487,22 @@
     <string name="pin_offer_again">Beim nächsten Mal wieder fragen</string>
     <string name="pin_settings_how">Aus. Gib deine PIN ein, wenn die App danach fragt, dann bietet sie das an.</string>
     <string name="pin_settings_detail">Nur für deine eigene PIN. Es schaltet sich ab, wenn du deine PIN änderst oder auf diesem Gerät einen Fingerabdruck oder ein Gesicht hinzufügst.</string>
+    <!-- Home or away from this phone (#400, PhoneWhere.kt) -->
+    <string name="household_out">Unterwegs: %1$s</string>
+    <string name="household_unknown">Nicht bekannt, wer zu Hause ist</string>
+    <string name="where_title">Zu Hause oder unterwegs</string>
+    <string name="where_short">Dein Zuhause kann wissen, ob du da bist, und die App kann mit dem Tab öffnen, den du für zu Hause oder unterwegs gewählt hast.</string>
+    <string name="where_turn_on">Meinem Zuhause sagen, ob ich da bin</string>
+    <string name="where_ask">Deinem Zuhause sagen, ob du da bist?</string>
+    <string name="where_how">Dieses Telefon erkennt es an deinem Heimnetzwerk und sagt deinem eigenen Homeframe-Server ein Wort: zu Hause oder unterwegs. Es liest und sendet nie, wo du bist, und nur das letzte Wort wird behalten.</string>
+    <string name="where_who">Die Menschen in deinem Haushalt sehen es in der Homeframe-App, Gäste nicht. Es entriegelt, öffnet oder schaltet nie etwas. Nur du kannst es einschalten, und beim Ausschalten wird es gelöscht.</string>
+    <string name="where_limits">Mit mobilen Daten zählt dieses Telefon als unterwegs, auch zu Hause. Solange ein VPN an ist, kann es das nicht erkennen.</string>
+    <string name="where_yes">Einschalten</string>
+    <string name="where_on_home">An. Dein Zuhause zeigt dich als zu Hause.</string>
+    <string name="where_on_away">An. Dein Zuhause zeigt dich als unterwegs.</string>
+    <string name="where_on_unknown">An. Dieses Telefon kann es noch nicht erkennen.</string>
+    <string name="where_no_public">Dein Zuhause hat keine Adresse für unterwegs, daher kann dieses Telefon nicht sagen, dass du gegangen bist. Nach etwa zwei Stunden wirst du nicht mehr als zu Hause angezeigt.</string>
+    <string name="where_turn_off">Ausschalten und löschen</string>
+    <string name="where_off_waiting">Aus. Dein Server löscht, was er hat, sobald dieses Telefon ihn wieder erreicht.</string>
+    <string name="where_ha">Home Assistant sagt schon, ob du zu Hause bist, also muss dieses Telefon es nicht tun.</string>
 </resources>

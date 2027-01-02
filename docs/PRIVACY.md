@@ -88,6 +88,23 @@ makers receive nothing from any of them. What each service gets:
 | A screenshot of the panel, only when someone in your admin asks for one | — | yes |
 | Alarms set or snoozed on the panel | — | yes |
 
+### Home or away (phone apps, optional)
+
+Off until the person turns it on in the app's settings on their own phone. Then
+the app tells your own Homeframe server one word, "home" or "away", when it
+changes. The server keeps only the last word and which phone said it, shows it
+to the people in the house by name (not to guests), and deletes it when the
+person turns it off, unpairs the phone or their account is removed. It never
+receives a location.
+
+- **Android**: worked out from whether the server's home address answers over
+  Wi-Fi. The app does not use the phone's location.
+- **iPhone and iPad**: the same. If the person also chooses to, the app reads
+  the device's location once each time it opens, and with a further choice iOS
+  tells the app when they come home or leave while it is closed. Where home is
+  is kept on the device only, and is deleted when they turn this off. No
+  location leaves the device.
+
 ## Camera (tablet app, optional)
 
 Off until you turn on a feature that uses it in the Homeframe admin **and**

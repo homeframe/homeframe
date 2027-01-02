@@ -605,8 +605,7 @@ class Streamer:
             live = self._pump(child, publisher, how, size)
         finally:
             self._child = None
-            _end(child)
-            said.join()
+            _end(child, said)
         if self._stop.is_set():
             return
         words = said.text().lower()
@@ -722,8 +721,9 @@ class _Tail:
         return self._data.decode(errors="replace")
 
 
-def _end(child: Any) -> None:
-    """Stop the capture: asked, then made to."""
+def _end(child: Any, said: _Tail) -> None:
+    """Stop the capture: asked, then made to. What it said last is read before
+    its pipes are closed: "busy" must not be lost, or the encoder is blamed."""
     with contextlib.suppress(OSError):
         if child.poll() is None:
             child.terminate()
@@ -734,6 +734,7 @@ def _end(child: Any) -> None:
             child.kill()
         with contextlib.suppress(subprocess.TimeoutExpired, OSError):
             child.wait(timeout=3.0)
+    said.join()
     for stream in (child.stdout, child.stderr):
         with contextlib.suppress(OSError, AttributeError):
             stream.close()

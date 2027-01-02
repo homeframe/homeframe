@@ -194,7 +194,7 @@ ways through:
        - "^/api/messages/[a-f0-9]{12}/opened"
        - "^/api/messages/[a-f0-9]{12}/(reply$|picture/)"
        - "^/api/agent/app-update(/apk)?$"
-       - "^/api/agent/personal/(quick|do|share|favorite)$"
+       - "^/api/agent/personal/(quick|do|share|favorite|where)$"
      policy: "bypass"
    ```
 

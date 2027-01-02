@@ -188,6 +188,17 @@ struct PersonalClient {
         await post("/api/agent/personal/favorite", ["entity_id": id, "action": action.rawValue])
     }
 
+    /// `GET /api/agent/personal/where`: whether this phone says home or away, or Home Assistant does (#400).
+    func whereStatus() async -> Result { await get("/api/agent/personal/where") }
+
+    /// `POST /api/agent/personal/where`: turned on or off for this phone, or its one word.
+    func sayWhere(on: Bool? = nil, state: String? = nil) async -> Result {
+        var body: [String: Any] = [:]
+        if let on { body["on"] = on }
+        if let state { body["state"] = state }
+        return await post("/api/agent/personal/where", body)
+    }
+
     /// `POST /api/messages/{id}/seen`: a message opened from its notification
     /// is seen, gone from every screen. The server's CSRF check is a double
     /// submit (a cookie and a header that match); a client that is not a

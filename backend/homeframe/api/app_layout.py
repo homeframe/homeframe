@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from homeframe.auth.deps import (
@@ -107,6 +107,14 @@ def _is_kid(ctx: AppContext, person: Any) -> bool:
         return False
 
 
+def opens_apart(ctx: AppContext, user: Any) -> bool:
+    """Whether this person's app opens on another tab while they are away: then
+    their `person.*` is worth watching (rules/presence_switch.py)."""
+    kept = _kept(ctx, Owner(ctx, user).key)
+    first = ((kept or {}).get("layout") or {}).get("first") or {}
+    return first.get("home") != first.get("away")
+
+
 def _owner(ctx: AppContext, user: Any, panel: Any) -> Owner:
     """The app's owner, or 404: a room's screen is a display, not an app."""
     if panel is not None:
@@ -140,9 +148,27 @@ def _layout_of(ctx: AppContext, owner: Owner) -> tuple[dict[str, Any], bool]:
 
 
 def _out(ctx: AppContext, owner: Owner) -> dict[str, Any]:
+    from homeframe.panels import phone_where
+
     layout, stored = _layout_of(ctx, owner)
+    # Not somebody Home Assistant says it for by now: the board has them.
+    told = [] if owner.kid else [
+        one for one in phone_where.household(ctx)
+        if phone_where.word(ctx.states.get(one.entity_id) if one.entity_id else None) is None
+    ]
     return {
         "layout": layout,
+        # Which of `first` it opens on (#400); None: not known, the board says.
+        "where": phone_where.where_of(ctx, owner.user),
+        # Who is home by their own phones (the board has Home Assistant's people),
+        # by name; not for a Guest's or a Kid's app, which shows no such line.
+        "house": [
+            {"name": one.name, "where": one.where,
+             **({"me": True} if one.user_id == owner.user.id else {})}
+            for one in told
+        ],
+        # Somebody else's whereabouts are not known: "Nobody's home" is not said.
+        "unsure": bool(told) and phone_where.unsure(ctx, ctx.states.get),
         "stored": stored,
         "person": {"key": owner.key, "name": owner.name, "kid": owner.kid},
         "templates": app_layout.templates_out(),
@@ -214,6 +240,7 @@ class LayoutBody(BaseModel):
 def put_layout(
     body: LayoutBody,
     request: Request,
+    later: BackgroundTasks,
     ctx: AppContext = Depends(get_context),
     _viewer: Any = Depends(require_viewer),
     user: User | None = Depends(current_user),
@@ -225,6 +252,7 @@ def put_layout(
     except app_layout.LayoutError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     _keep(ctx, owner, layout, owner.user.id)
+    later.add_task(ctx.presence_switch.refresh)
     ctx.audit.record(actor=owner.user.id, action="app_layout.update", target=owner.key,
                      detail={"tabs": [t["kind"] for t in layout["tabs"]]}, request=request)
     return _out(ctx, owner)
@@ -239,6 +267,7 @@ class ResetBody(BaseModel):
 def reset_layout(
     body: ResetBody,
     request: Request,
+    later: BackgroundTasks,
     ctx: AppContext = Depends(get_context),
     _viewer: Any = Depends(require_viewer),
     user: User | None = Depends(current_user),
@@ -250,6 +279,7 @@ def reset_layout(
     except app_layout.LayoutError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
     _keep(ctx, owner, layout, owner.user.id)
+    later.add_task(ctx.presence_switch.refresh)
     ctx.audit.record(actor=owner.user.id, action="app_layout.reset", target=owner.key,
                      detail={"template": body.template}, request=request)
     return _out(ctx, owner)

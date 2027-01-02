@@ -202,6 +202,8 @@ struct Household: Codable, Equatable {
     var away: [String]
     var open: [String]?
     var openCount: Int
+    /// Somebody of the house is not known to be home or away (#400): no "Nobody's home" then.
+    var unsure: Bool?
 
     static func from(_ object: [String: Any]?) -> Household? {
         guard let object else { return nil }
@@ -209,12 +211,16 @@ struct Household: Codable, Equatable {
         let open = names("open")
         return Household(
             home: names("home") ?? [], away: names("away") ?? [], open: open,
-            openCount: (object["open_count"] as? NSNumber)?.intValue ?? open?.count ?? 0)
+            openCount: (object["open_count"] as? NSNumber)?.intValue ?? open?.count ?? 0,
+            unsure: object["unsure"] as? Bool)
     }
 
-    /// "Home: Ada, Sam" or "Nobody's home".
+    /// "Home: Ada, Sam" or "Nobody's home"; "Out: Sam" where others aren't known.
     var homeLine: String {
-        home.isEmpty ? SharedL10n.nobodyHome : SharedL10n.home(home.joined(separator: ", "))
+        if home.isEmpty, unsure == true {
+            return away.isEmpty ? SharedL10n.homeUnknown : SharedL10n.out(away.joined(separator: ", "))
+        }
+        return home.isEmpty ? SharedL10n.nobodyHome : SharedL10n.home(home.joined(separator: ", "))
     }
 
     /// "Open: Back door", "Open: Back door and 2 more", "Doors and windows closed"; nil when not told.

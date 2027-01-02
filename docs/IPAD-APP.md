@@ -563,6 +563,24 @@ PIN changed on the server, which ended it. The Keychain's own lock (no match,
 no PIN; a new face throws it away) works only on a real device, and has not been
 tried on one.
 
+### Home or away
+
+**App settings → Home or away**, off until its person turns it on. First from the
+home network, with no permission; then, if they like, the device's location
+while the app is open; then also while it is closed ("Always"). What the server
+gets and every rule: [Home and away](APP-MODE.md#home-and-away). The code is
+`Core/WherePolicy.swift` (the rules), `Personal/PhoneWhere.swift` (the three
+steps and the calls), `PhoneNetwork.swift` and `PhoneLocation.swift`.
+
+**Checked in an iOS 26.2 simulator only** (iPhone 17, a server with no Home
+Assistant): turned on from the home network with no question from iOS; the place
+kept with **While Using**; **Always** asked for by itself; with the app closed,
+the simulated location moved 3 km away and back, and the server said away, then
+home, each within 45 seconds; the board opened on the away tab and, while open,
+moved to the home one; turned off, and the server held nothing. Not checked: a
+real device, so neither how soon iOS reports a real crossing, the battery, the
+check for a VPN, nor leaving a real home network.
+
 ### A button in Control Center (iOS 18 and later)
 
 The Android app's quick-settings tile. Add the **Homeframe scene** control to
