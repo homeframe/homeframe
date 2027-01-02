@@ -25,6 +25,15 @@ final class PersonalFlowTests: XCTestCase {
         try? image.pngRepresentation.write(to: URL(fileURLWithPath: folder).appendingPathComponent(name + ".png"))
     }
 
+    /// SpringBoard's own button, in whichever of the app's languages the simulator speaks.
+    private func system(_ english: String) -> XCUIElement {
+        let words = ["Edit": ["Bearbeiten", "Redigera"], "Done": ["Fertig", "Klar"],
+                     "Add Widget": ["Widget hinzufügen", "Lägg till widget"],
+                     "Add a Control": ["Steuerelement hinzufügen", "Lägg till reglage", "Lägg till en kontroll"]]
+        let any = ([english] + (words[english] ?? [])).map { NSPredicate(format: "label CONTAINS[c] %@", $0) }
+        return springboard.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: any)).firstMatch
+    }
+
     private var said: String { ProcessInfo.processInfo.environment["HF_TEXT"] ?? "Dinner is ready" }
 
     /// The message's notification on the system's side. iOS 17 and later give
@@ -293,15 +302,15 @@ final class PersonalFlowTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         let empty = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.825))
         empty.press(forDuration: 1.6)
-        let edit = springboard.buttons["Edit"]
+        let edit = system("Edit")
         if edit.waitForExistence(timeout: 5) {
             edit.tap()
-            let add = springboard.buttons["Add Widget"]
+            let add = system("Add Widget")
             XCTAssertTrue(add.waitForExistence(timeout: 5))
             add.tap()
         } else {
             // iOS 16 and 17: a plus in the corner.
-            let plus = springboard.buttons["Add Widget"]
+            let plus = system("Add Widget")
             XCTAssertTrue(plus.waitForExistence(timeout: 5))
             plus.tap()
         }
@@ -321,12 +330,11 @@ final class PersonalFlowTests: XCTestCase {
             shot("widgets-2-gallery-\(page)")
             if page < count { springboard.swipeLeft() }
         }
-        let place = springboard.buttons.containing(
-            NSPredicate(format: "label CONTAINS[c] 'Add Widget'")).firstMatch
+        let place = system("Add Widget")
         if place.waitForExistence(timeout: 5) {
             place.tap()
             sleep(2)
-            let done = springboard.buttons["Done"]
+            let done = system("Done")
             if done.waitForExistence(timeout: 5) { done.tap() }
             sleep(3)
             shot("widgets-3-placed")
@@ -370,8 +378,7 @@ final class PersonalFlowTests: XCTestCase {
         sleep(2)
         shot("control-1-control-center")
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).press(forDuration: 1.6)
-        let add = springboard.buttons.containing(
-            NSPredicate(format: "label CONTAINS[c] 'Add a Control'")).firstMatch
+        let add = system("Add a Control")
         XCTAssertTrue(add.waitForExistence(timeout: 8), "Control Center's edit mode")
         add.tap()
         let search = springboard.searchFields.firstMatch

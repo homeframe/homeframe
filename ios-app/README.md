@@ -8,8 +8,8 @@ dimming, a hidden exit behind a PIN). It pairs with your Homeframe server by
 code. What it does and does not do yet, for the people who will use it:
 [docs/IPAD-APP.md](../docs/IPAD-APP.md).
 
-No third-party packages, English only with every string in a String
-Catalog. The one piece of other people's code is the wake word's audio front
+No third-party packages. Every string is in a String Catalog, in US English,
+Arabic, German and Swedish (see "Strings" below). The one piece of other people's code is the wake word's audio front
 end (TensorFlow Lite Micro's microfrontend and KISS FFT, in C, the same files
 the Android app builds), with the wake word models; their notices are
 `Homeframe/Voice/WakeWord/WAKE-WORD-NOTICE.md`, bundled with them.
@@ -247,7 +247,18 @@ The app's icons and Top Shelf images come from `tools/make-tv-icons.py`
 
 Strings: add one to `Homeframe/L10n.swift` with its id and its US English, and
 to `Homeframe/Localizable.xcstrings` with a comment for translators (Xcode
-adds it when it builds the app).
+adds it when it builds the app). The widgets, the share sheet, the Apple TV app
+and its Top Shelf each have a catalog of their own; a permission question's text
+goes in `Info.plist` and in `InfoPlist.xcstrings`. Every string needs its Arabic,
+German and Swedish too, with the same placeholders and the state `needs_review`:
+`backend/tests/unit/test_apple_strings.py` (run by `scripts/ci.sh` for any change
+in `ios-app`) fails without them. Which words to use, and how a draft gets
+reviewed: [docs/TRANSLATING.md](../docs/TRANSLATING.md#the-apple-apps).
+
+To see the app in another language, start it with
+`-AppleLanguages "(de)" -AppleLocale de_DE` after the bundle id. German is the
+long one: check it on a small iPhone and with larger text
+(`xcrun simctl ui booted content_size accessibility-large`).
 
 ## How it talks to the server
 

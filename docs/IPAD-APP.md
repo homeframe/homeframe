@@ -596,7 +596,7 @@ question when the first timer starts; the Dynamic Island, small and opened; the
 lock screen; **+1 min**, pause, carry on and stop pressed there, each seen at
 the server; the notification on time with the app ended; a timer stopped at home
 gone from the phone once the app opened; English, Arabic and, for the board,
-German (the app's own words are English and Arabic). At zero the activity stood
+German (the app's own words were English and Arabic then). At zero the activity stood
 at 0:00 for more than half a minute before iOS drew it again. Under an app's
 first Live Activities iOS asks whether to keep allowing them. In an iOS 16.0
 simulator, which is before the activity's 16.2, there was the notification alone.

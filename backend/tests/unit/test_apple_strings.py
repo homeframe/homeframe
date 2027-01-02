@@ -16,15 +16,21 @@ from pathlib import Path
 import pytest
 
 APP = Path(__file__).resolve().parents[3] / "ios-app"
-CATALOGS = sorted(p.relative_to(APP).as_posix() for p in APP.rglob("*.xcstrings") if "build" not in p.parts)
+CATALOGS = sorted(
+    p.relative_to(APP).as_posix() for p in APP.rglob("*.xcstrings") if "build" not in p.parts
+)
 
 #: The languages of the apps: the project's known regions (docs/TRANSLATING.md, "Apple apps").
 LANGUAGES = {"ar", "de", "en", "sv"}
-#: Written by machine or by the project, and not read by a native speaker yet: Xcode lists them for review.
+#: Drafts no native speaker has read yet: Xcode lists them for review.
 UNREVIEWED = {"ar", "de", "sv"}
 #: The plural forms each language needs for whole numbers (CLDR).
-PLURALS = {"ar": {"one", "two", "few", "many", "other"}, "de": {"one", "other"}, "en": {"one", "other"},
-           "sv": {"one", "other"}}
+PLURALS = {
+    "ar": {"one", "two", "few", "many", "other"},
+    "de": {"one", "other"},
+    "en": {"one", "other"},
+    "sv": {"one", "other"},
+}
 #: Forms a language may leave out: Arabic's zero is said as "other" without one.
 OPTIONAL = {"ar": {"zero"}}
 
@@ -37,10 +43,15 @@ TARGETS = {
     "HomeframeTVTopShelf/Localizable.xcstrings": ("HomeframeTVTopShelf",),
 }
 #: Info.plist texts a person reads, and the catalog that translates them.
-PLISTS = {"Config/Info.plist": "Homeframe/InfoPlist.xcstrings", "Config/TVInfo.plist": "HomeframeTV/InfoPlist.xcstrings"}
+PLISTS = {
+    "Config/Info.plist": "Homeframe/InfoPlist.xcstrings",
+    "Config/TVInfo.plist": "HomeframeTV/InfoPlist.xcstrings",
+}
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|@|s|f)|%%|\$\{\w+\}|\{\w+\}")
-SAID = re.compile(r'(?:String\(\s*localized:|NSLocalizedString\(|LocalizedStringResource\()\s*"([^"\\]+)"')
+SAID = re.compile(
+    r'(?:String\(\s*localized:|NSLocalizedString\(|LocalizedStringResource\()\s*"([^"\\]+)"'
+)
 
 
 def entries(catalog: str) -> dict:
@@ -51,7 +62,9 @@ def units(localization: dict) -> dict[str, dict]:
     """A language's string units by plural form; "" for a string with none."""
     if "stringUnit" in localization:
         return {"": localization["stringUnit"]}
-    return {form: value["stringUnit"] for form, value in localization["variations"]["plural"].items()}
+    return {
+        form: value["stringUnit"] for form, value in localization["variations"]["plural"].items()
+    }
 
 
 def gaps(strings: dict) -> list[str]:
@@ -67,7 +80,9 @@ def gaps(strings: dict) -> list[str]:
             continue
         english = units(localizations["en"])
         # Every English form holds the same placeholders; one is enough to compare with.
-        wanted = sorted(PLACEHOLDER.findall(english.get("other", english.get("", {})).get("value", "")))
+        wanted = sorted(
+            PLACEHOLDER.findall(english.get("other", english.get("", {})).get("value", ""))
+        )
         for language, localization in localizations.items():
             said = units(localization)
             forms = PLURALS.get(language, set()) if "" not in english else {""}
@@ -77,11 +92,16 @@ def gaps(strings: dict) -> list[str]:
                 value = unit.get("value", "")
                 if not value.strip():
                     found.append(f"{key}: {language} is empty")
-                # Arabic's words for zero, one and two hold no number (also where "one" is an id of its own).
-                number = language == "ar" and (form in {"zero", "one", "two"} or key.endswith(".one"))
+                # Arabic's words for zero, one and two hold no number
+                # (also where "one" is an id of its own).
+                number = language == "ar" and (
+                    form in {"zero", "one", "two"} or key.endswith(".one")
+                )
                 spoken = [p for p in wanted if not (number and p == "%lld")]
                 if sorted(PLACEHOLDER.findall(value)) not in (wanted, spoken):
-                    found.append(f"{key}: {language} {form} holds {PLACEHOLDER.findall(value)}, English {wanted}")
+                    found.append(
+                        f"{key}: {language} {form} has {PLACEHOLDER.findall(value)}, not {wanted}"
+                    )
     return found
 
 
@@ -100,9 +120,13 @@ def test_every_catalog_has_every_language_with_the_same_placeholders(catalog: st
 def test_a_translation_nobody_read_says_so(catalog: str) -> None:
     """Xcode's own mark ("needs review"), the apps' MACHINE-TRANSLATED.md. A native
     speaker's pass takes a language off UNREVIEWED, and its strings become "translated"."""
-    wrong = [f"{key}: {language}" for key, entry in entries(catalog).items()
-             for language, localization in entry["localizations"].items() for unit in units(localization).values()
-             if unit["state"] != ("needs_review" if language in UNREVIEWED else "translated")]
+    wrong = [
+        f"{key}: {language}"
+        for key, entry in entries(catalog).items()
+        for language, localization in entry["localizations"].items()
+        for unit in units(localization).values()
+        if unit["state"] != ("needs_review" if language in UNREVIEWED else "translated")
+    ]
     assert wrong == []
 
 
@@ -115,27 +139,45 @@ def test_a_gap_is_found() -> None:
 
     whole = {language: unit("%1$@ · %2$lld") for language in LANGUAGES}
     assert gaps({"a": {"localizations": whole}}) == []
-    assert gaps({"a": {"localizations": {k: v for k, v in whole.items() if k != "sv"}}}) == ["a: no sv"]
-    assert gaps({"a": {"localizations": {**whole, "fr": unit("x")}}})[0] == "a: fr is not a language of the apps"
+    assert gaps({"a": {"localizations": {k: v for k, v in whole.items() if k != "sv"}}}) == [
+        "a: no sv"
+    ]
+    assert (
+        gaps({"a": {"localizations": {**whole, "fr": unit("x")}}})[0]
+        == "a: fr is not a language of the apps"
+    )
     assert len(gaps({"a": {"localizations": {**whole, "de": unit("%1$@")}}})) == 1
     assert gaps({"a": {"localizations": {**whole, "de": unit(" ")}}})[0] == "a: de is empty"
-    counted = {"ar": plural(zero="لا شيء", one="نقطة", two="نقطتان", few="%lld", many="%lld", other="%lld"),
-               **{language: plural(one="%lld", other="%lld") for language in ("de", "en", "sv")}}
+    counted = {
+        "ar": plural(
+            zero="لا شيء", one="نقطة", two="نقطتان", few="%lld", many="%lld", other="%lld"
+        ),
+        **{language: plural(one="%lld", other="%lld") for language in ("de", "en", "sv")},
+    }
     assert gaps({"n": {"localizations": counted}}) == []
-    assert "sv has the forms ['other']" in gaps({"n": {"localizations": {**counted, "sv": plural(other="%lld")}}})[0]
+    assert (
+        "sv has the forms ['other']"
+        in gaps({"n": {"localizations": {**counted, "sv": plural(other="%lld")}}})[0]
+    )
 
 
 def test_the_project_names_the_same_languages() -> None:
     project = (APP / "Homeframe.xcodeproj/project.pbxproj").read_text(encoding="utf-8")
     regions = re.search(r"knownRegions = \(([^)]*)\)", project)
     assert regions
-    assert {region.strip(' "\n\t') for region in regions.group(1).split(",") if region.strip()} == LANGUAGES | {"Base"}
+    assert {
+        region.strip(' "\n\t') for region in regions.group(1).split(",") if region.strip()
+    } == LANGUAGES | {"Base"}
 
 
 @pytest.mark.parametrize("catalog", TARGETS)
 def test_every_id_the_code_says_is_in_its_catalog(catalog: str) -> None:
-    said = {key for folder in TARGETS[catalog] for file in (APP / folder).rglob("*.swift")
-            for key in SAID.findall(file.read_text(encoding="utf-8"))}
+    said = {
+        key
+        for folder in TARGETS[catalog]
+        for file in (APP / folder).rglob("*.swift")
+        for key in SAID.findall(file.read_text(encoding="utf-8"))
+    }
     assert sorted(said - set(entries(catalog))) == []
 
 
@@ -143,11 +185,18 @@ def test_the_words_the_targets_share_are_in_one_of_their_catalogs() -> None:
     """Shared/ is compiled into the app, the widgets and the share sheet: the app's catalog
     holds all of it, and a word two of them hold is the same word."""
     app = entries("Homeframe/Localizable.xcstrings")
-    said = {key for file in (APP / "Shared").rglob("*.swift") for key in SAID.findall(file.read_text(encoding="utf-8"))}
+    said = {
+        key
+        for file in (APP / "Shared").rglob("*.swift")
+        for key in SAID.findall(file.read_text(encoding="utf-8"))
+    }
     assert sorted(said - set(app)) == []
     for other in ("HomeframeShare/Localizable.xcstrings", "HomeframeWidgets/Localizable.xcstrings"):
-        differs = [key for key, entry in entries(other).items()
-                   if key in app and entry["localizations"] != app[key]["localizations"]]
+        differs = [
+            key
+            for key, entry in entries(other).items()
+            if key in app and entry["localizations"] != app[key]["localizations"]
+        ]
         assert differs == [], other
 
 
@@ -163,8 +212,12 @@ def test_every_permission_text_is_translated_and_says_what_the_plist_says(plist:
 @pytest.mark.parametrize("language", ["de", "sv"])
 def test_every_siri_phrase_is_said_in_the_language(language: str) -> None:
     code = (APP / "Homeframe/Personal/FavoriteShortcuts.swift").read_text(encoding="utf-8")
-    english = [phrase.replace(r"\(\.$favorite)", "${favorite}").replace(r"\(.applicationName)", "${applicationName}")
-               for phrase in re.findall(r'^\s+"([^"]*applicationName[^"]*)",$', code, re.M)]
+    english = [
+        phrase.replace(r"\(\.$favorite)", "${favorite}").replace(
+            r"\(.applicationName)", "${applicationName}"
+        )
+        for phrase in re.findall(r'^\s+"([^"]*applicationName[^"]*)",$', code, re.M)
+    ]
     assert len(english) == 7
     table = (APP / f"Homeframe/{language}.lproj/AppShortcuts.strings").read_text(encoding="utf-8")
     phrases = dict(re.findall(r'^"([^"]+)" = "([^"]+)";$', table, re.M))

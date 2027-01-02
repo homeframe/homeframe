@@ -76,8 +76,7 @@ struct QuickAddView: View {
                     }
                 }
             }
-            .navigationTitle(InboxL10n.quickTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .barTitle(InboxL10n.quickTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(InboxL10n.quickCancel, action: close) }
                 ToolbarItem(placement: .confirmationAction) {
