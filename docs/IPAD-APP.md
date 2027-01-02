@@ -581,6 +581,28 @@ moved to the home one; turned off, and the server held nothing. Not checked: a
 real device, so neither how soon iOS reports a real crossing, the battery, the
 check for a VPN, nor leaving a real home network.
 
+### Timers
+
+A timer started in the app counts down on the lock screen and in the Dynamic
+Island, with a notification at the end. What shows when, and what a closed app
+can't know: [Timers](APP-MODE.md#timers). The code is `Shared/HouseTimer.swift`
+(the list, the activity's data, the buttons' intent),
+`Personal/PhoneTimers.swift` (what the phone shows follows the server) and
+`HomeframeWidgets/TimerActivity.swift` (the drawing). It needs
+`NSSupportsLiveActivities` in Info.plist and no entitlement.
+
+**Checked in an iOS 26.2 simulator only** (iPhone 17 Pro, the demo house): the
+question when the first timer starts; the Dynamic Island, small and opened; the
+lock screen; **+1 min**, pause, carry on and stop pressed there, each seen at
+the server; the notification on time with the app ended; a timer stopped at home
+gone from the phone once the app opened; English, Arabic and, for the board,
+German (the app's own words are English and Arabic). At zero the activity stood
+at 0:00 for more than half a minute before iOS drew it again. Under an app's
+first Live Activities iOS asks whether to keep allowing them. In an iOS 16.0
+simulator, which is before the activity's 16.2, there was the notification alone.
+Not checked: a real iPhone, one without a Dynamic Island, iOS 15 and 16.2 to 18,
+an iPad, and how often iOS lets the closed app check.
+
 ### A button in Control Center (iOS 18 and later)
 
 The Android app's quick-settings tile. Add the **Homeframe scene** control to
