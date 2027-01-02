@@ -147,7 +147,7 @@ async def fetch_latest(
             if not response.has_redirect_location:
                 break
             there = address.join(response.headers["location"])
-            if (there.scheme, there.host, there.port) != (address.scheme, address.host, address.port):
+            if (there.scheme, there.netloc) != (address.scheme, address.netloc):
                 break  # refused below, as any redirect
             address = there
             response = await client.get(address)
