@@ -3,7 +3,7 @@
  * "only show when…"; every change one arrangement through the editor's commit.
  */
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -496,7 +496,7 @@ describe('a tile whose device is gone, from Home (review, Dec 29)', () => {
     // The same kind of device, the one named most like the tile first; never another kind.
     const offered = await within(row).findAllByRole('button', { name: /^Use / });
     expect(offered.map((button) => button.textContent)).toEqual(['Use New coffee machine', 'Use Kettle']);
-    expect(document.activeElement).toBe(offered[0]);
+    await waitFor(() => expect(document.activeElement).toBe(offered[0]));
     fireEvent.click(offered[0]!);
     expect(onSwap).toHaveBeenCalledWith('switch:switch.old_coffee', 'switch.new_coffee');
   });
