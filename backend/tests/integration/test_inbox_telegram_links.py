@@ -223,7 +223,8 @@ def test_nobody_sends_until_linked_and_a_code_works_once(
     fake.message(918273645, text="hello, let me in")
     fake.message(918273645, text="another try")
     _poll(app, fake)
-    assert fake.replies(918273645) == [say("en", "chat_welcome_telegram")], "a stranger is told once"
+    assert fake.replies(918273645) == [say("en", "chat_welcome_telegram")], \
+        "a stranger is told once"
     assert admin_client.get("/api/inbox").json()["items"] == []
 
     code = _code(admin_client)
@@ -307,7 +308,8 @@ def test_a_linked_person_sends_photos_pdfs_words_and_links(
     fake.message(918273645, text="/stop")
     fake.message(918273645, text="still there?")
     _poll(app, fake)
-    assert fake.replies(918273645)[-2:] == [say("en", "chat_unlinked"), say("en", "chat_welcome_telegram")]
+    assert fake.replies(918273645)[-2:] == [
+        say("en", "chat_unlinked"), say("en", "chat_welcome_telegram")]
     assert len(admin_client.get("/api/inbox").json()["items"]) == 5
 
 
