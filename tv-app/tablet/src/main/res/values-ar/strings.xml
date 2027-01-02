@@ -451,4 +451,33 @@
         <item quantity="many">على %1$d شاشة.</item>
         <item quantity="other">على %1$d شاشة.</item>
     </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">المفضلات</string>
+    <string name="favorites_widget_description">مفضلاتك من Homeframe. اضغط على إحداها لاستخدامها.</string>
+    <string name="favorites_widget_none">ثبّت المفضلات في Homeframe لتظهر هنا.</string>
+    <string name="favorites_title">المفضلات خارج التطبيق</string>
+    <string name="favorites_detail">ثبّت المفضلات في علامة تبويب الصفحة الرئيسية، ثم استخدمها من أداة المفضلات أو مربع في الإعدادات السريعة أو أيقونة على شاشتك الرئيسية. تبقى الأقفال والأبواب والمرآب والإنذار داخل التطبيق، وكذلك كل ما يطلب رمز PIN.</string>
+    <string name="favorites_none">لا توجد مفضلات لاستخدامها خارج التطبيق بعد</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">مربع المفضلة %1$d</string>
+    <string name="favorite_tile_1">مربع المفضلة 1</string>
+    <string name="favorite_tile_2">مربع المفضلة 2</string>
+    <string name="favorite_tile_3">مربع المفضلة 3</string>
+    <string name="favorite_tile_is">المربع %1$d: %2$s</string>
+    <string name="favorite_tile_choose">المربع %1$d: اختر مفضلة</string>
+    <string name="favorite_tile_clear">بدون</string>
+    <string name="favorite_pin">إضافة مفضلة إلى شاشتك الرئيسية</string>
+    <string name="favorite_gone">لم تعد هذه من المفضلات التي يمكنك استخدامها هنا.</string>
+    <string name="favorite_sending">جارٍ الإرسال…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">تم تشغيل %1$s</string>
+    <string name="favorite_run">تشغيل</string>
+    <string name="favorite_on">قيد التشغيل</string>
+    <string name="favorite_off">متوقف</string>
+    <string name="favorite_open">مفتوح</string>
+    <string name="favorite_closed">مغلق</string>
+    <string name="favorite_playing">يتم التشغيل الآن</string>
+    <string name="favorite_paused">لا يتم التشغيل</string>
+    <string name="favorite_unavailable">لا يستجيب</string>
 </resources>

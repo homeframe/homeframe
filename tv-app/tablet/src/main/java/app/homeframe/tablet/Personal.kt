@@ -145,6 +145,7 @@ object Personal {
         NextEventWidget.update(ctx)
         ChoresWidget.update(ctx)
         HouseholdWidget.update(ctx)
+        Favorites.clear(ctx)
     }
 
     /**
@@ -158,7 +159,8 @@ object Personal {
         var raw: kotlinx.serialization.json.JsonObject? = null
         var wall = false
         // The widgets on the home screen say what else to bring (#127).
-        val widgets = Quick.widgetsPlaced(ctx)
+        // The favorites always: the tiles, the shortcuts and Settings list them too (#400).
+        val widgets = Quick.widgetsPlaced(ctx) + "favorites"
         // At home first on an open or a network change, else the address that answered last.
         for (base in ServerChoice.order(Prefs.serverUrl, Prefs.publicUrl, Prefs.activeUrl, recheckLan)) {
             // The home address answers at once when it answers at all.
@@ -187,7 +189,7 @@ object Personal {
             """{"title":${quote(it.title)},"start_ms":${it.startMs},"all_day":${it.allDay},"location":${quote(it.location)}}"""
         }.orEmpty()
         NextEventWidget.update(ctx)
-        raw?.let { Quick.fromPoll(ctx, it); InboxNotify.fromPoll(ctx, it) }
+        raw?.let { Quick.fromPoll(ctx, it); Favorites.take(ctx, it); InboxNotify.fromPoll(ctx, it) }
         return said
     }
 
@@ -736,6 +738,8 @@ class PersonalSettingsActivity : Activity() {
         box.addView(text(if (tile != null) getString(R.string.settings_tile_runs, tile) else getString(R.string.settings_tile_detail), 15f))
         if (Prefs.provisioned) box.addView(button(getString(if (tile != null) R.string.settings_tile_another else R.string.settings_tile_choose)) { chooseTile() })
 
+        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) favoritesSection(box)
+
         box.addView(heading(getString(R.string.settings_notifications)))
         box.addView(text(getString(if (Personal.mayNotify(this)) R.string.settings_notifications_on else R.string.settings_notifications_off), 15f))
         box.addView(button(getString(R.string.settings_notifications_open)) {
@@ -821,6 +825,7 @@ class PersonalSettingsActivity : Activity() {
                 NextEventWidget.update(this)
                 ChoresWidget.update(this)
                 HouseholdWidget.update(this)
+                Favorites.clear(this)
                 startActivity(Intent(this, KioskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                 finish()
             }

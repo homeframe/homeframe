@@ -446,4 +446,33 @@
         <item quantity="one">On %1$d screen.</item>
         <item quantity="other">On %1$d screens.</item>
     </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">Favorites</string>
+    <string name="favorites_widget_description">Your favorites from Homeframe. Tap one to use it.</string>
+    <string name="favorites_widget_none">Pin favorites in Homeframe and they show here.</string>
+    <string name="favorites_title">Favorites outside the app</string>
+    <string name="favorites_detail">Pin favorites on your Home tab, then use them from the Favorites widget, a quick settings tile or an icon on your home screen. Locks, doors, the garage and the alarm stay in the app, and so does anything that asks for a PIN.</string>
+    <string name="favorites_none">None to use outside the app yet</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">Favorite tile %1$d</string>
+    <string name="favorite_tile_1">Favorite tile 1</string>
+    <string name="favorite_tile_2">Favorite tile 2</string>
+    <string name="favorite_tile_3">Favorite tile 3</string>
+    <string name="favorite_tile_is">Tile %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Tile %1$d: choose a favorite</string>
+    <string name="favorite_tile_clear">None</string>
+    <string name="favorite_pin">Add a favorite to your home screen</string>
+    <string name="favorite_gone">That\'s not one of your favorites to use here anymore.</string>
+    <string name="favorite_sending">Sending…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">Ran %1$s</string>
+    <string name="favorite_run">Run</string>
+    <string name="favorite_on">On</string>
+    <string name="favorite_off">Off</string>
+    <string name="favorite_open">Open</string>
+    <string name="favorite_closed">Closed</string>
+    <string name="favorite_playing">Playing</string>
+    <string name="favorite_paused">Not playing</string>
+    <string name="favorite_unavailable">Not answering</string>
 </resources>

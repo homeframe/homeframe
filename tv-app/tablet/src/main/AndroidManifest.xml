@@ -192,6 +192,59 @@
             </intent-filter>
         </service>
 
+        <!-- Favorites outside the app (#400, Favorites.kt): three tiles, each one favorite chosen
+             in the app's settings. System UI alone may bind them. -->
+        <service
+            android:name=".FavoriteTile1"
+            android:exported="true"
+            android:icon="@drawable/ic_fav_star"
+            android:label="@string/favorite_tile_1"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".FavoriteTile2"
+            android:exported="true"
+            android:icon="@drawable/ic_fav_star"
+            android:label="@string/favorite_tile_2"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <service
+            android:name=".FavoriteTile3"
+            android:exported="true"
+            android:icon="@drawable/ic_fav_star"
+            android:label="@string/favorite_tile_3"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+        <!-- The favorites widget: its presses are our own PendingIntents. -->
+        <receiver
+            android:name=".FavoritesWidget"
+            android:exported="false"
+            android:label="@string/favorites_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/favorites_widget" />
+        </receiver>
+        <!-- A favorite's launcher shortcut. Not exported: Android opens an app's own shortcuts
+             as the app, and no other app may press one. -->
+        <activity
+            android:name=".FavoriteActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:label="@string/favorites_widget_name"
+            android:taskAffinity="app.homeframe.tablet.favorite"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <!-- The home-screen widget: the person's next event today. -->
         <receiver
             android:name=".NextEventWidget"

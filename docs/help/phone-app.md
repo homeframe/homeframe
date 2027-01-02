@@ -27,6 +27,8 @@ The app is then listed under that person in **Accounts**.
   - **Next event**: your next event today.
   - **Your chores**: today's chores. Tap one to tick it off (tap again to undo); it shows ticked at once and on the wall within moments. Below them, **Up for grabs**: a chore for anyone, or one of someone who is away. Tap it to say you did it, and it's yours, with its points. Then **Pets**: each pet, and when and by whom it was last fed ("Fed 7:12 AM · Sam"). Tap a pet that isn't fed yet to mark it fed by you. A pet that is already fed for this meal can't be tapped there; to feed it twice or take a feeding back, use the board.
   - **Household**: who's home, any door, window or garage that's open, and your next event. A Kid's or a Guest's phone isn't told what's open.
+  - **Favorites** (Android and iPhone): the favorites you pinned in the app, each a button. See below.
+- **Your favorites without opening the app**: on Android, three ways. Add the **Favorites** widget and tap one to use it. Or choose a favorite for a quick settings tile in the app's [Settings](#settings), under **Favorites outside the app**. Or long-press the app icon, which shows your first two; Settings can put any of them on your home screen as an icon. Locks, doors, the garage, the alarm and anything that asks for a PIN stay in the app. The widget shows how things were when the app last checked, so something changed elsewhere can take up to 15 minutes to show there.
 - **Quick add**: the **+** at the bottom of your board, or long-press the app icon → **Add to list**, **Add event**, **Add task** or **Add meal**. Type it and tap **Add**. The smart defaults: a list item goes to the shopping list (the one the meal plan shops to), an event to today, the next half hour, on your own calendar (People → the person → their calendars), a task to a to-do list that keeps due dates, due today (tap **Due** for another day or **No due date**), a meal to today's dinner. Tap any of them to change it; the app remembers the list and calendar you chose last. Only what your profile allows is offered: a Kid's phone adds to lists, not to calendars (see [Permissions](../PERMISSIONS.md)). To put any of these on your home screen as an icon of its own, use **Settings → Home screen shortcuts**.
 - **Send a message**: the **+** → **Message**, or a home-screen shortcut. Choose who it's for (someone in the household, or a room), write it, and tap **Send**. For a person, choose **Where they are**, **Their phone** or **Both**. **Screens** chooses exactly which screens it appears on (a wall, a tablet, a Frame or a TV) instead of the usual ones: a room's message offers that room's screens, a person's message any screen. On a screen outside the room the person is in, the words stay private until someone taps **Show** (as **Household → Messages → Private messages** says). **Urgent** shows it even on screens in their night. A Kid's phone sends to people, not to rooms, and doesn't choose screens; a Guest's phone doesn't send messages.
 - **Share to Homeframe**: in any app's **Share** (Photos, Files, a browser), choose **Share to Homeframe**:
@@ -45,7 +47,7 @@ No microphone, kiosk lock or always-on screen: those are for a room's screen. Th
 
 ## Settings
 
-The app's own settings: whose app it is, home screen shortcuts, the tile's scene, notifications, app updates, using the device for a room instead, and unpairing.
+The app's own settings: whose app it is, home screen shortcuts, the tile's scene, your favorites outside the app, notifications, app updates, using the device for a room instead, and unpairing.
 
 **Home screen shortcuts** → **Add a shortcut** puts **Add event**, **Add task**, **Add to list**, **Add meal**, **Send a message** or **Send a photo** on your home screen as an icon of its own (your launcher asks where). If you unpair the app, those icons stay but are grayed out.
 
@@ -90,7 +92,7 @@ access_control:
     # ... then your existing rules for home.example.com (two_factor)
 ```
 
-The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe the chores widget's ticks and the iPhone's favorites go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
+The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe, the chores widget's ticks and your favorites go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
 
 Trade-off: anyone on the internet can reach those addresses (as on your home network today). Without the app's key they get "not signed in" and learn nothing. The board itself stays behind your sign-in. Details: [Proxy sign-in](../PROXY-SIGN-IN.md#the-phone-app-away-from-home).
 

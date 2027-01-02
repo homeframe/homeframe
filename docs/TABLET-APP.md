@@ -335,6 +335,30 @@ browser opens can send them.
   three rows, one at a large text size. One not seen yet is bold, and a tap
   on it opens the board and marks it seen everywhere, as its notification
   does; any other tap opens the app.
+- **Your favorites outside the app** (#400, `Favorites.kt`, pure parts
+  `FavoritesLogic.kt`): the favorites pinned in app mode, used without opening
+  the app.
+  - The **Favorites** widget (`FavoritesWidget`): a button for each, lit while
+    it is on, as many as its size holds (sixteen at most).
+  - Three quick-settings tiles (`FavoriteTile1` to `3`; Android has a tile only
+    for each service an app declares), each one favorite chosen in Settings.
+    Android 13 and later offers to add the tile then. They work on a locked
+    phone, as the scene tile does.
+  - Launcher shortcuts (`FavoriteActivity`, not exported): the first two on the
+    icon's long press, and any of them as an icon of its own (Settings → **Add a
+    favorite to your home screen**), grayed out when it may not be used outside
+    anymore.
+
+  **The server decides which** (`panels/favorites.py`), when it lists them (the
+  poll's `widgets=favorites`) and again at every press (`POST
+  /api/agent/personal/favorite`): never a lock, a door, a gate, the garage, the
+  alarm, a car's remote start, a scene or script that touches one, or anything
+  the board asks a PIN for. The app shows what it is given and adds nothing. A
+  press asks for on or off, not "the other way", so a second tap on a slow
+  widget cannot undo the first. With no connection it says so; nothing is
+  queued. The widget shows how things were at the last check or press, so one
+  changed on the wall may take up to 15 minutes to show there; a tile asks each
+  time the shade opens. Unpairing, or becoming a room's screen, empties all of it.
 - **The Quick add tile** (`QuickAddTile`, #241): a second quick-settings tile
   beside the scene one. One tap opens Quick add over whatever is in front (an
   event, a task, a list item, a meal, or a message), as the board's **+**

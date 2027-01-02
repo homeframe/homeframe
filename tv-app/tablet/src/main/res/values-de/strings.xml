@@ -446,4 +446,33 @@
         <item quantity="one">Auf %1$d Bildschirm.</item>
         <item quantity="other">Auf %1$d Bildschirmen.</item>
     </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">Favoriten</string>
+    <string name="favorites_widget_description">Deine Favoriten aus Homeframe. Tippe auf einen, um ihn zu benutzen.</string>
+    <string name="favorites_widget_none">Hefte Favoriten in Homeframe an, dann erscheinen sie hier.</string>
+    <string name="favorites_title">Favoriten außerhalb der App</string>
+    <string name="favorites_detail">Hefte Favoriten in deinem Start-Tab an und benutze sie im Favoriten-Widget, über eine Schnelleinstellungs-Kachel oder ein Symbol auf dem Startbildschirm. Schlösser, Türen, das Garagentor und der Alarm bleiben in der App, ebenso alles, was eine PIN verlangt.</string>
+    <string name="favorites_none">Noch keine außerhalb der App nutzbar</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">Favoriten-Kachel %1$d</string>
+    <string name="favorite_tile_1">Favoriten-Kachel 1</string>
+    <string name="favorite_tile_2">Favoriten-Kachel 2</string>
+    <string name="favorite_tile_3">Favoriten-Kachel 3</string>
+    <string name="favorite_tile_is">Kachel %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Kachel %1$d: Favorit wählen</string>
+    <string name="favorite_tile_clear">Keiner</string>
+    <string name="favorite_pin">Favorit zum Startbildschirm hinzufügen</string>
+    <string name="favorite_gone">Das ist hier kein nutzbarer Favorit mehr.</string>
+    <string name="favorite_sending">Wird gesendet…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">%1$s gestartet</string>
+    <string name="favorite_run">Starten</string>
+    <string name="favorite_on">An</string>
+    <string name="favorite_off">Aus</string>
+    <string name="favorite_open">Offen</string>
+    <string name="favorite_closed">Geschlossen</string>
+    <string name="favorite_playing">Läuft</string>
+    <string name="favorite_paused">Spielt nicht</string>
+    <string name="favorite_unavailable">Antwortet nicht</string>
 </resources>

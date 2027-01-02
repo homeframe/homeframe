@@ -446,4 +446,33 @@
         <item quantity="one">På %1$d skärm.</item>
         <item quantity="other">På %1$d skärmar.</item>
     </plurals>
+    <!-- Favorites outside the app (#400, Favorites.kt): the widget, the tiles, the shortcuts and their settings -->
+    <string name="favorites_widget_name">Favoriter</string>
+    <string name="favorites_widget_description">Dina favoriter från Homeframe. Tryck på en för att använda den.</string>
+    <string name="favorites_widget_none">Fäst favoriter i Homeframe så visas de här.</string>
+    <string name="favorites_title">Favoriter utanför appen</string>
+    <string name="favorites_detail">Fäst favoriter på din Hem-flik och använd dem sedan från widgeten Favoriter, en ruta i snabbinställningar eller en ikon på startskärmen. Lås, dörrar, garaget och larmet stannar i appen, och det gör även allt som kräver en PIN-kod.</string>
+    <string name="favorites_none">Inga att använda utanför appen ännu</string>
+    <!-- A quick settings tile for one favorite, by number until one is chosen -->
+    <string name="favorite_tile">Favoritruta %1$d</string>
+    <string name="favorite_tile_1">Favoritruta 1</string>
+    <string name="favorite_tile_2">Favoritruta 2</string>
+    <string name="favorite_tile_3">Favoritruta 3</string>
+    <string name="favorite_tile_is">Ruta %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Ruta %1$d: välj en favorit</string>
+    <string name="favorite_tile_clear">Ingen</string>
+    <string name="favorite_pin">Lägg till en favorit på startskärmen</string>
+    <string name="favorite_gone">Det är inte längre en favorit som kan användas här.</string>
+    <string name="favorite_sending">Skickar…</string>
+    <!-- After a press: the favorite's name, then how it is -->
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">Körde %1$s</string>
+    <string name="favorite_run">Kör</string>
+    <string name="favorite_on">På</string>
+    <string name="favorite_off">Av</string>
+    <string name="favorite_open">Öppen</string>
+    <string name="favorite_closed">Stängd</string>
+    <string name="favorite_playing">Spelar</string>
+    <string name="favorite_paused">Spelar inte</string>
+    <string name="favorite_unavailable">Svarar inte</string>
 </resources>

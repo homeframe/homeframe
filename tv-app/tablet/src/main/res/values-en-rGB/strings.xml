@@ -417,4 +417,30 @@
         <item quantity="one">On %1$d screen.</item>
         <item quantity="other">On %1$d screens.</item>
     </plurals>
+    <string name="favorites_widget_name">Favourites</string>
+    <string name="favorites_widget_description">Your favourites from Homeframe. Tap one to use it.</string>
+    <string name="favorites_widget_none">Pin favourites in Homeframe and they show here.</string>
+    <string name="favorites_title">Favourites outside the app</string>
+    <string name="favorites_detail">Pin favourites on your Home tab, then use them from the Favourites widget, a quick settings tile or an icon on your home screen. Locks, doors, the garage and the alarm stay in the app, and so does anything that asks for a PIN.</string>
+    <string name="favorites_none">None to use outside the app yet</string>
+    <string name="favorite_tile">Favourite tile %1$d</string>
+    <string name="favorite_tile_1">Favourite tile 1</string>
+    <string name="favorite_tile_2">Favourite tile 2</string>
+    <string name="favorite_tile_3">Favourite tile 3</string>
+    <string name="favorite_tile_is">Tile %1$d: %2$s</string>
+    <string name="favorite_tile_choose">Tile %1$d: choose a favourite</string>
+    <string name="favorite_tile_clear">None</string>
+    <string name="favorite_pin">Add a favourite to your home screen</string>
+    <string name="favorite_gone">That\'s not one of your favourites to use here anymore.</string>
+    <string name="favorite_sending">Sending…</string>
+    <string name="favorite_is">%1$s: %2$s</string>
+    <string name="favorite_ran">Ran %1$s</string>
+    <string name="favorite_run">Run</string>
+    <string name="favorite_on">On</string>
+    <string name="favorite_off">Off</string>
+    <string name="favorite_open">Open</string>
+    <string name="favorite_closed">Closed</string>
+    <string name="favorite_playing">Playing</string>
+    <string name="favorite_paused">Not playing</string>
+    <string name="favorite_unavailable">Not answering</string>
 </resources>

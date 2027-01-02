@@ -195,6 +195,13 @@ object Prefs {
     var recentMessages: String
         get() = p.getString("recent_messages", "") ?: ""
         set(v) = p.edit().putString("recent_messages", v).apply()
+    /** The favorites the server lets this person use outside the app, as last said ([FavoriteItem] JSON, #400); "" before. */
+    var favorites: String
+        get() = p.getString("favorites", "") ?: ""
+        set(v) = p.edit().putString("favorites", v).apply()
+    /** The favorite each quick-settings tile uses ([FavoriteTile]), "" for none chosen. */
+    fun favoriteTile(slot: Int): String = p.getString("favorite_tile_$slot", "") ?: ""
+    fun setFavoriteTile(slot: Int, id: String) = p.edit().putString("favorite_tile_$slot", id).apply()
     /** The household widget's answer, as last polled (JSON), "" for none. */
     var household: String
         get() = p.getString("household", "") ?: ""
