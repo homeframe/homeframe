@@ -139,6 +139,9 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
     api.listUsers().then(({ users }) => setAccounts(users)).catch(() => undefined);
   }, []);
 
+  /** Picked from the guided setup's list: its code is known, so no field for one. */
+  const picked = Boolean(boardLater && handed && (waiting || find.busy));
+
   const tv = waiting?.kind === 'tv';
   // The Homeframe app can be someone's own (#90): their board, no room.
   const app = waiting?.kind === 'tablet';
@@ -274,10 +277,10 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
   return (
     <Section
       id="code-add"
-      title={adopting ? `Adopt ${adopting.label || 'the screen'}` : t(boardLater ? 'admin.pair.code.orType' : 'admin.pair.code.title')}
+      title={adopting ? `Adopt ${adopting.label || 'the screen'}` : t(picked ? 'admin.found.waiting.setUp' : boardLater ? 'admin.pair.code.orType' : 'admin.pair.code.title')}
       hint={adopting
         ? 'The code proves you can see the screen, so nobody can adopt a screen they cannot see.'
-        : t(boardLater ? 'admin.pair.code.orTypeHint' : 'admin.pair.code.hint')}
+        : picked ? undefined : t(boardLater ? 'admin.pair.code.orTypeHint' : 'admin.pair.code.hint')}
     >
       <div className="hda-stack min-w-0 max-w-(--measure)">
         {adopting ? (
@@ -293,7 +296,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
         )}
         {/* The guided setup says the address, and this, above. */}
         {adopting || boardLater ? null : <LoopbackNote origin={origin} />}
-        <div className="hda-row">
+        {picked ? null : <div className="hda-row">
           <Field label={t('admin.pair.code.label')}>
             <Input
               mono
@@ -309,7 +312,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
           <Button findable disabled={code.length !== 7 || find.busy} state={find.busy ? 'loading' : 'idle'} onClick={() => void lookup()}>
             {t('admin.pair.code.find')}
           </Button>
-        </div>
+        </div>}
         <Status status={waiting ? null : find.status} />
         {paired && !waiting && <Note tone="ok">{t('admin.pair.isPaired', { name: paired })}</Note>}
 
