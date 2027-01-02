@@ -98,5 +98,6 @@
   "admin.featureWhere.twitch_live": "Bildschirme → der TV → Startbildschirm → Extras → Twitch: Jetzt live (die Kanäle: die Twitch-Integration von Home Assistant)",
   "admin.featureWhere.game_mode": "Funktionen → Spielmodus und „Spielt gerade“; Bildschirme → der Fernseher → Tasten → Spielmodus",
   "admin.featureWhere.party_games": "Funktionen → Spiele, dann Haushalt → Aufgaben → Spiele für das, was ein Quiz auszahlt",
+  "admin.featureWhere.game_packages": "Funktionen → Spiele von anderen, dann Haushalt → Aufgaben → Spiele von anderen",
   "admin.featureWhere.guest_staying": "Automationen → Fertig eingebaut → Ein Gast übernachtet"
 }

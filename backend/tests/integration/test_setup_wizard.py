@@ -72,6 +72,20 @@ def test_create_admin_completes_first_phase(client: TestClient) -> None:
     assert client.get("/api/auth/me").json()["user"]["id"] == USERNAME
 
 
+@pytest.mark.parametrize(("sent", "kept"), [
+    ("de", "de"), ("zh-Hant", "zh-Hant"), ("fr", "en-US"), ("<b>", "en-US"), (None, "en-US"),
+])
+def test_a_new_house_says_its_words_in_the_browsers_language(
+    client: TestClient, sent: str | None, kept: str,
+) -> None:
+    """#332: a German browser's first page, guide and screens were English."""
+    made = client.post("/api/setup/admin", json={
+        "setup_code": setup_code_of(client), "username": USERNAME, "password": PASSWORD,
+        "locale": sent, "time_zone": "No/Where"})
+    assert made.status_code == 201, made.text
+    assert client.get("/api/appearance").json()["locale"] == kept
+
+
 def test_healthz_before_and_after_setup(client: TestClient) -> None:
     before = client.get("/healthz").json()
     assert before["status"] == "ok"

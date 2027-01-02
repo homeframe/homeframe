@@ -7,6 +7,7 @@ and neither alone is.
 | --- | --- | --- |
 | Boards, screens, TVs and their settings, rooms, people, rules, alerts, screensavers, albums, connection addresses | Yes | Yes |
 | Installed custom tiles (their code, and the gallery's signature on one from the gallery) | Yes | Yes |
+| Games people made (their code) | Yes | Yes |
 | The picture files and uploaded manuals themselves | A list of them only | Yes |
 | Passwords and tokens (Home Assistant, Frigate, MQTT, …) and screen keys | **No** — left out on purpose | Yes, encrypted, **with the key that opens them** |
 | Safe to keep anywhere (cloud, email, git) | Yes | **No** — keep it private |
@@ -18,7 +19,7 @@ you can keep anywhere, because it holds no credentials. It has everything
 else Homeframe keeps: boards, screens, rooms, people, rules and alerts, and
 every feature's settings (alarms, sleep, e-ink displays, cook mode, music
 mode, chores, household records, the TVs and their notes), and the code of
-every installed custom tile. Only the sign-in accounts, API tokens
+every installed custom tile and every game people made. Only the sign-in accounts, API tokens
 and invite links stay behind.
 
 ### The nightly backup
@@ -58,6 +59,10 @@ again only if its signature still checks out. A restore never removes a tile
 already installed here. If a board still has a tile that isn't installed (a
 file made by 0.5.0 or earlier, or a skipped tile), the result names the tile
 and its board: install it again under **Design → Custom tiles**.
+
+Games people made come back too. Each one is checked like a file you add by
+hand, and one whose code was changed is skipped and listed as a problem. A game
+here with the same id is replaced by the backup's; the others stay.
 
 ## The volume copy
 

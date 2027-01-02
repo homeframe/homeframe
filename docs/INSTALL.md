@@ -1,6 +1,6 @@
 # Install the server
 
-About ten minutes, most of it the first build.
+A few minutes with the published image, plus its download.
 
 ## Before you start
 
@@ -38,7 +38,7 @@ docker compose up -d
 ```
 
 There is nothing to configure here. The time zone comes from Home Assistant
-(and is remembered, so a server that restarts before Home Assistant is back
+(until it is connected, from the browser that makes the first account; it is remembered, so a server that restarts before Home Assistant is back
 keeps the house's time), and passwords, tokens and network settings are typed into the admin, which
 keeps them encrypted. To pin a version, set
 `HOMEFRAME_IMAGE=ghcr.io/homeframe/homeframe:<version>` in a `.env` file
@@ -79,7 +79,9 @@ name or IP address.
 
 1. **Welcome** asks for the first account: a username, your name, and a
    password of at least 12 characters. This account is the admin. Nobody else
-   can create one — the page closes for good once it exists. Opened from
+   can create one — the page closes for good once it exists. Homeframe starts
+   in that browser's language when it has words for it (change it under
+   **Settings → Language and units**). Opened from
    outside your home network, the form also asks for a **setup code**: the
    server prints it in its log when it starts with no account
    (`docker logs homeframe`, or `docker compose logs homeframe`), and a restart

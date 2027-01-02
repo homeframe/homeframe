@@ -24,6 +24,8 @@ import { t } from '../core/i18n.js';
 const OWN_NAMES = {
   lights: 'lights', blinds: 'blinds', heat: 'heat', tv: 'tv', speaker: 'speaker', 'on tv now': 'liveTv',
   garage: 'garage', fan: 'fan', vacuum: 'vacuum', timer: 'timer',
+  // A first board without Home Assistant (core/starter.py standalone_tiles).
+  'shopping list': 'shopping', messages: 'messages', weather: 'weather', calendar: 'calendar', photos: 'photos',
 };
 
 /** `name` in the screen's language where it is one Homeframe gave, else as it is. */

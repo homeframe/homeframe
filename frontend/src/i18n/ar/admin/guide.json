@@ -1,7 +1,7 @@
 {
   "admin.guide.step.have": "ماذا لديك؟",
   "admin.guide.screen.add": "أضف شاشة",
-  "admin.guide.welcome.ha": "منه يأتي معظم ما تعرضه الشاشات. ليس لديك Home Assistant؟ قل ذلك في تلك الخطوة.",
+  "admin.guide.welcome.ha": "منه يأتي معظم ما تعرضه الشاشات. ليس لديك Home Assistant؟ قل ذلك في تلك الخطوة وتابع من دونه.",
   "admin.guide.rooms.none.title": "لا توجد مناطق في Home Assistant بعد",
   "admin.guide.rooms.none.why": "المناطق هي ما تعرف به الشاشة أنها «شاشة المطبخ». أضفها في Home Assistant (الإعدادات ← المناطق والتسميات والنطاقات)، ثم عد إلى هنا. يمكنك تخطي هذه الخطوة الآن.",
   "admin.guide.rooms.none.action": "كيف تضيف مناطق",
@@ -167,5 +167,8 @@
   "admin.guide.more.sources": "تقاويمك والطقس في بلدتك.",
   "admin.guide.more.pictures": "صورك الخاصة، لوقت استراحة الشاشات.",
   "admin.guide.done.hosts": "{count, plural, one {أصبح Homeframe يستجيب لهذا الاسم فقط. تستخدمه شاشاتك:} other {أصبح Homeframe يستجيب لهذه الأسماء فقط. تستخدمها شاشاتك:}}",
-  "admin.guide.done.hostsEdit": "غيّر الأسماء"
+  "admin.guide.done.hostsEdit": "غيّر الأسماء",
+  "admin.guide.screen.another": "أضف شاشة أخرى",
+  "admin.guide.screen.opening": "جارٍ فتح لوحتها…",
+  "admin.guide.done.ideaSolo": "فكرة للخطوة التالية: ضع عليها تقاويمك وطقس بلدتك."
 }

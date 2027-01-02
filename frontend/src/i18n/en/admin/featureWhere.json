@@ -98,5 +98,6 @@
   "admin.featureWhere.twitch_live": "Screens → the TV → Home screen → Extras → Twitch: Live now (the channels: Home Assistant's Twitch integration)",
   "admin.featureWhere.game_mode": "Features → Game mode and playing now; Screens → the TV → Buttons → Game mode",
   "admin.featureWhere.party_games": "Features → Games, then Household → Chores → Games for what a quiz pays",
+  "admin.featureWhere.game_packages": "Features → Games people made, then Household → Chores → Games people made",
   "admin.featureWhere.guest_staying": "Automations → Ready-made → A guest staying over"
 }

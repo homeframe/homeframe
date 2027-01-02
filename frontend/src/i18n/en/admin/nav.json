@@ -78,5 +78,7 @@
   "admin.nav.household.tab.trash.label": "Trash day",
   "admin.nav.automations.tab.moments.label": "Ready-made",
   "admin.nav.settings.tab.language.label": "Language and units",
-  "admin.nav.household.tab.energy.label": "Energy"
+  "admin.nav.household.tab.energy.label": "Energy",
+  "admin.nav.setup.title": "Set up Homeframe",
+  "admin.nav.setup.leave": "Leave setup"
 }

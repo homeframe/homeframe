@@ -6,6 +6,7 @@ import { api, ApiError } from '../api';
 import { MIN_LENGTH } from './ChangePassword';
 import { Button, Field, Input, Status } from './ui/ad';
 import { basePath, withBase } from '../lib/base';
+import { browserLanguage, browserZone } from '../lib/thisBrowser';
 import { t } from '../../src/core/i18n.js';
 
 export function SignInNotice() {
@@ -72,13 +73,17 @@ export function FirstRun() {
     setError(null);
     setBusy(true);
     try {
-      await api.createAdmin({ username, display_name: name.trim(), password, ...(codeNeeded ? { setup_code: code.trim() } : {}) });
+      await api.createAdmin({
+        username, display_name: name.trim(), password, ...(codeNeeded ? { setup_code: code.trim() } : {}),
+        // The house starts in this browser's language and time (api/setup.py).
+        ...(browserLanguage() ? { locale: browserLanguage() } : {}), time_zone: browserZone(),
+      });
       // Straight into the guided setup (components/SetupGuide.tsx).
       window.location.hash = '#/settings/guide';
       window.location.reload();
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) setCodeNeeded(true);
-      setError(cause instanceof ApiError ? cause.message : 'Could not create it');
+      setError(cause instanceof ApiError ? cause.message : t('admin.signIn.first.failed'));
       setBusy(false);
     }
   };
@@ -86,10 +91,9 @@ export function FirstRun() {
   return (
     <div className="grid min-h-full place-items-center bg-paper p-xl text-ink">
       <div className="hda-surface grid w-full max-w-[32rem] gap-md">
-        <h1 className="hda-h2">Welcome</h1>
+        <h1 className="hda-h2">{t('admin.signIn.first.title')}</h1>
         <p className="m-0 text-sm text-ink-2">
-          Nobody has an account here yet. Make the first one — it can change everything, so give it a
-          password you keep somewhere safe. Home Assistant comes next.
+          {t('admin.signIn.first.intro')}
         </p>
         <form className="hda-stack" onSubmit={submit}>
           {codeNeeded && (
@@ -109,9 +113,9 @@ export function FirstRun() {
           )}
           <div className="hda-fields hda-fields--pair">
             <Field
-              label="Username"
-              hint="Letters, digits, _ and -."
-              error={badName ? 'Start with a letter or digit; then letters, digits, _ or -.' : undefined}
+              label={t('admin.signIn.first.username')}
+              hint={t('admin.signIn.first.usernameHint')}
+              error={badName ? t('admin.signIn.first.usernameBad') : undefined}
             >
               <Input
                 mono
@@ -124,12 +128,12 @@ export function FirstRun() {
                 autoFocus={!codeNeeded}
               />
             </Field>
-            <Field label="Your name" hint="How the admin greets you. Optional.">
+            <Field label={t('admin.signIn.first.name')} hint={t('admin.signIn.first.nameHint')}>
               <Input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={128} />
             </Field>
           </div>
           <div className="hda-fields hda-fields--pair">
-            <Field label="Password" hint={tooShort ? `${MIN_LENGTH - password.length} more to go` : `At least ${MIN_LENGTH} characters.`}>
+            <Field label={t('admin.signIn.first.password')} hint={tooShort ? t('admin.signIn.first.passwordMore', { count: MIN_LENGTH - password.length }) : t('admin.signIn.first.passwordHint', { count: MIN_LENGTH })}>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -138,7 +142,7 @@ export function FirstRun() {
                 required
               />
             </Field>
-            <Field label="Password again" error={mismatch ? 'These do not match.' : undefined}>
+            <Field label={t('admin.signIn.first.again')} error={mismatch ? t('admin.signIn.first.mismatch') : undefined}>
               <Input
                 type="password"
                 autoComplete="new-password"
@@ -151,7 +155,7 @@ export function FirstRun() {
           </div>
           <div className="hda-row">
             <Button type="submit" variant="primary" disabled={!ready || busy} state={busy ? 'loading' : 'idle'}>
-              {busy ? 'Creating…' : 'Create account'}
+              {busy ? t('admin.signIn.first.creating') : t('admin.signIn.first.create')}
             </Button>
             <Status status={error ? { tone: 'error', message: error } : null} className="hda-grow" />
           </div>

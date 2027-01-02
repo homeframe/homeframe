@@ -20,6 +20,7 @@ import {
 import { ANYONE, ChoreForm, RewardForm, RoutineForm, clockWords, scheduleWords, windowWords } from './chores/ChoreForms';
 import { PetForm, triggerWords, UnlockForm } from './chores/HouseForms';
 import { ChoreHistory } from './chores/History';
+import { GamePackages } from './chores/GamePackages';
 import { Games } from './chores/Games';
 import { ScreenTime } from './chores/ScreenTime';
 import { SensorChores } from './chores/SensorChores';
@@ -543,6 +544,8 @@ export function Chores() {
       <ScreenTime version={version} />
 
       <Games people={people} />
+
+      <GamePackages />
 
       <Section id="chores-ledger" title={t('admin.chores.ledger.title')} hint={t('admin.chores.ledger.hint')}>
         {ledger.length === 0 ? <Empty nothingToDo>{t('admin.chores.ledger.empty')}</Empty> : (

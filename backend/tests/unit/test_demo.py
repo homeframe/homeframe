@@ -246,13 +246,14 @@ def test_demo_house_events_are_at_the_house_s_own_hours():
 
 
 def test_demo_switches_every_feature_on_but_custom_tiles():
-    """#269: custom tiles stay off in the demo, as in a new house; the rest go on."""
+    """#269, #355: other people's code stays off in the demo, as in a new house; the rest go on."""
     asked: list[str] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         if request.method == "GET":
             return httpx.Response(200, json={"features": [
                 {"id": "custom_tiles", "enabled": False},
+                {"id": "game_packages", "enabled": False},
                 {"id": "chores", "enabled": False},
                 {"id": "weather", "enabled": True},
             ]})
@@ -262,7 +263,7 @@ def test_demo_switches_every_feature_on_but_custom_tiles():
     with httpx.Client(transport=httpx.MockTransport(answer), base_url="http://demo") as client:
         seed._features(client)
     assert asked == ["/api/features/chores"]
-    assert "custom_tiles" in seed.LEFT_OFF
+    assert {"custom_tiles", "game_packages"} == seed.LEFT_OFF
 
 
 def test_demo_rests_on_the_landscapes_and_jamies_drawings():

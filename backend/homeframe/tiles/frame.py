@@ -98,34 +98,48 @@ def headers(policy: str) -> dict[str, str]:
 
 
 def document(package: TilePackage) -> tuple[str, str]:
-    """`(html, content_security_policy)` for one installed package."""
+    """`(html, content_security_policy)` for one installed tile."""
+    return compose(_asset("worker.js").encode("utf-8") + b"\n;\n" + package.js)
+
+
+def compose(code: bytes | None, *, bridge: str = "", css: str = "") -> tuple[str, str]:
+    """`(html, content_security_policy)`: the frame, for the worker script
+    `code` (the API, then what somebody else wrote).
+
+    A game package uses the same frame (games/packages/frame.py): `bridge` is
+    Homeframe's own script with the rest of its message rules, run before the
+    renderer and in the keeper, and `css` is added to the renderer's sheet.
+    With no `code` the frame only draws trees the page hands it: it has no
+    keeper, and its policy starts no worker of any kind."""
     tree = _inline(_asset("tree.js"))
     host = _inline(_asset("host.js"))
     relay = _inline(_asset("relay.js"))
-    host_css = _inline(_asset("host.css"))
+    host_css = _inline(_asset("host.css") + css)
     outer_css = (
         "html,body{margin:0;height:100%;background:transparent;overflow:hidden}"
         "iframe{display:block;width:100%;height:100%;border:0;background:transparent}"
     )
-    # Two scripts for two workers, each base64 in an element no browser runs:
-    # whatever the tile wrote, it is not markup here. The keeper (Homeframe's:
-    # the tree's rules, then keeper.js) and the tile's worker (the API, then
-    # the tile's own script).
-    keeper = base64.b64encode(
-        (_asset("tree.js") + "\n;\n" + _asset("keeper.js")).encode("utf-8")
-    ).decode("ascii")
-    code = base64.b64encode(
-        _asset("worker.js").encode("utf-8") + b"\n;\n" + package.js
-    ).decode("ascii")
+    scripts = [tree, *([_inline(bridge)] if bridge else []), host]
+    held = ""
+    if code is not None:
+        # Two scripts for two workers, each base64 in an element no browser runs:
+        # whatever the tile wrote, it is not markup here. The keeper (Homeframe's:
+        # the tree's rules, then keeper.js) and the tile's worker (the API, then
+        # the tile's own script).
+        rules = (_asset("tree.js"), *((bridge,) if bridge else ()), _asset("keeper.js"))
+        keeper = base64.b64encode("\n;\n".join(rules).encode("utf-8")).decode("ascii")
+        held = (
+            f'<script id="hf-keeper" type="application/octet-stream">{keeper}</script>'
+            '<script id="hf-code" type="application/octet-stream">'
+            f"{base64.b64encode(code).decode('ascii')}</script>"
+        )
     inner = (
         '<!doctype html><html><head><meta charset="utf-8">'
         '<meta http-equiv="x-dns-prefetch-control" content="off">'
         f"<style>{host_css}</style></head>"
-        f'<body><div id="tile"></div>'
-        f'<script id="hf-keeper" type="application/octet-stream">{keeper}</script>'
-        f'<script id="hf-code" type="application/octet-stream">{code}</script>'
-        f"<script>{tree}</script><script>{host}</script>"
-        "</body></html>"
+        f'<body><div id="tile"></div>{held}'
+        + "".join(f"<script>{script}</script>" for script in scripts)
+        + "</body></html>"
     )
     outer = (
         '<!doctype html><html><head><meta charset="utf-8">'
@@ -137,11 +151,11 @@ def document(package: TilePackage) -> tuple[str, str]:
     csp = "; ".join(
         (
             "default-src 'none'",
-            # Homeframe's three scripts, by hash. The tile's is not among them:
+            # Homeframe's own scripts, by hash. The tile's is not among them:
             # it only ever runs in the worker.
-            f"script-src {_hash(relay)} {_hash(tree)} {_hash(host)}",
+            f"script-src {' '.join(_hash(script) for script in (relay, *scripts))}",
             # The one thing a worker may be started from: the blob host.js makes.
-            "worker-src blob:",
+            "worker-src blob:" if code is not None else "worker-src 'none'",
             # Homeframe's two style sheets, by hash: no other sheet, no style attribute.
             f"style-src {_hash(outer_css)} {_hash(host_css)}",
             "frame-src 'none'",

@@ -95,5 +95,6 @@
   "admin.featureName.twitch_live": "Twitch-raden Live nu på TV",
   "admin.featureName.game_mode": "Spelläge och spelas nu",
   "admin.featureName.party_games": "Spel",
-  "admin.featureName.frame_tv_art": "Foton på Samsung Frame-tv"
+  "admin.featureName.frame_tv_art": "Foton på Samsung Frame-tv",
+  "admin.featureName.game_packages": "Spel som andra gjort"
 }

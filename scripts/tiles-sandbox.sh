@@ -29,7 +29,9 @@ LIMITS=(--cpu-shares="$SHARES")
 [ -n "${CI_DOCKER_LABEL:-}" ] && LIMITS+=(--label "$CI_DOCKER_LABEL" --init)
 # By hand only: the two tiles that take memory without end, under a limit of their own.
 [ -n "${HF_TILES_MEMORY:-}" ] && LIMITS+=(--memory=3g --memory-swap=3g)
-SPEC=e2e/custom-tiles-sandbox.spec.mjs
+# The tiles, and the games other people wrote, which play in the same sandbox
+# (docs/GAME-PACKAGES.md).
+SPEC='e2e/custom-tiles-sandbox.spec.mjs e2e/game-packages-sandbox.spec.mjs'
 mkdir -p "$OUT"
 
 # The image whose browsers are the ones the installed @playwright/test drives.
@@ -60,6 +62,7 @@ rc=0
 docker run --rm --label homelab.ephemeral=true "${LIMITS[@]}" --ipc=host --network "$NET" \
   -e CI=1 -e PW_ARGS -e HF_TILES_MEMORY -e NO_COLOR=1 -e HOME=/tmp -e PYTHONDONTWRITEBYTECODE=1 \
   -v "$ROOT/frontend:/w/frontend:ro" -v "$ROOT/backend/homeframe/tiles:/w/backend/homeframe/tiles:ro" \
+  -v "$ROOT/backend/homeframe/games:/w/backend/homeframe/games:ro" -v "$ROOT/examples/games:/w/examples/games:ro" \
   -v "$OUT:/out" -w /w/frontend "$PW_IMAGE" \
   sh -c 'nice -n 10 npx playwright test --config playwright.tiles.config.mjs --output /out/results ${PW_ARGS:-} '"$SPEC"' >/out/sandbox.log 2>&1; rc=$?; \
          chown -R '"$(id -u):$(id -g)"' /out; exit $rc' || rc=$?

@@ -33,10 +33,12 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.passwords import PasswordError
 from homeframe.auth.router import set_session_cookies
 from homeframe.auth.users import User
+from homeframe.core import timezone
 from homeframe.core.context import AppContext
+from homeframe.core.languages import is_supported
 from homeframe.core.logging import get_logger
 from homeframe.ha import oauth
-from homeframe.ha.client import check_connection
+from homeframe.ha.client import check_connection, find_answering
 from homeframe.ha.discovery import discover
 from homeframe.ha.errors import HAInvalidURL
 from homeframe.ha.urls import normalize_base_url
@@ -59,6 +61,11 @@ class CreateAdminRequest(BaseModel):
     #: The one-time code from the server's log (auth/setup_code.py): asked
     #: for only from outside the home network.
     setup_code: str | None = Field(default=None, max_length=64)
+    #: The browser's language (one Homeframe has words for) and time zone: a new
+    #: house starts with them instead of US English and UTC. Left out or not
+    #: known here: passed over, never a refusal.
+    locale: str | None = Field(default=None, max_length=64)
+    time_zone: str | None = Field(default=None, max_length=64)
 
 
 class HAConnectionRequest(BaseModel):
@@ -110,6 +117,18 @@ _CODE_WORDS = {
 }
 
 
+def _start_as_the_browser(ctx: AppContext, body: CreateAdminRequest) -> None:
+    """A new house says its words in the language the first account was made in
+    (Settings → Language and units changes it), and keeps the browser's time
+    until Home Assistant or the weather's town gives the house's. Anything
+    chosen already stays."""
+    look = ctx.appearance.get()
+    if look.locale == "en-US" and is_supported(body.locale):
+        ctx.appearance.save(look.model_copy(update={"locale": body.locale}))
+    if not timezone.settled():
+        timezone.start_with(body.time_zone, ctx.settings.data_dir / "timezone.json")
+
+
 @router.post("/admin", status_code=status.HTTP_201_CREATED, response_model=None)
 def create_admin(
     body: CreateAdminRequest,
@@ -155,6 +174,7 @@ def create_admin(
     from homeframe.features import registry as feature_registry
 
     gates_of(request, ctx).start_fresh(feature_registry.load())
+    _start_as_the_browser(ctx, body)
     log.info("setup_admin_created", user_id=user.id)
     return {"user": user.public(), "csrf_token": csrf_token}
 
@@ -210,7 +230,7 @@ _BACK = {"guide": "#/settings/guide", "settings": "#/settings"}
 
 
 @router.post("/ha/oauth/start")
-def start_ha_oauth(
+async def start_ha_oauth(
     body: HAOAuthStart,
     request: Request,
     ctx: AppContext = Depends(get_context),
@@ -220,7 +240,11 @@ def start_ha_oauth(
 
     The client id is this server's own address, as the browser reached it, so
     Home Assistant can show whom it is signing in to and accept the redirect
-    back to the same host (its IndieAuth rule)."""
+    back to the same host (its IndieAuth rule).
+
+    Asked first whether Home Assistant answers there: a mistyped address used to
+    take the browser to its own "site can't be reached" page, out of the setup
+    with no way back. Then `ok` is false, with the `reason` a test gives."""
     _refuse_if_addon(ctx)
     try:
         base_url = normalize_base_url(body.base_url)
@@ -228,9 +252,15 @@ def start_ha_oauth(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
         ) from exc
+    base_url, failure = await find_answering(
+        base_url, timeout=min(5.0, ctx.settings.ha_request_timeout_seconds)
+    )
+    if failure is not None:
+        return failure
     origin = str(request.base_url).rstrip("/")
     state = oauth.PENDING.start(base_url, origin, _BACK[body.back])
     return {
+        "ok": True,
         "authorize_url": oauth.authorize_url(
             base_url,
             client_id=oauth.client_id_for(origin),

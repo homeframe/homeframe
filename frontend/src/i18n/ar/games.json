@@ -150,5 +150,14 @@
   "games.photos.q.year": "في أي سنة التُقطت هذه الصورة؟",
   "games.photos.q.place": "أين التُقطت هذه الصورة؟",
   "games.photos.photo": "الصورة",
-  "games.photos.onScreen": "انظر إلى الصورة على الشاشة."
+  "games.photos.onScreen": "انظر إلى الصورة على الشاشة.",
+  "games.package.by": "من {author}، وليست من Homeframe.",
+  "games.package.other": "ليست من Homeframe.",
+  "games.package.elsewhere": "تعمل هذه اللعبة على شاشة أخرى لك. أغلقها هناك لتلعب هنا.",
+  "games.package.wait": "انتظر اللعبة…",
+  "games.package.phoneFailed": "لا يمكن لهذا الهاتف عرض اللعبة. غادر وانضم من جديد.",
+  "games.why.no_sandbox": "لا تعمل على هذه الشاشة: لا على التلفاز ولا في تطبيق الجهاز اللوحي ولا في Safari. افتحها على حاسوب أو شاشة حائط بمتصفح Chrome أو Edge أو Firefox. ويمكن للهواتف الانضمام من أي متصفح.",
+  "games.error.no_sandbox": "لا يمكن لهذه الشاشة تشغيل تلك اللعبة.",
+  "games.error.need_more": "تحتاج هذه اللعبة إلى لاعبين أكثر.",
+  "games.error.stopped": "توقفت اللعبة عن العمل، فأُنهيت."
 }

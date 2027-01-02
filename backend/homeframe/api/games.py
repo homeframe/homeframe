@@ -60,6 +60,7 @@ from homeframe.core.logging import get_logger
 from homeframe.core.ratelimit import RateLimiter
 from homeframe.games import FEATURE, store
 from homeframe.games.model import GameSettings
+from homeframe.games.packages.rules import MAX_UPDATE_FRAME
 from homeframe.games.sessions import GameError, Games, Session, Who, games_of
 
 log = get_logger(__name__)
@@ -257,7 +258,11 @@ async def game_socket(websocket: WebSocket) -> None:
         return
     try:
         if hello.get("screen"):
-            await _as_screen(websocket, games, str(hello["screen"]))
+            # Whether this page can run a game somebody else wrote (games/packages/):
+            # said by a page that knows of them, its sandbox checked there.
+            runs = hello.get("packages")
+            await _as_screen(websocket, games, str(hello["screen"]),
+                             None if runs is None else runs is True)
         elif hello.get("player"):
             await _as_player(websocket, games, str(hello["player"]))
         else:
@@ -266,11 +271,14 @@ async def game_socket(websocket: WebSocket) -> None:
         pass
 
 
-async def _frame(websocket: WebSocket) -> dict[str, Any]:
+async def _frame(websocket: WebSocket, limit: int = MAX_FRAME) -> dict[str, Any]:
     text = await websocket.receive_text()
-    if len(text) > MAX_FRAME:
+    if len(text) > limit:
         raise ValueError("frame too big")
-    data = json.loads(text)
+    try:
+        data = json.loads(text)
+    except RecursionError as exc:  # brackets nested to take the reader down
+        raise ValueError("nested too deep") from exc
     if not isinstance(data, dict):
         raise ValueError("not an object")
     return data
@@ -281,7 +289,8 @@ async def _close(websocket: WebSocket, code: int) -> None:
         await websocket.close(code=code)
 
 
-async def _as_screen(websocket: WebSocket, games: Games, token: str) -> None:
+async def _as_screen(websocket: WebSocket, games: Games, token: str,
+                     runs: bool | None = None) -> None:
     passed = games.screen(token)
     if passed is None:
         await _close(websocket, 4401)
@@ -293,15 +302,15 @@ async def _as_screen(websocket: WebSocket, games: Games, token: str) -> None:
             await games.push(session)
         else:
             await games.warm(passed)
-            await websocket.send_json({"type": "idle", "games": games.catalog(passed)})
+            await websocket.send_json({"type": "idle", "games": games.catalog(passed, runs=runs)})
 
     if session is not None:
-        session.screens.add(websocket)
+        session.join_screen(websocket, runs=bool(runs))
     try:
         await tell()
         while True:
             try:
-                msg = await _frame(websocket)
+                msg = await _frame(websocket, MAX_UPDATE_FRAME if runs else MAX_FRAME)
             except ValueError:
                 continue
             kind = msg.get("type")
@@ -311,13 +320,21 @@ async def _as_screen(websocket: WebSocket, games: Games, token: str) -> None:
             try:
                 if kind == "open":
                     if session is not None:
-                        session.screens.discard(websocket)
+                        session.drop_screen(websocket)
                     session = games.open(passed, str(msg.get("game") or ""),
                                          msg.get("options") if isinstance(msg.get("options"), dict)
-                                         else None)
-                    session.screens.add(websocket)
+                                         else None, runs=bool(runs))
+                    session.join_screen(websocket, runs=bool(runs))
                 elif session is None or session.id not in games.sessions:
                     session = None
+                elif kind == "game":
+                    await games.update(session, websocket, msg)
+                    continue  # the phones it changed were told; the screen knows
+                elif kind == "stopped":
+                    if (websocket is not session.runner or session.phase != "playing"
+                            or msg.get("round") != session.round):
+                        continue
+                    games.stopped(session, str(msg.get("reason") or "protocol"))
                 elif kind == "start":
                     if session.phase == "results":
                         games.again(session)
@@ -342,7 +359,7 @@ async def _as_screen(websocket: WebSocket, games: Games, token: str) -> None:
             await tell()
     finally:
         if session is not None:
-            session.screens.discard(websocket)
+            session.drop_screen(websocket)
             # The phones see the screen go (and come back).
             with contextlib.suppress(Exception):
                 await games.push(session)
@@ -370,6 +387,10 @@ async def _as_player(websocket: WebSocket, games: Games, token: str) -> None:
                 return
             kind = msg.get("type")
             if kind == "move" and isinstance(msg.get("move"), dict):
+                if session.packaged is not None:
+                    # To the screen that runs the game; nobody's view changed yet.
+                    await games.press(session, player, msg["move"])
+                    continue
                 # A move the rules refused (a drawing past its limits, too
                 # fast) changes nothing, and nobody is sent anything for it.
                 if not games.move(session, player, msg["move"]):
@@ -386,6 +407,8 @@ async def _as_player(websocket: WebSocket, games: Games, token: str) -> None:
                 games.leave(session, player.id)
                 await games.push(session)
                 return
+            else:
+                continue  # nothing a phone may say: nobody is sent anything for it
             await games.push(session)
     finally:
         player.sockets.discard(websocket)

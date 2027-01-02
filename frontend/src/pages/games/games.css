@@ -207,3 +207,8 @@ div.hd-games__clock { display: flex; flex-direction: column; gap: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .hd-games__fill { transition: width var(--hd-motion-base, 200ms) var(--hd-ease, ease); }
 }
+
+/* A game somebody else wrote (./packaged.js): its sandboxed frame, as tall as
+   the screen leaves beside the heading and the buttons. It scrolls inside. */
+.hd-games__frame { display: block; width: 100%; height: max(20rem, calc(100dvh - 22rem)); border: 0; background: transparent; color-scheme: normal; }
+.hd-games__frame.is-draw { height: max(20rem, calc(100dvh - 14rem)); }

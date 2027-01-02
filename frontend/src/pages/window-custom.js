@@ -12,10 +12,10 @@
  * checks every message.
  */
 
-import { BUDGET, canSandbox, crashGuard, createBridge, messageFrom, tilesOffHere } from '../core/custom-tiles.js';
-import { withBase } from '../core/base.js';
+import { canSandbox, crashGuard, createBridge, tilesOffHere } from '../core/custom-tiles.js';
 import { el, NAME } from '../core/dom.js';
 import { t as tr } from '../core/i18n.js';
+import { sandboxFrame } from '../core/sandbox-frame.js';
 import { postJson } from '../runtime/api.js';
 import { glyph } from './window-common.js';
 
@@ -65,10 +65,7 @@ export function customTile(tile, w) {
     children: [label, body],
   });
   const guard = crashGuard({ tile: placement.tile, hash: placement.hash }, storageOf());
-  let frame = null;
-  let channel = null;
-  let bridge = null;
-  let bootTimer = null;
+  let box = null; // the sandboxed frame (core/sandbox-frame.js)
 
   function report(reason) {
     const key = `${placement.tile}:${placement.hash}:${reason}`;
@@ -81,17 +78,10 @@ export function customTile(tile, w) {
 
   /** The plain card: the board's own words, never the tile's. */
   function fallback(words) {
-    clearTimeout(bootTimer);
     guard.left();
-    bridge?.close();
-    globalThis.removeEventListener?.('message', onMessage);
     globalThis.removeEventListener?.('pagehide', onLeave);
-    try {
-      channel?.port1.close();
-    } catch { /* already closed */ }
-    frame?.remove();
-    frame = null;
-    channel = null;
+    box?.close();
+    box = null;
     node.classList.add('is-fallback');
     body.replaceChildren(el('span', { class: 'hd-win__custom-note', text: words }));
   }
@@ -110,49 +100,22 @@ export function customTile(tile, w) {
     guard.left();
   }
 
-  function onMessage(event) {
-    // Only this tile's own frame is listened to, and only its relay's two words.
-    const from = frame ? messageFrom(event.source, frame.contentWindow) : null;
-    if (from === 'inside') {
-      // The tile itself (or a frame it made) posting to the board's window: it
-      // talks down its port and nowhere else. Stopped at the first, so a tile
-      // cannot fill the board's thread with messages its budget never counts.
-      if (bridge) bridge.stop('protocol');
-      else stopped('protocol');
-      return;
-    }
-    if (from !== 'relay') return;
-    const data = event.data;
-    if (!data || typeof data !== 'object' || data.hf !== 'frame' || data.v !== 1) return;
-    if (data.type === 'violation') {
-      bridge?.stop('navigation');
-      if (!bridge) stopped('navigation');
-    } else if (data.type === 'boot') {
-      // Again when the frame loaded again (the row was swapped and put back,
-      // which reloads a frame): the old port is let go, without a verdict.
-      bridge?.close();
-      try {
-        channel?.port1.close();
-      } catch { /* already closed */ }
-      channel = new MessageChannel();
-      bridge = createBridge({
-        placement,
-        port: channel.port1,
-        callService: (...args) => w.tileCall(...args),
-        onStop: stopped,
-        onProven: () => guard.proven(),
-        attached: () => node.isConnected && !document.hidden,
-        context: () => ({
-          size: tile.size ?? 'm',
-          locale: document.documentElement.lang || 'en',
-          theme: themeOf(node, label),
-        }),
-      });
-      clearTimeout(bootTimer);
-      channel.port1.onmessage = (message) => bridge?.receive(message.data);
-      bridge.states(w.live?.states ?? {});
-      frame.contentWindow.postMessage({ hf: 'board', v: 1, type: 'port' }, '*', [channel.port2]);
-    }
+  function connect(port) {
+    const bridge = createBridge({
+      placement,
+      port,
+      callService: (...args) => w.tileCall(...args),
+      onStop: stopped,
+      onProven: () => guard.proven(),
+      attached: () => node.isConnected && !document.hidden,
+      context: () => ({
+        size: tile.size ?? 'm',
+        locale: document.documentElement.lang || 'en',
+        theme: themeOf(node, label),
+      }),
+    });
+    bridge.states(w.live?.states ?? {});
+    return bridge;
   }
 
   function start() {
@@ -179,33 +142,15 @@ export function customTile(tile, w) {
     }
     guard.loading();
     guard.running();
-    globalThis.addEventListener('message', onMessage);
     globalThis.addEventListener('pagehide', onLeave);
-    frame = el('iframe', {
-      class: 'hd-win__custom-frame',
-      attrs: {
-        // Scripts and nothing else: no same-origin, forms, popups or top navigation.
-        sandbox: 'allow-scripts',
-        referrerpolicy: 'no-referrer',
-        title: tile.label ?? '',
-        src: withBase(`/api/custom-tiles/frame/${encodeURIComponent(placement.tile)}/${encodeURIComponent(placement.hash)}`),
-      },
+    box = sandboxFrame({
+      src: `/api/custom-tiles/frame/${encodeURIComponent(placement.tile)}/${encodeURIComponent(placement.hash)}`,
+      title: tile.label ?? '',
+      className: 'hd-win__custom-frame',
+      connect,
+      onStop: stopped,
     });
-    body.replaceChildren(frame);
-    // The relay must say it booted within the load budget of the card being on
-    // the glass (a frame loads only once it is); then the bridge's own clock runs.
-    let wasOn = false;
-    const arm = () => {
-      bootTimer = setTimeout(() => {
-        if (channel) return;
-        if (node.isConnected && wasOn) stopped('load');
-        else {
-          wasOn = node.isConnected;
-          arm();
-        }
-      }, BUDGET.loadMs);
-    };
-    arm();
+    body.replaceChildren(box.frame);
   }
 
   start();
@@ -214,19 +159,13 @@ export function customTile(tile, w) {
     node,
     label,
     custom: {
-      paint: (states) => bridge?.states(states),
+      paint: (states) => box?.bridge?.states(states),
       destroy() {
         // Leaving with the board is not a failure: no report, no keeping off.
         guard.proven();
-        bridge?.close();
-        clearTimeout(bootTimer);
-        globalThis.removeEventListener?.('message', onMessage);
         globalThis.removeEventListener?.('pagehide', onLeave);
-        try {
-          channel?.port1.close();
-        } catch { /* already closed */ }
-        frame?.remove();
-        frame = null;
+        box?.close();
+        box = null;
       },
     },
   };

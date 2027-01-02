@@ -18,7 +18,7 @@ registerCatalog('en', adminWords);
 const PREVIEW = {
   scope: 'room', room: { id: 'kitchen', name: 'Kitchen' }, board_id: 'kitchen-window', kind: 'kitchen', template: 'kitchen',
   tiles: [{ kind: 'timer', label: 'Timer' }, { kind: 'light', label: 'Kitchen lights' }], scenes: ['Bright', 'Relax'],
-  notes: ['timers', 'recipes_off', 'doors_status'],
+  notes: ['timers', 'doors_status'],
   house: { weather: true, calendars: 1, people: 2, doors: 2, cameras: 1 },
   state: 'none', current_board: null, choice: null, accepted: false, can_make: true,
 };
@@ -47,6 +47,14 @@ describe('a starter board', () => {
     await screen.findByText('Kitchen lights');
     fireEvent.click(screen.getByRole('button', { name: 'Start blank' }));
     await waitFor(() => expect(mocks.makeStarter).toHaveBeenCalledWith('kitchen', 'blank'));
+  });
+
+  it('the board in use is not offered again, so Next is the one thing to press', async () => {
+    mocks.starterPreview.mockResolvedValue({ ...PREVIEW, state: 'starter', accepted: true, choice: 'starter' });
+    render(<StarterBoard scope="kitchen" />);
+    expect(await screen.findByText('In use')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Use this board' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Start blank' })).toBeTruthy();
   });
 
   it('a board somebody made or changed is kept, with no way to replace it', async () => {

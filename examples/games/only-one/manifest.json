@@ -1,0 +1,26 @@
+{
+  "schema": "homeframe-game/v1",
+  "id": "only-one",
+  "name": "Only one",
+  "version": "1.0.0",
+  "api": 1,
+  "description": "Pick a number in secret. You score it only if nobody else picked the same one. Five rounds.",
+  "author": "Homeframe",
+  "license": "MIT",
+  "min_players": 2,
+  "max_players": 8,
+  "translations": {
+    "ar": {
+      "name": "وحدك فقط",
+      "description": "اختر رقمًا سرًّا. تحصل على نقاطه فقط إذا لم يختره أحد غيرك. خمس جولات."
+    },
+    "de": {
+      "name": "Nur einer",
+      "description": "Wähle heimlich eine Zahl. Sie zählt nur, wenn niemand sonst sie gewählt hat. Fünf Runden."
+    },
+    "sv": {
+      "name": "Bara en",
+      "description": "Välj ett tal i hemlighet. Du får poängen bara om ingen annan valde samma. Fem rundor."
+    }
+  }
+}

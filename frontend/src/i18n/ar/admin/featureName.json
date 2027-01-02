@@ -98,5 +98,6 @@
   "admin.featureName.twitch_live": "صف «مباشر الآن» من Twitch على أجهزة التلفاز",
   "admin.featureName.game_mode": "وضع الألعاب ومن يلعب الآن",
   "admin.featureName.party_games": "الألعاب",
+  "admin.featureName.game_packages": "ألعاب صنعها آخرون",
   "admin.featureName.guest_staying": "ضيف يبيت"
 }

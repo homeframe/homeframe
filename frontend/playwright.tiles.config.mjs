@@ -1,12 +1,13 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The custom tiles' sandbox (e2e/custom-tiles-sandbox.spec.mjs, scripts/tiles-sandbox.sh)
+// The custom tiles' sandbox (e2e/custom-tiles-sandbox.spec.mjs, scripts/tiles-sandbox.sh),
+// and the games' that stand on it (e2e/game-packages-sandbox.spec.mjs),
 // in each engine a screen can be: Chromium (walls, tablets, TVs), Firefox, and
 // WebKit (iPads and iPhones). One browser at a time: the spec's servers count
 // what reaches them.
 export default defineConfig({
   testDir: './e2e',
-  testMatch: '**/custom-tiles-sandbox.spec.mjs',
+  testMatch: ['**/custom-tiles-sandbox.spec.mjs', '**/game-packages-sandbox.spec.mjs'],
   workers: 1,
   fullyParallel: false,
   timeout: 60000,

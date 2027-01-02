@@ -98,5 +98,6 @@
   "admin.featureName.twitch_live": "Twitch Live now row on TVs",
   "admin.featureName.game_mode": "Game mode and playing now",
   "admin.featureName.party_games": "Games",
+  "admin.featureName.game_packages": "Games people made",
   "admin.featureName.guest_staying": "Guest staying over"
 }

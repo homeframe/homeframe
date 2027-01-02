@@ -16,10 +16,10 @@ is a small dict the game checks itself (`play`); anything it does not expect
 changes nothing. The clock is the framework's: `tick` is called while a game
 runs and `deadline` says when it next wants to be.
 
-This is the shape a game submitted by somebody else will have later (issue
-#355, "Games people submit"): the same manifest, the same two views, and the
-rules run where they cannot reach the house. The built-in games keep to it so
-the line is already drawn.
+A game somebody else wrote (games/packages/) keeps the same line with its
+rules outside this server: they run in a sandbox on the shared screen, and
+`PackagedGame` (games/packages/rules.py) is this contract over what the
+sandbox is allowed to say.
 """
 
 from __future__ import annotations
@@ -115,6 +115,9 @@ class Game:
 
     def join(self, state: dict[str, Any], seat: Seat, now: float) -> None:
         """Somebody joined after the start (a game that allows it)."""
+
+    def leave(self, state: dict[str, Any], player: str) -> None:
+        """Somebody left for good."""
 
     def play(self, state: dict[str, Any], player: str, move: dict[str, Any],
              now: float) -> bool:

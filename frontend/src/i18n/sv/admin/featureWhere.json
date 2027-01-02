@@ -95,5 +95,6 @@
   "admin.featureWhere.twitch_live": "Skärmar → TV:n → Startskärm → Extra → Twitch: Live nu (kanalerna: Home Assistants Twitch-integration)",
   "admin.featureWhere.game_mode": "Funktioner → Spelläge och spelas nu; Skärmar → TV:n → Knappar → Spelläge",
   "admin.featureWhere.party_games": "Funktioner → Spel och sedan Hushållet → Sysslor → Spel för vad en frågesport ger",
-  "admin.featureWhere.frame_tv_art": "Design → Bilder → Samsung Frame-tv"
+  "admin.featureWhere.frame_tv_art": "Design → Bilder → Samsung Frame-tv",
+  "admin.featureWhere.game_packages": "Funktioner → Spel som andra gjort och sedan Hushållet → Sysslor → Spel som andra gjort"
 }

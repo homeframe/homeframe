@@ -36,7 +36,7 @@ _set_by_env = os.environ.get("TZ", "") not in UNCHOSEN
 _started_in = os.environ.get("TZ", "").lstrip(":")
 
 
-def adopt(zone: str | None, *, remembered: bool = False) -> bool:
+def adopt(zone: str | None, *, log_as: str = "timezone_from_home_assistant") -> bool:
     """Use `zone` as local time if no time zone was chosen; whether it changed."""
     if _set_by_env or not zone or os.environ.get("TZ") == zone:
         return False
@@ -47,7 +47,7 @@ def adopt(zone: str | None, *, remembered: bool = False) -> bool:
         return False
     os.environ["TZ"] = zone
     time.tzset()
-    log.info("timezone_remembered" if remembered else "timezone_from_home_assistant", zone=zone)
+    log.info(log_as, zone=zone)
     return True
 
 
@@ -59,11 +59,20 @@ def recall(path: Path) -> bool:
         zone = json.loads(path.read_text(encoding="utf-8")).get("time_zone")
     except (OSError, ValueError, AttributeError):
         return False
-    return adopt(zone, remembered=True) if isinstance(zone, str) else False
+    return adopt(zone, log_as="timezone_remembered") if isinstance(zone, str) else False
+
+
+def start_with(zone: str | None, keep: Path) -> bool:
+    """A new house's zone until Home Assistant or the weather's town gives one:
+    the browser's that made the first account (api/setup.py)."""
+    if not adopt(zone, log_as="timezone_from_first_account"):
+        return False
+    _keep(keep, str(zone))
+    return True
 
 
 def _keep(path: Path, zone: str) -> None:
-    """Keep Home Assistant's zone for the next start (`recall`)."""
+    """Keep the house's zone for the next start (`recall`)."""
     try:
         ZoneInfo(zone)
     except (ZoneInfoNotFoundError, ValueError):
