@@ -70,8 +70,22 @@ describe('FirstRun', () => {
     fireEvent.click(create);
 
     await waitFor(() => expect(reload).toHaveBeenCalled());
-    expect(mocked.createAdmin).toHaveBeenCalledWith({ username: 'alex', display_name: 'Alex', password: 'a long enough one' });
+    expect(mocked.createAdmin).toHaveBeenCalledWith({
+      username: 'alex', display_name: 'Alex', password: 'a long enough one', time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    });
     expect(window.location.hash).toBe('#/settings/guide');
+  });
+
+  it('a German browser: the house starts in German', async () => {
+    vi.spyOn(window.navigator, 'languages', 'get').mockReturnValue(['de-DE', 'en']);
+    mocked.createAdmin.mockResolvedValue({ user: { id: 'alex', name: 'Alex' }, csrf_token: 'x' });
+    render(<FirstRun />);
+    fill('Username', 'alex');
+    fill('Password', 'a long enough one');
+    fill('Password again', 'a long enough one');
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await waitFor(() => expect(mocked.createAdmin).toHaveBeenCalledWith(expect.objectContaining({ locale: 'de' })));
+    vi.restoreAllMocks();
   });
 
   it('says why the server refused', async () => {

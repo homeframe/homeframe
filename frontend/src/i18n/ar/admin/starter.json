@@ -1,7 +1,7 @@
 {
   "admin.starter.title.room": "اللوحة المبدئية لـ{room}",
   "admin.starter.title.house": "لوحة البيت",
-  "admin.starter.lead.room": "مبنية مما لدى Home Assistant في {room}. يمكنك تغيير أي جزء منها لاحقًا من الغرف ← المربعات والمشاهد.",
+  "admin.starter.lead.room": "جاهزة لـ {room}. يمكنك تغيير أي جزء منها لاحقًا من الغرف ← المربعات والمشاهد.",
   "admin.starter.lead.house": "لشاشة ليست في غرفة: البيت كله في لمحة.",
   "admin.starter.loading": "جارٍ إعداد اللوحة من Home Assistant…",
   "admin.starter.unreachable": "Home Assistant لا يستجيب، فلا يمكن إعداد اللوحة بعد. تحقق من الاتصال ضمن الإعدادات ثم حاول مرة أخرى.",
@@ -18,7 +18,6 @@
   "admin.starter.for_room": "لهذه الغرفة",
   "admin.starter.note.timers": "المؤقتات أولًا: ابدأ مؤقتًا بنقرة.",
   "admin.starter.note.recipes": "وصفات Mealie في القائمة.",
-  "admin.starter.note.recipes_off": "تظهر الوصفات في القائمة متى اتصل Mealie.",
   "admin.starter.note.calendar_full": "الساعات القليلة القادمة وأحداث اليوم في لمحة.",
   "admin.starter.note.bedside": "ساعة بجانب السرير يظهر تحتها المنبه التالي.",
   "admin.starter.note.night": "تخفت إلى أحمر داكن ليلًا.",

@@ -15,13 +15,18 @@ keeps everything you set up.
 The same server, the same way ([Install the server](INSTALL.md)), minus Home
 Assistant:
 
-1. On any always-on machine with Docker: `docker compose up -d` in the
-   repository (or the release compose file, see [INSTALL.md](INSTALL.md)).
+1. On any always-on machine with Docker ([more in INSTALL.md](INSTALL.md)):
+
+   ```bash
+   mkdir homeframe && cd homeframe
+   curl -fsSL -o compose.yml https://raw.githubusercontent.com/homeframe/homeframe/main/deploy/compose.release.yml
+   docker compose up -d
+   ```
+
 2. Open `http://<server>:8080/admin` and make the admin account.
-3. The guided setup asks **Do you use Home Assistant?** Answer **No, not
-   yet**. It says what you give up (devices, sensors, alerts, presence), passes
-   over the steps that need Home Assistant, and asks for your calendars and
-   weather instead. (Already past the guide? Settings → **Calendars & weather**
+3. The guided setup asks **Do you use Home Assistant?** Answer **I don't
+   use it**. It says what you give up (devices, sensors, alerts, presence), gets
+   your first screen working, and then offers your calendars and weather. (Already past the guide? Settings → **Calendars & weather**
    → **Use without Home Assistant** does the same.)
 4. Set up the sources (the guide's **Calendars & weather** step, or that page
    later).
@@ -50,7 +55,8 @@ Assistant:
 5. Add a screen ([Add a screen](ADD-A-SCREEN.md)): any tablet or phone in a
    browser, a Raspberry Pi, an Android TV, or an e-ink display.
 
-There is no `TZ` to set: the weather town gives the time zone. Set `TZ` in
+There is no `TZ` to set: the weather town gives the time zone, and until you
+pick one it is the zone of the browser that made the first account. Set `TZ` in
 `.env` only if the server should use another one.
 
 ## What you get, and what you don't

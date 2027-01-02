@@ -3,5 +3,20 @@
   "admin.signIn.ingress.line": "Home Assistant meldet dich hier an. Lade diese Seite neu, um fortzufahren.",
   "admin.signIn.ingress.reload": "Diese Seite neu laden",
   "admin.signIn.code.label": "Einrichtungscode",
-  "admin.signIn.code.hint": "Er steht im Protokoll des Servers. Führe docker logs homeframe auf dem Rechner aus, auf dem Homeframe läuft."
+  "admin.signIn.code.hint": "Er steht im Protokoll des Servers. Führe docker logs homeframe auf dem Rechner aus, auf dem Homeframe läuft.",
+  "admin.signIn.first.title": "Willkommen",
+  "admin.signIn.first.intro": "Hier hat noch niemand ein Konto. Erstelle das erste: Es kann alles ändern, also gib ihm ein Passwort, das du sicher aufbewahrst. Danach folgt die Einrichtung.",
+  "admin.signIn.first.username": "Benutzername",
+  "admin.signIn.first.usernameHint": "Buchstaben (a–z), Ziffern, _ und -.",
+  "admin.signIn.first.usernameBad": "Beginne mit einem Buchstaben (a–z) oder einer Ziffer, danach Buchstaben, Ziffern, _ oder -.",
+  "admin.signIn.first.name": "Dein Name",
+  "admin.signIn.first.nameHint": "So begrüßt dich Homeframe. Optional.",
+  "admin.signIn.first.password": "Passwort",
+  "admin.signIn.first.passwordHint": "Mindestens {count} Zeichen.",
+  "admin.signIn.first.passwordMore": "Noch {count, plural, one {# Zeichen} other {# Zeichen}}",
+  "admin.signIn.first.again": "Passwort wiederholen",
+  "admin.signIn.first.mismatch": "Die beiden stimmen nicht überein.",
+  "admin.signIn.first.create": "Konto erstellen",
+  "admin.signIn.first.creating": "Wird erstellt…",
+  "admin.signIn.first.failed": "Das Konto konnte nicht erstellt werden"
 }

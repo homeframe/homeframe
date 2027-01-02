@@ -8,7 +8,7 @@ export const sessionApi = {
   setupStatus: () =>
     request<{ setup_complete: boolean; ha_configured: boolean; code_needed?: boolean }>('GET', '/api/setup/status'),
   /** First run only: the first admin account, signed straight in. Refused (409) once any account exists. */
-  createAdmin: (body: { username: string; display_name: string; password: string; setup_code?: string }) =>
+  createAdmin: (body: { username: string; display_name: string; password: string; setup_code?: string; locale?: string; time_zone?: string }) =>
     request<{ user: { id: string; name: string }; csrf_token: string }>('POST', '/api/setup/admin', body),
   /** The backend's own vitals — its version, the bundle it serves, whether HA is up. */
   health: () =>

@@ -490,20 +490,41 @@ function useFirstScreen(active: boolean, poll: boolean, paired: string | null, r
  * fills the code in below. The room is the one just chosen. The other kinds
  * (a Pi, the tablet app, a TV) are one link away.
  */
-function ScreenStep({ room, roomName, connected, onPaired }: {
+function ScreenStep({ room, roomName, paired, connected, onPaired }: {
   room: string | null;
   roomName: string;
+  /** The screen this guide paired, if it has (its id). */
+  paired: string | null;
   connected: FirstScreen | null | undefined;
   onPaired: (paired: PairClaimed) => void;
 }) {
   const origin = useServerOrigin();
   const codes = waitingWithCode(useWaiting(true));
   const [handed, setHanded] = useState<Handed | undefined>(undefined);
+  /** Paired here just now: it is on its way, so nothing is asked for again. */
+  const [opening, setOpening] = useState('');
   const others = [
     { href: '#/screens/add/pi', label: t('admin.guide.screen.pi') },
     { href: '#/screens/add/tablet', label: t('admin.guide.screen.tablet') },
     { href: '#/screens/add/tv', label: t('admin.guide.screen.tv') },
   ];
+  // The step is done: what to open and the code form would only ask for another.
+  if (connected && connected.id === paired) {
+    return (
+      <div className="grid gap-sm">
+        <Status status={{ tone: 'ok', message: t('admin.guide.screen.connected', { name: isolate(connected.name) }) }} />
+        <a className="justify-self-start" href="#/screens/add" onClick={rememberGuide}>{t('admin.guide.screen.another')}</a>
+      </div>
+    );
+  }
+  if (opening) {
+    return (
+      <div className="grid gap-sm">
+        <Status status={{ tone: 'busy', message: `${t('admin.pair.isPaired', { name: isolate(opening) })} ${t('admin.guide.screen.opening')}` }} />
+        <button type="button" className="hda-link justify-self-start" onClick={() => setOpening('')}>{t('admin.guide.screen.another')}</button>
+      </div>
+    );
+  }
   return (
     <div className="grid gap-sm">
       <p className="m-0">
@@ -524,7 +545,7 @@ function ScreenStep({ room, roomName, connected, onPaired }: {
           ))}
         </ul>
       ) : null}
-      <PairByCode key={handed?.code ?? 'typed'} handed={handed} room={room ?? undefined} boardLater onPaired={onPaired} />
+      <PairByCode key={handed?.code ?? 'typed'} handed={handed} room={room ?? undefined} boardLater onPaired={(claimed) => { if (claimed.kind !== 'tv') setOpening(claimed.name); onPaired(claimed); }} />
       <p className="hda-dim hda-small m-0">
         {t('admin.guide.screen.other')}{' '}
         {others.map((other, at) => (
@@ -657,10 +678,12 @@ const MORE: SetupStepId[] = ['rooms', 'people', 'have', 'sources', 'pictures'];
 
 /**
  * Done: the screen works, and keeps working if this is where they stop. One
- * idea for next (the kids' chores), and the rest of setup, each a step to
- * open when wanted.
+ * idea for next (the kids' chores; without Home Assistant the calendars and the
+ * weather, which the board has none of yet), and the rest of setup, each a step
+ * to open when wanted.
  */
-function DoneStep({ roomName, marks, shown, go, hosts }: {
+function DoneStep({ roomName, marks, shown, go, hosts, standalone }: {
+  standalone: boolean;
   roomName: string;
   marks: Marks;
   shown: (step: SetupStep) => boolean;
@@ -669,7 +692,9 @@ function DoneStep({ roomName, marks, shown, go, hosts }: {
   hosts?: string[];
 }) {
   const [idea, setIdea] = useState(true);
-  const extras = MORE.map(setupStep).filter(shown);
+  // Without Home Assistant nothing has filled the calendars and the weather: first.
+  const sourcesNext = standalone && marks.sources?.state !== 'done';
+  const extras = (sourcesNext ? [...new Set<SetupStepId>(['sources', ...MORE])] : MORE).map(setupStep).filter(shown);
   return (
     <div className="grid gap-md">
       <p className="m-0">{roomName ? t('admin.guide.done.set', { room: isolate(roomName) }) : t('admin.guide.done.setNoRoom')}</p>
@@ -682,9 +707,11 @@ function DoneStep({ roomName, marks, shown, go, hosts }: {
       ) : null}
       {idea ? (
         <div className="hda-surface grid gap-sm">
-          <p className="m-0">{t('admin.guide.done.idea')}</p>
+          <p className="m-0">{t(sourcesNext ? 'admin.guide.done.ideaSolo' : 'admin.guide.done.idea')}</p>
           <div className="hda-row flex-wrap gap-sm">
-            <a className="hda-btn hda-btn--primary" href="#/household/chores">{t('admin.guide.done.showMe')}</a>
+            {sourcesNext
+              ? <Button variant="primary" onClick={() => go('sources')}>{t('admin.guide.done.showMe')}</Button>
+              : <a className="hda-btn hda-btn--primary" href="#/household/chores">{t('admin.guide.done.showMe')}</a>}
             <Button variant="quiet" onClick={() => setIdea(false)}>{t('admin.guide.done.notNow')}</Button>
           </div>
         </div>
@@ -928,10 +955,10 @@ export function SetupGuide() {
       case 'room': return (
         <RoomStep rooms={rooms} saved={room} saver={roomSaver} onReady={setRoomReady} onConnect={() => go('have')} onMade={loadRooms} />
       );
-      case 'screen': return <ScreenStep room={room} roomName={roomName} connected={firstScreen} onPaired={screenPaired} />;
+      case 'screen': return <ScreenStep room={room} roomName={roomName} paired={paired} connected={firstScreen} onPaired={screenPaired} />;
       case 'board': return <BoardStep scope={screenRoom ?? 'house'} roomName={roomName} />;
       case 'try': return <TryStep screen={firstScreen} roomName={roomName} standalone={standalone} />;
-      case 'done': return <DoneStep roomName={firstScreen ? roomName : ''} marks={marks} shown={shown} go={(id) => go(id)} hosts={progress?.hosts} />;
+      case 'done': return <DoneStep roomName={firstScreen ? roomName : ''} marks={marks} shown={shown} go={(id) => go(id)} hosts={progress?.hosts} standalone={standalone} />;
       case 'rooms': return <RoomsStep />;
       case 'people': return <PeopleStep />;
       case 'have': return <WhatYouHave saver={saver} onSaved={() => undefined} standalone={standalone} />;

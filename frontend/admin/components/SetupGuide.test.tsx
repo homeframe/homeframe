@@ -542,11 +542,32 @@ describe('the way to the first screen (release review)', () => {
     fireEvent.click(card);
     await waitFor(() => expect(mocked.pairLookup).toHaveBeenCalledWith('ACD-3FG'));
     // Its room is the one chosen, so the screen is named for it: nothing to choose or type.
-    const room = await screen.findByRole('combobox', { name: 'Room' }) as HTMLSelectElement;
-    expect(room.value).toBe('kitchen');
     await waitFor(() => expect((screen.getByPlaceholderText('Hall screen') as HTMLInputElement).value).toBe('Kitchen screen'));
-    // The board is the next step: no starter board here.
+    // The room was the last step, the board is the next, and there is no screen to replace.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Replace a screen' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Use this board' })).toBeNull();
+  });
+
+  it('a screen paired here that has connected: says so, with no form left to fill', async () => {
+    mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'screen', room: 'kitchen', screen: 'hall' }));
+    mocked.listRooms.mockResolvedValue({ rooms: [KITCHEN] });
+    mocked.listPanels.mockResolvedValue({ panels: [BROWSER_SCREEN({ room_id: 'kitchen' })] });
+    render(<SetupGuide />);
+    expect(await screen.findByText('Hall is connected.')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByLabelText('Code on the screen')).toBeNull());
+    expect(screen.queryByText(/No screen has connected yet/)).toBeNull();
+    expect(button('Next').disabled).toBe(false);
+  });
+
+  it('Done without Home Assistant offers the calendars and the weather first', async () => {
+    mocked.standalone.mockResolvedValue(SOLO('standalone'));
+    mocked.getSetupProgress.mockResolvedValue(progress({ current_step: 'done', room: 'kitchen' }));
+    render(<SetupGuide />);
+    expect(await screen.findByText(/put your calendars and your town’s weather on it/)).toBeTruthy();
+    expect(screen.queryByText(/kids their own chores/)).toBeNull();
+    const more = screen.getAllByRole('button', { name: /^Set up / });
+    expect(more[0]!.getAttribute('aria-label')).toMatch(/Calendars/);
   });
 
   it('the board: the screen\'s ready-made board, kept or swapped', async () => {

@@ -155,22 +155,27 @@ export function StarterBoard({ scope, deferred = false, choice: chosen, onChoose
             />
           ) : (
             <div className="hda-row flex-wrap gap-sm">
-              <Button
-                variant="primary"
-                disabled={busy}
-                state={busy && choice === 'starter' ? 'loading' : 'idle'}
-                onClick={() => void pick('starter')}
-              >
-                {t('admin.starter.use')}
-              </Button>
-              <Button
-                variant="quiet"
-                disabled={busy}
-                state={busy && choice === 'blank' ? 'loading' : 'idle'}
-                onClick={() => void pick('blank')}
-              >
-                {t('admin.starter.blank')}
-              </Button>
+              {/* The one in use (the chip above says so) is not offered again. */}
+              {inUse && choice === 'starter' ? null : (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  state={busy && choice === 'starter' ? 'loading' : 'idle'}
+                  onClick={() => void pick('starter')}
+                >
+                  {t('admin.starter.use')}
+                </Button>
+              )}
+              {inUse && choice === 'blank' ? null : (
+                <Button
+                  variant="quiet"
+                  disabled={busy}
+                  state={busy && choice === 'blank' ? 'loading' : 'idle'}
+                  onClick={() => void pick('blank')}
+                >
+                  {t('admin.starter.blank')}
+                </Button>
+              )}
             </div>
           )}
         </>

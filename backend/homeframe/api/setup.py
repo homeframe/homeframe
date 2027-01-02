@@ -33,7 +33,9 @@ from homeframe.auth.deps import get_context, require_admin
 from homeframe.auth.passwords import PasswordError
 from homeframe.auth.router import set_session_cookies
 from homeframe.auth.users import User
+from homeframe.core import timezone
 from homeframe.core.context import AppContext
+from homeframe.core.languages import is_supported
 from homeframe.core.logging import get_logger
 from homeframe.ha import oauth
 from homeframe.ha.client import check_connection
@@ -59,6 +61,11 @@ class CreateAdminRequest(BaseModel):
     #: The one-time code from the server's log (auth/setup_code.py): asked
     #: for only from outside the home network.
     setup_code: str | None = Field(default=None, max_length=64)
+    #: The browser's language (one Homeframe has words for) and time zone: a new
+    #: house starts with them instead of US English and UTC. Left out or not
+    #: known here: passed over, never a refusal.
+    locale: str | None = Field(default=None, max_length=64)
+    time_zone: str | None = Field(default=None, max_length=64)
 
 
 class HAConnectionRequest(BaseModel):
@@ -110,6 +117,18 @@ _CODE_WORDS = {
 }
 
 
+def _start_as_the_browser(ctx: AppContext, body: CreateAdminRequest) -> None:
+    """A new house says its words in the language the first account was made in
+    (Settings → Language and units changes it), and keeps the browser's time
+    until Home Assistant or the weather's town gives the house's. Anything
+    chosen already stays."""
+    look = ctx.appearance.get()
+    if look.locale == "en-US" and is_supported(body.locale):
+        ctx.appearance.save(look.model_copy(update={"locale": body.locale}))
+    if not timezone.settled():
+        timezone.start_with(body.time_zone, ctx.settings.data_dir / "timezone.json")
+
+
 @router.post("/admin", status_code=status.HTTP_201_CREATED, response_model=None)
 def create_admin(
     body: CreateAdminRequest,
@@ -155,6 +174,7 @@ def create_admin(
     from homeframe.features import registry as feature_registry
 
     gates_of(request, ctx).start_fresh(feature_registry.load())
+    _start_as_the_browser(ctx, body)
     log.info("setup_admin_created", user_id=user.id)
     return {"user": user.public(), "csrf_token": csrf_token}
 

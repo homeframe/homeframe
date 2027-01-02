@@ -136,3 +136,21 @@ def test_a_damaged_or_nonsense_kept_zone_is_ignored_and_replaced(tmp_path) -> No
     # Home Assistant away at a connect's read: what was kept stays.
     asyncio.run(timezone.follower(_config({}), keep)())
     assert '"Europe/Paris"' in keep.read_text()
+
+
+def test_a_new_house_starts_on_the_first_accounts_zone_until_home_assistant_says(tmp_path) -> None:
+    """#332: with no Home Assistant and no town yet, "today" and the night were UTC's."""
+    kept = tmp_path / "timezone.json"
+    assert timezone.start_with("Not/AZone", kept) is False
+    assert not kept.exists()
+    assert timezone.start_with("Europe/Berlin", kept) is True
+    assert os.environ["TZ"] == "Europe/Berlin"
+    os.environ["TZ"] = "Etc/UTC"
+    assert timezone.recall(kept) is True  # the next start
+
+    class HA:
+        async def send_command(self, kind):
+            return {"time_zone": "America/New_York"}
+
+    asyncio.run(timezone.follower(HA(), kept)())
+    assert os.environ["TZ"] == "America/New_York"

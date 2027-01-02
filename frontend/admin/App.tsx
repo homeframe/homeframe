@@ -34,7 +34,8 @@ import { BoardEditor } from './components/BoardEditor';
 import { DashboardList } from './components/Boards';
 import { FirstRun, SignInNotice } from './components/SignIn';
 import { applyHouseLanguage, pinLocale, setPersonalDevice, setPersonLocale } from '../src/core/locale.js';
-import { t } from '../src/core/i18n.js';
+import { setLocale, t } from '../src/core/i18n.js';
+import { browserLanguage } from './lib/thisBrowser';
 import { lazyPage } from './lib/lazyPage';
 
 // The first-run guide: once per house, so not in every visit's first load.
@@ -204,6 +205,8 @@ export function App() {
         // down, a 500) is said as itself below rather than as a sign-in loop.
         if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
         const [{ setup_complete }] = await Promise.all([api.setupStatus(), adminWordsReady]);
+        // Nobody has chosen a language yet: the first page speaks the browser's.
+        if (!setup_complete) await setLocale(browserLanguage() ?? 'en-US').catch(() => undefined);
         setAuthed(setup_complete ? false : 'first-run');
         return;
       }
