@@ -27,9 +27,9 @@ final class PersonalFlowTests: XCTestCase {
 
     /// SpringBoard's own button, in whichever of the app's languages the simulator speaks.
     private func system(_ english: String) -> XCUIElement {
-        let words = ["Edit": ["Bearbeiten", "Redigera"], "Done": ["Fertig", "Klar"],
+        let words = ["Edit": ["Bearbeiten", "Ändra"], "Done": ["Fertig", "Klar"],
                      "Add Widget": ["Widget hinzufügen", "Lägg till widget"],
-                     "Add a Control": ["Steuerelement hinzufügen", "Lägg till reglage", "Lägg till en kontroll"]]
+                     "Add a Control": ["Steuerelement hinzufügen", "Lägg till ett reglage"]]
         let any = ([english] + (words[english] ?? [])).map { NSPredicate(format: "label CONTAINS[c] %@", $0) }
         return springboard.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: any)).firstMatch
     }
@@ -147,8 +147,10 @@ final class PersonalFlowTests: XCTestCase {
         // Photos reopens on the photo it was left at.
         if !share.waitForExistence(timeout: 3) {
             let first = photos.images.matching(
-                NSPredicate(format: "label CONTAINS 'Photo' OR label CONTAINS 'Foto'")).firstMatch
-            XCTAssertTrue(first.waitForExistence(timeout: 20), "the library")
+                NSPredicate(format: "label CONTAINS 'Photo' OR label CONTAINS 'Foto' OR label CONTAINS 'Bild'")).firstMatch
+            let library = first.waitForExistence(timeout: 20)
+            shot("share-0-library")
+            XCTAssertTrue(library, "the library")
             first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(share.waitForExistence(timeout: 10), "a photo's Share")
@@ -308,6 +310,8 @@ final class PersonalFlowTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         let empty = springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.825))
         empty.press(forDuration: 1.6)
+        sleep(1)
+        shot("widgets-0-edit")
         let edit = system("Edit")
         if edit.waitForExistence(timeout: 5) {
             edit.tap()
@@ -384,6 +388,8 @@ final class PersonalFlowTests: XCTestCase {
         sleep(2)
         shot("control-1-control-center")
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).press(forDuration: 1.6)
+        sleep(1)
+        shot("control-1b-edit")
         let add = system("Add a Control")
         XCTAssertTrue(add.waitForExistence(timeout: 8), "Control Center's edit mode")
         add.tap()

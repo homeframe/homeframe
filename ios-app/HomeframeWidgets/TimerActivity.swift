@@ -27,7 +27,7 @@ struct TimerActivity: Widget {
                     TimerCount(timer: timer, over: over).font(.title2.weight(.semibold)).frame(maxWidth: 110)
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    Text(timer.title).font(.headline).lineLimit(1)
+                    Text(timer.title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
@@ -163,7 +163,7 @@ private struct TimerLockView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "timer").foregroundColor(WidgetTheme.accent).accessibilityHidden(true)
-                Text(timer.title).font(.headline).lineLimit(1)
+                Text(timer.title).font(.headline).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 8)
                 TimerCount(timer: timer, over: over)
                     .font(.title.weight(.semibold))
