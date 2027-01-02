@@ -4,6 +4,8 @@ TRMNL's device API, ESPHome configs and battery-aware refresh.
   face.py      what a display shows, as data
   data.py      a face from the house (the window board, HA, alerts, notes)
   render.py    a face drawn at a panel's size and grays (dither.py)
+  layouts.py   the layouts to pick from instead (the week, big type, a family board, a photo)
+  extras.py    what those show beyond the day's face
   refresh.py   how long it sleeps before the next picture
   models.py    the display record and the known display models
   store.py     the records and their keys

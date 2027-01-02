@@ -126,6 +126,29 @@ describe('Screens → E-ink', () => {
     expect(await screen.findByText(/Saved/)).toBeTruthy();
   });
 
+  it('picks a layout with a picture of it, not saved until Save (#398)', async () => {
+    mocks.einkDisplays.mockResolvedValue({ ...LISTING, layouts: ['day', 'week', 'glance', 'family', 'photo'],
+      displays: [display({ layout: 'day', large_text: false })] });
+    render(<Eink dashboards={[]} />);
+    const hall = await screen.findByRole('listitem', { name: 'Hall' });
+    fireEvent.click(within(hall).getByRole('button', { name: 'Settings' }));
+    const layout = within(hall).getByLabelText(/^Layout/) as HTMLSelectElement;
+    expect(layout.value).toBe('day');
+    expect(within(hall).getByLabelText(/Turn the page/)).toBeTruthy();
+    fireEvent.change(layout, { target: { value: 'family' } });
+    fireEvent.click(within(hall).getByLabelText('Large text'));
+    const picture = within(hall).getByRole('img') as HTMLImageElement;
+    expect(picture.src).toContain('/api/eink/displays/hall/preview.png?');
+    expect(picture.src).toContain('layout=family');
+    expect(picture.src).toContain('large_text=true');
+    // The house list is not on it, so nothing about its pages is asked.
+    expect(within(hall).queryByLabelText(/Turn the page/)).toBeNull();
+    expect(mocks.patchEink).not.toHaveBeenCalled();
+    fireEvent.click(within(hall).getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(mocks.patchEink).toHaveBeenCalled());
+    expect(mocks.patchEink.mock.calls[0]![1]).toMatchObject({ layout: 'family', large_text: true });
+  });
+
   it('keeps a display on one of its board\'s named pages, or shows them all in turn (#353)', async () => {
     const pages = [{ id: 'home', name: 'Home' }, { id: 'kids', name: 'Kids' }];
     mocks.einkDisplays.mockResolvedValue({ ...LISTING, displays: [display({ board_pages: pages, named_page: null })] });

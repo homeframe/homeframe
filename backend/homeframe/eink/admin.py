@@ -9,9 +9,10 @@
   DELETE /api/eink/displays/{id}
   POST   /api/eink/displays/{id}/key        a new key (ESPHome, an e-reader), shown once
   GET    /api/eink/displays/{id}/config.yaml?server=   its ESPHome config (key as !secret)
-  GET    /api/eink/displays/{id}/preview.png           what it would show now
+  GET    /api/eink/displays/{id}/preview.png?layout&large_text
+                                            what it would show now, or would with these
   GET    /api/eink/displays/{id}/log        what its firmware last logged (TRMNL)
-  GET    /api/eink/preview.png?width&height&levels&dither&room_id&board_id&sample&locale
+  GET    /api/eink/preview.png?width&height&levels&dither&room_id&board_id&sample&locale&layout
                                             a preview before a display exists
 """
 
@@ -29,6 +30,7 @@ from homeframe.core.languages import validate_screen_locale
 from homeframe.eink import esphome, readers
 from homeframe.eink.data import board_for, named_pages_for
 from homeframe.eink.dither import LEVELS
+from homeframe.eink.layouts import DEFAULT_LAYOUT, LAYOUTS, Layout
 from homeframe.eink.models import (
     ID_PATTERN,
     MAX_NOTE_LENGTH,
@@ -98,6 +100,8 @@ def list_displays(
         "reader_clients": readers.CLIENTS,
         "sizes": [{"width": w, "height": h} for w, h in SIZES],
         "defaults": RefreshSettings().model_dump(),
+        # The faces a display can be given (eink/layouts.py), the usual one first.
+        "layouts": list(LAYOUTS),
     }
 
 
@@ -225,6 +229,7 @@ class DisplayPatch(Placement):
     # Its own language; "" goes back to the house's.
     locale: str | None = Field(default=None, max_length=35)
     large_text: bool | None = None
+    layout: Layout | None = None
     # How often its pages turn on their own, in minutes; 0: never (EinkDisplay.page_minutes),
     # else at least the panel's floor (models.py page_floor).
     page_minutes: int | None = Field(default=None, ge=0, le=1440)
@@ -339,13 +344,18 @@ async def preview_display(
     display_id: str,
     request: Request,
     sample: bool = False,
+    layout: Layout | None = Query(None, description="Try a layout not saved yet"),
+    large_text: bool | None = Query(None, description="Try it with larger type, or without"),
     _admin: User = Depends(require_admin),
 ) -> Response:
     eink = service(request)
     display = _display(eink, display_id)
+    tried = {"layout": layout, "large_text": large_text}
+    display = display.model_copy(update={k: v for k, v in tried.items() if v is not None})
     if sample:
         data, media_type = await eink.sample_image(
-            Spec(display.width, display.height, display.levels, display.dither)
+            Spec(display.width, display.height, display.levels, display.dither),
+            large_text=display.large_text, layout=display.layout,
         )
     elif display.status == "pending":
         data, media_type = await eink.pairing_image(display)
@@ -376,6 +386,7 @@ async def preview(
     locale: str | None = Query(None, max_length=35,
                                description="The display's own language (#95); unset: the house's"),
     large_text: bool = False,
+    layout: Layout = DEFAULT_LAYOUT,
     _admin: User = Depends(require_admin),
 ) -> Response:
     """A picture for a display not added yet: the house now, or the made-up one,
@@ -389,12 +400,13 @@ async def preview(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     spec = Spec(width, height, levels, dither)
     if sample:
-        data, media_type = await eink.sample_image(spec, large_text=large_text)
+        data, media_type = await eink.sample_image(spec, large_text=large_text, layout=layout)
     else:
         draft = EinkDisplay(
             id="preview", name="Preview", protocol="esphome", model="preview",
             width=width, height=height, levels=levels, dither=dither,
             room_id=room_id, board_id=board_id, locale=locale, large_text=large_text,
+            layout=layout,
         )
         data, media_type, _ = await eink.face_image(draft, fmt="png")
     return Response(data, media_type=media_type, headers={"Cache-Control": "no-store"})

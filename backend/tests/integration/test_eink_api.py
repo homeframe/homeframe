@@ -388,6 +388,34 @@ def test_previews(admin_client, house) -> None:
     assert admin_client.get("/api/eink/preview.png", params={"levels": 3}).status_code == 422
 
 
+def test_a_picked_layout_is_tried_then_kept_and_drawn_on_the_display(admin_client, house) -> None:
+    """#398: the picture in Settings is the display's own, before it is saved."""
+    listing = admin_client.get("/api/eink/displays").json()
+    assert listing["layouts"] == ["day", "week", "glance", "family", "photo"]
+    added = _add_esphome(admin_client)["display"]
+    assert added["layout"] == "day"  # nothing changes until somebody picks another
+    url = f"/api/eink/displays/{added['id']}"
+    usual = admin_client.get(f"{url}/preview.png").content
+    assert admin_client.get(f"{url}/preview.png", params={"layout": "day"}).content == usual
+    week = admin_client.get(f"{url}/preview.png", params={"layout": "week"}).content
+    assert week != usual
+    large = admin_client.get(f"{url}/preview.png", params={"layout": "week", "large_text": True})
+    assert large.content not in (week, usual)
+    # Trying one saves nothing.
+    assert admin_client.get(f"{url}/preview.png").content == usual
+    assert admin_client.patch(url, json={"layout": "week"}).json()["display"]["layout"] == "week"
+    assert admin_client.get(f"{url}/preview.png").content == week
+    # Another setting leaves it as it is.
+    assert admin_client.patch(url, json={"large_text": False}).json()["display"]["layout"] == "week"
+    for layout in listing["layouts"]:
+        assert _png(admin_client.get("/api/eink/preview.png",
+                                     params={"layout": layout})).size == (800, 480)
+    sample = admin_client.get("/api/eink/preview.png", params={"layout": "photo", "sample": True})
+    assert _png(sample).size == (800, 480)
+    assert admin_client.patch(url, json={"layout": "clock"}).status_code == 422
+    assert admin_client.get(f"{url}/preview.png", params={"layout": "clock"}).status_code == 422
+
+
 def test_a_preview_for_a_display_not_added_yet_takes_its_language(
     admin_client, house, monkeypatch
 ) -> None:
