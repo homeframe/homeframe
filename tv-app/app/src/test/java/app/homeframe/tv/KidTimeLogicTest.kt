@@ -11,6 +11,7 @@ class KidTimeLogicTest {
     private val own = "app.homeframe.tv"
     private val robin = KidDay(id = "local_robin", name = "Robin", limited = true, allowed = 30, left_s = 600,
         blocked = listOf("com.example.chat"), free = listOf("org.example.reading"))
+    // (waking, a new day and the count over a long show: KidTimeCountTest)
     private fun info(viewer: String = "local_robin", kid: KidDay = robin) =
         KidTimeInfo(on = true, viewer = viewer, people = listOf(kid, KidDay(id = "local_sky", name = "Sky")))
 
@@ -102,55 +103,6 @@ class KidTimeLogicTest {
         assertTrue(KidTimeLogic.pinReady(pin))
         assertEquals("482", KidTimeLogic.pinAfter(pin, "del"))
         assertEquals(12, (1..20).fold("") { p, _ -> KidTimeLogic.pinAfter(p, "1") }.length)
-    }
-
-    @Test fun aNewDayOrWakingAsksWhosWatchingAgain() {
-        assertTrue(KidTimeLogic.askAgain(wasAwake = false, awake = true, lastDay = "2026-11-04", today = "2026-11-04"))
-        assertTrue(KidTimeLogic.askAgain(wasAwake = true, awake = true, lastDay = "2026-11-04", today = "2026-11-05"))
-        assertFalse(KidTimeLogic.askAgain(wasAwake = true, awake = true, lastDay = "2026-11-04", today = "2026-11-04"))
-        assertFalse(KidTimeLogic.askAgain(wasAwake = true, awake = true, lastDay = "", today = "2026-11-04"))
-        // A box whose deep sleep stops the loop (#364): it never saw the screen go off, but the
-        // first look after waking comes long after the last one.
-        assertTrue(KidTimeLogic.askAgain(wasAwake = true, awake = true, lastDay = "2026-11-04", today = "2026-11-04",
-            sinceLastMs = KidTimeLogic.ASLEEP_GAP_MS))
-        assertFalse(KidTimeLogic.askAgain(wasAwake = true, awake = true, lastDay = "2026-11-04", today = "2026-11-04",
-            sinceLastMs = 9_000))
-        assertFalse(KidTimeLogic.askAgain(wasAwake = true, awake = false, lastDay = "2026-11-04", today = "2026-11-04",
-            sinceLastMs = KidTimeLogic.ASLEEP_GAP_MS))
-    }
-
-    @Test fun aTwoHourShowIsCountedToTheSecond() {
-        // #364, on the JVM: KidTime.onForeground's steps over a two-hour film, the loop's looks
-        // 1.4 to 1.7 s apart (and a 4 s stall now and then), a report a minute, and the server's
-        // block back after each (KidTime.set: its left_s, the TV's sent-but-unconfirmed gone).
-        val day = "2026-12-31"
-        var server = robin.copy(allowed = 180, left_s = 180 * 60)
-        var unreported = emptyMap<String, Long>()
-        var unconfirmed = 0L
-        var now = 0L
-        var lastReport = 0L
-        val rnd = java.util.Random(364)
-        while (now < 2 * 3600_000L) {
-            val step = if (rnd.nextInt(200) == 0) 4_000L else 1_400L + rnd.nextInt(301)
-            now += step
-            unreported = KidTimeLogic.counted(unreported, day, KidTimeLogic.tick(step, awake = true))
-            val left = KidTimeLogic.leftSeconds(server, unconfirmed, KidTimeLogic.unreportedSince(unreported, day))
-            if (KidTimeLogic.reportDue(unreported.values.sum(), now - lastReport, left)) {
-                for ((on, seconds) in KidTimeLogic.reports(unreported)) {
-                    unreported = KidTimeLogic.sent(unreported, on, seconds)
-                    unconfirmed += seconds
-                }
-                lastReport = now
-                // the server's answer: what it counted, and the block that says so
-                server = server.copy(used_s = server.used_s + unconfirmed.toInt(), left_s = server.left_s - unconfirmed.toInt())
-                unconfirmed = 0
-            }
-        }
-        val counted = server.used_s * 1000L + unreported.values.sum()
-        assertEquals(now, counted)
-        // What the chip says is the minutes left of the whole three hours, to the second.
-        val left = KidTimeLogic.leftSeconds(server, unconfirmed, KidTimeLogic.unreportedSince(unreported, day))
-        assertEquals(180 * 60 - now / 1000, left)
     }
 
     // --- the leftovers (#364) ------------------------------------------------------------

@@ -50,6 +50,8 @@
   "admin.moments.doorbell.replyAdd": "Add a reply",
   "admin.moments.doorbell.none": "No doorbell found in Home Assistant yet. A doorbell's event entity, or a sensor named for one, is found on its own.",
   "admin.moments.doorbell.phones": "Send it to the phones of whoever is out",
+  "admin.moments.doorbell.phonePicture": "With the door camera’s picture",
+  "admin.moments.doorbell.phonePictureHint": "Only for those who may see cameras. The Home Assistant app gets it from Home Assistant. For ntfy, allow it for each person under People.",
   "admin.moments.dinner.title": "Dinner's ready",
   "admin.moments.dinner.on": "Show Dinner's ready in each screen's menu: one tap tells everyone at home, where they are",
   "admin.moments.dinner.text": "What it says",

@@ -50,6 +50,8 @@
   "admin.moments.doorbell.replyAdd": "Lägg till ett svar",
   "admin.moments.doorbell.none": "Ingen dörrklocka hittades i Home Assistant än. En dörrklockas händelseentitet, eller en sensor med namn efter en, hittas på egen hand.",
   "admin.moments.doorbell.phones": "Skicka det till telefonerna till dem som är borta",
+  "admin.moments.doorbell.phonePicture": "Med dörrkamerans bild",
+  "admin.moments.doorbell.phonePictureHint": "Bara för dem som får se kameror. Home Assistant-appen hämtar den från Home Assistant. För ntfy tillåter du det för varje person under Personer.",
   "admin.moments.dinner.title": "Middagen är klar",
   "admin.moments.dinner.on": "Visa Middagen är klar i varje skärms meny: ett tryck säger till alla hemma, där de är",
   "admin.moments.dinner.text": "Vad det säger",

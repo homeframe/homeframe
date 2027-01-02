@@ -30,7 +30,10 @@ The socket (tv_api.py), a TV to the server:
     {type: kid_time, op: ask}                    nobody yet (the TV woke up)
     {type: kid_time, op: used, person, seconds, day?}  time counted since the last
                                                  report, on that local day (a TV
-                                                 offline over midnight splits it)
+                                                 offline over midnight splits it).
+                                                 Its `id` stays the same when a TV
+                                                 sends it again after losing its
+                                                 connection: counted once (#364)
     {type: kid_time, op: more, person, minutes, pin, kind?}  a grown-up adds time
                                                  now: TV time, or with kind
                                                  "console" console time (#367)
@@ -49,6 +52,9 @@ import os
 import re
 import threading
 import time
+from collections import deque
+from datetime import datetime, timedelta
+from datetime import time as clock_time
 from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
@@ -78,6 +84,9 @@ LIVE_TV = "homeframe.live_tv"
 ADULT = "adult"
 #: How long a change waits for the ones right behind it before the TVs are told.
 COALESCE_SECONDS = 0.2
+#: Reports of time used remembered per TV, by their id: one sent again after a
+#: lost connection is not counted again. An hour of them, a minute each, and then some.
+REPORTS_KEPT = 200
 #: The most a grown-up adds in one go, from the TV.
 MOST_MORE = 180
 PACKAGE_PATTERN = r"^[A-Za-z0-9_.]{1,150}$"
@@ -93,11 +102,15 @@ def _epoch_ms(moment: Any) -> int:
     if not moment:
         return 0
     try:
-        from datetime import datetime
-
         return int(datetime.fromisoformat(str(moment)).timestamp() * 1000)
     except ValueError:
         return 0
+
+
+def _day_ends_ms(now: datetime) -> int:
+    """The midnight that ends `now`'s day, as milliseconds since 1970: the house's
+    own. Without `now`'s offset, which is not the next day's when the clocks change."""
+    return int(datetime.combine(now.date() + timedelta(days=1), clock_time()).timestamp() * 1000)
 
 
 def _photo_path(kid: Any) -> str:
@@ -175,6 +188,7 @@ class KidTime:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._tasks: set[asyncio.Task] = set()
         self._pending = False
+        self._reports: dict[str, deque[str]] = {}
         self.ledger = allowance_of(ctx)
 
     # --- the setup ----------------------------------------------------------
@@ -333,6 +347,7 @@ class KidTime:
                 # Their console time (#341), for a grown-up's "+15" here (#367).
                 **({"console": self._console_day(kid.id)} if kid.id in consoles else {}),
             })
+        now = self.ledger.now()
         return {
             "on": True,
             "viewer": self.viewer(tv_id),
@@ -340,7 +355,10 @@ class KidTime:
             "warn_minutes": self.ledger.setup().warn_minutes,
             # Whether a grown-up's PIN can be taken at all (else "Grown-up" can't be picked).
             "pin": bool(wall_pin_set(self._ctx)),
-            "day": self.ledger.now().date().isoformat(),
+            "day": now.date().isoformat(),
+            # When that day ends: a TV off the network keeps the house's days by
+            # this, never by its own calendar, which a kid can change (#364).
+            "day_ends_ms": _day_ends_ms(now),
             # When this was worked out, on the server's clock: the TV counts from it.
             "at_ms": int(time.time() * 1000),
         }
@@ -441,8 +459,20 @@ class KidTime:
             day = msg.get("day")
             if day is not None and not (isinstance(day, str) and DAY.fullmatch(day)):
                 raise KidTimeError("bad_day")
-            await asyncio.to_thread(self.ledger.use, self._kid(msg.get("person")), KIND,
-                                    int(seconds), by=by, day=day)
+            kid = self._kid(msg.get("person"))
+            # Noted before it is counted: two of the same on the way are one.
+            report = str(msg.get("id") or "")[:64]
+            counted = self._reports.setdefault(tv_id, deque(maxlen=REPORTS_KEPT))
+            if report and report in counted:
+                return
+            if report:
+                counted.append(report)
+            try:
+                await asyncio.to_thread(self.ledger.use, kid, KIND, int(seconds), by=by, day=day)
+            except Exception:
+                if report in counted:       # not counted after all: the TV sends it again
+                    counted.remove(report)
+                raise
         elif op == "more":
             person = self._kid(msg.get("person"))
             minutes = msg.get("minutes")

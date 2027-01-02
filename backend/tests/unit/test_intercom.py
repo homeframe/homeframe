@@ -858,6 +858,30 @@ def test_only_who_the_door_rings_for_may_reply(house) -> None:
     assert speaker.said == []
 
 
+def test_a_phones_notification_replies_while_the_door_rings(house) -> None:
+    # Somebody who is out (#400): not one of the call's ends, as a TV is not.
+    s, h = house.service, house
+    with_pages(h)
+    speaker = Speaker()
+    call = ring(h, replies=REPLIES, say=speaker)
+    assert s.door_rings(call.id) and not s.door_taken(call.id)
+    asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "No thanks"))
+    assert speaker.said == [("No thanks", "person:person.sam")]
+    assert last(h.heard, "bedside")["door"]["said"] == {
+        "text": "No thanks", "by": "Sam", "count": 1}
+    with pytest.raises(IntercomError) as soon:
+        asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "No thanks"))
+    assert soon.value.code == "too_soon"
+    with pytest.raises(IntercomError) as other:
+        asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "Open the door"))
+    assert other.value.code == "bad_reply"
+    s.answer(call.id, kitchenpi(h))
+    assert s.door_taken(call.id) and not s.door_rings(call.id)
+    with pytest.raises(IntercomError) as over:
+        asyncio.run(s.door_reply_phone(call.id, "person.sam", "Sam", "No thanks"))
+    assert over.value.code == "not_ringing"
+
+
 def test_a_tv_replies_while_the_door_rings_and_every_screen_is_told(house) -> None:
     # A TV is not one of the call's ends (#261): its chip's reply is said all the same.
     s, h = house.service, house

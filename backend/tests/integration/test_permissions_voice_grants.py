@@ -155,6 +155,19 @@ def test_only_a_kid_or_a_guest_and_never_past_a_never(app, admin_client, house,
 # --- given ----------------------------------------------------------------------
 
 
+def test_what_a_persons_own_phone_may_be_sent_follows_their_profile(app, house, guest_mia) -> None:
+    """The doorbell's picture (#400): not to a guest, nor to a profile that
+    cannot be read."""
+    permissions = app.state.ctx.permissions
+    assert permissions.phone_rights("person.mia") == (False, True)
+    assert permissions.phone_rights("person.alex") == (True, True)
+    permissions.phone_policies = lambda _entity: 1 / 0
+    try:
+        assert permissions.phone_rights("person.alex") == (False, False)
+    finally:
+        del permissions.phone_policies
+
+
 def test_a_grown_up_gives_a_guest_the_lists_for_an_hour(app, admin_client, house,
                                                         guest_mia) -> None:
     heard(guest_mia, "alex")

@@ -25,7 +25,7 @@ import asyncio
 import time
 import uuid
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeframe.core.errors import Invalid, NotFound
 from homeframe.core.logging import get_logger
@@ -43,6 +43,9 @@ from homeframe.messages.model import (
 )
 from homeframe.storage.json_store import JsonCollection, RecordNotFound, StorageError
 from homeframe.voice.action_words import Said
+
+if TYPE_CHECKING:
+    from homeframe.messages.door import DoorNote
 
 log = get_logger(__name__)
 
@@ -236,6 +239,7 @@ class MessageService:
         silent: bool = False,
         screens: list[str] | None = None,
         dry_run: bool = False,
+        door: DoorNote | None = None,
     ) -> Message:
         """Keep a new message and route it at once. Invalid: nobody or no room
         by that name, a room with no screens at all, or not exactly one of a
@@ -247,6 +251,7 @@ class MessageService:
         `screens` (#127): the screens it appears on, panel ids and TV ids, each a
         room's screen of this house (a room's message: of that room); none with
         "phone", which has no screens.
+        `door`: what the doorbell's message carries on a phone (door.py).
         `dry_run` checks all of that and answers the message it would send,
         without keeping or routing it (a voice test, #70)."""
         words = (text or "").strip()
@@ -308,6 +313,8 @@ class MessageService:
         if dry_run:
             return message
         self._messages[message.id] = message
+        if door is not None:
+            self.push.carry(message.id, door)
         log.info("message_sent", id=message.id, to_kind=to_kind, urgent=message.urgent,
                  deliver=deliver or "default", screens=len(chosen))
         self.tick(force_save=True)

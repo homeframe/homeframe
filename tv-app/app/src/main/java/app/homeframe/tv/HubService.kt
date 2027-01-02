@@ -86,6 +86,10 @@ class HubService : LifecycleService() {
                     if (on) ResumePrompt.onScreenOn(this@HubService, lifecycleScope)
                 }
             }, android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) })
+            // any app's screensaver up: nobody is watching the app behind it (TV time for kids, #364)
+            registerReceiver(object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: android.content.Context, i: Intent) { TvActivity.dreaming = i.action == Intent.ACTION_DREAMING_STARTED }
+            }, android.content.IntentFilter().apply { addAction(Intent.ACTION_DREAMING_STARTED); addAction(Intent.ACTION_DREAMING_STOPPED) })
             // the demo house is never kept as the house's last known state, and has no server
             // that needs ADB kept on
             if (!Demo.active) lifecycleScope.launch { HaCache.saveLoop(this@HubService) }

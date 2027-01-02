@@ -896,6 +896,12 @@ async def tv_socket(ws: WebSocket) -> None:
                                 # Device health page says what this TV leaves out.
                                 "fire_os",
                                 "overlay",
+                                # Whether Android says which app is in front: TV time for
+                                # kids counts nothing without it (#364).
+                                "usage_access",
+                                # Whether its short messages show over other apps: the
+                                # heads-up's only way there without `overlay`.
+                                "notifications",
                                 # Whether the remote's key service is bound (KeyService): room
                                 # controls over other apps (#398) and the sleep keys need it.
                                 "key_service",

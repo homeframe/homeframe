@@ -192,6 +192,7 @@ ways through:
        - "^/api/agent/personal$"
        - "^/api/messages/[a-f0-9]{12}/seen$"
        - "^/api/messages/[a-f0-9]{12}/opened"
+       - "^/api/messages/[a-f0-9]{12}/(reply$|picture/)"
        - "^/api/agent/app-update(/apk)?$"
        - "^/api/agent/personal/(quick|do|share|favorite|where)$"
      policy: "bypass"
@@ -203,7 +204,12 @@ ways through:
    tap on the notification itself (a GET) only goes on to the board, which
    stays behind the sign-in.
 
-   The fourth is the app's own update (#111, docs/TABLET-APP.md "Updates
+   The fourth is the doorbell's message on a phone: its quick reply buttons
+   on ntfy, and its picture where it goes by a link (docs/MESSAGES.md, "The
+   doorbell on a phone"). Each answers only to a random key made for that one
+   ring, for a few minutes.
+
+   The fifth is the app's own update (#111, docs/TABLET-APP.md "Updates
    without ADB"): the check for a newer version and its download, both only
    to a device token. Leave it out and the app updates at home only.
 

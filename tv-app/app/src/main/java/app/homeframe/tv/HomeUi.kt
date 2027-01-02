@@ -157,6 +157,8 @@ fun HomeRoot(activity: HomeActivity) {
             val screen = activity.screen.value
             val onHome = screen == "home"
             SideEffect { HomeFocus.covered = !onHome }
+            // TV time for kids (#364): Back doesn't leave Home for the app a kid was just sent back from
+            androidx.activity.compose.BackHandler(onHome && KidTime.held.collectAsState().value) {}
             if (onHome) PlexBackdrop()
             // read so a pairing (or an ADB provision) brings the home screen in at once
             PairState.changed.intValue

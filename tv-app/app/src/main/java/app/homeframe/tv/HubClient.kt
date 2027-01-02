@@ -51,7 +51,7 @@ class HubClient(private val ctx: Context, private val scope: CoroutineScope) {
                     Repo.hubConnected.value = true
                     lastConnected = System.currentTimeMillis()
                     backoff = 2_000L
-                    scope.launch { heartbeat(hello = true); sendApps() }
+                    scope.launch { heartbeat(hello = true); KidTime.onConnected(); sendApps() }
                     MusicMode.refresh()            // music mode's session as it is now (pushes follow)
                 }
                 override fun onMessage(webSocket: WebSocket, text: String) { if (webSocket === ws) handle(text) }
@@ -201,6 +201,12 @@ class HubClient(private val ctx: Context, private val scope: CoroutineScope) {
             // page says what this TV leaves out (#91).
             put("fire_os", FireOs.isFireOs(ctx))
             put("overlay", FireOs.overlay(ctx))
+            // whether Android shows this app's short messages over other apps: where the overlay is
+            // off they carry the heads-up before a kid's time is up (KidTime.headsUp)
+            put("notifications", ctx.getSystemService(android.app.NotificationManager::class.java)?.areNotificationsEnabled() ?: true)
+            // whether Android says which app is in front (usage access): TV time for kids counts and
+            // stops nothing without it, and the admin says so (#364)
+            put("usage_access", TvActivity.usageAccess(ctx))
             // whether the remote's key service is bound: room controls over other apps (#398) and
             // the sleep keys need it, and the admin says so when it is not
             put("key_service", KeyKeeper.connected)

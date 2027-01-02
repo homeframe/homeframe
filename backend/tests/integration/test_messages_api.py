@@ -442,6 +442,54 @@ def test_phone_notifications_are_set_per_person_and_their_got_it_link_works(
     assert admin_client.get("/api/people/person_sam/push").json()["ntfy_token_set"] is False
 
 
+def test_the_doorbells_picture_and_reply_need_only_their_own_address(admin_client, house) -> None:
+    """A phone has no sign-in when it reads a notification's picture (#400)."""
+    from homeframe.messages import door
+
+    said: list[str] = []
+
+    async def say(words: str) -> None:
+        said.append(words)
+
+    admin_client.patch("/api/people/person_sam", json={
+        "entity_id": "person.sam", "push": {"ha_notify": "notify.mobile_app_pixel_8"}})
+    service = messages_of(house.ctx)
+    note = door.door_note(None, ["Be right there"], say, service.push._clock())  # noqa: SLF001
+    message = service.send(person="Sam", text="Ding", deliver="phone", door=note)
+    name = service.push.pictures.make(message.id, door.Still(b"jpeg", "image/jpeg"))
+    at = f"/api/messages/{message.id}"
+    with without_session(admin_client) as raw:
+        got = raw.get(f"{at}/picture/{name}")
+        assert (got.status_code, got.content) == (200, b"jpeg")
+        assert got.headers["content-type"] == "image/jpeg"
+        assert got.headers["cache-control"] == "no-store"
+        assert raw.get(f"{at}/picture/{'x' * 43}.jpg").status_code == 404
+        assert raw.get(f"/api/messages/ffffffffffff/picture/{name}").status_code == 404
+        # A link opened (a preview, a scanner) is not a press.
+        assert raw.get(f"{at}/reply?k={note.replies[0][0]}").status_code in (404, 405)
+        assert raw.post(f"{at}/reply?k=nope").status_code == 409
+        assert said == []
+        assert raw.post(f"{at}/reply?k={note.replies[0][0]}").json() == {"ok": True}
+        assert raw.post(f"{at}/reply?k={note.replies[0][0]}").status_code == 409
+        assert raw.get(f"{at}/picture/{name}").status_code == 404
+    assert said == ["Be right there"]
+    assert service.message(message.id).status == "seen"
+
+
+def test_the_ntfy_choice_for_the_doorbell_is_kept_when_not_said(admin_client, house) -> None:
+    def patch(push: dict) -> dict:
+        out = admin_client.patch(
+            "/api/people/person_sam", json={"entity_id": "person.sam", "push": push})
+        assert out.status_code == 200, out.text
+        return out.json()["push"]
+
+    ntfy = {"ntfy_url": "https://ntfy.example.com", "ntfy_topic": "sam"}
+    assert patch(ntfy)["ntfy_doorbell"] is None
+    assert patch({**ntfy, "ntfy_doorbell": ntfy["ntfy_url"]})["ntfy_doorbell"] == ntfy["ntfy_url"]
+    assert patch(ntfy)["ntfy_doorbell"] == ntfy["ntfy_url"]
+    assert patch({**ntfy, "ntfy_doorbell": None})["ntfy_doorbell"] is None
+
+
 def test_send_to_the_phone_defaults_to_only_when_away_and_is_kept_when_not_said(
     admin_client, house
 ) -> None:

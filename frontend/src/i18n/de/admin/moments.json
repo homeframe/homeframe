@@ -50,6 +50,8 @@
   "admin.moments.doorbell.replyAdd": "Antwort hinzufügen",
   "admin.moments.doorbell.none": "In Home Assistant wurde noch keine Türklingel gefunden. Die Ereignis-Entität einer Türklingel oder ein danach benannter Sensor wird von selbst gefunden.",
   "admin.moments.doorbell.phones": "An die Handys derer senden, die unterwegs sind",
+  "admin.moments.doorbell.phonePicture": "Mit dem Bild der Türkamera",
+  "admin.moments.doorbell.phonePictureHint": "Nur für Personen, die Kameras sehen dürfen. Die Home-Assistant-App holt es bei Home Assistant. Für ntfy erlaubst du es unter Personen für jede Person einzeln.",
   "admin.moments.dinner.title": "Essen ist fertig",
   "admin.moments.dinner.on": "„Essen ist fertig“ im Menü jedes Bildschirms anzeigen: Ein Tippen sagt allen zu Hause Bescheid, wo auch immer sie sind",
   "admin.moments.dinner.text": "Was es sagt",
