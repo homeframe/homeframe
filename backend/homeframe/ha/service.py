@@ -183,6 +183,9 @@ class ServiceCallResult:
     ok: bool
     error: str | None = None
     code: str | None = None
+    #: Whose PIN guarded a call that went through (`pin_owner`'s answer); never
+    #: sent as it is (panels/personal.py `own_pin`).
+    pin_user: str | None = None
 
 
 class ServiceCaller:
@@ -346,7 +349,7 @@ class ServiceCaller:
         self._tell(caller, domain, service, service_data, target,
                    pin_checked=pin_hash is not None or pin_owner is not None,
                    pin_user=pin_user, ok=True)
-        return ServiceCallResult(ok=True)
+        return ServiceCallResult(ok=True, pin_user=pin_user)
 
     async def command(
         self, command_type: str, *, caller: str = "unknown", **payload: Any

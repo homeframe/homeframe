@@ -18,6 +18,7 @@ import { DRAG_THRESHOLD_PX } from './dragcontrol.js';
 import { t } from './i18n.js';
 import { ICONS } from './icons.js';
 import { hasNativeKeyboard } from './keyboard.js';
+import { keptPin, pinAnswered, unlockPin } from './native.js';
 import { pinRefusalWords } from './pin-words.js';
 
 /* 450, the artifact's hold_duration_ms (interactions.tap_hold_semantics). */
@@ -520,7 +521,20 @@ export async function toggleEntity(ctx, entityId, guard = {}) {
  * @param {(domain: string, service: string, options?: object) => Promise} callService
  * @param {{prompt?: (message: string, options: {requirePin: boolean}) => Promise}} [deps]
  */
-export function withPinRetry(callService, { prompt = confirmDialog } = {}) {
+export function withPinRetry(call, { prompt = confirmDialog } = {}) {
+  // What became of a PIN goes to the app around the page, which may keep the
+  // person's own behind Face ID (#400, core/native.js `pinAnswered`).
+  const callService = async (domain, service, options) => {
+    if (options?.pin == null) return call(domain, service, options);
+    try {
+      const answer = await call(domain, service, options);
+      pinAnswered(options.pin, { ownPin: answer?.own_pin });
+      return answer;
+    } catch (error) {
+      pinAnswered(options.pin, { code: error?.code });
+      throw error;
+    }
+  };
   return async (domain, service, options = {}) => {
     try {
       return await callService(domain, service, options);
@@ -537,7 +551,9 @@ export function withPinRetry(callService, { prompt = confirmDialog } = {}) {
 /**
  * A confirmation dialog for risky actions (FR-W-5, FR-SEC-5).
  * Returns a promise resolving true/false. The PIN variant is verified
- * server-side; this only collects it.
+ * server-side; this only collects it. In someone's own app that keeps their PIN
+ * behind Face ID (#400) the dialog has a button for it, beside the field: the
+ * person still says yes here, and what comes back is the PIN, sent as if typed.
  */
 export function confirmDialog(message, { requirePin = false, nativeKeys = hasNativeKeyboard() } = {}) {
   return new Promise((resolve) => {
@@ -556,10 +572,13 @@ export function confirmDialog(message, { requirePin = false, nativeKeys = hasNat
     const pad = pinInput && !nativeKeys ? pinPad(pinInput) : null;
     if (pad) pinInput.dataset.noKeyboard = '';
 
+    let finished = false;
     const finish = (value) => {
+      if (finished) return;
+      finished = true;
       overlay.remove();
       document.removeEventListener('keydown', onKeyDown);
-      resolve(value === true ? (requirePin ? pinInput.value : true) : false);
+      resolve(typeof value === 'string' ? value : value === true ? (requirePin ? pinInput.value : true) : false);
     };
 
     const onKeyDown = (event) => {
@@ -609,6 +628,27 @@ export function confirmDialog(message, { requirePin = false, nativeKeys = hasNat
     document.addEventListener('keydown', onKeyDown);
     document.body.appendChild(overlay);
     (pinInput ?? dialog.querySelector('.hd-btn--primary'))?.focus();
+
+    if (requirePin) {
+      keptPin().then((kept) => {
+        if (!kept || finished) return;
+        const face = el('button', {
+          class: ['hd-btn', 'hd-confirm__face'],
+          text: kept.label,
+          attrs: { type: 'button' },
+          on: {
+            click: async () => {
+              face.disabled = true;
+              const pin = await unlockPin(message);
+              if (pin) finish(pin);
+              // Canceled, or not them: the field is still there to type in.
+              else face.disabled = false;
+            },
+          },
+        });
+        pinInput.before(face);
+      });
+    }
   });
 }
 

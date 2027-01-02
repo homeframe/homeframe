@@ -82,4 +82,63 @@ enum PersonalL10n {
     static var favoritesNone: String {
         String(localized: "personal.favorites.none", defaultValue: "None to use outside the app yet")
     }
+
+    // MARK: their PIN behind Face ID (#400)
+
+    /// A PIN kept behind Face ID: the button that uses it instead of typing.
+    static var pinUseFace: String {
+        String(localized: "pin.use.face", defaultValue: "Use Face ID")
+    }
+    /// A PIN kept behind Touch ID: the button that uses it instead of typing.
+    static var pinUseTouch: String {
+        String(localized: "pin.use.touch", defaultValue: "Use Touch ID")
+    }
+    /// Asked once, after the person typed their own PIN and it was right.
+    static var pinOfferFace: String {
+        String(localized: "pin.offer.face", defaultValue: "Use Face ID instead of your PIN?")
+    }
+    /// Asked once, after the person typed their own PIN and it was right.
+    static var pinOfferTouch: String {
+        String(localized: "pin.offer.touch", defaultValue: "Use Touch ID instead of your PIN?")
+    }
+    /// What keeping the PIN means, under the question.
+    static var pinOfferDetail: String {
+        String(localized: "pin.offer.detail", defaultValue: "Your PIN stays locked on this device, and your Homeframe server still checks it every time.")
+    }
+    /// Leaves the PIN to be typed each time.
+    static var pinNotNow: String {
+        String(localized: "pin.notNow", defaultValue: "Not now")
+    }
+    /// What iOS shows while it asks for the finger, when the house gave no words of its own.
+    static var pinKeepReason: String {
+        String(localized: "pin.keep.reason", defaultValue: "Use your PIN in Homeframe")
+    }
+    /// The app settings: the section's heading.
+    static var pinSettingsFace: String {
+        String(localized: "pin.settings.face", defaultValue: "Face ID for your PIN")
+    }
+    /// The app settings: the section's heading.
+    static var pinSettingsTouch: String {
+        String(localized: "pin.settings.touch", defaultValue: "Touch ID for your PIN")
+    }
+    /// The app settings: forget the kept PIN.
+    static var pinStopFace: String {
+        String(localized: "pin.stop.face", defaultValue: "Stop using Face ID")
+    }
+    /// The app settings: forget the kept PIN.
+    static var pinStopTouch: String {
+        String(localized: "pin.stop.touch", defaultValue: "Stop using Touch ID")
+    }
+    /// The app settings: after "Not now" or after it was turned off.
+    static var pinOfferAgain: String {
+        String(localized: "pin.offerAgain", defaultValue: "Ask me again next time")
+    }
+    /// The app settings: how to turn it on.
+    static var pinSettingsHow: String {
+        String(localized: "pin.settings.how", defaultValue: "Off. Type your PIN when the app asks for it, and it offers this.")
+    }
+    /// The app settings: when it ends by itself.
+    static var pinSettingsDetail: String {
+        String(localized: "pin.settings.detail", defaultValue: "Only for your own PIN. It turns itself off if you change your PIN, or change Face ID or Touch ID on this device.")
+    }
 }

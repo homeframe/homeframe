@@ -2251,6 +2251,114 @@
         }
       }
     },
+    "pin.keep.reason": {
+      "comment": "What iOS shows while it asks for the finger, when the house gave no words of its own.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام رمز PIN في Homeframe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use your PIN in Homeframe"
+          }
+        }
+      }
+    },
+    "pin.notNow": {
+      "comment": "Leaves the PIN to be typed each time.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ليس الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not now"
+          }
+        }
+      }
+    },
+    "pin.offer.detail": {
+      "comment": "What keeping the PIN means, under the question.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يبقى رمز PIN مقفلاً على هذا الجهاز، ويتحقق منه خادم Homeframe في كل مرة."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your PIN stays locked on this device, and your Homeframe server still checks it every time."
+          }
+        }
+      }
+    },
+    "pin.offer.face": {
+      "comment": "Asked once, after the person typed their own PIN and it was right.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هل تريد استخدام Face ID بدلاً من رمز PIN؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Face ID instead of your PIN?"
+          }
+        }
+      }
+    },
+    "pin.offer.touch": {
+      "comment": "Asked once, after the person typed their own PIN and it was right.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "هل تريد استخدام Touch ID بدلاً من رمز PIN؟"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Touch ID instead of your PIN?"
+          }
+        }
+      }
+    },
+    "pin.offerAgain": {
+      "comment": "The app settings: after \"Not now\" or after it was turned off.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اسألني مجددًا في المرة القادمة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ask me again next time"
+          }
+        }
+      }
+    },
     "pin.open": {
       "comment": "The exit PIN prompt: the button that opens the settings.",
       "extractionState": "manual",
@@ -2287,6 +2395,114 @@
         }
       }
     },
+    "pin.settings.detail": {
+      "comment": "The app settings: when it ends by itself.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لرمز PIN الخاص بك فقط. يتوقف تلقائيًا إذا غيّرت رمز PIN أو غيّرت Face ID أو Touch ID على هذا الجهاز."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only for your own PIN. It turns itself off if you change your PIN, or change Face ID or Touch ID on this device."
+          }
+        }
+      }
+    },
+    "pin.settings.face": {
+      "comment": "The app settings: the section's heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Face ID لرمز PIN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Face ID for your PIN"
+          }
+        }
+      }
+    },
+    "pin.settings.how": {
+      "comment": "The app settings: how to turn it on.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متوقف. اكتب رمز PIN عندما يطلبه التطبيق، وسيعرض عليك ذلك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off. Type your PIN when the app asks for it, and it offers this."
+          }
+        }
+      }
+    },
+    "pin.settings.touch": {
+      "comment": "The app settings: the section's heading.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Touch ID لرمز PIN"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch ID for your PIN"
+          }
+        }
+      }
+    },
+    "pin.stop.face": {
+      "comment": "The app settings: forget the kept PIN.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف استخدام Face ID"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop using Face ID"
+          }
+        }
+      }
+    },
+    "pin.stop.touch": {
+      "comment": "The app settings: forget the kept PIN.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف استخدام Touch ID"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop using Touch ID"
+          }
+        }
+      }
+    },
     "pin.title": {
       "comment": "The exit PIN prompt: heading.",
       "extractionState": "manual",
@@ -2301,6 +2517,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "Admin PIN"
+          }
+        }
+      }
+    },
+    "pin.use.face": {
+      "comment": "A PIN kept behind Face ID: the button that uses it instead of typing.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام Face ID"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Face ID"
+          }
+        }
+      }
+    },
+    "pin.use.touch": {
+      "comment": "A PIN kept behind Touch ID: the button that uses it instead of typing.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام Touch ID"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Touch ID"
           }
         }
       }

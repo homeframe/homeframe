@@ -17,6 +17,8 @@ final class PersonalSync {
     var reloadWidgets: () -> Void = {}
     /// Another favorite, one gone, or one renamed: Siri is told.
     var favoritesChanged: () -> Void = {}
+    /// Their own PIN behind Face ID (#400): let go of with the pairing, and when it is changed on the server.
+    var pinVault: PinVault?
 
     init(store: PairingStore, prefs: PersonalPrefs, files: SharedFiles, notifier: Notifying,
          send: @escaping HTTPSend, form: String) {
@@ -70,6 +72,7 @@ final class PersonalSync {
         if !link.personal {
             files.remove("snapshot")
             favoritesChanged()
+            pinVault?.forget()
         }
         reloadWidgets()
     }
@@ -231,8 +234,10 @@ final class PersonalSync {
             // The admin made it a room's screen: the board follows at its next
             // open (RoomModel); a wall has no notifications.
             notifier.clear(messageIds: nil)
+            pinVault?.forget()
             return 0
         }
+        pinVault?.check(mark: object["own_pin"] as? String)
         var link = files.link
         if link.personal, link.person != (state.person ?? "") {
             link.person = state.person ?? ""
@@ -318,6 +323,8 @@ final class PersonalSync {
         notifier.clear(messageIds: nil)
         outbox.clear()
         prefs.forget()
+        pinVault?.forget()
+        pinVault?.declined = false
         publishLink()
     }
 }

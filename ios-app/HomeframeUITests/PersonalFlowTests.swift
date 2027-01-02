@@ -368,6 +368,64 @@ final class PersonalFlowTests: XCTestCase {
         shot("control-5-after-press")
     }
 
+    /// Their own PIN behind Face ID (#400), on a switch the board guards with a
+    /// PIN (`HF_SWITCH`, its name; `HF_PIN`, theirs). Typed once, kept when they
+    /// say so, then used by Face ID. Enroll a face first and keep matching it
+    /// from the Mac while this runs: `xcrun simctl spawn <id> notifyutil -s
+    /// com.apple.BiometricKit.enrollmentChanged 1`, `-p` the same, then `-p
+    /// com.apple.BiometricKit_Sim.pearl.match` (or `.nomatch`) every 2 seconds. `HF_FACE=no`: the face
+    /// is never theirs, so the kept PIN stays where it is and nothing is sent.
+    func testAPinByFaceID() {
+        let environment = ProcessInfo.processInfo.environment
+        let name = environment["HF_SWITCH"] ?? "", pin = environment["HF_PIN"] ?? ""
+        app.launch()
+        let board = app.webViews.firstMatch
+        XCTAssertTrue(board.waitForExistence(timeout: 20))
+        // A board at rest is woken first.
+        sleep(4)
+        board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).tap()
+        sleep(3)
+        shot("pin-0-board")
+        let toggle = board.switches.matching(NSPredicate(format: "label CONTAINS[c] %@", name)).firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 30), "the guarded switch")
+        let face = board.buttons["Use Face ID"]
+        toggle.tap()
+        let field = board.secureTextFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "the house asks for the PIN")
+        if environment["HF_FACE"] == "no" {
+            XCTAssertTrue(face.waitForExistence(timeout: 5), "Face ID is offered beside the field")
+            face.tap()
+            sleep(6)
+            shot("pin-7-not-them")
+            springboard.buttons["Cancel"].firstMatch.tapIfThere()
+            sleep(2)
+            shot("pin-8-still-asked")
+            XCTAssertTrue(field.exists, "nothing was sent: the PIN is still asked for")
+            return
+        }
+        XCTAssertFalse(face.waitForExistence(timeout: 2), "nothing is kept yet")
+        field.tap()
+        field.typeText(pin)
+        shot("pin-1-typed")
+        board.buttons["Confirm"].tap()
+        let offer = app.alerts.buttons["Use Face ID"]
+        XCTAssertTrue(offer.waitForExistence(timeout: 10), "the app asks, after the right PIN")
+        shot("pin-2-offer")
+        offer.tap()
+        sleep(1)
+        let system = springboard.alerts.buttons.matching(
+            NSPredicate(format: "label == 'Allow' OR label == 'OK'")).firstMatch
+        if system.waitForExistence(timeout: 4) { shot("pin-3-ios-asks"); system.tap() }
+        sleep(6)
+        toggle.tap()
+        XCTAssertTrue(face.waitForExistence(timeout: 10), "Use Face ID, beside the field")
+        shot("pin-4-face-offered")
+        face.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 20), "the PIN went to the server")
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "and is not offered again")
+        shot("pin-5-done")
+    }
+
     /// Siri and Shortcuts (#400): the app's shortcuts are in the Shortcuts app
     /// with nothing set up, and one turns a favorite (`HF_FAVORITE`) off.
     func testAShortcutUsesAFavorite() {
@@ -406,5 +464,11 @@ final class PersonalFlowTests: XCTestCase {
         XCUIDevice.shared.press(.home)
         sleep(4)
         shot(ProcessInfo.processInfo.environment["HF_NAME"] ?? "home")
+    }
+}
+
+private extension XCUIElement {
+    func tapIfThere() {
+        if waitForExistence(timeout: 3) { tap() }
     }
 }

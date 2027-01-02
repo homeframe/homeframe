@@ -23,8 +23,10 @@
  *   haptic      {style: light|medium|success|warning|error}      a buzz on a press
  *   share       {title, text, url}                               the system's share sheet
  *   photo       {}            -> {name, type, data}              the photo picker (data: base64)
- *   biometric   {action: unlock|store|forget, key, secret?, reason}
- *               unlock -> {secret}: a secret this app kept behind Face ID or a fingerprint
+ *   biometric   {action: status} -> {kept, label}                 whether the app keeps this person's PIN
+ *               {action: unlock, reason} -> {secret}              that PIN, after Face ID or Touch ID
+ *               {action: offer, secret, mark}                     a PIN just typed and right: the app asks to keep it
+ *               {action: forget}
  *   quickButton {state: hidden|shown}                            the app's own floating + over the board
  *   quickAdd    {}                                               the app's quick add sheet
  *   sendPhoto   {}                                               the app's Send a photo sheet
@@ -172,20 +174,38 @@ export async function pickPhoto(host = globalThis) {
   }
 }
 
-/** The house PIN kept behind the person's face or finger: whether there is a way to ask for it. */
-export async function canUnlockPin(host = globalThis) {
-  return (await capabilities(host)).has('biometric');
+/* A person's own PIN behind their Face ID or Touch ID (#400). The app asks for
+ * the face or finger and hands over the PIN they once typed; the server checks
+ * that PIN as it checks a typed one, so nothing here ever says "it was fine".
+ * The app keeps it only after asking them, and only the PIN the server said is
+ * their own (`own_pin`, a mark of it: gone or changed, the app lets go of it). */
+
+/** The PIN the app handed over and not yet answered by the server. */
+let unlocked = null;
+
+/** `{label}` ("Use Face ID", in the phone's language) when the app keeps this person's PIN, else null. */
+export async function keptPin(host = globalThis) {
+  const answer = await ask('biometric', { action: 'status' }, host);
+  return answer.ok && answer.result?.kept === true ? { label: String(answer.result.label ?? '') } : null;
 }
 
-/** The kept PIN, after Face ID or a fingerprint said it is them; null otherwise. */
+/** The kept PIN, after the phone said it is them; null otherwise (canceled, or the PIN is gone). */
 export async function unlockPin(reason, host = globalThis) {
-  const answer = await ask('biometric', { action: 'unlock', key: 'house-pin', reason }, host);
-  return answer.ok && typeof answer.result?.secret === 'string' ? answer.result.secret : null;
+  const answer = await ask('biometric', { action: 'unlock', reason: String(reason ?? '').slice(0, 200) }, host);
+  unlocked = answer.ok && typeof answer.result?.secret === 'string' ? answer.result.secret : null;
+  return unlocked;
 }
 
-/** Keep the PIN they just typed (and the server accepted) behind their face or finger. */
-export async function keepPin(pin, reason, host = globalThis) {
-  return (await ask('biometric', { action: 'store', key: 'house-pin', secret: String(pin), reason }, host)).ok;
+/**
+ * What the server made of a PIN: `ownPin` its mark when it was right and this
+ * person's own, `code` the refusal. A typed one that is theirs is offered a
+ * place in the app (the app asks them, once); a kept one that was wrong is let go.
+ */
+export async function pinAnswered(pin, { ownPin = null, code = null } = {}, host = globalThis) {
+  const wasKept = unlocked !== null && pin === unlocked;
+  unlocked = null;
+  if (wasKept && code === 'pin_wrong') await ask('biometric', { action: 'forget' }, host);
+  else if (!wasKept && ownPin) await ask('biometric', { action: 'offer', secret: String(pin), mark: String(ownPin) }, host);
 }
 
 /**

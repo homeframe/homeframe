@@ -63,7 +63,7 @@ final class UseTests: XCTestCase {
         XCTAssertFalse(AppBridge.maySettings(use: .personal, page: nil, servers: servers))
         XCTAssertTrue(AppBridge.script.contains("window.HomeframeApp"))
         XCTAssertTrue(AppBridge.script.contains("openSettings"))
-        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo', 'quickButton', 'quickAdd', 'sendPhoto']"))
+        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo', 'quickButton', 'quickAdd', 'sendPhoto', 'biometric']"))
     }
 
     func testTheBridgeTakesOnlyVersionTwoRequestsForWhatTheAppCanDo() {
@@ -71,7 +71,7 @@ final class UseTests: XCTestCase {
                        AppBridge.Request(id: 7, cmd: "haptic", args: ["style": "light"]))
         XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"hello"}"#)?.cmd, "hello")
         XCTAssertNil(AppBridge.Request.parse(#"{"v":1,"id":1,"cmd":"haptic"}"#))
-        XCTAssertNil(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"biometric"}"#))
+        XCTAssertNil(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"openDoor"}"#))
         XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":4,"cmd":"quickButton","args":{"state":"hidden"}}"#),
                        AppBridge.Request(id: 4, cmd: "quickButton", args: ["state": "hidden"]))
         XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":5,"cmd":"quickAdd","args":{}}"#)?.cmd, "quickAdd")

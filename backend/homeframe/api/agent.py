@@ -1876,6 +1876,8 @@ async def agent_personal(
     out = personal.summary(ctx, panel)
     if panel.use == "personal":
         out["messages"] = personal.inbox(ctx, panel)
+        # So a PIN kept behind Face ID goes when it is changed or removed (#400).
+        out["own_pin"] = personal.own_pin(ctx, panel)
         out["next_event"] = await personal.next_event(ctx, panel)
         wanted = {w.strip() for w in widgets.split(",")[:5]}
         # The messages widget (#241): their latest, seen or not.

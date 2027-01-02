@@ -133,6 +133,43 @@ struct BoardWebView: UIViewRepresentable {
             case "sendPhoto":
                 PersonalRuntime.shared.show(.photo)
                 done(true, nil, nil)
+            case "biometric":
+                // `answer` only ever runs for someone's own app and the server's own page (above).
+                let vault = PersonalRuntime.shared.pinVault
+                switch request.args["action"] {
+                case "status":
+                    done(true, ["kept": vault.kept, "label": vault.useLabel], nil)
+                case "unlock":
+                    Task { @MainActor in
+                        let pin = await vault.unlock(reason: request.args["reason"] ?? "")
+                        done(pin != nil, pin.map { ["secret": $0] }, pin == nil ? "cancelled" : nil)
+                    }
+                case "offer":
+                    guard let pin = request.args["secret"], let mark = request.args["mark"],
+                          vault.offers(pin: pin, mark: mark), let top = Self.top(of: view) else {
+                        return done(false, nil, "not offered")
+                    }
+                    // Asked by the app itself, so no page can have a PIN kept by saying so.
+                    let ask = UIAlertController(title: vault.offerTitle, message: vault.offerDetail, preferredStyle: .alert)
+                    ask.addAction(UIAlertAction(title: PersonalL10n.pinNotNow, style: .cancel) { _ in
+                        vault.declined = true
+                        done(false, nil, "cancelled")
+                    })
+                    let yes = UIAlertAction(title: vault.useLabel, style: .default) { _ in
+                        Task { @MainActor in
+                            let kept = await vault.keep(pin: pin, mark: mark)
+                            done(kept, nil, kept ? nil : "cancelled")
+                        }
+                    }
+                    ask.addAction(yes)
+                    ask.preferredAction = yes
+                    top.present(ask, animated: true)
+                case "forget":
+                    vault.forget()
+                    done(true, nil, nil)
+                default:
+                    done(false, nil, "unknown")
+                }
             case "photo":
                 guard picking == nil, let top = Self.top(of: view) else { return done(false, nil, "busy") }
                 var config = PHPickerConfiguration()

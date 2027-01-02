@@ -37,6 +37,7 @@ The app is then listed under that person in **Accounts**.
 - **On an iPhone**, also:
   - **Send a photo** from the board's menu or the **+**: choose one or take one, and pick the screens. **Share → Homeframe** in Photos does the same. See [Send a photo](send-a-photo.md).
   - **Your favorites without opening the app**: add the **Favorites** widget to your home screen, the **Homeframe favorite** control to Control Center or the lock screen, or say "Turn on Kitchen in Homeframe" to Siri. They are the favorites you pinned in the app. Locks, doors, the garage, the alarm and anything that asks for a PIN stay in the app.
+  - **Face ID for your PIN**: type your own PIN once when the house asks for it, and the app offers to use Face ID (or Touch ID) from then on. Your PIN stays locked on the phone, and your server still checks it. It works only for your own PIN, and it turns itself off if you change your PIN or the phone's Face ID. Turn it off in the app's [Settings](#settings).
 - **No connection**: anything you add, share to the inbox, send as a message or tick with no connection waits on the phone and is sent, in order, when the phone is online again. It's added once, even if the app has to try more than once. If Homeframe refuses it (for example, your profile doesn't allow it), you get a notification saying so.
 - **Tile**: pull down quick settings, edit, and add **Goodnight**. Choose the scene or script it runs in the app's [Settings](#settings). It never runs anything that locks a door, opens the garage or sets the alarm.
 

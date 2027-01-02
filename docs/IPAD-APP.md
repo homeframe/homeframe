@@ -548,6 +548,21 @@ pinned garage door, lock and thermostat never left the app. Not tried: speaking
 to Siri, the Action button, the Lock Screen's widget and control, and any real
 device.
 
+### Face ID for your PIN
+
+After you type your own PIN and it is right, the app asks **Use Face ID instead
+of your PIN?** (Touch ID on a device that has it). Say yes, and the next time
+the house asks for a PIN there is a **Use Face ID** button beside the field. The
+server still checks the PIN every time. It turns itself off when your PIN or the
+faces on the phone change; **Face ID for your PIN** in the app's settings turns it
+off by hand. How it is kept: [the app bridge](APP-MODE.md#the-app-bridge-version-2).
+
+Proven in the simulator only, with its pretend Face ID: typed once, kept, a
+light turned on with it, a face that was not theirs (nothing was sent), and a
+PIN changed on the server, which ended it. The Keychain's own lock (no match,
+no PIN; a new face throws it away) works only on a real device, and has not been
+tried on one.
+
 ### A button in Control Center (iOS 18 and later)
 
 The Android app's quick-settings tile. Add the **Homeframe scene** control to

@@ -258,12 +258,19 @@ class ServiceCallMixin:
         if result.ok:
             # The household report's count of a board being used (opt-in).
             household_report.used_service(domain)
-        await self._send(
-            {
-                "type": "result",
-                "id": message_id,
-                "success": result.ok,
-                "error": result.error,
-                "code": result.code,
-            }
-        )
+        frame = {
+            "type": "result",
+            "id": message_id,
+            "success": result.ok,
+            "error": result.error,
+            "code": result.code,
+        }
+        if result.ok and result.pin_user and self._panel_id:
+            # Their own PIN, typed in their own app: it may offer Face ID for
+            # the next time (#400). Nobody else's PIN is ever offered a place.
+            from homeframe.panels.personal import own_pin
+
+            mark = own_pin(self._ctx, self._ctx.panels.get(self._panel_id), result.pin_user)
+            if mark:
+                frame["own_pin"] = mark
+        await self._send(frame)

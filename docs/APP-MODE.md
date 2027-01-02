@@ -99,7 +99,7 @@ back to the browser's own share).
 | `haptic` | yes | yes | a tap under the finger on a switch or a scene |
 | `share` | yes | yes | the system share sheet |
 | `photo` | yes | later | the photo picker, handed to the page |
-| `biometric` | later | later | Face ID or a fingerprint to unlock a PIN kept on the phone |
+| `biometric` | yes | later | the person's own PIN, kept behind Face ID or Touch ID: `{action: "status" \| "unlock" \| "offer" \| "forget"}` |
 | `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
 | `quickAdd` | yes | yes | open the app's quick add sheet |
 | `sendPhoto` | yes | later | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
@@ -129,17 +129,30 @@ leaves is still as large as the + both apps draw.
 Only the server's own page, in the main frame, in a Personal app, is listened
 to; anything else is ignored, as the older `openSettings` message was.
 
-**Face ID never replaces the PIN check.** When it lands, the phone keeps the
-house PIN in the Keychain (or Android Keystore) behind the person's face or
-finger, and hands it to the page to send; the server checks it exactly as if
-it were typed, with the same lockout.
+**Face ID never replaces the PIN check.** The app keeps the person's own PIN in
+the Keychain behind their face or finger and hands it to the page to send; the
+server checks it exactly as if it were typed, with the same lockout. Nothing in
+the app or the page says "it was them" to anybody.
+
+- **Kept only when** they typed it, the server took it, and the server said it
+  is this app's person's own: the result then carries `own_pin`, a mark of
+  their PIN as it is now (`panels/personal.py`). Another adult's PIN typed on
+  this phone gets no mark. Then the app itself asks, once.
+- **Where:** `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` with
+  `.biometryCurrentSet` (`Personal/PinVault.swift`): in no backup, on no other
+  device, and gone when a face or finger is added or removed.
+- **Let go of when** the mark in `GET /api/agent/personal` changes or goes (the
+  PIN was changed or removed, or they are no adult of the house any more), the
+  server says the PIN is wrong, the app is unpaired or becomes a room's
+  screen, or they turn it off in the app's settings. Until the app has heard of
+  a change, the old PIN is refused like any wrong one.
 
 ## Next: what only the apps can do
 
 Planned, in order:
 
-1. **Face ID or a fingerprint for PIN actions**: `biometric` above, offered on
-   the PIN prompt once a PIN has been accepted once.
+1. **A fingerprint for PIN actions on Android**: `biometric` above, as the iPhone
+   has it.
 2. **Actionable notifications**: "Garage left open: Close" from the lock
    screen, through the same checks as the app.
 3. **Live Activities**: a timer, the washer, or now playing on the lock screen

@@ -49,6 +49,9 @@ final class PersonalRuntime: NSObject, ObservableObject {
     private var network: NWPathMonitor?
     private var online = true
 
+    /// Their own PIN behind Face ID or Touch ID (#400).
+    lazy var pinVault = PinVault(store: KeychainBiometrySecret(service: AppInfo.bundleId + ".pin"))
+
     /// iOS's name for the background check (Info.plist `BGTaskSchedulerPermittedIdentifiers`).
     static var refreshTask: String { AppGroup.appBundleId + ".refresh" }
     /// How soon iOS is asked to run it again; iOS decides when it really does.
@@ -76,6 +79,7 @@ final class PersonalRuntime: NSObject, ObservableObject {
             store: PairingStore(secrets: KeychainSecrets.forThisBuild(service: AppInfo.bundleId)),
             prefs: PersonalPrefs(), files: .group, notifier: notifier,
             send: { try await transport.send($0) }, form: PairLogic.form(isPhone: isPhone))
+        sync.pinVault = pinVault
         sync.reloadWidgets = { PersonalRuntime.reloadWidgets() }
         sync.favoritesChanged = {
             if #available(iOS 16.0, *) { HomeframeShortcuts.updateAppShortcutParameters() }
