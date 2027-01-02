@@ -38,6 +38,7 @@ type Pick = {
 function pickOfCandidate(c: WindowCandidate): Pick {
   const pick: Pick = { key: c.key, label: c.label };
   if (c.kind === 'open') {
+    pick.kind = 'open';
     pick.open = true;
     pick.url = typeof c.url === 'string' ? c.url : null;
     if (typeof c.path === 'string') pick.path = c.path;
@@ -69,6 +70,7 @@ function picksOf(plan: RoomWindowPlan): Pick[] {
       pick.kinds = candidate.kinds?.length ? candidate.kinds : [candidate.kind];
     }
     if (candidate?.kind === 'open' || tile.path !== undefined || tile.status_entity !== undefined || tile.url !== undefined) {
+      pick.kind = 'open';
       pick.open = true;
       pick.url = typeof tile.url === 'string' ? tile.url : (typeof candidate?.url === 'string' ? candidate.url : null);
       const path = tile.path ?? candidate?.path;
@@ -222,6 +224,20 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
 
   const byKey = new Map(plan.candidates.map((c) => [c.key, c]));
   const unpicked = plan.candidates.filter((c) => !picks.some((p) => p.key === c.key));
+
+  /** A new open tile on the board: its name and address are filled in below. */
+  const addOpenTile = () => setPicks((current) => {
+    if (current.length >= MAX_TILES) return current;
+    let n = 1;
+    while (current.some((pick) => pick.key === `open:${n}`)) n += 1;
+    return [...current, {
+      key: `open:${n}`,
+      label: t('admin.roomWindow.newOpenTile'),
+      kind: 'open',
+      open: true,
+      url: '',
+    }];
+  });
 
   const move = (index: number, by: number) => setPicks((current) => {
     const next = [...current];
@@ -429,6 +445,17 @@ export function RoomWindow({ roomId, onDirty, onPublished, publishRef, startTemp
         />
         <span className="hda-dim hda-small">{t('admin.roomWindow.addDeviceHint')}</span>
       </div>
+
+      {linksOn && (
+        <div className="grid gap-2xs">
+          <div>
+            <Button onClick={addOpenTile} disabled={picks.length >= MAX_TILES}>
+              {t('admin.roomWindow.addOpenTile')}
+            </Button>
+          </div>
+          <span className="hda-dim hda-small">{t('admin.roomWindow.addOpenTileHint')}</span>
+        </div>
+      )}
 
       <h4 className="mt-xs mb-0 font-semibold">Scenes</h4>
       {plan.scenes.length === 0 ? <Empty nothingToDo>This room has no scenes in Home Assistant.</Empty> : (

@@ -20,5 +20,8 @@
   "admin.roomWindow.unsaved": "rummets brickor och scener",
   "admin.roomWindow.outsidePage": "Öppnar en extern sida",
   "admin.roomWindow.outsidePageAddress": "Adress för {label}",
+  "admin.roomWindow.addOpenTile": "Lägg till en bricka som öppnar en sida",
+  "admin.roomWindow.addOpenTileHint": "En bricka som öppnar en sida i Home Assistant, ett tillägg eller en annan webbplats. Ge den ett namn och en adress.",
+  "admin.roomWindow.newOpenTile": "Extern sida",
   "admin.roomWindow.fixTiles": "Rätta brickans adress innan du publicerar."
 }

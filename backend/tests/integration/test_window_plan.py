@@ -608,6 +608,63 @@ def test_saving_room_tiles_keeps_icon_and_status_on_two_open_tiles(
     ]
 
 
+def test_a_new_open_tile_can_be_made_from_the_tile_editor(connected: AdminClient) -> None:
+    """A board with no open tile gets one from the tile editor: the new open
+    pick is published, comes back in the plan and stays through another save."""
+    first = {"tiles": [{"key": "lights"}], "scenes": [], "assign": False}
+    assert connected.put("/api/window/rooms/kitchen", json=first).status_code == 200
+    plan = connected.get("/api/window/rooms/kitchen").json()
+    assert not any(candidate["kind"] == "open" for candidate in plan["candidates"])
+    assert not any(pick["key"].startswith("kept:") for pick in plan["pick"]["tiles"])
+
+    made = {
+        "tiles": [
+            *plan["pick"]["tiles"],
+            {"key": "open:1", "label": "Recipes", "url": "https://recipes.example/"},
+        ],
+        "scenes": [],
+        "assign": False,
+    }
+    saved = connected.put("/api/window/rooms/kitchen", json=made)
+    assert saved.status_code == 200, saved.text
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert tiles[-1] == {
+        "kind": "open",
+        "label": "Recipes",
+        "url": "https://recipes.example/",
+    }
+
+    # Read back as the editor does: the new tile is an open candidate now.
+    plan = connected.get("/api/window/rooms/kitchen").json()
+    reloaded = next(pick for pick in plan["pick"]["tiles"] if pick["key"].startswith("kept:"))
+    assert reloaded["label"] == "Recipes"
+    assert reloaded["url"] == "https://recipes.example/"
+    # Save exactly what the editor sends back: the name and address stay.
+    keep = [
+        {
+            "key": pick["key"],
+            "label": pick["label"],
+            **({"url": pick.get("url")} if pick["key"].startswith("kept:") else {}),
+        }
+        for pick in plan["pick"]["tiles"]
+    ]
+    again = connected.put(
+        "/api/window/rooms/kitchen",
+        json={"tiles": keep, "scenes": [], "assign": False},
+    )
+    assert again.status_code == 200, again.text
+    tiles = connected.get("/api/dashboards/kitchen-window").json()["pages"][0]["widgets"][0][
+        "config"
+    ]["tiles"]
+    assert next(tile for tile in tiles if tile["kind"] == "open") == {
+        "kind": "open",
+        "label": "Recipes",
+        "url": "https://recipes.example/",
+    }
+
+
 def test_saving_room_tiles_from_the_editor_keeps_the_board_name(
     connected: AdminClient,
 ) -> None:

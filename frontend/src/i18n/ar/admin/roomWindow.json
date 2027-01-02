@@ -20,5 +20,8 @@
   "admin.roomWindow.unsaved": "مربعات هذه الغرفة ومشاهدها",
   "admin.roomWindow.outsidePage": "يفتح صفحة خارجية",
   "admin.roomWindow.outsidePageAddress": "العنوان لـ{label}",
+  "admin.roomWindow.addOpenTile": "إضافة مربع يفتح صفحة",
+  "admin.roomWindow.addOpenTileHint": "مربع يفتح صفحة في Home Assistant أو إضافة أو موقع آخر. أعطه اسمًا وعنوانًا.",
+  "admin.roomWindow.newOpenTile": "صفحة خارجية",
   "admin.roomWindow.fixTiles": "أصلح عنوان المربع قبل النشر."
 }

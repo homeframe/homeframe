@@ -107,6 +107,7 @@
   "admin.arrange.kind.camera": "Kamera",
   "admin.arrange.kind.scene": "Szene",
   "admin.arrange.kind.page": "Seite",
+  "admin.arrange.kind.open": "Seiten-Kachel",
   "admin.arrange.kind.custom": "Eigene Kachel",
   "admin.arrange.kind.entity": "Sensor",
   "admin.arrange.rule.legend": "{label} nur anzeigen, wenn",

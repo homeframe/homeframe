@@ -107,6 +107,7 @@
   "admin.arrange.kind.camera": "Camera",
   "admin.arrange.kind.scene": "Scene",
   "admin.arrange.kind.page": "Page",
+  "admin.arrange.kind.open": "Open tile",
   "admin.arrange.kind.custom": "Custom tile",
   "admin.arrange.kind.entity": "Sensor",
   "admin.arrange.rule.legend": "Only show {label} when",

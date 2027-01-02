@@ -107,6 +107,7 @@
   "admin.arrange.kind.camera": "Kamera",
   "admin.arrange.kind.scene": "Scen",
   "admin.arrange.kind.page": "Sida",
+  "admin.arrange.kind.open": "Öppen bricka",
   "admin.arrange.kind.custom": "Anpassad ruta",
   "admin.arrange.kind.entity": "Sensor",
   "admin.arrange.rule.legend": "Visa bara {label} när",

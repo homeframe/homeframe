@@ -224,6 +224,8 @@ async def _has_energy(ctx: AppContext) -> bool:
 
 #: A device picked from the list, not one of the room's own candidates.
 DEVICE_PREFIX = "device:"
+#: A new open tile from the tile editor, before the board has one.
+OPEN_PREFIX = "open:"
 
 
 def device_candidate(
@@ -757,7 +759,8 @@ async def compose_board(
             for field in ("path", "icon", "status_entity", "url")
             if field in pick.model_fields_set
         ]
-        if not sent:
+        new_open = pick.key.startswith(OPEN_PREFIX)
+        if not sent and not new_open:
             continue
         candidate = objects.get(pick.key)
         if candidate is not None and candidate.kind != "open":
@@ -768,7 +771,7 @@ async def compose_board(
                 )
             continue
         if candidate is None:
-            if not any(getattr(pick, field) is not None for field in sent):
+            if not new_open and not any(getattr(pick, field) is not None for field in sent):
                 continue
             candidate = Candidate(key=pick.key, kind="open", label=pick.label or "Open")
             plan["_objects"].append(candidate)

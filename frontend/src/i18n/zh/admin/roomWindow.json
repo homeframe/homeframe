@@ -1,5 +1,8 @@
 {
   "admin.roomWindow.outsidePage": "打开外部页面",
   "admin.roomWindow.outsidePageAddress": "{label} 的地址",
+  "admin.roomWindow.addOpenTile": "添加一个打开页面的磁贴",
+  "admin.roomWindow.addOpenTileHint": "一个打开 Home Assistant、加载项或其他网站页面的磁贴。为它起个名字并填入地址。",
+  "admin.roomWindow.newOpenTile": "外部页面",
   "admin.roomWindow.fixTiles": "发布前请修正此磁贴的地址。"
 }

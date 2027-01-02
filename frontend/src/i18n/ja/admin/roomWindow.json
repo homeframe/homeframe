@@ -1,5 +1,8 @@
 {
   "admin.roomWindow.outsidePage": "外部のページを開く",
   "admin.roomWindow.outsidePageAddress": "{label} のアドレス",
+  "admin.roomWindow.addOpenTile": "ページを開くタイルを追加",
+  "admin.roomWindow.addOpenTileHint": "Home Assistant、アドオン、または別のサイトのページを開くタイルです。名前とアドレスを入力してください。",
+  "admin.roomWindow.newOpenTile": "外部ページ",
   "admin.roomWindow.fixTiles": "公開する前にタイルのアドレスを修正してください。"
 }

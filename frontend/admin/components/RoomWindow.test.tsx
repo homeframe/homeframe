@@ -220,13 +220,50 @@ describe('an open tile\'s outside page in the tile editor', () => {
     }));
   });
 
-  it('hides the outside page choice while custom links are off', async () => {
+  it('hides the outside page choice and the new-tile button while custom links are off', async () => {
     _setFeatures(featureOff);
     mocks.roomWindow.mockResolvedValue(OPEN_PLAN);
     render(<RoomWindow roomId="kitchen" />);
     expect(await screen.findByLabelText('Label for kept:1')).toBeTruthy();
     expect(screen.queryByLabelText('Opens an outside page')).toBeNull();
     expect(screen.queryByLabelText('Address for Weather')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add a tile that opens a page' })).toBeNull();
+  });
+
+  const NO_OPEN_PLAN = {
+    ...OPEN_PLAN,
+    candidates: [
+      { key: 'lights', kind: 'light', label: 'Kitchen lights', entity: 'light.kitchen', entities: ['light.a'] },
+    ],
+    pick: { tiles: [{ key: 'lights', label: 'Kitchen lights' }], scenes: [] },
+  };
+
+  it('adds a new open tile on a board that has none, with its name and address', async () => {
+    mocks.roomWindow.mockResolvedValue(NO_OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a tile that opens a page' }));
+    fireEvent.change(screen.getByLabelText('Label for open:1'), { target: { value: 'Recipes' } });
+    fireEvent.change(screen.getByLabelText('Address for Recipes'), { target: { value: 'https://recipes.example/' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    await waitFor(() => expect(mocks.publishRoomWindow).toHaveBeenCalledWith('kitchen', {
+      tiles: [
+        { key: 'lights', label: 'Kitchen lights' },
+        { key: 'open:1', label: 'Recipes', url: 'https://recipes.example/' },
+      ],
+      scenes: [],
+      assign: true,
+    }));
+  });
+
+  it('refuses a new open tile whose address is missing until one is typed', async () => {
+    mocks.roomWindow.mockResolvedValue(NO_OPEN_PLAN);
+    render(<RoomWindow roomId="kitchen" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add a tile that opens a page' }));
+    fireEvent.change(screen.getByLabelText('Label for open:1'), { target: { value: 'Recipes' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Publish changes' }));
+    expect(await screen.findByText("Type the page's address.")).toBeTruthy();
+    expect(screen.getByText("Fix the tile's address before publishing.")).toBeTruthy();
+    expect(mocks.publishRoomWindow).not.toHaveBeenCalled();
   });
 
   it('shows and keeps the state of two open tiles when publishing', async () => {
