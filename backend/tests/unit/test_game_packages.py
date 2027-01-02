@@ -258,7 +258,10 @@ def test_packages_are_read_once_until_their_files_change(tmp_path: Path, monkeyp
     assert reads == ["test-game"]
     store.install(package(version="1.1.0"))
     assert [p.manifest.version for p in store.list()] == ["1.1.0"]
-    (tmp_path / "test-game" / "screen.js").write_bytes(b"9;")  # the same size, by hand
+    script = tmp_path / "test-game" / "screen.js"
+    before = script.stat().st_mtime_ns
+    while script.stat().st_mtime_ns == before:  # until the file system's clock has ticked
+        script.write_bytes(b"9;")  # the same size, by hand
     assert store.list() == []
     store.remove("test-game")
     assert store.get("test-game") is None

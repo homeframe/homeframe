@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import subprocess
 import threading
 from pathlib import Path
@@ -409,6 +410,31 @@ def test_why_a_round_cannot_start(tmp_path) -> None:
     # Every encoder gave nothing.
     none = House(tmp_path, encoders=["libx264"])
     assert reason(none) == "encoder"
+
+
+class SlowWords:
+    """An error output whose reader gets its turn late, as on a busy Pi."""
+
+    def __init__(self, stream) -> None:
+        self._stream = stream
+
+    def read(self, size: int) -> bytes:
+        time.sleep(0.2)
+        return self._stream.read(size)
+
+    def close(self) -> None:
+        self._stream.close()
+
+
+def test_a_busy_camera_is_known_even_when_its_words_are_read_late(tmp_path) -> None:
+    house = House(tmp_path, encoders=["libx264"])
+    child = Child(b"", b"/dev/video0: Device or resource busy\n")
+    child.stderr = SlowWords(child.stderr)
+    house.streamer._popen = lambda *_a, **_k: child
+    with pytest.raises(camstream.RoundFailed) as failed:
+        house.streamer.round()
+    assert failed.value.reason == "camera_busy"
+    assert house.streamer._dropped == set()
 
 
 def test_stopping_ends_the_capture(tmp_path) -> None:
