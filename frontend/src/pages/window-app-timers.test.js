@@ -49,6 +49,19 @@ describe('timers in app mode (#400)', () => {
     w.releasePhone();
   });
 
+  it('a board drawn again keeps the page an app, though the new one is not in it yet', () => {
+    const first = mount();
+    const root = document.createElement('div');
+    const again = { config: { tiles: [] }, root, live: { api: {}, states: {} }, showNote() {}, openHouse() {} };
+    installApp(again, document, { layout });
+    first.w.releasePhone();
+    first.root.remove();
+    expect(document.documentElement.classList.contains('hd-app')).toBe(true);
+    document.body.append(root);
+    again.releasePhone();
+    expect(document.documentElement.classList.contains('hd-app')).toBe(false);
+  });
+
   it('tells the app around it of a change, and of nothing else', async () => {
     const sent = [];
     globalThis.HomeframeApp = { capabilities: ['timers'], postMessage: (text) => sent.push(JSON.parse(text).cmd) };

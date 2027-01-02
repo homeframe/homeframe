@@ -218,6 +218,9 @@ export function installPhone(w, doc = globalThis.document) {
   root.classList.add('hd-win--phone', `hd-win--${context}`);
   const html = doc?.documentElement;
   html?.classList.add('hd-phone');
+  // The newest face holds the page's classes: a board drawn again (its language's words
+  // arrived) is not in the page yet when the one before it lets go.
+  if (html) html.__hdPhoneRoot = root;
   // A sheet's lock then knows where the page is without laying it out (issue 114).
   trackPageScroll(doc);
   const painters = [];
@@ -762,7 +765,7 @@ export function installPhone(w, doc = globalThis.document) {
     player.destroy();
     // A republish mounts the next window before this one goes: only the last one out clears it.
     const others = [...(doc?.querySelectorAll?.('.hd-win--phone') ?? [])].filter((n) => n !== root);
-    if (!others.length) html?.classList.remove('hd-phone');
+    if (!others.length && html?.__hdPhoneRoot === root) html.classList.remove('hd-phone');
   }
 
   Object.assign(w, { paintPhone, releasePhone });

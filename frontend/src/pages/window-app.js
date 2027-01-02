@@ -143,6 +143,9 @@ export function installApp(w, doc = globalThis.document, given = {}) {
   root.classList.add('hd-win--phone', 'hd-win--app', `hd-win--${context}`);
   const html = doc?.documentElement;
   html?.classList.add('hd-phone', 'hd-app');
+  // The newest face holds the page's classes: a board drawn again (its language's words
+  // arrived) is not in the page yet when the one before it lets go.
+  if (html) html.__hdPhoneRoot = root;
   trackPageScroll(doc);
 
   let layout = given.layout;
@@ -1563,7 +1566,7 @@ export function installApp(w, doc = globalThis.document, given = {}) {
     for (const timer of timers) clearInterval(timer);
     player.destroy();
     const others = [...(doc?.querySelectorAll?.('.hd-win--phone') ?? [])].filter((n) => n !== root);
-    if (!others.length) html?.classList.remove('hd-phone', 'hd-app');
+    if (!others.length && html?.__hdPhoneRoot === root) html.classList.remove('hd-phone', 'hd-app');
   }
 
   buildTabs();
