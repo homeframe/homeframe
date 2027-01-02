@@ -1,1 +1,0 @@
-- **A setting's name is just its name.** A setting with a line of help under it is now read out by its label alone, with the help line as its description, instead of the two run together.

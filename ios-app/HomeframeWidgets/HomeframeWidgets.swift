@@ -16,11 +16,17 @@ struct HomeframeWidgets: WidgetBundle {
         MessagesWidget()
         FavoritesWidget()
         favorite
+        timer
         controls
     }
 
     @WidgetBundleBuilder private var favorite: some Widget {
         if #available(iOS 17.0, *) { FavoriteWidget() }
+    }
+
+    /// A timer's Live Activity (#400).
+    @WidgetBundleBuilder private var timer: some Widget {
+        if #available(iOS 16.2, *) { TimerActivity() }
     }
 
     @WidgetBundleBuilder private var controls: some Widget {

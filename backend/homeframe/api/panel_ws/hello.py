@@ -141,7 +141,8 @@ class HelloMixin:
         # The wall's photos are its plan's: its room's, a "same as" (#122).
         albums = list(frames.photo_plan(self._ctx, panel).albums) if panel is not None else None
         record = frames.fill_board(
-            board_for_wall(self._dashboard.to_record(), self._screensaver(), albums),
+            board_for_wall(self._dashboard.to_record(), self._screensaver(), albums,
+                           getattr(panel, "photo_offset_seconds", 0)),
             self._ctx,
             panel,
         )

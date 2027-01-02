@@ -68,6 +68,7 @@ class HouseEffects:
         """Wait for every call in flight (tests, and a clean shutdown)."""
         while self._tasks:
             await asyncio.gather(*list(self._tasks), return_exceptions=True)
+            await asyncio.sleep(0)  # as messages/push.py `settle`: gather alone may not yield
 
     def _service(self, domain: str, service: str, *, data: dict | None = None,
                  target: dict | None = None, what: str) -> None:

@@ -5,6 +5,8 @@
   "wifi.code": "加入 Wi-Fi 的代碼",
   "wifi.loading": "請稍候",
   "wifi.none": "尚未設定 Wi-Fi：請洽詢主人。",
+  "timers.add": "+1 分鐘",
+  "timers.addTo": "{name}加 1 分鐘",
   "timers.start": "開始計時",
   "timers.none": "沒有執行中的計時器",
   "timers.done": "完成",

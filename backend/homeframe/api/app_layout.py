@@ -4,6 +4,8 @@
                                   signed-in phone; 404 for a room's screen
   PUT    /api/app/layout          {layout}: keep their edit (checked, trimmed)
   POST   /api/app/layout/reset    {template}: start again from a starting layout
+  GET    /api/app/timers          the house's timers the asker may see (panels/timers.py)
+  POST   /api/app/timers/{id}/{action}  add (a minute), pause, resume or cancel one
   GET    /api/app/templates/{id}  a starting layout as a preview draws it
   GET    /api/app/layouts         admin: every person's layout, as kept
   DELETE /api/app/layouts/{key}   admin: reset someone's to their default
@@ -34,6 +36,7 @@ from homeframe.core import app_layout
 from homeframe.core.context import AppContext
 from homeframe.core.logging import get_logger
 from homeframe.models.person import person_id_for
+from homeframe.panels import timers
 from homeframe.storage.json_store import RecordNotFound, StorageError
 
 log = get_logger(__name__)
@@ -147,7 +150,7 @@ def _layout_of(ctx: AppContext, owner: Owner) -> tuple[dict[str, Any], bool]:
     return app_layout.default_layout(kid=owner.kid), False
 
 
-def _out(ctx: AppContext, owner: Owner) -> dict[str, Any]:
+def _out(ctx: AppContext, owner: Owner, panel: Any = None) -> dict[str, Any]:
     from homeframe.panels import phone_where
 
     layout, stored = _layout_of(ctx, owner)
@@ -169,6 +172,8 @@ def _out(ctx: AppContext, owner: Owner) -> dict[str, Any]:
         ],
         # Somebody else's whereabouts are not known: "Nobody's home" is not said.
         "unsure": bool(told) and phone_where.unsure(ctx, ctx.states.get),
+        # The house's timers (#400), so the app opens with them and asks nothing more.
+        "timers": timers.listed(ctx, owner.user, _asker(owner, panel)),
         "stored": stored,
         "person": {"key": owner.key, "name": owner.name, "kid": owner.kid},
         "templates": app_layout.templates_out(),
@@ -192,7 +197,7 @@ def answer_for(ctx: AppContext, user: Any, panel: Any) -> dict[str, Any] | None:
     room's screen, nobody signed in): handed to a phone in its page
     (api/runtime.py `phone_boot`, #327), so its first boot does not wait for it."""
     try:
-        return _out(ctx, _owner(ctx, user, panel))
+        return _out(ctx, _owner(ctx, user, panel), panel)
     except HTTPException:
         return None
 
@@ -204,7 +209,37 @@ def get_layout(
     user: User | None = Depends(current_user),
     panel: Any = Depends(current_panel),
 ) -> dict[str, Any]:
-    return _out(ctx, _owner(ctx, user, panel))
+    return _out(ctx, _owner(ctx, user, panel), panel)
+
+
+@router.get("/api/app/timers")
+def get_timers(
+    ctx: AppContext = Depends(get_context),
+    _viewer: Any = Depends(require_viewer),
+    user: User | None = Depends(current_user),
+    panel: Any = Depends(current_panel),
+) -> dict[str, Any]:
+    """Every timer of the house this person may see (#400), Home Assistant's on
+    the boards' Timer tiles with the kitchen's (panels/timers.py)."""
+    owner = _owner(ctx, user, panel)
+    return timers.listed(ctx, owner.user, _asker(owner, panel))
+
+
+@router.post("/api/app/timers/{timer_id}/{action}")
+async def press_timer(
+    timer_id: str,
+    action: str,
+    ctx: AppContext = Depends(get_context),
+    _viewer: Any = Depends(require_viewer),
+    user: User | None = Depends(current_user),
+    panel: Any = Depends(current_panel),
+) -> dict[str, Any]:
+    owner = _owner(ctx, user, panel)
+    return await timers.pressed(ctx, owner.user, _asker(owner, panel), timer_id, action)
+
+
+def _asker(owner: Owner, panel: Any) -> str:
+    return f"panel:{panel.id}" if panel is not None else f"user:{owner.user.id}"
 
 
 @router.get("/api/app/templates/{template_id}")
@@ -255,7 +290,7 @@ def put_layout(
     later.add_task(ctx.presence_switch.refresh)
     ctx.audit.record(actor=owner.user.id, action="app_layout.update", target=owner.key,
                      detail={"tabs": [t["kind"] for t in layout["tabs"]]}, request=request)
-    return _out(ctx, owner)
+    return _out(ctx, owner, panel)
 
 
 class ResetBody(BaseModel):
@@ -282,7 +317,7 @@ def reset_layout(
     later.add_task(ctx.presence_switch.refresh)
     ctx.audit.record(actor=owner.user.id, action="app_layout.reset", target=owner.key,
                      detail={"template": body.template}, request=request)
-    return _out(ctx, owner)
+    return _out(ctx, owner, panel)
 
 
 @router.get("/api/app/layouts")

@@ -286,6 +286,8 @@ class FakeFrameTv:
         assert header["secKey"] == "k3y" and len(data) == ask["file_size"]
         cid = f"MY_F{self._next:04d}"
         self._next += 1
+        # What a picture is known by: never the date of another one on the TV.
+        assert ask["image_date"] not in {row["image_date"] for row in self.pictures.values()}
         self.sent_dates.append(ask["image_date"])
         row = {"category_id": "MY-C0002",
                "image_date": "" if self.keeps_no_dates else ask["image_date"]}

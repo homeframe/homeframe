@@ -314,3 +314,39 @@ def test_done_message_without_a_recipe():
     assert done_message({"label": "5 min", "step": -1}) == "The 5 min timer is done"
     assert done_message({"label": "", "recipe": "Rice", "step": 0}) == \
         "The timer for Rice, step 1, is done"
+
+
+# --- a minute more -----------------------------------------------------------------
+
+
+def test_a_minute_more_running_paused_and_after_it_went_off(tmp_path) -> None:
+    service, ctx, clock, _ = make(tmp_path)
+    timer = start(service, seconds=60)
+    asyncio.run(service.add(timer["id"], 60))
+    assert service.state()["timers"][0]["remaining"] == 120
+    service.pause(timer["id"])
+    asyncio.run(service.add(timer["id"], 60))
+    assert service.state()["timers"][0]["remaining"] == 180
+    service.resume(timer["id"])
+    clock.t += 200
+    service.tick()
+    assert ALERT_PREFIX + timer["id"] in ctx.house.alerts
+    # Gone off: a minute from now, and its alert is off every screen.
+    asyncio.run(service.add(timer["id"], 60))
+    (again,) = service.state()["timers"]
+    assert (again["state"], again["remaining"], again["seconds"]) == ("running", 60, 60)
+    assert ctx.house.alerts == {}
+    clock.t += 61
+    service.tick()
+    assert ALERT_PREFIX + timer["id"] in ctx.house.alerts
+    with pytest.raises(CookError):
+        asyncio.run(service.add(timer["id"], 2 * 86400))
+
+
+def test_who_started_it_is_kept_and_never_sent(tmp_path) -> None:
+    service, _, _, _ = make(tmp_path)
+    body = service.start(slug="timer", recipe="", step=0, key="", label="1 min", seconds=60,
+                         caller="panel:sams-phone")
+    (timer,) = body["timers"]
+    assert "by" not in timer
+    assert service.started_by(timer["id"]) == "panel:sams-phone"

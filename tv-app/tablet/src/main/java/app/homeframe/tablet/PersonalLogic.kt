@@ -284,9 +284,10 @@ object AppBridge {
      * What this app does when the page asks (docs/APP-MODE.md). `biometric` is the person's own
      * PIN behind their fingerprint or face ([PinVault], #400), said only where the phone can.
      * `quickButton` hides or shows the + over the board, `quickAdd` opens quick add (#411): app
-     * mode's tab bar is in the +'s corner, so the page offers quick add itself there.
+     * mode's tab bar is in the +'s corner, so the page offers quick add itself there. `timers`
+     * says a timer of the house started, changed or went, so the phone's own follow ([PhoneTimers]).
      */
-    val CAPABILITIES = listOf("haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto", "biometric")
+    val CAPABILITIES = listOf("haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto", "biometric", "timers")
 
     /** What `quickButton` asks: true to show the + over the board, false to hide it, null for anything else. */
     fun quickButtonShown(args: Map<String, String>): Boolean? = when (args["state"]) {

@@ -187,6 +187,8 @@ export const roomsApi = {
     floor?: string | null; cameras?: string[];
     /** The room's photos (#122): left out, the room keeps its own; null clears them. */
     photos?: RoomPhotos | null;
+    /** The room's Frames take turns (#412): left out, the room keeps its own. */
+    spread_photos?: boolean;
     /** The screen voice uses in the room (#241): left out, the room keeps its own; null clears it. */
     main_screen?: string | null;
   }, revision?: number) =>
@@ -306,6 +308,8 @@ export interface RoomInfo {
   cameras?: string[];
   /** The room's photos and photo rules (#122): what its screens show unless one has its own. */
   photos?: RoomPhotos | null;
+  /** The room's Frames take turns changing photos, none showing the same one (#412). */
+  spread_photos?: boolean;
   /** The screen voice uses when a request said in the room names none (#241); null: every screen. */
   main_screen?: string | null;
   /** The room's walls, tablets and TVs (a TV as `tv:<id>`), as the main screen is picked from. */
@@ -524,6 +528,8 @@ export interface PersonPush {
   ha_notify: string | null;
   ntfy_url: string | null;
   ntfy_topic: string | null;
+  /** The ntfy server the doorbell's picture and reply buttons may go through: the one said yes to. */
+  ntfy_doorbell?: string | null;
   /**
    * Send to the phone: every time, only while they are not home (the default
    * for a new setup), or only an urgent message. A message sent to their

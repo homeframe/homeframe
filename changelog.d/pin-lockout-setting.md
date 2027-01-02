@@ -1,1 +1,0 @@
-- **Wrong PINs: you choose the wait.** After five wrong PINs in a row, a screen's door, garage and alarm controls now wait 15 minutes, not up to a day. **Settings → Network & sign-in → Wrong PINs on screens** sets the count and the wait (a day at most), or turns it off, and a screen's page says when its pad is waiting, with **Unlock**.

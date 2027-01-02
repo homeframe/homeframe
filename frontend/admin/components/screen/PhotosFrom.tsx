@@ -6,6 +6,9 @@
  * (never the room's) or "the same as" a room or another screen: one choice,
  * saved as it is made, and the other screen's or room's photos and rules are
  * followed from then on, whatever they become.
+ *
+ * Under it, how much later than usual its first photo change comes (#412), so
+ * screens side by side do not all change at once.
  */
 
 import { useEffect, useState } from 'react';
@@ -13,6 +16,7 @@ import { useEffect, useState } from 'react';
 import { api, type PanelInfo, type RoomInfo } from '../../api';
 import { t } from '../../../src/core/i18n.js';
 import { Select } from '../ui/ad';
+import { intervalWords, withCurrent } from './frameChoices';
 
 /** What the choice says once saved. */
 export function photosFromWords(value: string | null | undefined, rooms: RoomInfo[], screens: PanelInfo[]): string {
@@ -77,6 +81,45 @@ export function PhotosFromRow({ panel, rooms, onSave }: {
           ) : null}
         </Select>
         <p className="hda-frow__from">{t('admin.photosFrom.hint')}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Seconds to wait, close together where a wall of Frames shares a short pace. */
+const OFFSETS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 120, 180, 300, 600, 900, 1800];
+
+const offsetWords = (seconds: number) => (seconds ? intervalWords(seconds) : t('admin.photosFrom.offset.none'));
+
+export function PhotoOffsetRow({ panel, rooms, onSave }: {
+  panel: PanelInfo;
+  rooms: RoomInfo[];
+  onSave: (patch: Partial<PanelInfo>, said: (next: PanelInfo) => string, before: Partial<PanelInfo>) => Promise<void>;
+}) {
+  const value = panel.photo_offset_seconds ?? 0;
+  // A Frame in a room whose Frames take turns has its place from the room.
+  const room = panel.frame ? rooms.find((candidate) => candidate.id === panel.room_id && candidate.spread_photos) : undefined;
+  return (
+    <div className="hda-frow">
+      <label className="hda-frow__label" htmlFor="screen-photo-offset">{t('admin.photosFrom.offset.label')}</label>
+      <div className="hda-frow__control">
+        <Select
+          id="screen-photo-offset"
+          value={String(value)}
+          onChange={(event) => void onSave(
+            { photo_offset_seconds: Number(event.target.value) },
+            (next) => (next.photo_offset_seconds
+              ? t('admin.photosFrom.offset.saved', { name: next.name, time: offsetWords(next.photo_offset_seconds) })
+              : t('admin.photosFrom.offset.cleared', { name: next.name })),
+            { photo_offset_seconds: value },
+          )}
+        >
+          {withCurrent(OFFSETS.map((seconds): [number, string] => [seconds, offsetWords(seconds)]), value, offsetWords)
+            .map(([seconds, label]) => <option key={seconds} value={seconds}>{label}</option>)}
+        </Select>
+        <p className="hda-frow__from">
+          {room ? t('admin.photosFrom.offset.spread', { name: room.name }) : t('admin.photosFrom.offset.hint')}
+        </p>
       </div>
     </div>
   );

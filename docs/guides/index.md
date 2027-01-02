@@ -9,6 +9,7 @@ Short, honest answers to the questions people ask before they build a screen for
 | How do I turn old tablets, or an old TV, into smart displays? | [Turn old tablets and TVs into smart displays](old-tablets-and-tvs.md) |
 | How do I get my family to actually use Home Assistant? | [Get your family to use Home Assistant](family-uses-home-assistant.md) |
 | What is the best self-hosted family hub? | [The best self-hosted family hub](best-family-hub.md) |
+| I already use something else. How do I move? | From [Skylight](../help/moving-from-skylight.md), [MagicMirror²](../help/moving-from-magicmirror.md) or [a Home Assistant dashboard](../help/moving-from-a-home-assistant-dashboard.md) |
 
 All the pictures are from the demo house, a made-up family in a five-room home. You can [try the live demo](https://homeframe.github.io/homeframe/demo/) in your browser, or run the same house yourself (see [Try the demo](../DEMO.md)).
 

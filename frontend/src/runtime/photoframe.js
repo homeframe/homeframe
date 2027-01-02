@@ -41,6 +41,7 @@ import { onAlerts, sinceText, visibleAlerts } from '../core/alerts.js';
 import { canPlayClips, playable, playClip } from '../core/clips.js';
 import { el, setText } from '../core/dom.js';
 import { onFrameDirective } from '../core/frame-bus.js';
+import { leadMs } from '../core/photo-pace.js';
 import { decodeWithin } from '../core/picture-bg.js';
 import { formatTime } from '../core/format.js';
 import { clockNodes } from '../pages/window-day.js';
@@ -215,14 +216,28 @@ export class PhotoFrame {
     this._timers.push(timer);
   }
 
-  /** (Re)start the rotation at `ms` a photo: the screensaver profile's pace. */
-  _dwell(ms) {
-    if (ms === this._dwellMs) return;
+  /** (Re)start the rotation at `ms` a photo: the screensaver profile's pace.
+   *  With the screen's start offset (#412) the first change waits `lead` ms
+   *  more, and every one after it keeps the pace. */
+  _dwell(ms, lead = 0) {
+    if (ms === this._dwellMs && lead === this._leadMs) return;
     this._dwellMs = ms;
+    this._leadMs = lead;
     if (this._dwellTimer) {
       clearInterval(this._dwellTimer);
       this._timers = this._timers.filter((t) => t !== this._dwellTimer);
     }
+    if (lead > 0) {
+      this._dwellTimer = setTimeout(() => {
+        this._timers = this._timers.filter((t) => t !== this._dwellTimer);
+        this._turnEvery(ms);
+      }, lead);
+      this._dwellTimer?.unref?.();
+      this._timers.push(this._dwellTimer);
+    } else this._turnEvery(ms);
+  }
+
+  _turnEvery(ms) {
     this._every(ms, () => this._advance());
     this._dwellTimer = this._timers.at(-1);
   }
@@ -234,7 +249,7 @@ export class PhotoFrame {
     // photos (api/photos.py); a bare list is the older answer.
     const photos = Array.isArray(body) ? body : body?.photos;
     const seconds = Array.isArray(body) ? 0 : Number(body?.interval_seconds);
-    if (seconds > 0) this._dwell(seconds * 1000);
+    if (seconds > 0) this._dwell(seconds * 1000, leadMs(body?.offset_seconds, seconds * 1000));
     // `null` is "could not reach the server", which is not "the album is
     // empty" — keep rotating what we have rather than blanking the wall
     // because the backend restarted.

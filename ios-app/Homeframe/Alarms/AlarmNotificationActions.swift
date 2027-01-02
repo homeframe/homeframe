@@ -32,6 +32,8 @@ enum NotificationRoute: Equatable {
     case message(String)
     /// The household inbox's notification tapped: the item to decide.
     case inbox(String)
+    /// **Stop it at home** on a timer's notification (#400).
+    case timerStopped(String)
     case other
 
     static func of(identifier: String, action: String, userInfo: [AnyHashable: Any]) -> NotificationRoute {
@@ -39,6 +41,7 @@ enum NotificationRoute: Equatable {
             return .alarm(press.ring, snooze: press.snooze)
         }
         if identifier.hasPrefix(AlarmNotice.prefix) { return .alarmOpened }
+        if action == TimerNames.stopAction, let id = TimerNames.timerId(identifier) { return .timerStopped(id) }
         if action != UNNotificationDismissActionIdentifier,
            let id = NotificationNames.messageId(userInfo: userInfo, identifier: identifier) {
             return .message(id)

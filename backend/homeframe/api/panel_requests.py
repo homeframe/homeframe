@@ -75,6 +75,8 @@ class UpdatePanelRequest(BaseModel):
     # Whose photos it shows (#122): "own", "room:<id>", "screen:<id>"; "" or
     # null for the usual (its own albums, else its room's, else its screensaver's).
     photos_from: str | None = Field(default=None, max_length=80)
+    # Seconds its first photo change waits beyond the usual pace (#412).
+    photo_offset_seconds: int | None = Field(default=None, ge=0, le=3600)
     room_id: str | None = Field(default=None, max_length=64)
     # null: no board of its own, so it shows its room's board.
     dashboard_id: str | None = Field(default=None, max_length=64)
@@ -185,6 +187,8 @@ class RoomRequest(BaseModel):
     # The room's photos and photo rules (#122): left out, the room keeps its
     # own; null clears them (each screen shows its own again).
     photos: RoomPhotos | None = None
+    # The room's Frames take turns (#412): left out, the room keeps its own.
+    spread_photos: bool | None = None
     # The screen voice uses in this room (#241): left out, the room keeps its
     # own; null clears it (every screen in the room).
     main_screen: str | None = Field(default=None, max_length=80)

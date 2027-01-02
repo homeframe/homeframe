@@ -10,7 +10,8 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from pathlib import Path
 
 from homeframe.eink import words
 
@@ -57,6 +58,44 @@ class NamedList:
 
     name: str
     states: list[State] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Day:
+    """One day of the week layout (#398)."""
+
+    # "Sat" and "31", in the house's language and digits.
+    name: str
+    number: str
+    # `when` is the time alone ("3:30 pm"), empty for an all-day event.
+    events: list[Event] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Chore:
+    text: str
+    done: bool = False
+
+
+@dataclass(frozen=True)
+class PersonChores:
+    """One person's chores and routines today, on the family board (#398)."""
+
+    name: str
+    chores: list[Chore] = field(default_factory=list)
+
+    @property
+    def left(self) -> int:
+        return sum(1 for chore in self.chores if not chore.done)
+
+
+@dataclass(frozen=True)
+class Photo:
+    """The day's photo (#398): a picture file on the server, and the point to
+    crop around, in percent (pictures/focus.py)."""
+
+    path: str
+    focus: tuple[float, float] = (50.0, 42.0)
 
 
 @dataclass(frozen=True)
@@ -117,6 +156,19 @@ class Face:
     named: list[NamedList] = field(default_factory=list)
     # The name over the house list ("Home" unless a named page says).
     list_name: str | None = None
+    # --- what only some layouts draw (eink/layouts.py, #398) ---
+    # Today and the six days after it.
+    week: list[Day] = field(default_factory=list)
+    # Today's chores by person; None when the house does not use chores.
+    chores: list[PersonChores] | None = None
+    # The next dinners: `when` is "Tonight", "Tomorrow" or "Tue". None when the
+    # house has no meal plan.
+    dinners: list[Event] | None = None
+    photo: Photo | None = None
+    # The battery is at the display's own "low" and not charging.
+    battery_low: bool = False
+    # A guest has the display's room: nothing of the household's is drawn.
+    guest: bool = False
 
 
 def note_of_the_day(notes: Sequence[str], override: str | None, day: date) -> str | None:
@@ -134,6 +186,27 @@ def note_of_the_day(notes: Sequence[str], override: str | None, day: date) -> st
 def clock(moment: datetime, hour12: bool, locale: str | None = None) -> str:
     """"2:05 pm", "6 pm" or "18:00": how the face says a time ("2:05 م" in Arabic)."""
     return words.clock(moment, hour12, locale)
+
+
+# A sample scene shipped with Homeframe (pictures/library.py SAMPLES_DIR).
+SAMPLE_PHOTO = Path(__file__).parent.parent / "pictures" / "samples" / "02-still-lake.jpg"
+
+
+def _sample_week(drawn_at: datetime) -> list[Day]:
+    days = [
+        [Event("3:30 pm", "Swimming lesson"), Event("6:30 pm", "Dinner with the neighbors")],
+        [Event("", "Trash out")],
+        [Event("8:15 am", "Dentist — Sam"), Event("4 pm", "Piano")],
+        [Event("7 pm", "Book club at the library, bring the long novel")],
+        [],
+        [Event("", "School closed"), Event("10 am", "Zoo with Robin"), Event("5 pm", "Practice")],
+        [Event("6 pm", "Movie night")],
+    ]
+    out = []
+    for offset, events in enumerate(days):
+        moment = drawn_at + timedelta(days=offset)
+        out.append(Day(words.short_day(moment, "en-US"), str(moment.day), events))
+    return out
 
 
 def sample_face(drawn_at: datetime) -> Face:
@@ -161,4 +234,18 @@ def sample_face(drawn_at: datetime) -> Face:
         note="Pick up milk and bread on the way home",
         trip="Lisbon in 12 days",
         battery=82,
+        week=_sample_week(drawn_at),
+        chores=[
+            PersonChores("Alex", [Chore("Feed the cat", True), Chore("Empty the dishwasher")]),
+            PersonChores("Sam", [Chore("Homework"), Chore("Tidy the playroom"),
+                                 Chore("Pack the swim bag")]),
+            PersonChores("Robin", [Chore("Water the plants", True)]),
+        ],
+        dinners=[
+            Event("Tonight", "Vegetable lasagna"),
+            Event("Tomorrow", "Roast chicken"),
+            Event(words.weekday(drawn_at + timedelta(days=2), "en-US"), "Tomato soup and toast"),
+            Event(words.weekday(drawn_at + timedelta(days=3), "en-US"), "Tacos"),
+        ],
+        photo=Photo(str(SAMPLE_PHOTO)),
     )

@@ -1182,6 +1182,29 @@ class Intercom:
         await self._say_reply(call, end, index)
         return dict((call.door or {}).get("said") or {})
 
+    def door_rings(self, call_id: str | None) -> bool:
+        """Still ringing: nobody has taken or dismissed it."""
+        call = self._calls.get(call_id or "")
+        return call is not None and call.mode == "doorbell" and call.state == "ringing"
+
+    def door_taken(self, call_id: str | None) -> bool:
+        """Somebody here answered it, or it was taken back."""
+        call = self._calls.get(call_id or "")
+        return call is not None and call.reason in ("answered", "cancelled")
+
+    async def door_reply_phone(self, call_id: str, person: str, name: str, words: str) -> None:
+        """A quick reply from a phone's notification (#400, messages/door.py)
+        while the door rings here: one of the ring's own, under `door_reply`'s
+        limits, and every screen showing the ring is told who said it. Whether
+        this person may is the doorbell's to have asked."""
+        call = self._calls.get(call_id)
+        if call is None or not self.door_rings(call_id):
+            raise IntercomError(409, "That call isn't ringing here", "not_ringing")
+        if call.say is None or words not in call.replies:
+            raise IntercomError(422, "No such reply", "bad_reply")
+        await self._say_reply(call, End(f"person:{person}", "person", name),
+                              call.replies.index(words))
+
     async def _say_reply(self, call: Call, end: End, index: int) -> None:
         if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index < len(
                 call.replies):

@@ -1,1 +1,0 @@
-- **Energy on the screens:** Home Assistant 2026.12 sends the energy dashboard's grid settings flat. Homeframe now reads both that shape and the older nested one, so energy use shows again.

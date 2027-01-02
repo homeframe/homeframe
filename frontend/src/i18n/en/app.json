@@ -7,6 +7,8 @@
   "app.tab.inbox": "Inbox",
   "app.tab.custom": "My tab",
   "app.tabs": "Tabs",
+  "timers.up": "Time’s up",
+  "timers.phoneNote": "A timer started, changed or stopped somewhere else in the house reaches this phone only when you open Homeframe or when the app next checks in.",
   "app.back": "Back",
   "app.edit": "Edit",
   "app.more": "More",

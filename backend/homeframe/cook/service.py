@@ -240,7 +240,8 @@ class CookService:
         raise CookError("No such timer", status=404)
 
     def start(
-        self, *, slug: str, recipe: str, step: int, key: str, label: str, seconds: int
+        self, *, slug: str, recipe: str, step: int, key: str, label: str, seconds: int,
+        caller: str = "",
     ) -> dict[str, Any]:
         valid_slug(slug)
         if not 1 <= seconds <= MAX_SECONDS:
@@ -264,6 +265,9 @@ class CookService:
             "remaining": None,
             "ended_at": None,
             "touched": now,
+            # Whose screen or app started it ("panel:<id>"): a phone may show
+            # only its own (panels/timers.py). Never sent to the screens.
+            "by": caller,
         }
         self._timers.append(timer)
         log.info("cook_timer_started", id=timer["id"], slug=slug, step=step, seconds=seconds)
@@ -283,6 +287,34 @@ class CookService:
             now = self._clock()
             timer.update(state="running", ends_at=now + float(timer.get("remaining") or 0),
                          remaining=None, touched=now)
+        return self._changed()
+
+    def started_by(self, timer_id: str) -> str:
+        """"panel:<id>" or "user:<id>"; "" when not known (one from before it was kept)."""
+        return str(self._timer(timer_id).get("by") or "")
+
+    async def add(self, timer_id: str, seconds: int, *, caller: str = "cook") -> dict[str, Any]:
+        """More time: on one that runs or is paused, or, once it has gone off, that
+        long again from now (the alert goes off every screen)."""
+        timer = self._timer(timer_id)
+        now = self._clock()
+        left = timer_remaining(timer, now)
+        if left + seconds > MAX_SECONDS:
+            raise CookError("A timer is a second to a day")
+        was_done = timer["state"] == "done"
+        if timer["state"] == "paused":
+            timer["remaining"] = float(timer.get("remaining") or 0) + seconds
+        else:
+            timer.update(state="running", remaining=None, ended_at=None,
+                         ends_at=(now if was_done else timer["ends_at"]) + seconds)
+        # How long it is in all, for what draws how much of it is left.
+        timer["seconds"] = int(seconds if was_done else timer["seconds"] + seconds)
+        timer["touched"] = now
+        self._raised.discard(timer_id)
+        house = getattr(self._ctx, "house", None)
+        if was_done and house is not None:
+            await house.dismiss(ALERT_PREFIX + timer_id, caller=caller)
+        log.info("cook_timer_added", id=timer_id, seconds=seconds)
         return self._changed()
 
     async def cancel(self, timer_id: str, *, caller: str = "cook") -> dict[str, Any]:

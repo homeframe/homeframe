@@ -1,10 +1,3 @@
-- **TV time for kids on the TV (#364):** the "5 minutes left" heads-up now
-  shows even on a TV whose house alerts are off, and where Homeframe can't
-  draw over other apps (the Amazon build, or "Display over other apps" never
-  turned on) a short message says it instead. A box that sleeps deeply (a
-  Google TV Streamer) asks "Who's watching?" again when it wakes. On the PIN
-  pad, typing the PIN on the remote's number keys moves to OK, so OK sends
-  it, and the pad reads 1 2 3 from the left in Arabic too.
 - **TV time for kids is harder to get around (#364):** an app that keeps
   playing in the background is now stopped when time is up, not only covered
   by the home screen. Changing the TV's date or time gives no extra minutes,

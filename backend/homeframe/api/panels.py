@@ -545,6 +545,7 @@ def save_room(
         floor=body.floor if "floor" in sent else rooms.KEEP,
         cameras=body.cameras if "cameras" in sent and body.cameras is not None else rooms.KEEP,
         photos=body.photos if "photos" in sent else rooms.KEEP,
+        spread_photos=rooms.KEEP if body.spread_photos is None else body.spread_photos,
         main_screen=body.main_screen if "main_screen" in sent else rooms.KEEP,
         edit=edit,
     )

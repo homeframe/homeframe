@@ -510,4 +510,28 @@
     <string name="where_turn_off">إيقاف وحذف</string>
     <string name="where_off_waiting">متوقف. يحذف خادمك ما لديه في المرة القادمة التي يصل إليه فيها هذا الهاتف.</string>
     <string name="where_ha">يخبر Home Assistant بالفعل إن كنت في البيت، فلا حاجة إلى أن يفعل هذا الهاتف ذلك.</string>
+    <!-- The house's timers on someone's own phone (#400, PhoneTimers.kt) -->
+    <string name="timers_title">المؤقتات</string>
+    <string name="timers_show_off">إيقاف</string>
+    <string name="timers_show_mine">التي أبدؤها هنا</string>
+    <string name="timers_show_all">كل مؤقتات المنزل</string>
+    <string name="timers_choose">اختيار المؤقتات</string>
+    <string name="timers_how">عدّ تنازلي في إشعاراتك وتنبيه عند الانتهاء، حتى عندما يكون التطبيق مغلقًا.</string>
+    <string name="timers_limit">المؤقت الذي يبدأ أو يتغير أو يتوقف في مكان آخر من المنزل لا يصل إلى هذا الهاتف إلا عندما تفتح Homeframe أو عندما يتحقق التطبيق في المرة التالية.</string>
+    <string name="timers_late">قد ينبّهك Android متأخرًا بما يصل إلى ساعة. للتنبيه في الوقت المحدد، اسمح لتطبيق Homeframe بالمنبهات والتذكيرات.</string>
+    <string name="timers_on_time">السماح بالتنبيه في الوقت المحدد</string>
+    <string name="timers_channel">عدّ تنازلي صامت لكل مؤقت.</string>
+    <string name="timers_channel_done_title">انتهاء المؤقت</string>
+    <string name="timers_channel_done">صوت واحد عند انتهاء وقت المؤقت.</string>
+    <string name="timers_ends">ينتهي في %1$s</string>
+    <string name="timers_paused">متوقف مؤقتًا، بقي %1$s</string>
+    <string name="timers_add">+1 د</string>
+    <string name="timers_pause">إيقاف مؤقت</string>
+    <string name="timers_resume">متابعة</string>
+    <string name="timers_stop">إيقاف</string>
+    <string name="timers_done">انتهى الوقت: %1$s</string>
+    <string name="timers_done_sure">انطلق في المنزل.</string>
+    <string name="timers_done_unsure">ما لم يوقفه أحد أو يغيّره في المنزل.</string>
+    <string name="timers_done_stop">إيقافه في المنزل</string>
+    <string name="timers_away">تعذّر الوصول إلى منزلك. لم يتغير شيء.</string>
 </resources>

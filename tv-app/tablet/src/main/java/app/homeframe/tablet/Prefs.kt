@@ -226,6 +226,28 @@ object Prefs {
     var whereOffWaiting: Boolean
         get() = p.getBoolean("where_off_waiting", false)
         set(v) { p.edit().putBoolean("where_off_waiting", v).commit() }
+    /** Which of the house's timers this phone shows ([TimerPolicy], #400): those started here, unless chosen otherwise. */
+    var timerShow: String
+        get() = p.getString("timer_show", TimerPolicy.MINE) ?: TimerPolicy.MINE
+        set(v) { p.edit().putString("timer_show", v).commit() }
+    /** The house's timers as last heard ([PhoneTimer] JSON), "" before. */
+    var timers: String
+        get() = p.getString("timers", "") ?: ""
+        set(v) { p.edit().putString("timers", v).commit() }
+    /** The timers with an alarm set, those that rang, and those whose countdown was swiped away. */
+    var timerAlarms: Set<String>
+        get() = p.getStringSet("timer_alarms", emptySet())?.toSet() ?: emptySet()
+        set(v) = p.edit().putStringSet("timer_alarms", v).apply()
+    var timersRung: Set<String>
+        get() = p.getStringSet("timers_rung", emptySet())?.toSet() ?: emptySet()
+        set(v) { p.edit().putStringSet("timers_rung", v).commit() }
+    var timersDismissed: Set<String>
+        get() = p.getStringSet("timers_dismissed", emptySet())?.toSet() ?: emptySet()
+        set(v) { p.edit().putStringSet("timers_dismissed", v).commit() }
+    /** Android's question about notifications was asked because a timer was started. */
+    var timersAsked: Boolean
+        get() = p.getBoolean("timers_asked", false)
+        set(v) = p.edit().putBoolean("timers_asked", v).apply()
     /** The household widget's answer, as last polled (JSON), "" for none. */
     var household: String
         get() = p.getString("household", "") ?: ""

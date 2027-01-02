@@ -10,6 +10,510 @@ follow semantic versioning (docs/VERSIONING.md).
 Changes on the main branch since the last release. Each pull request a user
 would notice adds a line here; the release moves them under a new version.
 
+## [0.6.0]
+
+The phone apps are real apps now: your own tabs, favorites on the Home Screen,
+Face ID or a fingerprint for your PIN, sending a photo, and home or away. Also
+new: a first setup that gets one screen working, games other people made,
+photos on a Samsung Frame, room controls over any TV app, a meal plan and a
+heating schedule, a guest staying over, and the admin in Swedish.
+
+Three things change by themselves: someone's own phone app opens with tabs
+instead of a board, a Guest's or Kid's account opens only its own boards, and
+wrong PINs on a wall screen now make it wait. The security changes come first.
+
+### Security
+
+- **Finishing setup fills "Names this server answers to".** It uses
+  the names you and your paired screens have reached it by, and the Done step
+  shows them with a link to change them. The list applies at once, without a
+  restart. While it is empty, Home lists it as still to finish.
+- **The first account on a new server needs its setup code from
+  outside the home network.** Until the first account exists, the server
+  prints a one-time setup code in its log (`docker logs homeframe`). From a
+  home-network address, or through Home Assistant, the first-account form
+  works as before; from anywhere else it asks for the code. The install
+  guides now say to make the account right after starting, and not to open the
+  port to the internet before then.
+- **A Guest's or a Kid's account opens only its own boards.** That is
+  the guest board, the board an admin gave them (and their away board), and
+  the boards those lead to. Any other board's address shows "This board isn't
+  yours to open". A Guest, on any board or screen, is no longer sent the state
+  of a lock, the alarm, a garage door or a gate, in the board or in its states.
+- **PINs on wall screens are counted per screen and per house.** Every
+  place a screen takes an adult's PIN (its controls, the basic page, chores and
+  rewards, the inbox, a TV's kid time) shares one count and follows the "Wrong
+  PINs on screens" setting. Every screen waits after twice the setting's tries
+  across the house, and a waiting screen says how long. Activity says when a
+  screen or the house started waiting, and the right PIN works again after the
+  wait.
+
+### New
+
+- **Your phone as an app:** someone's own Homeframe app (Personal app in the
+  iPhone and Android apps) now opens as an app, not a board: tabs at the
+  bottom, a large title, rows with switches, bottom sheets with big sliders,
+  a mini player on every tab and a Music tab (now playing, rooms and
+  speakers, up next, find music). Tap Edit to choose up to five tabs, what is
+  on each, their order and your favorites, or start over from Home, Away,
+  Quick, Cameras or Kid. On its side the app shows two columns. A room's
+  screen stays a display. Admins can see and reset each person's layout.
+- **Face ID for your PIN in the iPhone app (#400):** type your own PIN once, say
+  yes when the app asks, and use Face ID or Touch ID the next time the house
+  wants it. Your server still checks the PIN every time, and it turns itself
+  off when your PIN or the phone's Face ID changes.
+- **Your favorites, without opening the iPhone app (#400):** two Home Screen
+  widgets (one also for the Lock Screen), a Control Center, Lock Screen and
+  Action button control, and Siri and Shortcuts ("Turn on Kitchen in
+  Homeframe"). Locks, doors, the garage, the alarm and anything that asks for a
+  PIN stay in the app.
+- **Send a photo from the iPhone app (#400):** choose a photo or take one, in
+  the board's menu or the quick add **+**, or use **Share → Homeframe** in
+  Photos or any other app, then pick everywhere, a room or one screen. Where
+  and when the photo was taken never leaves the phone.
+- **Your fingerprint or face instead of your PIN, on Android (#400):** type your
+  own PIN once and the app offers it. Your PIN stays locked on the device and
+  your server still checks it every time. It turns itself off when you change
+  your PIN or add a fingerprint or face.
+- **Your favorites, without opening the Android app (#400):** a home screen
+  widget, three quick settings tiles and shortcuts on the app's icon or your
+  home screen. Locks, doors, the garage, the alarm and anything that asks for a
+  PIN stay in the app.
+- **Send a photo from the Android app (#400):** choose a photo or take one, in
+  the board's menu or the quick add **+**, then pick everywhere, a room or one
+  screen. **Share to Homeframe** offers the same places. Where and when the
+  photo was taken never leaves the phone.
+- **Home or away from your own phone (#400):** in the iPhone and Android app's
+  settings, each person can let their phone tell the house "home" or "away", so
+  the app opens on the right tab and the Household widget knows who's home, also
+  without Home Assistant. Off until you turn it on. Your server gets that one
+  word and never a location, and turning it off deletes it. It never unlocks or
+  opens anything.
+- **Home or away on iPhone and iPad (#400):** if you like, the app also uses the
+  device's location when you open it, or while it is closed. Where home is stays
+  on the device.
+- **Guided setup gets one screen working first:** Welcome, Home Assistant (or
+  "I don't use it"), the room the screen is in, the screen (a browser first,
+  with every screen already showing a code one **Set it up** away), its
+  ready-made board, then **Try it**: one button that rings a test doorbell on
+  that screen, or says "Dinner's ready" on it without Home Assistant. Done says
+  the screen keeps working if you stop there and offers one idea for next.
+  People, other rooms, cameras, music and photos come after, when you want
+  them, and **Connect my systems now** on the room step does them first.
+- **"What do you want your home to do?":** seven outcomes instead of a list of 95 features: see who's at the door, give the kids their own screen, put the family calendar on the wall, show your photos, play music in any room, see the cameras, and make the TV part of the house. Each says what it needs before you start, turns on what's behind it, walks through only what's missing (with the setup form right there, or a link to the admin page that has it), and ends with something to try. Home asks it once your first screen works; Features has it too, then **See everything**.
+- **Games people made (#355):** add games other people wrote to **Games**, from a file. Each one runs in the same sandbox as custom tiles: no internet, nothing of your house, no other games and not even the players' names, and it can never pay chore points or TV time. Any phone can join; the shared screen needs Chrome, Edge or Firefox, so not a TV or the tablet app yet. Off until you turn it on. To write one, start from the example in `examples/games/only-one` and [Games people write](docs/GAME-PACKAGES.md).
+- **Games on Apple TV (#376):** a Games tile opens the shared game screen, with phones as the controllers: the games to pick, the join code, the questions, the drawing and the scores, in the web screen's words. Where games count as TV time, who's watching comes first.
+- **Household trivia asks more about your house (#355):** new questions about how many chores one person did this week and whose birthday comes next. Birthdays come from yearly countdowns: under Household → **Countdowns**, pick **Whose birthday** for each one (an existing countdown has the choice on its row). Before, birthday questions needed a person the admin had no way to pick. The shared screen and every phone now show a clock with the seconds left and a bar that empties, and players get 30 seconds a question when the general questions are for **Kids**.
+- **A guest staying over (#410):** a "Guest staying" switch for the rooms
+  you pick, on that room's screens, the phones, by voice ("guest mode on in
+  the office") and as a switch per room in Home Assistant. While it is on,
+  nothing Homeframe does by itself turns the room's lights on (the morning
+  lights, wake-up lights, rules, scenes, game mode), and "all lights on"
+  leaves the room out; asking for its lights and "all lights off" still
+  work. It turns itself off the next morning at 11, or when you say. Off
+  until you turn it on under Features.
+- **Your photos on a Samsung Frame TV (#398, beta):** a Frame in Art Mode can
+  show a photo from your albums, a new one each day or every few hours, with
+  nothing plugged in and no Samsung account. Homeframe only changes the picture
+  while the TV is in Art Mode, never turns it on, and keeps everything already
+  on it. Made for 2021 to 2024 models and not yet tried on a real TV: if you
+  have one, tell us how it goes. Under Design → Pictures → Samsung Frame TVs.
+  The help page also says what works on LG TVs.
+- **Room controls over any TV app (#398):** while Plex, YouTube or any other
+  app plays, a remote key can open a small panel with the room's lights,
+  scene buttons, speaker volume and thermostat, used with the D-pad and closed
+  with Back. Off until it is turned on for a TV under **Buttons**; the admin
+  says what the TV still needs (Display over other apps, the remote-key
+  service). The app underneath keeps its keys and keeps playing.
+- **A web page or a dashboard you already have, on a board (#398):** a
+  custom link can now show on the board itself, as a tile or as a page of
+  the board of its own: a Home Assistant dashboard, Grafana, a weather radar
+  or the school's lunch menu. It can load again every few minutes, hours or
+  once a day, and it runs only while it is on the screen, so a wall lets it
+  go while it rests. A site that doesn't allow being shown inside another
+  page is said plainly in the board editor, with the menu offered instead.
+  The help's "Web pages on a board" says what a Home Assistant dashboard
+  needs.
+- **A list as a tile on any board (#398):** any shopping or to-do list,
+  Home Assistant's or Homeframe's own, can be a tile on any board, with or
+  without Home Assistant (Rooms → a room → Tiles & scenes). The tile says
+  how many items are left, and a tap opens the list.
+- **Meal plan without Mealie (#398):** set a dish for each day under
+  Household → Meals, with a recipe link if you like. The screens show it in
+  Meals and as tonight's dinner, and a tap on a dish shows a code to open its
+  recipe on a phone. It stays on your own server, is off until you plan a
+  dish, and steps aside when Mealie is connected.
+- **A heating schedule the family can change (#398, beta):** each thermostat can
+  have a weekly schedule, weekdays and weekend or each day, with times and
+  temperatures in big steps on its screen on a wall or phone. Homeframe's server
+  sets the thermostat at each change, and a change made by hand holds until the
+  next one. The admin can ask for a grown-up's PIN, hide it on Kid screens, and
+  skip it or set an away temperature while everyone is out. Off until you turn
+  it on under Rooms → Heating schedule.
+- **Four weeks, hour by hour, and colors by word on the calendar (#398):** a
+  board can offer two more views in the full calendar: **4 weeks** (this week
+  and the next three as a grid) and **Hours** (a day or a week as a time grid,
+  with all-day events on top and a line at now). Words can have colors under
+  Design → Look → Calendar ("soccer" green, "Dad" blue), drawn over each
+  calendar's own color on the boards that turn them on. All three are off
+  until a board turns them on, under Design → Boards → the board → This room.
+- **Pick what an e-ink display shows (#398):** besides the usual picture, a
+  display can show the week's calendar, the day in big type to read across a
+  room, a family board with chores and dinners, or a photo a day with the day
+  beside or under it. Pick one in the display's Settings, with a preview of its
+  own picture before you save. Alerts, open doors and a low battery show in all
+  of them. Displays you already have stay as they are until you pick.
+- **Change a small ESP32 touchscreen without installing it again (#398):** a
+  screen now takes its room, its lights, scenes, thermostat and speaker, their
+  names and order, its language and clock, the theme's colors and its
+  brightness from Homeframe within a minute, while it runs. Its **Settings**
+  (Screens → Small touchscreens) gain the brightness by day, left alone and at
+  night, and how soon it rests. Only what is part of the firmware still needs
+  an install (how it is mounted, a new key, server address or time zone, and
+  Chinese, Japanese or Korean characters it has not got), and the screen's row
+  says when and why. Its buttons now go through Homeframe, which checks each
+  press against the room's controls, and straight to Home Assistant when
+  Homeframe is not running. Screens with an older config keep working as they
+  did and say so on their row: install the config once more to get this. Checked
+  by compiling for every board and drawing it on a computer; not yet on a real
+  board.
+- **Photo screens side by side need not all change at once (#412):** a
+  screen's page has **Change its photos later by**: after it loads, its first
+  photo change waits that much longer, then it keeps its usual pace. For a wall
+  of Frames in one room there is **Spread pictures across the room's Frames**
+  (Rooms, **Photos in this room**): they change one after another, evenly
+  spaced, and each shows different photos. Both are off until you set them.
+  A Frame now also keeps to its pace exactly: the time a photo took to load
+  used to be added to every change. TVs are not covered yet.
+- **Photos from Synology Photos (#398, beta, opt-in):** connect a NAS under
+  Settings → Connections → Synology Photos, then add an album, or every photo
+  in the Personal or Shared Space, under Design → Pictures → An album from a
+  link. Tested against recorded answers, not yet against a real NAS.
+- **iPhone photos (HEIC) on every screen (#398):** a HEIC or HEIF photo from
+  an upload, the built-in album's folder, a Nextcloud folder or a picture link
+  is decoded on the server and served as an upright WebP at the screen's size,
+  made once and kept, with its date and without its GPS position. Photos read
+  from elsewhere are now turned by their EXIF orientation too.
+- **Google Photos (#398):** Google no longer lets an app read your library, so
+  there is no Google Photos album; the new help page says what works instead
+  (Google Takeout into an album or the picture folder).
+- **Help for moving from another app (#398):** three short help pages, for
+  Skylight, MagicMirror² and a Home Assistant dashboard on a wall tablet. Each
+  says what becomes what, what to bring over and how, and what Homeframe
+  doesn't do.
+- **Swedish (sv) admin:** the admin now speaks Swedish too, in informal "du". A Swedish house can use the admin in Swedish from Settings → Language and units.
+- **Swedish (sv) screens:** the remaining screen words now speak Swedish: the games, the money and internet-time chores, the media center server lines, air and pollen advice, playing-now lines, custom-link pages and the hidden Wi-Fi note.
+- **Swedish (sv) word tables:** the air and pollen alerts, the energy line, the leave-by TV chips and the package lines now speak Swedish. The internet-time words main added are translated for the e-ink faces and voice answers too.
+- **Live status on open link tiles:** an open link tile with a `status_entity`
+  shows a compact live status, such as a weather icon and temperature or a
+  sensor level, in place of "Open". A tap still opens the link.
+- **An honest health check:** a new `/readyz` address answers 503 while Home
+  Assistant is down or setup isn't finished, and lists every screen's status
+  by id, for an uptime monitor. `/healthz` still answers 200 while the server
+  runs, so Docker's health check keeps passing, and now also says `ready` and
+  `problems`. It also lists browser screens, which were missing. See
+  docs/MONITORING.md.
+
+### Better and fixed
+
+- **A phone's first start is quicker, with no blank wait (#327):** a phone's
+  page now brings its app layout with it, and the phone's own screen loads
+  alongside the rest of the app, so it draws as soon as the house's states
+  arrive instead of staying blank while it loads. The light, speaker and
+  group screens now load in the background after a screen starts, so every
+  screen starts with about 6 KB less.
+- **The first screen, walked again as a newcomer (#332):**
+  - The first page, the guided setup and the new screen speak your browser's
+    language from the start, when Homeframe has words for it. Before, a German
+    or Arabic browser got English until somebody found the setting. Homes that
+    are set up already keep their language. The first board's own button names
+    and its “Good morning” are said in the screen's language too.
+  - A screen you have just paired stays on its board, so you see it. It used to
+    go to rest within seconds: only a clock by day, nearly black at night.
+  - The guide's screen step asks less: no second copy of the instructions, no
+    room or board question it has already covered, and no form left once the
+    screen is connected.
+  - The pairing page says the screen appears by itself where you manage
+    Homeframe, and a board already in use is not offered again beside Next.
+  - Without Home Assistant, a new server keeps your browser's time instead of
+    UTC until you pick your town, and setup ends by offering your calendars and
+    the weather.
+  - A mistyped Home Assistant address is said on the page. It used to send
+    the browser to its own "site can't be reached" page, out of setup. An
+    address typed without its port is tried on 8123 too.
+- **More of the first hour, put right (#332):**
+  - A screen that reloads with a message open says everything in its own
+    language right away. It stayed in English until somebody closed the message.
+  - In other languages, the setup's board step, the doorbell's “the door” and
+    every pairing warning are no longer in English.
+  - A shopping or to-do list with nothing to do says “Empty” on its
+    tile. It said “Done”, even on a list nobody had used.
+  - On a phone, the setup's steps are one line and a slim bar instead of three
+    rows of buttons. Tap the line to see every step or go back to one.
+  - Home suggests the weather and your calendars first, before the kids'
+    screen and the rest.
+- **TV time for kids on the TV (#364):** the "5 minutes left" heads-up now
+  shows even on a TV whose house alerts are off, and where Homeframe can't
+  draw over other apps (the Amazon build, or "Display over other apps" never
+  turned on) a short message says it instead. A box that sleeps deeply (a
+  Google TV Streamer) asks "Who's watching?" again when it wakes. On the PIN
+  pad, typing the PIN on the remote's number keys moves to OK, so OK sends
+  it, and the pad reads 1 2 3 from the left in Arabic too.
+- **Console time with real consoles (#367):** a console's activity sensor
+  (the PS5 MQTT bridge's "PlayStation activity": "idle", "playing", "none"
+  in rest mode) can now say when it's in use. Home Assistant losing a
+  console's integration for a few minutes no longer stops the count, the
+  pick on the chart or game mode; after five minutes with no news it counts
+  as off from when the news stopped. The "time almost up" heads-up is no
+  longer held back by game mode on the TV it's meant for.
+- **TV playback holds less on smaller TVs (#377):**
+  a channel, movie or camera now keeps at most a quarter of the app's memory
+  buffered ahead (48 MB on a Shield, less on a 1 GB stick), and the camera
+  tiles no longer skip that limit.
+- **A page a board doesn't have is refused (#384):** showing a page by a name
+  no screen there has answered "ok" and left the wall on "This board isn't
+  published". Now it is refused with the pages there are, a TV page like
+  "weather" goes to the TVs and not to the wall beside them, and a wall sent a
+  page it doesn't have stays on its board.
+- **No raw JSON for a new person (#385):** someone signed in without a board
+  gets a page saying so, with their account, instead of
+  `{"detail":"A panel device token is required"}`, and it opens their board by
+  itself once one is picked. `/` and `/admin` give a person who doesn't run the
+  house a page too (JSON only to programs). A new Account page lets anyone
+  change their password or sign out, and Add a person says what happens when
+  no board is picked.
+- **New boards show under Design at once (#386):** a board made in Rooms, in
+  setup or while pairing a screen now shows under Design and Screens without a
+  reload, and a screen whose board isn't listed yet is no longer called "A
+  retired board".
+- **Add a screen works from an admin opened as localhost (#387):** the
+  address to open on the new screen, and the QR code, use the server's address
+  on the network, or say what to type instead of localhost. "Or choose the
+  device" is right under the code, and the sentence that said "no addresses"
+  above an address is fixed.
+- **A wall in a browser stays on (#387):** over HTTPS the board asks the
+  browser to keep the screen awake, again each time it is shown. The browser
+  guide has the iPad's Auto-Lock and Guided Access steps.
+- **The day's lines keep today's reminders (#388):** when a screen has no room
+  for every line, the song goes first, then extras like the air, a trip or a
+  birthday, and today's events, trash day, packages and family notes stay. At
+  1024 x 600 in larger text the next hours no longer wrap "10 PM" onto two
+  lines; an hour with no room is left off, and the hours give way when the
+  weather would otherwise be the only line left.
+- **PIN number pad (#389):** on a wall screen with Homeframe's own keyboard,
+  a PIN box shows a number pad like the alarm's instead of the letter keys.
+  Phones and tablets open their own number keys. The box takes digits only.
+- **Rules and alerts (#390):** a rule can fire when a number rises above a
+  line, not only when it drops below one. A rule's conditions read in the
+  list and when you approve a rule an assistant proposed ("only when after
+  dark"). A rule can go to several screens you tick.
+- **Alerts in words (#390):** an alert starts from what it watches (locks,
+  garage doors, doors and windows, smoke alarms…) with its states as tick
+  boxes, instead of code words; the typed values are under Advanced. An
+  alert can show only between certain hours, and only on the screens you
+  tick ("garage open after 10 PM, kitchen and bedroom only" is one alert,
+  nothing typed). Phones and the admin still see every alert.
+- **Help (#391):** new articles for a blank or black screen (found by
+  "blank", "black", "dark" and "won't wake") and for dimming a light. Each
+  article has its own address with **Copy link**, to send someone. Back
+  closes the article, then Help, instead of leaving the page. Previews end
+  on a whole word.
+- **A browser screen shows as online in the API (#395):** a screen paired by
+  code in a browser said `online: false` while its board was up. With no app
+  or agent behind it, its page checking in now counts, as the Screens list and
+  `/healthz` already did.
+- **Demo on your clock (#396):** the online demo shows its sample day's events
+  at their times in your own time zone, so a 7 PM dinner no longer shows as
+  2 PM beside a clock that says 8 PM.
+- **TV: Home Assistant camera alerts play live (#397):** on a house with
+  Frigate, a camera alert from a Home Assistant camera (a doorbell's, say)
+  got a 404 for its live video and fell back to the still. It plays live
+  now, as its still always showed. Without Frigate, a TV still plays only
+  the cameras it shows.
+- **TV: camera alert above the rows (#399):** on Home, a camera alert's
+  picture shrinks to fit the room above the Plex row, and the card is drawn
+  over the rows if it still runs past them.
+- **An e-ink display in a guest's room keeps the household private (#398):** when
+  a screen in the display's room has the Guest profile, the display shows only
+  the day, the weather, alerts and your notes. Before, it went on showing the
+  calendar, who is home and the doors.
+- **TV pop-ups over other apps in the TV's language:** on Android 13 and
+  later, alert chips and the sleep menu shown over another app were in the
+  system's language (and on the right on an Arabic TV) instead of the TV's
+  own. A new TV also now gets its room's states at once on its first start.
+- **The app opens on your away tab without an away board (#400):** if Home
+  Assistant says you're out, the tab you chose for away now comes first.
+- **Behind a sign-in proxy (#400):** the phone app's bypass rule has a new name
+  in it, `where`. Add it if you want home or away to get through without signing
+  in.
+- **Clear and Mono show the weather on small screens in larger text (#406):** at
+  1024 x 600 the long date took the whole header strip and no line showed. The
+  date now shortens ("Thu, Dec 31") to make room for the day's first line, and
+  steps aside only if even that leaves no room.
+- **The + no longer covers Inbox on a phone (#411):** in the phone app's tab
+  view, the iPhone and Android apps' floating quick add + sat on top of the
+  last tab. Now the page asks the app to hide it and puts quick add in its top
+  bar instead. With an older app the + stays where it was, and the tab bar
+  and mini player move out of its way. Boards that aren't in the tab view
+  keep the + as before.
+- **A screen is sent its new board once (#413):** changing a screen's board
+  could send the move twice, and in a rare order could send the board before it
+  last. A screen that was reconnecting at that moment still gets its new board.
+- **Admin small fixes (#393):** Rooms → Groups no longer says Home Assistant
+  has no areas when it has some but none with two lights of a kind. "No sensors
+  yet" shows only with Where is everyone on. Account and Accounts use plain
+  words (Sign-in name, "needs a new password", Admin and Phone only). Countdown
+  dates are in words. Announce says how many screens were offline and missed it
+  instead of counting them. A screensaver with no album ticked shows Built in
+  ticked. Undo sits above the phone's bottom bar. The device picker moves with
+  the arrow keys and picks with Enter. Rows of choices that scroll sideways
+  fade at the edge that has more. A template can be used in a room from its own
+  row under Templates. Chores lists the chores first, then points and streaks,
+  and never says "in Home Assistant" to a house without it. Add a screen offers
+  Fully Kiosk once, under Tablet. On an iPhone, fields no longer zoom the page,
+  and the admin keeps clear of the notch.
+- **The admin loads and moves like a normal page:** a page no longer opens
+  blank for half a second while its words load. Each language's admin words
+  are one file now, loaded with the admin, so a first visit makes about 25
+  requests instead of 186 and is done in about 1.5 seconds instead of 5 on a
+  remote link. A page whose code isn't loaded yet keeps the last page on screen
+  until it is ready (no blank, no placeholder rows), and its code is fetched
+  when you point at or focus its link instead of all at start. Device pickers
+  read only the names of the devices they show until you open one, instead of
+  the whole device list on every page. Lists the admin just read (rooms,
+  people, screens, boards and more) are reused for a minute and refreshed after
+  any change, and Rooms, Groups and People show what they showed last at once.
+  Word-only files no longer ship an empty source map, which Firefox reported as
+  an error for every one.
+- **The admin asks the server for less:** Settings, System, Chores and Home
+  now get their reads in one request instead of 7 to 20 each, settings you
+  just saw are reused for a minute (and refreshed after any change, here or in
+  another tab), and the house status and Home's alerts come over the admin's
+  live connection instead of being asked for again. Moving around 14 pages
+  now makes about 45 requests instead of 88, and a first visit 10 instead of
+  19. The Features list answers in 30 ms instead of 300 ms. Pages most visits
+  never open (a settings tab for one job, Add a screen, the setup guide, the
+  design gallery's own pages) and the QR code drawer load when you go there,
+  so the first load is 554 KB instead of 646 KB. Flipping a feature's switch
+  moves it right away.
+- **A line of help beside more settings.** The Ready-made, Chores, Permissions, Rules, Alarms, Morning brief, Guest Wi-Fi, People and Alerts pages now say in one short sentence what a setting does, where they didn't before.
+- **Air: a shower isn't a damp room (#371):** a room is called damp once its
+  humidity has stayed past the line for 45 minutes, so the walls no longer
+  say "Bathroom: damp" for half an hour after every shower.
+- **The backup file keeps your custom tiles (#394):** "Everything as one file"
+  now carries each installed custom tile's code, so a board with one comes back
+  whole on a new server. A tile is installed again only if its code still
+  matches the fingerprint its boards approved, and a gallery tile counts as
+  reviewed only if its signature still checks out. If a board's tile still
+  isn't installed after a restore, the result names the tile and its board.
+- **House cameras:** when another program has a screen's camera, the screen now always says so, and no longer sometimes gives up on a working video encoder.
+- **Demo: three buttons for the first tap.** The live demo now opens with three big buttons over the screen: **Ring the doorbell**, **Switch the kitchen lights** and **Send the kitchen a note**. Each one shows on the kitchen's wall right away. The guided tour no longer covers a first visit: it's one press away under **Take the tour**.
+- **The log says where to open the admin:** one of the first lines when the
+  server starts, `open_admin`, gives the address to open in a browser, so
+  nobody has to guess the machine's IP address or port.
+- **Docs for when it goes wrong:** Troubleshooting has "The server won't
+  start", Install says how to go back a version with the published image and
+  how to remove Homeframe, Back up and restore fits the published image when
+  moving to a new server, and Proxy sign-in no longer assumes a shared Docker
+  network (both compose files use the host's).
+- **Docs catch up:** Add a screen names the Home Assistant app's port 8095,
+  the Android tablet guide starts with the app and its code, Privacy lists
+  what each optional service gets (Telegram, Signal, ntfy, Kroger, OpenAI and
+  Gemini voice, Waze), and the comparison pages stop saying custom tiles,
+  flyer import, small ESP32 screens and single sign-on are missing. Competitors
+  adds Glassworks, Dashie, Tessera, Tesserae, EspControl, QuickBars and
+  Kinwall.
+- **Docs use the menu's own names.** Every direction in the docs and the admin's help now matches the admin's menu (for example **Design → Boards** instead of **Boards**, and **People → Permissions** instead of **Rooms & people → Permissions**). A check now catches a menu path that the admin doesn't have.
+- **Help in three parts.** The help index, the help sheet in the admin and the docs site's menu are now sorted into **Start**, **Do** and **Look up**, instead of one long list. Every page keeps its address.
+- **Energy settings keep error text in the log:** when Home Assistant has no energy dashboard, the API now says "unavailable" instead of passing on the error text.
+- **Energy on the screens:** Home Assistant 2026.12 sends the energy dashboard's grid settings flat. Homeframe now reads both that shape and the older nested one, so energy use shows again.
+- **A setting's name is just its name.** A setting with a line of help under it is now read out by its label alone, with the help line as its description, instead of the two run together.
+- **Every goal ends with a real try.** On Home, each of the seven goals now has a button that puts something on your screens right away: the chore chart, the calendar, a photo from your library, Find music, a camera, or a hello card on the TVs (the doorbell already rang the screens). A **Set it up** link sits beside it.
+- **Help understands a plain sentence:** "someone is at the door", "why isn't
+  my lock in the list" or "export a board" now finds the article that answers
+  it first. Words like "the" and "my" are left out, a title or keyword match
+  counts most, and the result lines no longer show Markdown such as `**`. Jump
+  to (Ctrl K) and the Features search read a sentence the same way, so
+  "someone at the door" finds the doorbell. New help articles: The doorbell,
+  and Send a photo from your phone.
+- **Pi setup names Imager's real menus in German and Swedish:** the German
+  steps now use the words Raspberry Pi Imager 2.x shows in German ("Modell",
+  "WLAN", "Einstellungen", "Eigene URL verwenden", "Eigenes Image"). Imager
+  has no Swedish translation, so the Swedish steps now name its English menus.
+- **Machine-translated admin words:** a language can mark only its admin surface as machine-translated with `frontend/src/i18n/<tag>/admin/MACHINE-TRANSLATED.md`. The admin's person-language picker shows the note for that surface; the house and screen pickers keep the language as native.
+- **Packages: one alert a visit (#372):** a porch with two cameras and Frigate
+  zones on it no longer sends a second "A package is at the door" (and a
+  second phone push) when another camera or zone sees the same package a
+  moment later. A Frigate zone's package sensor now goes with the camera that
+  has the zone, so its tile shows that camera's picture.
+- **The device picker says what it leaves out.** Home Assistant devices with no ID of their own (no unique ID, often things written in YAML) can't be picked. The picker now says how many of them there are and links to a new help article on how to make them pickable.
+- **Wrong PINs: you choose the wait.** After five wrong PINs in a row, a screen's door, garage and alarm controls now wait 15 minutes, not up to a day. **Settings → Network & sign-in → Wrong PINs on screens** sets the count and the wait (a day at most), or turns it off, and a screen's page says when its pad is waiting, with **Unlock**.
+- **A page for power users.** A new docs page, **For power users**, covers your own tiles, rules, the API and AI assistants, with one working example of each. The README's documentation table links to it and to the custom tiles and API guides.
+- **README and docs home:** what Homeframe is, the live demo and the install
+  now fit in the first screenful: the add-on first, Docker below it, and what
+  the first visit asks (the first account, a 12+ character password, **Sign in
+  with Home Assistant**).
+- **Fixes from the December user tries:** Clear and Mono in Larger text no
+  longer cut the strip's lines or the tiles' values in half (#388); the
+  bedside night alarm form's chosen days, Save and hints are readable; a tile
+  added in the board editor stays on the screen when you press the editor's
+  Publish; Help search works in the online demo, so "camera" finds the camera
+  articles (#396); Pause on the Now Playing card no longer moves its buttons;
+  the admin menu between 768 and 1099 px wide shows each page's name under its
+  icon, for touch screens that can't hover (#393); the first tap on a light
+  tile says once that press and hold sets its brightness (#391); and the
+  house's Night page lets you tick two screens or more and give them one
+  bedtime.
+- **Send a photo from Household and your phone's page:** Household → Send a message has **Send a photo** right below it (every screen, a room or one screen, with a caption), and a person's phone page has a **Send a photo** button of its own, not only in the ⋮ menu.
+- **Replace a device that's gone in one press:** Home's "uses a device that's gone" row for a tile opens that tile in Arrange with **Replace with…** open, offering the devices of the same kind named most like it. One press replaces it; Save and Publish as usual.
+- **Roll back shows the restored board at once:** after **Roll back**, the board editor reads the room's tiles and both previews again, so pressing Publish there can't put back what the rollback took away.
+- **The screens start with far fewer requests:** a wall's cold start makes
+  about 36 requests instead of 130, and a reload about 9 instead of 58. The
+  board's small reads (alerts, notes, forecast, calendar, brief and the rest)
+  now go to the server together, a few requests where there were about 30. The
+  pages built behind the board (Recipes, Music, Watch, Cameras) wait to fetch
+  their pictures until somebody touches the screen, so an untouched wall no
+  longer downloads about 2 MB of covers and posters, and the camera stills
+  behind the Cameras page are kept fresh only while the screen is in use. A
+  phone builds none of them until a page is opened, and nothing is built while
+  the page is hidden. The first board drawn is the final one: the house's
+  states and messages arrive with the screen's first answer from the server,
+  and the theme's typeface is asked for with the page instead of a second
+  later.
+- **Theme previews and screens load leaner:** the admin's theme gallery and
+  its other board previews now draw just the board, with no alerts, notes,
+  messages, alarms or intercom of their own and no pages built behind them.
+  Each preview makes one read for its board, and a return to the gallery
+  makes about 7 requests for its three previews instead of 25. A preview's
+  theme comes with its page, so it no longer shows the house's theme first.
+  People's photos are sent at the size each screen draws them (a few KB
+  instead of about 60 KB each), sharper on high-resolution screens. A wall's
+  first screen is set in its theme's typeface from the start, so the text no
+  longer changes font. The glance's trip, countdown, trash, air and power
+  lines are read together with the rest of the board. The pages a wall builds
+  behind its board read their data in one go until somebody touches the
+  screen. The confirm and PIN prompts are in the screen's language, and the
+  basic page's wrong-PIN and too-many-tries messages match the wall's. After
+  an update, a wall's offline copy keeps only the current and previous
+  versions' files.
+- **Share a board or theme:** the two buttons no longer turn off for a moment
+  when you leave a field, which could lose the click (or the Tab key) that left
+  it, and the download button no longer says "Saved" before you download.
+- **Camera pictures on TVs are never an old copy:** when Frigate is reached
+  through a reverse proxy that caches pictures (Nginx Proxy Manager's "Cache
+  Assets" does, for 30 minutes), the Cameras page and camera alerts on a TV
+  could show one old frame while saying LIVE. Each picture is now asked for
+  fresh.
+- **Update check:** it now follows GitHub when a project has a new address there, and only on GitHub itself.
+- **One suggestion at a time on Home:** what to do next is one card, never a list, with **Not now** (it waits a week) and **Stop suggesting**. The recommended features and "add your household" are among them now, not rows under Needs attention.
+- **Beta features wait behind Show beta:** Features lists only what's stable until you switch on **Show beta features**, which this browser remembers. A search still finds every beta feature, and one that's on always shows.
+- **A wall says when the PIN was wrong:** a garage door, lock or alarm refused
+  for its PIN used to say "did not change: try again". Now the wall says
+  "Wrong PIN", that a PIN was needed when none was typed, or "Too many wrong
+  PINs" with how many minutes until it can try again. A wall now waits after
+  five wrong PINs in ten minutes (twenty in a day), as the basic page already
+  did.
+
 ## [0.5.0]
 
 Security fixes: every account now has a profile you choose (Adult, Kid or

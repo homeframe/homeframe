@@ -128,6 +128,23 @@ describe('PhotoFrame', () => {
     expect(shown().style.objectPosition).toBe('');
   });
 
+  it('waits its start offset before the first change, then keeps the pace (#412)', async () => {
+    frame = new PhotoFrame({ api: makeApi({ photos: album('ph_a', 'ph_b', 'ph_c'), interval_seconds: 10, offset_seconds: 4 }) });
+    const root = frame.render();
+    await settle();
+    const shown = () => root.querySelector('.hd-photoframe__img.is-shown').getAttribute('src');
+    await vi.advanceTimersByTimeAsync(13_900);
+    expect(shown()).toContain('ph_a');
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+    expect(shown()).toContain('ph_b');
+    await vi.advanceTimersByTimeAsync(9_800);
+    expect(shown()).toContain('ph_b');
+    await vi.advanceTimersByTimeAsync(200);
+    await settle();
+    expect(shown()).toContain('ph_c');
+  });
+
   it('says what it shows and starts from the unshown when the manifest asks (#122)', async () => {
     const reportPhotosShown = vi.fn(async () => ({ ok: true }));
     const lists = [album('ph_a', 'ph_b'), album('ph_c', 'ph_a', 'ph_b')];

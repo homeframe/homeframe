@@ -505,4 +505,28 @@
     <string name="where_turn_off">Turn off and delete</string>
     <string name="where_off_waiting">Off. Your server deletes what it has the next time this phone reaches it.</string>
     <string name="where_ha">Home Assistant already says whether you’re home, so this phone doesn’t need to.</string>
+    <!-- The house's timers on someone's own phone (#400, PhoneTimers.kt) -->
+    <string name="timers_title">Timers</string>
+    <string name="timers_show_off">Off</string>
+    <string name="timers_show_mine">Those I start here</string>
+    <string name="timers_show_all">All the house’s timers</string>
+    <string name="timers_choose">Choose which timers</string>
+    <string name="timers_how">Counts down in your notifications and tells you at the end, even with the app closed.</string>
+    <string name="timers_limit">A timer started, changed or stopped somewhere else in the house reaches this phone only when you open Homeframe or when the app next checks in.</string>
+    <string name="timers_late">Android may tell you up to an hour late. To be told on time, allow alarms and reminders for Homeframe.</string>
+    <string name="timers_on_time">Allow on-time alerts</string>
+    <string name="timers_channel">A quiet countdown for each timer.</string>
+    <string name="timers_channel_done_title">Timer ended</string>
+    <string name="timers_channel_done">One sound when a timer’s time is up.</string>
+    <string name="timers_ends">Ends at %1$s</string>
+    <string name="timers_paused">Paused, %1$s left</string>
+    <string name="timers_add">+1 min</string>
+    <string name="timers_pause">Pause</string>
+    <string name="timers_resume">Resume</string>
+    <string name="timers_stop">Stop</string>
+    <string name="timers_done">Time’s up: %1$s</string>
+    <string name="timers_done_sure">It went off at home.</string>
+    <string name="timers_done_unsure">Unless someone stopped or changed it at home.</string>
+    <string name="timers_done_stop">Stop it at home</string>
+    <string name="timers_away">Can’t reach your house. Nothing changed.</string>
 </resources>

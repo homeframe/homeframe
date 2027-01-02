@@ -473,7 +473,7 @@ export function installMenu(w) {
       .finally(() => { waiting.delete(part); });
   };
   const withMenuSheets = (open) => withPart(menuSheetsPart, open);
-  const openTimers = () => withMenuSheets(({ timersSheet }) => w.openBuilt(timersSheet(w.live.api, { say: (text) => w.showNote?.(text, 'info') }), { back: openHouse, route: 'timers' }));
+  const openTimers = () => withMenuSheets(({ timersSheet }) => w.openBuilt(timersSheet(w.live.api, { say: (text) => w.showNote?.(text, 'info'), ...w.appTimersSheet?.() }), { back: openHouse, route: 'timers' }));
 
   // The household inbox on this wall (window-inbox.js): offered only in a house
   // that turned its wall approvals on. Asked as the menu is set up and, at most

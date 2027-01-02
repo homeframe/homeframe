@@ -104,6 +104,7 @@ struct PersonalSettingsSections: View {
             Text(PersonalL10n.settingsControlDetail)
         }
         if let phoneWhere = runtime.phoneWhere { WhereRow(phoneWhere: phoneWhere) }
+        if let timers = runtime.phoneTimers { TimersRow(timers: timers) }
         if runtime.pinVault.able {
             Section {
                 if pinKept {

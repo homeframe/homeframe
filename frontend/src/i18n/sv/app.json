@@ -7,6 +7,8 @@
   "app.tab.inbox": "Inkorg",
   "app.tab.custom": "Min flik",
   "app.tabs": "Flikar",
+  "timers.up": "Tiden är ute",
+  "timers.phoneNote": "En timer som startas, ändras eller stoppas någon annanstans i huset når den här telefonen först när du öppnar Homeframe eller när appen nästa gång hör av sig hem.",
   "app.back": "Tillbaka",
   "app.edit": "Redigera",
   "app.more": "Mer",

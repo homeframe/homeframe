@@ -40,6 +40,10 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
+    <!-- Someone's own app: a timer they started, as a Live Update on Android 16 (#400,
+         PhoneTimers.kt). Granted at install; they can turn it off in Android's settings. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <!-- Someone's own app: their PIN behind their fingerprint or face (#400, PinVault.kt).
          Granted at install; Android's own prompt asks each time. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
@@ -248,6 +252,10 @@
             android:label="@string/favorites_widget_name"
             android:taskAffinity="app.homeframe.tablet.favorite"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- The house's timers on someone's own phone (#400, PhoneTimers.kt): their alarms, and
+             the buttons on their notifications. This app only. -->
+        <receiver android:name=".TimerReceiver" android:exported="false" />
 
         <!-- The home-screen widget: the person's next event today. -->
         <receiver
