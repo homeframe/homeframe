@@ -62,6 +62,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PublicKey,
 )
 
+from homeframe.core.safepath import inside
 from homeframe.tiles.manifest import ID_PATTERN, VERSION_PATTERN
 
 SIGNATURE_FORMAT = "homeframe-tile-signature/v1"
@@ -246,7 +247,7 @@ def _entry_code(folder: Path) -> tuple[Kind, str, str, str]:
     kind = meta.get("kind")
     if kind not in SIGNATURE_FORMATS:
         raise SystemExit(f"{folder.name} is not a tile or a game")
-    data = (folder / str(meta["package"])).read_bytes()
+    data = Path(inside(folder, str(meta["package"]))).read_bytes()
     found = games.read(data) if kind == "game" else tiles.read(data)
     return kind, found.manifest.id, found.manifest.version, found.hash
 

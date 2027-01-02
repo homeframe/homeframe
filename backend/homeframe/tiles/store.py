@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.core.safepath import PathEscape, inside
 from homeframe.tiles import package as packages
 from homeframe.tiles import signing
 from homeframe.tiles.manifest import ID_PATTERN
@@ -70,11 +71,12 @@ class TileStore:
         # `fullmatch`: `$` alone also matches before a trailing newline.
         if not _ID.fullmatch(tile_id) or len(tile_id) > 40:
             return None
-        if digest is None:
-            return self._root / tile_id
-        if not _HASH.fullmatch(digest):
+        if digest is not None and not _HASH.fullmatch(digest):
             return None
-        return self._root / tile_id / digest
+        try:
+            return Path(inside(self._root, tile_id, *([digest] if digest else [])))
+        except PathEscape:
+            return None
 
     def get(self, tile_id: str, digest: str, *, revoked: bool = False) -> TilePackage | None:
         """The installed version, checked against its hash. A version the
@@ -137,7 +139,7 @@ class TileStore:
             )
         if self.get(tile_id, package.hash) is not None:
             return False
-        if not (self._root / tile_id).is_dir() and len(self.list()) >= MAX_TILES:
+        if not folder.parent.is_dir() and len(self.list()) >= MAX_TILES:
             raise PackageRefused(f"At most {MAX_TILES} custom tiles can be installed.")
         if len(self.versions(tile_id)) >= MAX_VERSIONS:
             raise PackageRefused(
@@ -162,7 +164,7 @@ class TileStore:
         if folder is None or not folder.is_dir():
             return False
         shutil.rmtree(folder)
-        parent = self._root / tile_id
+        parent = folder.parent
         if digest is not None and parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()
         log.info("custom_tile_removed", tile=tile_id, hash=digest)

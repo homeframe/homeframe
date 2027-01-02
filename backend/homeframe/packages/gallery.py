@@ -58,6 +58,7 @@ from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
+from homeframe.core.safepath import inside
 from homeframe.packages import schema
 from homeframe.packages.reader import ZIP_MAGIC, Package, PackageRefused, ThemePackage, read_package
 from homeframe.tiles.signing import REVOKED_LISTS, Kind
@@ -639,7 +640,7 @@ def check_entry(folder: Path) -> list[str]:
         problems += _check_code(folder, entry, CODE[entry.kind])
     else:
         problems += _check_package(folder, entry, shipped)
-    preview = folder / entry.preview
+    preview = Path(inside(folder, entry.preview))
     if not preview.is_file():
         problems.append(f"{where}: the preview {entry.preview} is missing")
     else:
@@ -649,7 +650,7 @@ def check_entry(folder: Path) -> list[str]:
 
 def _check_package(folder: Path, entry: Entry, shipped: set[str]) -> list[str]:
     where = f"{folder.name}/{entry.package}"
-    path = folder / entry.package
+    path = Path(inside(folder, entry.package))
     if not path.is_file():
         return [f"{where} is missing"]
     try:
@@ -746,7 +747,7 @@ def _check_code(folder: Path, entry: Entry, code: Code) -> list[str]:
         problems.append(
             f"{folder.name}/gallery.json: a {kind} is licensed {', '.join(TILE_LICENSES)}"
         )
-    path = folder / entry.package
+    path = Path(inside(folder, entry.package))
     if not path.is_file():
         return [*problems, f"{where} is missing"]
     try:

@@ -16,6 +16,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from PIL import Image
 
+from homeframe.core.safepath import PathEscape
 from homeframe.games.packages.package import GamePackage, PackageRefused, build
 from homeframe.games.packages.store import GameStore
 from homeframe.packages import gallery
@@ -218,6 +219,20 @@ def test_the_projects_own_game_is_the_starter_and_is_not_marked_reviewed() -> No
         assert (folder / "source" / name).read_bytes() == example.read_bytes(), (
             f"{name}: pack the gallery's copy again (docs/SUBMIT-TO-GALLERY.md)")
     assert gallery.check_entry(folder) == []
+
+
+# --- paths ------------------------------------------------------------------------------
+
+
+def test_a_name_in_an_entry_never_leaves_its_folder(tmp_path: Path, signer) -> None:
+    folder = entry(tmp_path, game())
+    (tmp_path / "other.hfgame").write_bytes(game().to_zip())
+    meta = json.loads((folder / "gallery.json").read_text())
+    (folder / "gallery.json").write_text(json.dumps({**meta, "package": "../other.hfgame"}))
+    assert gallery.check_entry(folder) != []
+    with pytest.raises(PathEscape):
+        signing._entry_code(folder)
+    assert GameStore(tmp_path).get("../odd-socks") is None
 
 
 # --- the maintainer's commands -----------------------------------------------------------
