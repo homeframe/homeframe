@@ -283,6 +283,15 @@ class EsphomeConfigTests(unittest.TestCase):
                          r'ESPHOME_VERSION = "\d{4}\.\d+\.\d+"')
 
 
+class AppleStringsTests(unittest.TestCase):
+    def test_the_apple_apps_words_are_checked_here(self) -> None:
+        for path in ("ios-app/HomeframeTV/Localizable.xcstrings", "ios-app/Shared/SharedL10n.swift",
+                     "ios-app/Homeframe.xcodeproj/project.pbxproj"):
+            with self.subTest(path=path):
+                self.assertIn("backend/tests/unit/test_apple_strings.py", plan_for(path)["backend_tests"])
+        self.assertEqual(plan_for("ios-app/README.md")["backend_tests"], [])
+
+
 class TranslationCoverageTests(unittest.TestCase):
     def test_catalogs_and_their_sources_run_it(self) -> None:
         for path in ("frontend/src/i18n/ar/screens.json", "frontend/src/i18n/en/admin/health.json",

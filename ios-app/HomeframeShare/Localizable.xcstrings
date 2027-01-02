@@ -11,10 +11,22 @@
             "value": "تعذّر الوصول إلى خادم Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Homeframe-Server ist nicht erreichbar."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Can’t reach your Homeframe server."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kan inte nå din Homeframe-server."
           }
         }
       }
@@ -29,10 +41,22 @@
             "value": "أضف تعليقًا (اختياري)"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bildtext hinzufügen (optional)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add a caption (optional)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lägg till en bildtext (valfritt)"
           }
         }
       }
@@ -47,10 +71,22 @@
             "value": "اختيار صورة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Foto auswählen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose a photo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Välj ett foto"
           }
         }
       }
@@ -65,10 +101,22 @@
             "value": "اختيار صورة أخرى"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Anderes Foto auswählen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose another photo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Välj ett annat foto"
           }
         }
       }
@@ -83,10 +131,22 @@
             "value": "كل الشاشات"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Überall"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Everywhere"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Överallt"
           }
         }
       }
@@ -101,10 +161,22 @@
             "value": "لم يتم الإرسال. حاول مرة أخرى."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das hat nicht geklappt. Versuche es erneut."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That didn’t go through. Try again."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte fram. Försök igen."
           }
         }
       }
@@ -119,10 +191,22 @@
             "value": "جارٍ البحث عن الشاشات…"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bildschirme werden gesucht…"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Finding the screens…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Letar efter skärmarna…"
           }
         }
       }
@@ -137,10 +221,22 @@
             "value": "لمدة دقيقة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Minute lang"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "For a minute"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "I en minut"
           }
         }
       }
@@ -155,10 +251,22 @@
             "value": "ليس على %@: الوقت ليل هناك."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nicht auf %@: Dort ist Nacht."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not on %@: it’s night there."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inte på %@: det är natt där."
           }
         }
       }
@@ -173,10 +281,22 @@
             "value": "المدة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wie lange"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "How long"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hur länge"
           }
         }
       }
@@ -191,10 +311,22 @@
             "value": "الوقت ليل هناك"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dort ist Nacht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Night there"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Natt där"
           }
         }
       }
@@ -209,10 +341,22 @@
             "value": "تبقى الشاشات في وقت الليل مطفأة. اختر شاشة بعينها لعرضها هناك على أي حال."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bildschirme in ihrer Nacht bleiben dunkel. Wähle einen einzeln aus, um es dort trotzdem zu zeigen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Screens in their night stay dark. Pick one on its own to show it there anyway."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skärmar som har natt förblir mörka. Välj en enskild skärm för att visa det där ändå."
           }
         }
       }
@@ -227,10 +371,22 @@
             "value": "الوقت ليل هناك. ستضيء الشاشة لأنك اخترتها."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dort ist Nacht. Der Bildschirm geht an, weil du ihn ausgewählt hast."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It’s night there. It lights up because you picked it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det är natt där. Skärmen tänds eftersom du valde den."
           }
         }
       }
@@ -245,10 +401,22 @@
             "value": "لا توجد شاشات لعرضها عليها بعد."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Noch keine Bildschirme zum Anzeigen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No screens to show it on yet."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inga skärmar att visa det på än."
           }
         }
       }
@@ -263,9 +431,21 @@
             "value": "غير متصلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Offline"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
             "value": "Offline"
           }
         }
@@ -281,10 +461,22 @@
             "value": "على %lld شاشات."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Auf %lld Bildschirmen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On %lld screens."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "På %lld skärmar."
           }
         }
       }
@@ -299,10 +491,22 @@
             "value": "لم تتمكن أي شاشة من عرضها الآن."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gerade konnte es kein Bildschirm zeigen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No screen could show it right now."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen skärm kunde visa det just nu."
           }
         }
       }
@@ -317,10 +521,22 @@
             "value": "على شاشة واحدة."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Auf 1 Bildschirm."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On 1 screen."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "På 1 skärm."
           }
         }
       }
@@ -335,10 +551,22 @@
             "value": "الصورة التي ترسلها"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das Foto, das du sendest"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "The photo you’re sending"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fotot du skickar"
           }
         }
       }
@@ -353,10 +581,22 @@
             "value": "إعادة المحاولة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Erneut versuchen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Try again"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Försök igen"
           }
         }
       }
@@ -371,10 +611,22 @@
             "value": "كل شاشات الغرفة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Jeder Bildschirm im Raum"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Every screen in the room"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alla skärmar i rummet"
           }
         }
       }
@@ -389,10 +641,22 @@
             "value": "إرسال"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Senden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Send"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skicka"
           }
         }
       }
@@ -407,10 +671,22 @@
             "value": "التقاط صورة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Foto aufnehmen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Take a photo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ta ett foto"
           }
         }
       }
@@ -425,10 +701,22 @@
             "value": "إرسال صورة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Foto senden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Send a photo"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skicka ett foto"
           }
         }
       }
@@ -443,10 +731,22 @@
             "value": "إرسال إلى"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Senden an"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Send to"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skicka till"
           }
         }
       }
@@ -461,10 +761,22 @@
             "value": "تعذرت قراءة هذه الصورة. اختر صورة أخرى."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dieses Foto ließ sich nicht lesen. Wähle ein anderes."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t read that photo. Choose another."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte att läsa fotot. Välj ett annat."
           }
         }
       }
@@ -479,10 +791,412 @@
             "value": "حتى الإغلاق"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bis zum Ausblenden"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Until dismissed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tills den stängs"
+          }
+        }
+      }
+    },
+    "share.failed": {
+      "comment": "Sending failed",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم ينجح ذلك. حاول مرة أخرى."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das hat nicht geklappt. Versuche es erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That did not work. Try again."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte. Försök igen."
+          }
+        }
+      }
+    },
+    "share.loading": {
+      "comment": "While the screens are fetched",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "جارٍ البحث عن الشاشات…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bildschirme werden gesucht…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finding the screens…"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Letar efter skärmarna…"
+          }
+        }
+      }
+    },
+    "share.more": {
+      "comment": "Opens the server's page: the speakers and search",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "طرق تشغيل أخرى"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Weitere Möglichkeiten"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More ways to play"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fler sätt att spela"
+          }
+        }
+      }
+    },
+    "share.nextOnScreen": {
+      "comment": "A playing screen's button: after what it plays",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل التالي على %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Auf %@ als Nächstes abspielen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play next on %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spela härnäst på %@"
+          }
+        }
+      }
+    },
+    "share.notALink": {
+      "comment": "Shared something that is not a YouTube link",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "شارك رابطًا من YouTube أو YouTube Music لتشغيله على شاشة أو على مكبّرات الصوت لديك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Teile einen Link von YouTube oder YouTube Music, um ihn auf einem Bildschirm oder deinen Lautsprechern abzuspielen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share a YouTube or YouTube Music link to play it on a screen or your speakers."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dela en länk från YouTube eller YouTube Music för att spela den på en skärm eller dina högtalare."
+          }
+        }
+      }
+    },
+    "share.onScreen": {
+      "comment": "A screen's button: play it there now",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل على %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Auf %@ abspielen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play on %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spela på %@"
+          }
+        }
+      }
+    },
+    "share.openTheApp": {
+      "comment": "The app is not paired as someone's own",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "افتح Homeframe على هذا الهاتف وأعدّه كتطبيقك الخاص أولًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öffne Homeframe auf diesem Handy und richte es zuerst als deine eigene App ein."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Homeframe on this phone and set it up as your own app first."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppna Homeframe på den här telefonen och ställ först in det som din egen app."
+          }
+        }
+      }
+    },
+    "share.queueOnScreen": {
+      "comment": "A playing screen's button: at the end of its queue",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إضافة إلى قائمة انتظار %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zur Warteschlange von %@ hinzufügen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to %@’s queue"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lägg till i kön för %@"
+          }
+        }
+      }
+    },
+    "share.queuedLast": {
+      "comment": "It waits at the end of the queue",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أُضيف إلى قائمة انتظار %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zur Warteschlange von %@ hinzugefügt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Added to %@’s queue."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tillagd i kön för %@."
+          }
+        }
+      }
+    },
+    "share.queuedNext": {
+      "comment": "It plays after what is on now",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التالي على %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Als Nächstes auf %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up next on %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Härnäst på %@."
+          }
+        }
+      }
+    },
+    "share.sentScreen": {
+      "comment": "Sent to a screen",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يعمل على %@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Läuft auf %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing on %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spelar på %@."
+          }
+        }
+      }
+    },
+    "share.title": {
+      "comment": "The share sheet's title",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إرسال إلى شاشة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "An einen Bildschirm senden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send to a screen"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Skicka till en skärm"
+          }
+        }
+      }
+    },
+    "share.where": {
+      "comment": "Above the screens to pick",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "أين يُشغَّل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wo abspielen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Where to play it"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Var den ska spelas"
           }
         }
       }

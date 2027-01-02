@@ -11,10 +11,22 @@
             "value": "تعذّر الوصول إلى خادم Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Homeframe-Server ist nicht erreichbar."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Can’t reach your Homeframe server."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kan inte nå din Homeframe-server."
           }
         }
       }
@@ -29,10 +41,22 @@
             "value": "اختر ما سيشغّله هذا في إعدادات تطبيق Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wähle in den Einstellungen der Homeframe-App, was hier gestartet wird."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose what this runs in the Homeframe app’s settings."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Välj vad den här kör i Homeframe-appens inställningar."
           }
         }
       }
@@ -47,10 +71,22 @@
             "value": "يشغّل المشهد أو النص البرمجي الذي اخترته في تطبيق Homeframe، مثل «تصبح على خير»."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Startet die Szene oder das Skript, das du in der Homeframe-App gewählt hast, zum Beispiel Gute Nacht."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Runs the scene or script you chose in the Homeframe app, for example Goodnight."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kör scenen eller skriptet du valde i Homeframe-appen, till exempel God natt."
           }
         }
       }
@@ -65,10 +101,22 @@
             "value": "مشهد Homeframe"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-Szene"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Homeframe scene"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-scen"
           }
         }
       }
@@ -83,10 +131,22 @@
             "value": "لم يتم التشغيل."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das wurde nicht ausgeführt."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That didn’t run."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det kördes inte."
           }
         }
       }
@@ -101,10 +161,22 @@
             "value": "يشغّل إحدى مفضلاتك في Homeframe ويوقفها، أو ينفذها."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schaltet einen deiner Homeframe-Favoriten ein und aus oder startet ihn."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turns one of your Homeframe favorites on and off, or runs it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slår på och av en av dina Homeframe-favoriter, eller kör den."
           }
         }
       }
@@ -119,10 +191,22 @@
             "value": "مفضلة Homeframe"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-Favorit"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Homeframe favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-favorit"
           }
         }
       }
@@ -137,10 +221,22 @@
             "value": "تصبح على خير"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gute Nacht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Goodnight"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "God natt"
           }
         }
       }
@@ -155,10 +251,22 @@
             "value": "هذا لتطبيق Homeframe الشخصي. افتح Homeframe لإعداده."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das ist für eine persönliche Homeframe-App. Öffne Homeframe, um sie einzurichten."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This is for a personal Homeframe app. Open Homeframe to set it up."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det här är för en personlig Homeframe-app. Öppna Homeframe för att ställa in den."
           }
         }
       }
@@ -173,10 +281,22 @@
             "value": "يفتح الإضافة السريعة: حدثًا أو مهمة أو عنصر قائمة أو وجبة."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öffnet Schnell hinzufügen: Termin, Aufgabe, Listeneintrag oder Essen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Opens Quick add: an event, a task, a list item or a meal."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppnar Snabbtillägg: en händelse, en uppgift, en listpost eller en måltid."
           }
         }
       }
@@ -191,10 +311,22 @@
             "value": "إضافة سريعة في Homeframe"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe: Schnell hinzufügen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Homeframe Quick add"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-snabbtillägg"
           }
         }
       }
@@ -209,10 +341,22 @@
             "value": "إضافة سريعة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schnell hinzufügen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Quick add"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Snabbtillägg"
           }
         }
       }
@@ -227,10 +371,22 @@
             "value": "اختر مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit wählen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose a favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Välj en favorit"
           }
         }
       }
@@ -245,10 +401,22 @@
             "value": "اضغط مطولاً لاختيار مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gedrückt halten, um einen Favoriten zu wählen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch and hold to choose a favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Håll ned för att välja en favorit"
           }
         }
       }
@@ -263,10 +431,22 @@
             "value": "لم تعد هذه ضمن مفضلاتك."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das ist keiner deiner Favoriten mehr."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That’s not one of your favorites anymore."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det är inte en av dina favoriter längre."
           }
         }
       }
@@ -281,9 +461,21 @@
             "value": "%1$@: %2$@."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@: %2$@."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
+            "value": "%1$@: %2$@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
             "value": "%1$@: %2$@."
           }
         }
@@ -299,10 +491,22 @@
             "value": "قيد التشغيل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "An"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "På"
           }
         }
       }
@@ -317,10 +521,22 @@
             "value": "تم تشغيل %@."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ wurde gestartet."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ran %@."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@ kördes."
           }
         }
       }
@@ -335,10 +551,22 @@
             "value": "تشغيل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Starten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Run"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kör"
           }
         }
       }
@@ -353,10 +581,22 @@
             "value": "مغلق"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Geschlossen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Closed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stängd"
           }
         }
       }
@@ -371,10 +611,22 @@
             "value": "متوقف"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aus"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Off"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Av"
           }
         }
       }
@@ -389,10 +641,22 @@
             "value": "قيد التشغيل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "An"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "På"
           }
         }
       }
@@ -407,10 +671,22 @@
             "value": "مفتوح"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Offen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppen"
           }
         }
       }
@@ -425,10 +701,22 @@
             "value": "لا يتم التشغيل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spielt nicht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not playing"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spelar inte"
           }
         }
       }
@@ -443,10 +731,22 @@
             "value": "يتم التشغيل الآن"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Läuft"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Playing"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Spelar"
           }
         }
       }
@@ -461,10 +761,22 @@
             "value": "لا يستجيب"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Antwortet nicht"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not answering"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Svarar inte"
           }
         }
       }
@@ -479,10 +791,22 @@
             "value": "إيقاف مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit ausschalten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn off a favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stäng av en favorit"
           }
         }
       }
@@ -497,10 +821,22 @@
             "value": "يوقف ضوءًا أو مفتاحًا أو مروحة، أو يغلق ستارة، أو يوقف مكبر صوت مؤقتًا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schaltet ein Licht, einen Schalter oder einen Ventilator aus, schließt ein Rollo oder pausiert einen Lautsprecher."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turns off a light, a switch or a fan, closes a blind, or pauses a speaker."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stänger av en lampa, en strömbrytare eller en fläkt, stänger en persienn eller pausar en högtalare."
           }
         }
       }
@@ -515,10 +851,22 @@
             "value": "إيقاف ${favorite}"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "${favorite} ausschalten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn off ${favorite}"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stäng av ${favorite}"
           }
         }
       }
@@ -533,10 +881,22 @@
             "value": "تشغيل مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit einschalten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn on a favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slå på en favorit"
           }
         }
       }
@@ -551,10 +911,22 @@
             "value": "يشغّل ضوءًا أو مفتاحًا أو مروحة، أو يفتح ستارة، أو يشغّل مكبر صوت، أو ينفذ مشهدًا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schaltet ein Licht, einen Schalter oder einen Ventilator ein, öffnet ein Rollo, startet die Wiedergabe auf einem Lautsprecher oder startet eine Szene."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turns on a light, a switch or a fan, opens a blind, plays a speaker, or runs a scene."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slår på en lampa, en strömbrytare eller en fläkt, öppnar en persienn, spelar på en högtalare eller kör en scen."
           }
         }
       }
@@ -569,10 +941,22 @@
             "value": "تشغيل ${favorite}"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "${favorite} einschalten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turn on ${favorite}"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slå på ${favorite}"
           }
         }
       }
@@ -587,10 +971,22 @@
             "value": "مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit"
           }
         }
       }
@@ -605,10 +1001,22 @@
             "value": "استخدام مفضلة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favorit benutzen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Use a favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Använd en favorit"
           }
         }
       }
@@ -623,10 +1031,22 @@
             "value": "يشغّل المفضلة إن كانت متوقفة ويوقفها إن كانت قيد التشغيل، أو ينفذها إن كانت مشهدًا أو نصًا برمجيًا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schaltet einen Favoriten ein, wenn er aus ist, und aus, wenn er an ist. Eine Szene oder ein Skript wird gestartet."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Turns a favorite on if it’s off and off if it’s on, or runs it if it’s a scene or a script."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Slår på en favorit om den är av och stänger av den om den är på, eller kör den om det är en scen eller ett skript."
           }
         }
       }
@@ -641,10 +1061,22 @@
             "value": "استخدام ${favorite}"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "${favorite} benutzen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Use ${favorite}"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Använd ${favorite}"
           }
         }
       }
@@ -659,10 +1091,22 @@
             "value": "تولّي مهمة منزلية"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aufgabe übernehmen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Claim a chore"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ta en syssla"
           }
         }
       }
@@ -677,10 +1121,22 @@
             "value": "تحديد أن الحيوان الأليف قد أُطعم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haustier als gefüttert markieren"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Mark a pet fed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Markera ett husdjur som matat"
           }
         }
       }
@@ -695,10 +1151,22 @@
             "value": "الحيوان الأليف"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haustier"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pet"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Husdjur"
           }
         }
       }
@@ -713,10 +1181,22 @@
             "value": "فتح الإضافة السريعة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Schnell hinzufügen öffnen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Quick add"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppna Snabbtillägg"
           }
         }
       }
@@ -731,10 +1211,22 @@
             "value": "تشغيل مشهد Homeframe"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe-Szene starten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Run the Homeframe scene"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kör Homeframe-scenen"
           }
         }
       }
@@ -749,10 +1241,22 @@
             "value": "وضع علامة على مهمة منزلية"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aufgabe abhaken"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Tick a chore"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bocka av en syssla"
           }
         }
       }
@@ -767,10 +1271,22 @@
             "value": "المهمة المنزلية"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Aufgabe"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Chore"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Syssla"
           }
         }
       }
@@ -785,10 +1301,22 @@
             "value": "تمّت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Erledigt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Done"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Klar"
           }
         }
       }
@@ -803,9 +1331,21 @@
             "value": "+1 د"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "+1 Min."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
+            "value": "+1 min"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
             "value": "+1 min"
           }
         }
@@ -821,10 +1361,22 @@
             "value": "دقيقة إضافية"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Minute mehr"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "One more minute"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En minut till"
           }
         }
       }
@@ -839,10 +1391,22 @@
             "value": "تعذّر الوصول إلى منزلك. لم يتغير شيء."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Haus ist nicht erreichbar. Nichts wurde geändert."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Can’t reach your house. Nothing changed."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Når inte ditt hus. Inget ändrades."
           }
         }
       }
@@ -857,10 +1421,22 @@
             "value": "آخر تحقق %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Geprüft um %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Checked %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kontrollerad %@"
           }
         }
       }
@@ -875,10 +1451,22 @@
             "value": "ما لم يوقفه أحد أو يغيّره في المنزل."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Es sei denn, jemand hat ihn zu Hause gestoppt oder geändert."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Unless someone stopped or changed it at home."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Om ingen stoppade eller ändrade den hemma."
           }
         }
       }
@@ -893,10 +1481,22 @@
             "value": "إيقاف مؤقت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pause"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pause"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pausa"
           }
         }
       }
@@ -911,10 +1511,22 @@
             "value": "متوقف مؤقتًا"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pausiert"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Paused"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pausad"
           }
         }
       }
@@ -929,10 +1541,22 @@
             "value": "تغيير مؤقت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Timer ändern"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Change a timer"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ändra en timer"
           }
         }
       }
@@ -947,10 +1571,22 @@
             "value": "لم ينجح ذلك. افتح Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das hat nicht geklappt. Öffne Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That didn’t work. Open Homeframe."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte. Öppna Homeframe."
           }
         }
       }
@@ -965,10 +1601,22 @@
             "value": "متابعة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fortsetzen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Carry on"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fortsätt"
           }
         }
       }
@@ -983,10 +1631,22 @@
             "value": "انطلق في المنزل."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Er ist zu Hause abgelaufen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It went off at home."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Den ringde hemma."
           }
         }
       }
@@ -1001,10 +1661,22 @@
             "value": "إيقاف"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stoppen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Stop"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stoppa"
           }
         }
       }
@@ -1019,10 +1691,22 @@
             "value": "انتهى الوقت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zeit ist um"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Time’s up"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Tiden är ute"
           }
         }
       }
@@ -1037,10 +1721,22 @@
             "value": "طوال اليوم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ganztägig"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "All day"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hela dagen"
           }
         }
       }
@@ -1055,10 +1751,22 @@
             "value": "اكتمل كل شيء"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Alles erledigt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "All done"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Allt klart"
           }
         }
       }
@@ -1073,10 +1781,22 @@
             "value": "مهامك المنزلية اليوم. في iOS 17 والإصدارات الأحدث، ضع علامة عليها من هنا مباشرة."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine Aufgaben heute. Ab iOS 17 hakst du sie direkt hier ab."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your chores today. On iOS 17 and later, tick them off right here."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina sysslor i dag. I iOS 17 och senare bockar du av dem direkt här."
           }
         }
       }
@@ -1091,10 +1811,22 @@
             "value": "%@، متاحة لمن يتولاها. اضغط لتقول إنك أنجزتها"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, zum Übernehmen. Tippen, um zu sagen, dass du es erledigt hast"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, up for grabs. Tap to say you did it"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, ledig syssla. Tryck för att säga att du gjorde den"
           }
         }
       }
@@ -1109,10 +1841,22 @@
             "value": "متاحة لمن يتولاها"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zum Übernehmen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Up for grabs"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lediga sysslor"
           }
         }
       }
@@ -1127,10 +1871,22 @@
             "value": "متبقٍّ %lld"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld übrig"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%lld left"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%lld kvar"
           }
         }
       }
@@ -1145,10 +1901,22 @@
             "value": "متبقٍّ 1"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "1 übrig"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "1 left"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "1 kvar"
           }
         }
       }
@@ -1163,10 +1931,22 @@
             "value": "مهامك المنزلية"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine Aufgaben"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your chores"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina sysslor"
           }
         }
       }
@@ -1181,10 +1961,22 @@
             "value": "لا شيء في قائمتك اليوم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Heute nichts auf deiner Liste"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing on your list today"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inget på din lista i dag"
           }
         }
       }
@@ -1199,10 +1991,22 @@
             "value": "أُطعم %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gefüttert %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Fed %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Matad %@"
           }
         }
       }
@@ -1217,10 +2021,22 @@
             "value": "أُطعم %1$@ · %2$@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gefüttert %1$@ · %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Fed %1$@ · %2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Matad %1$@ · %2$@"
           }
         }
       }
@@ -1235,10 +2051,22 @@
             "value": "الوجبة التالية %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nächste Mahlzeit %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Next meal %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nästa mål %@"
           }
         }
       }
@@ -1253,10 +2081,22 @@
             "value": "لم يُطعم بعد"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Noch nicht gefüttert"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not fed yet"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inte matad än"
           }
         }
       }
@@ -1271,9 +2111,21 @@
             "value": "%1$@، %2$@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@, %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
+            "value": "%1$@, %2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
             "value": "%1$@, %2$@"
           }
         }
@@ -1289,10 +2141,22 @@
             "value": "الحيوانات الأليفة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haustiere"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pets"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Husdjur"
           }
         }
       }
@@ -1307,10 +2171,22 @@
             "value": "%@، تمّت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, erledigt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, done"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, klar"
           }
         }
       }
@@ -1325,10 +2201,22 @@
             "value": "%@، لم تتمّ"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, nicht erledigt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@, not done"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%@, inte klar"
           }
         }
       }
@@ -1343,10 +2231,22 @@
             "value": "مهامك المنزلية اليوم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine Aufgaben heute"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your chores today"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina sysslor i dag"
           }
         }
       }
@@ -1361,10 +2261,22 @@
             "value": "زر لمفضلة واحدة من Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Eine Taste für einen Favoriten aus Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A button for one favorite from Homeframe."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En knapp för en favorit från Homeframe."
           }
         }
       }
@@ -1379,10 +2291,22 @@
             "value": "مفضلة واحدة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ein Favorit"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "One favorite"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En favorit"
           }
         }
       }
@@ -1397,10 +2321,22 @@
             "value": "مفضلاتك من Homeframe. في iOS 17 والإصدارات الأحدث، اضغط على إحداها لاستخدامها من هنا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine Favoriten aus Homeframe. Ab iOS 17 tippst du auf einen, um ihn direkt hier zu benutzen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your favorites from Homeframe. On iOS 17 and later, tap one to use it right here."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina favoriter från Homeframe. I iOS 17 och senare trycker du på en för att använda den direkt här."
           }
         }
       }
@@ -1415,10 +2351,22 @@
             "value": "المفضلات"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favoriten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Favorites"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Favoriter"
           }
         }
       }
@@ -1433,10 +2381,22 @@
             "value": "ثبّت المفضلات في Homeframe لتظهر هنا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hefte Favoriten in Homeframe an, dann erscheinen sie hier."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Pin favorites in Homeframe and they show here."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Fäst favoriter i Homeframe så visas de här."
           }
         }
       }
@@ -1451,10 +2411,22 @@
             "value": "الأبواب والنوافذ مغلقة"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Türen und Fenster geschlossen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Doors and windows closed"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dörrar och fönster stängda"
           }
         }
       }
@@ -1469,10 +2441,22 @@
             "value": "من في المنزل، وأي شيء مفتوح، وحدثك التالي."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wer zuhause ist, was offen ist und dein nächster Termin."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Who’s home, anything open, and your next event."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vilka som är hemma, allt som är öppet och din nästa händelse."
           }
         }
       }
@@ -1487,10 +2471,22 @@
             "value": "في المنزل: %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Zuhause: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Home: %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hemma: %@"
           }
         }
       }
@@ -1505,10 +2501,22 @@
             "value": "البيت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haushalt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Household"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hushåll"
           }
         }
       }
@@ -1523,10 +2531,22 @@
             "value": "التالي: %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Als Nächstes: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Next: %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nästa: %@"
           }
         }
       }
@@ -1541,10 +2561,22 @@
             "value": "لا مزيد من الأحداث اليوم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Heute keine Termine mehr"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No more events today"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inga fler händelser i dag"
           }
         }
       }
@@ -1559,10 +2591,22 @@
             "value": "لا أحد في المنزل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Niemand ist zuhause"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nobody’s home"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ingen är hemma"
           }
         }
       }
@@ -1577,10 +2621,22 @@
             "value": "مفتوح: %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Offen: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open: %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppet: %@"
           }
         }
       }
@@ -1595,10 +2651,22 @@
             "value": "مفتوح: %1$@ و%2$lld أخرى"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Offen: %1$@ und %2$lld weitere"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open: %1$@ and %2$lld more"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppet: %1$@ och %2$lld till"
           }
         }
       }
@@ -1613,10 +2681,22 @@
             "value": "خارج البيت: %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Unterwegs: %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Out: %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Borta: %@"
           }
         }
       }
@@ -1631,10 +2711,22 @@
             "value": "البيت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haushalt"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Household"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hushåll"
           }
         }
       }
@@ -1649,10 +2741,22 @@
             "value": "لا يُعرف من في البيت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nicht bekannt, wer zu Hause ist"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Not known who’s home"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Okänt vem som är hemma"
           }
         }
       }
@@ -1667,10 +2771,22 @@
             "value": "أحدث رسائلك في Homeframe. اضغط على إحداها لفتحها."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine neuesten Nachrichten in Homeframe. Tippe auf eine, um sie zu öffnen."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your latest messages in Homeframe. Tap one to open it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina senaste meddelanden i Homeframe. Tryck på ett för att öppna det."
           }
         }
       }
@@ -1685,10 +2801,22 @@
             "value": "من %@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Von %@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "From %@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Från %@"
           }
         }
       }
@@ -1703,10 +2831,22 @@
             "value": "الرسائل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nachrichten"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Messages"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meddelanden"
           }
         }
       }
@@ -1721,10 +2861,22 @@
             "value": "لا رسائل هذا الأسبوع"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Keine Nachrichten diese Woche"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No messages this week"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inga meddelanden den här veckan"
           }
         }
       }
@@ -1739,10 +2891,22 @@
             "value": "جديدة: %1$@. %2$@"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Neu: %1$@. %2$@"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "New: %1$@. %2$@"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nytt: %1$@. %2$@"
           }
         }
       }
@@ -1757,10 +2921,22 @@
             "value": "رسائل لك"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nachrichten für dich"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Messages for you"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Meddelanden till dig"
           }
         }
       }
@@ -1775,10 +2951,22 @@
             "value": "عاجل"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dringend"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Urgent"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Brådskande"
           }
         }
       }
@@ -1793,10 +2981,22 @@
             "value": "ستظهر رسائلك هنا بعد التحقق التالي."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Deine Nachrichten erscheinen hier nach der nächsten Prüfung."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your messages show here after the next check."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dina meddelanden visas här efter nästa kontroll."
           }
         }
       }
@@ -1811,10 +3011,22 @@
             "value": "التالي"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Als Nächstes"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Next"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nästa"
           }
         }
       }
@@ -1829,10 +3041,22 @@
             "value": "حدثك التالي اليوم، من تقاويمك الخاصة في Homeframe."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein nächster Termin heute, aus deinen eigenen Kalendern in Homeframe."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your next event today, from your own calendars in Homeframe."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Din nästa händelse i dag, från dina egna kalendrar i Homeframe."
           }
         }
       }
@@ -1847,10 +3071,22 @@
             "value": "الحدث التالي"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nächster Termin"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Next event"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nästa händelse"
           }
         }
       }
@@ -1865,10 +3101,22 @@
             "value": "لا شيء آخر اليوم"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Heute nichts mehr"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing else today"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Inget mer i dag"
           }
         }
       }
@@ -1883,10 +3131,22 @@
             "value": "افتح Homeframe للإعداد"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Homeframe zum Einrichten öffnen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Homeframe to set up"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Öppna Homeframe för att ställa in"
           }
         }
       }
