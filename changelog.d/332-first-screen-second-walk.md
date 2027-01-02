@@ -14,3 +14,6 @@
   - Without Home Assistant, a new server keeps your browser's time instead of
     UTC until you pick your town, and setup ends by offering your calendars and
     the weather.
+  - A mistyped Home Assistant address is said on the page. It used to send
+    the browser to its own "site can't be reached" page, out of setup. An
+    address typed without its port is tried on 8123 too.

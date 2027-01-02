@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { api } from '../../api';
+import { api, ApiError } from '../../api';
 import type { DiscoveredHa, HaTestResult } from '../../api';
 import { StatusLine, useAction } from '../action';
 import { Section } from '../Shell';
@@ -158,8 +158,14 @@ export function HomeAssistant({ onSaved, back = 'settings', tokenHelp }: {
   const signIn = () =>
     track('signin', () =>
       run(t('admin.homeAssistant.opening'), async () => {
-        const { authorize_url: to } = await api.startHaSignIn(baseUrl, back);
-        window.location.assign(to);
+        // Not an address at all (422), or nobody home there: said here, not by
+        // the browser's own error page.
+        const started = await api.startHaSignIn(baseUrl, back).catch((cause: unknown) => {
+          if (cause instanceof ApiError && cause.status === 422) return { ok: false as const, reason: 'invalid_url' as const };
+          throw cause;
+        });
+        if (!started.ok) throw new Error(haProblem(started));
+        window.location.assign(started.authorize_url);
         return t('admin.homeAssistant.opening');
       }));
 

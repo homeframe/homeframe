@@ -117,6 +117,7 @@ describe('FirstRun from outside the home network', () => {
     await waitFor(() => expect(reload).toHaveBeenCalled());
     expect(mocked.createAdmin).toHaveBeenCalledWith({
       username: 'alex', display_name: '', password: 'a long enough one', setup_code: 'K7QM-2XRT-9WPF',
+      time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   });
 });
