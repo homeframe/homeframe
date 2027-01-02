@@ -234,8 +234,7 @@ struct InboxEditView: View {
                     }
                 }
             }
-            .navigationTitle(InboxL10n.inboxEditTitle)
-            .navigationBarTitleDisplayMode(.inline)
+            .barTitle(InboxL10n.inboxEditTitle)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(InboxL10n.quickCancel) { done(nil) } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -304,5 +303,27 @@ enum InboxDates {
     static func timeText(_ date: Date, calendar: Calendar = .current) -> String {
         let parts = calendar.dateComponents([.hour, .minute], from: date)
         return String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+    }
+}
+
+extension View {
+    /// A sheet's title between two buttons. iOS cuts a title off where the
+    /// buttons leave it no room ("Zu Homeframe…"); this one takes a second line.
+    func barTitle(_ words: String) -> some View {
+        navigationTitle(words)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(words)
+                        .font(.headline)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.75)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // The bar stays one height, as iOS's own title does with larger text.
+                        .dynamicTypeSize(...DynamicTypeSize.large)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
     }
 }

@@ -133,6 +133,12 @@ Homeframe app paired to them still shows it at its next check either way.
   restart does not send it again.
 - **Its words, always.** The phone is theirs; the privacy setting is for shared
   screens.
+- **In their language.** What Homeframe says itself (who it is from, **Got
+  it**, the doorbell's line, why a reply was not said at the door, a missed
+  call, a package, a warranty, a kid's minutes) is in the language that person
+  chose under **Account → Your language**, else the house's. What you wrote is
+  sent as you wrote it, and so are your quick replies and **Dinner's ready**
+  once you have changed its words.
 - **Urgent** is sent at high priority (time-sensitive on iPhone, priority 5 on
   ntfy). Quiet hours are the route's: a message the route keeps for morning is
   not sent at night.

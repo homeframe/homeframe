@@ -25,6 +25,7 @@ struct NotifyAsk: View {
                         .buttonStyle(PrimaryButtonStyle())
                     Button(PersonalL10n.notifyLater) { Task { await runtime.answerNotify(allow: false) } }
                         .buttonStyle(QuietButtonStyle())
+                        .accessibilityIdentifier("notify-later")
                 }
                 .frame(maxWidth: 620, alignment: .leading)
                 .padding(Theme.margin)

@@ -39,7 +39,7 @@
     <string name="widget_description">Dein nächster Termin heute, aus deinen eigenen Kalendern in Homeframe.</string>
     <string name="widget_setup">Homeframe zum Einrichten öffnen</string>
     <string name="widget_nothing">Heute nichts mehr</string>
-    <string name="widget_next">Weiter</string>
+    <string name="widget_next">Als Nächstes</string>
     <string name="tile_label">Gute Nacht</string>
     <string name="shortcut_settings">Einstellungen</string>
     <string name="personal_channel_description">Eine Nachricht an dich in Homeframe, wenn sie auf dieses Handy kommt.</string>

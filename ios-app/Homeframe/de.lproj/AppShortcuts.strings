@@ -1,0 +1,9 @@
+/* What can be said to Siri in German (Personal/FavoriteShortcuts.swift): the English phrase, then ours.
+   Machine-drafted, not read by a native speaker yet (docs/TRANSLATING.md). */
+"Run ${favorite} in ${applicationName}" = "Starte ${favorite} in ${applicationName}";
+"Use ${favorite} in ${applicationName}" = "Benutze ${favorite} in ${applicationName}";
+"Use a ${applicationName} favorite" = "Benutze einen Favoriten in ${applicationName}";
+"Turn on ${favorite} in ${applicationName}" = "Schalte ${favorite} in ${applicationName} ein";
+"Turn on a ${applicationName} favorite" = "Schalte einen Favoriten in ${applicationName} ein";
+"Turn off ${favorite} in ${applicationName}" = "Schalte ${favorite} in ${applicationName} aus";
+"Turn off a ${applicationName} favorite" = "Schalte einen Favoriten in ${applicationName} aus";

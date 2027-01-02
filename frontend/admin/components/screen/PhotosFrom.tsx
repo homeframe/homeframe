@@ -15,7 +15,7 @@ import { useEffect, useState } from 'react';
 
 import { api, type PanelInfo, type RoomInfo } from '../../api';
 import { t } from '../../../src/core/i18n.js';
-import { Select } from '../ui/ad';
+import { Field, Select } from '../ui/ad';
 import { intervalWords, withCurrent } from './frameChoices';
 
 /** What the choice says once saved. */
@@ -91,6 +91,34 @@ const OFFSETS = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 45, 60, 120
 
 const offsetWords = (seconds: number) => (seconds ? intervalWords(seconds) : t('admin.photosFrom.offset.none'));
 
+/** The choices, with the one set by hand elsewhere among them. */
+function offsetOptions(value: number) {
+  return withCurrent(OFFSETS.map((seconds): [number, string] => [seconds, offsetWords(seconds)]), value, offsetWords)
+    .map(([seconds, label]) => <option key={seconds} value={seconds}>{label}</option>);
+}
+
+/** The same choice for a TV's photo screensaver, in its editor (saved with the rest of it). */
+export function TvPhotoOffset({ value, roomId, onChange }: { value: number | undefined; roomId: string; onChange: (next: number) => void }) {
+  const [room, setRoom] = useState<RoomInfo | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    api.listRooms()
+      .then(({ rooms }) => live && setRoom(rooms.find((candidate) => candidate.id === roomId && candidate.spread_photos)))
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, [roomId]);
+  return (
+    <Field
+      label={t('admin.photosFrom.offset.label')}
+      hint={room ? t('admin.photosFrom.offset.spread', { name: room.name }) : t('admin.photosFrom.offset.tvHint')}
+    >
+      <Select value={String(value ?? 0)} onChange={(event) => onChange(Number(event.target.value))}>
+        {offsetOptions(value ?? 0)}
+      </Select>
+    </Field>
+  );
+}
+
 export function PhotoOffsetRow({ panel, rooms, onSave }: {
   panel: PanelInfo;
   rooms: RoomInfo[];
@@ -114,8 +142,7 @@ export function PhotoOffsetRow({ panel, rooms, onSave }: {
             { photo_offset_seconds: value },
           )}
         >
-          {withCurrent(OFFSETS.map((seconds): [number, string] => [seconds, offsetWords(seconds)]), value, offsetWords)
-            .map(([seconds, label]) => <option key={seconds} value={seconds}>{label}</option>)}
+          {offsetOptions(value)}
         </Select>
         <p className="hda-frow__from">
           {room ? t('admin.photosFrom.offset.spread', { name: room.name }) : t('admin.photosFrom.offset.hint')}

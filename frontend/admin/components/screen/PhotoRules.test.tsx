@@ -42,7 +42,7 @@ import adminWords from '../../../src/i18n/en/admin';
 import { NO_RULES } from '../../api';
 import { RoomPhotosEditor } from '../RoomPhotos';
 import { FrameSection } from './FrameSettings';
-import { PhotoOffsetRow, PhotosFromRow } from './PhotosFrom';
+import { PhotoOffsetRow, PhotosFromRow, TvPhotoOffset } from './PhotosFrom';
 import { ShowPhotoNow } from './ShowPhotoNow';
 
 registerCatalog('en', adminWords);
@@ -142,10 +142,24 @@ describe('how much later a screen changes its photos (#412)', () => {
     const turns = { ...KITCHEN, id: 'hall', name: 'Hallway', spread_photos: true };
     const { rerender } = render(<PhotoOffsetRow panel={{ ...HALL, photo_offset_seconds: 7 }} rooms={[turns]} onSave={vi.fn()} />);
     expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('7');
-    expect(screen.getByText(/the Frames in Hallway take turns/)).toBeTruthy();
+    expect(screen.getByText(/the screens in Hallway take turns/)).toBeTruthy();
     // A wall that only rests on its photos is not one of the Frames.
     rerender(<PhotoOffsetRow panel={{ ...HALL, frame: null }} rooms={[turns]} onSave={vi.fn()} />);
     expect(screen.queryByText(/take turns/)).toBeNull();
+  });
+
+  it('is the same choice for a TV, in its own editor', async () => {
+    mocks.listRooms.mockResolvedValue({ rooms: [KITCHEN] });
+    const onChange = vi.fn();
+    const { unmount } = render(<TvPhotoOffset value={undefined} roomId="kitchen" onChange={onChange} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Change its photos later by' }), { target: { value: '15' } });
+    expect(onChange).toHaveBeenCalledWith(15);
+    expect(screen.getByText(/^After its screensaver starts/)).toBeTruthy();
+    unmount();
+    mocks.listRooms.mockResolvedValue({ rooms: [{ ...KITCHEN, spread_photos: true }] });
+    render(<TvPhotoOffset value={7} roomId="kitchen" onChange={onChange} />);
+    expect(await screen.findByText(/the screens in Kitchen take turns/)).toBeTruthy();
+    expect((screen.getByRole('combobox') as HTMLSelectElement).value).toBe('7');
   });
 });
 

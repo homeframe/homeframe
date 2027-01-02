@@ -158,12 +158,23 @@ final class GameWordsTests: XCTestCase {
         keys += ["count", "level", "seconds", "rounds"].map { "games.setup.\($0)" }
         keys += ["no_players", "no_questions", "members_only", "not_here", "unknown_game", "bad_options", "failed",
                  "too_few", "no_photos", "no_places"].map { "games.error.\($0)" }
-        let arabic = Bundle.main.path(forResource: "ar", ofType: "lproj").flatMap(Bundle.init(path:))
-        XCTAssertNotNil(arabic)
-        for key in keys {
-            XCTAssertTrue(GameWords.has(key), key)
-            if let arabic { XCTAssertTrue(GameWords.has(key, bundle: arabic), "ar: " + key) }
+        for key in keys { XCTAssertTrue(GameWords.has(key), key) }
+        for language in ["ar", "de", "sv"] {
+            let words = Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:))
+            XCTAssertNotNil(words, language)
+            if let words { for key in keys { XCTAssertTrue(GameWords.has(key, bundle: words), language + ": " + key) } }
         }
+    }
+
+    func testGermanAndSwedishCounts() throws {
+        let german = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let de = Locale(identifier: "de_DE")
+        XCTAssertEqual(GameWords.plural("games.points", 1, bundle: german, locale: de), "1 Punkt")
+        XCTAssertEqual(GameWords.plural("games.points", 2, bundle: german, locale: de), "2 Punkte")
+        let swedish = try XCTUnwrap(Bundle.main.path(forResource: "sv", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let sv = Locale(identifier: "sv_SE")
+        XCTAssertEqual(GameWords.plural("games.points", 1, bundle: swedish, locale: sv), "1 poäng")
+        XCTAssertEqual(GameWords.plural("games.points", 2, bundle: swedish, locale: sv), "2 poäng")
     }
 
     func testArabicCountsTakeArabicPlurals() throws {

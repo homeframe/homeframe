@@ -53,6 +53,8 @@ struct NextEventView: View {
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundColor(WidgetTheme.accent)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 Text(title)
                     .font(.headline)
                     .foregroundColor(event == nil ? WidgetTheme.dim : WidgetTheme.ink)

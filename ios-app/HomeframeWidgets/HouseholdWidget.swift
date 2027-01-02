@@ -67,7 +67,7 @@ struct HouseholdView: View {
                     }
                 }
                 Spacer(minLength: 0)
-                Text(nextLine).font(.subheadline).foregroundColor(WidgetTheme.dim).lineLimit(1)
+                Text(nextLine).font(.subheadline).foregroundColor(WidgetTheme.dim).lineLimit(2)
             }
         } else {
             SetupFace()

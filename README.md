@@ -197,7 +197,7 @@ One Docker container or one add-on. Screens already running a kiosk app are adop
 The guide checks every step, your usual Google TV home screen stays installed, and **Restore Google home** undoes it in one click. The app comes from your own server, signed with the project's release key.
 
 **Is it in my language?**
-US and British English, Arabic and German (machine-drafted), and on the screens Chinese and Japanese too (machine-translated). Every word lives in a catalog, so a new language needs no code: see [docs/TRANSLATING.md](docs/TRANSLATING.md) and [#25](https://github.com/homeframe/homeframe/issues/25).
+US and British English, Arabic, and German and Swedish (machine-drafted), and on the screens Chinese and Japanese too (machine-translated). Every word lives in a catalog, so a new language needs no code: see [docs/TRANSLATING.md](docs/TRANSLATING.md) and [#25](https://github.com/homeframe/homeframe/issues/25).
 
 ## Documentation
 

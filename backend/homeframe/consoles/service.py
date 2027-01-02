@@ -72,7 +72,6 @@ TICK_SECONDS = 15.0
 GRACE_SECONDS = 60.0
 #: Who calls Home Assistant, as the audit and the permissions see it.
 CALLER = "console_time"
-SENDER = "Console time"
 ALERT_PREFIX = "console-time-"
 
 
@@ -439,10 +438,11 @@ class ConsoleTime:
         except Exception:  # noqa: BLE001 - no appearance (a bare app): US English
             return "en-US"
 
-    def _words(self, console: Console, player: str, what: str, minutes: int) -> tuple[str, str]:
+    def _words(self, console: Console, player: str, what: str, minutes: int,
+               tag: str | None = None) -> tuple[str, str]:
         from homeframe.eink.words import digits, phrase
 
-        tag = self._tag()
+        tag = tag or self._tag()
         values = {"person": self._names().get(player, player), "console": console.name,
                   "minutes": digits(str(minutes), tag)}
         if what == "warn":
@@ -473,11 +473,13 @@ class ConsoleTime:
             except Exception:  # noqa: BLE001 - the phone may still hear it
                 log.exception("console_time_alert_failed", console=console.id)
         if phone:
-            self._phone(player, f"{title}. {message}")
+            self._phone(console, player, what, minutes)
 
-    def _phone(self, player: str, text: str) -> None:
+    def _phone(self, console: Console, player: str, what: str, minutes: int) -> None:
+        """The same on the kid's phone, in the language their account chose."""
         from homeframe.chores.household import household
         from homeframe.core.errors import ServiceError
+        from homeframe.messages import words
         from homeframe.messages.service import messages_of
 
         member = next((m for m in household(self._ctx) if m.id == player), None)
@@ -487,8 +489,10 @@ class ConsoleTime:
             service = messages_of(self._ctx)
             if not service.has_phone(member.entity_id):
                 return
-            service.send(text=text, person=member.entity_id, deliver="phone", hours=1,
-                         sender=SENDER)
+            tag = words.person_tag(self._ctx, member.entity_id)
+            title, message = self._words(console, player, what, minutes, tag)
+            service.send(text=f"{title}. {message}", person=member.entity_id, deliver="phone",
+                         hours=1, sender=words.say(tag, "console_time"))
         except ServiceError as exc:
             log.warning("console_time_phone_failed", person=player, error=exc.detail)
         except Exception:  # noqa: BLE001 - the walls still have it

@@ -196,8 +196,8 @@ on its own service or on a server of yours; Homeframe can be that server
   been written yet ([Custom tiles](CUSTOM-TILES.md)).
 - **The iPhone, iPad and Apple TV apps are in a closed TestFlight beta**, not
   in the App Store yet; an iPhone or iPad works in the browser meanwhile.
-- **Few reviewed languages.** English (US and British) and Arabic. German is
-  machine-drafted throughout; Japanese and Chinese are machine-translated on
+- **Few reviewed languages.** English (US and British) and Arabic. German and
+  Swedish are machine-drafted throughout; Japanese and Chinese are machine-translated on
   the screens only. Native speakers are welcome ([Translating](TRANSLATING.md)).
 - **Apple TV** can't show the doorbell over another app (tvOS does not allow
   it: [Apple TV](APPLE-TV.md)). **Amazon Fire TV and Fire tablets** on

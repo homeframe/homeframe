@@ -239,6 +239,10 @@ final class HomeLogicTests: XCTestCase {
         XCTAssertEqual(HomeLogic.controlState(held["lock.front"]), "Locked")
         XCTAssertEqual(HomeLogic.controlState(held["scene.movie"]), "")
         XCTAssertEqual(HomeLogic.controlState(nil), "")
+        for (state, words) in ["open": "Open", "closed": "Closed", "opening": "Opening", "closing": "Closing",
+                               "stopped": "Stopped"] {
+            XCTAssertEqual(HomeLogic.controlState(states(entity("cover.blinds", state))["cover.blinds"]), words)
+        }
     }
 
     func testTheLightsTileStandsForTheLightsButton() {

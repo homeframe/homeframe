@@ -225,13 +225,6 @@ def door_note(picture: RingPicture | None, replies: list[str], say: Say | None,
     return DoorNote(picture=picture, replies=offered, say=say, until=now + REPLY_SECONDS)
 
 
-#: What the phone says when a pressed reply was not said at the door.
-NOT_SAID = {
-    "over": "That ring is over. Nothing was said at the door.",
-    "too_soon": "Another reply was just said at the door. Try again in a moment.",
-    "not_allowed": "You can't reply at the door. Nothing was said there.",
-}
-NOT_SAID_ELSE = "The speaker at the door didn't take it. Nothing was said there."
 #: Those after which the buttons may be tried again.
 MAY_TRY_AGAIN = frozenset({"too_soon", "failed", "speaker_failed"})
 

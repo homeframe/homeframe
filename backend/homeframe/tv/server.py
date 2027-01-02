@@ -242,6 +242,12 @@ def bind(ctx: Any) -> None:
     if getattr(ctx, "local", None) is not None:
         ctx.local.on_tick(ctx.tv_weather.tick)
 
+    # A TV among photo screens that take turns (#412): its config again when its turn changes.
+    from homeframe.tv.photo_turns import PhotoTurns
+
+    if getattr(ctx, "local", None) is not None:
+        ctx.local.on_tick(PhotoTurns(ctx).tick)
+
     async def before_command(tv_id: str, message: dict[str, Any]) -> None:
         if message.get("action") == "show_morning":
             await tvs.push_config(tv_id)

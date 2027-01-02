@@ -11,10 +11,22 @@
             "value" : "الكاميرات، كما شوهدت آخر مرة"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kameras, zuletzt gesehen"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cameras, as last seen"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Kameror, som de såg ut senast"
           }
         }
       }
@@ -29,10 +41,22 @@
             "value" : "التالي في المنزل"
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Als Nächstes zu Hause"
+          }
+        },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Up next at home"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Härnäst hemma"
           }
         }
       }

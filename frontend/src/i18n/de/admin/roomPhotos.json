@@ -22,7 +22,7 @@
   "admin.roomPhotos.summary.own": "{count, plural, one {# Album} other {# Alben}}",
   "admin.roomPhotos.spread.label": "Bilderrahmen nebeneinander",
   "admin.roomPhotos.spread.check": "Bilder auf die Bilderrahmen des Raums verteilen",
-  "admin.roomPhotos.spread.hint": "Für zwei oder mehr Bilderrahmen: Sie wechseln nacheinander in gleichem Abstand, und jeder zeigt andere Fotos.",
+  "admin.roomPhotos.spread.hint": "Für zwei oder mehr Bilderrahmen: Sie wechseln nacheinander in gleichem Abstand, und jeder zeigt andere Fotos. Android-TVs im Raum, die im Ruhezustand Fotos zeigen, wechseln sich mit ihnen ab.",
   "admin.roomPhotos.spread.on": "Gespeichert. Die Bilderrahmen in {name} wechseln sich jetzt ab.",
   "admin.roomPhotos.spread.off": "Gespeichert. Jeder Bilderrahmen in {name} wechselt wieder für sich."
 }

@@ -144,7 +144,9 @@ you set them, keep a wall of them from changing all at once:
   than two photos for each Frame there is nothing to deal, and they share
   them all. So does a Frame whose own rules leave it fewer than two of its
   photos. A Frame added to the room, or a changed album, is counted in within
-  fifteen minutes; until then two Frames can show the same photo.
+  fifteen minutes; until then two Frames can show the same photo. An Android TV
+  in the room that rests on photos takes its turn with the Frames, and gets its
+  own share of the photos; while somebody watches it, its turn passes unseen.
 - **Change its photos later by** (on each screen's page, under **Photos**)
   sets one screen by hand, and also works for a wall or tablet resting on its
   photos. After the screen loads, or comes to rest on a full-screen photo
@@ -157,7 +159,11 @@ you set them, keep a wall of them from changing all at once:
 After **Next photo** or a video clip, the photo that comes up stays for between
 half and one and a half times the pace, and the Frame is back in step.
 
-TVs keep their own timing: neither setting reaches them yet.
+On an Android TV both work in its photo screensaver. **Change its photos later
+by** is on the TV's page, under **Screensaver**, and counts from the moment the
+screensaver starts. This needs a TV app after 0.16.6: an older one shows its own
+share of a room's photos, but keeps its own timing. The Apple TV app has no
+photo screensaver, so neither setting applies to it.
 
 ### Edits made in Immich
 

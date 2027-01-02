@@ -204,6 +204,8 @@ GENERIC_STEMS = {"index", "__init__", "main", "utils", "types", "config", "readm
 TOOL_SUITES = ("tvcrawl", "uiqa", "licences", "demo", "gallery", "ci")
 #: The community gallery's entries (gallery/<id>/): checked by this backend test.
 GALLERY_TEST = "backend/tests/unit/test_gallery.py"
+#: The Apple apps' words (ios-app/): every language, the same placeholders. Xcode builds the rest, on a Mac.
+APPLE_STRINGS_TEST = "backend/tests/unit/test_apple_strings.py"
 
 # What the apps' demo house is built from (tv-app/scripts/demo-assets.sh): a change
 # rebuilds the module that bundles it, besides whatever else the path is.
@@ -358,7 +360,7 @@ UNTESTED = [
     ("scripts/*", "repo scripts: no tests of their own (a top-level .sh: the shellcheck step)"),
     ("tv-app/scripts/*", "build scripts: no tests of their own (a top-level .sh: the shellcheck step)"),
     ("frontend/e2e/*", "Playwright specs (not run by ci.sh; lint only)"),
-    ("ios-app/*", "the iPhone and iPad app: built and tested with Xcode on a Mac (ios-app/README.md), not by ci.sh"),
+    ("ios-app/*", "the iPhone and iPad app: built and tested with Xcode on a Mac (ios-app/README.md), not by ci.sh (but for its words)"),
     ("tv-apk/*", "build output"),
     ("tablet-apk/*", "build output"),
     (".github/*", "hosted CI config"),
@@ -1076,6 +1078,10 @@ def build(changed: list[str], root: Path, full: bool, fast: bool = False) -> Pla
             plan.add_test(GALLERY_TEST, "backend", "a gallery entry: every entry passes its check")
             plan.tools.add("gallery")
             continue
+
+        # ---- the Apple apps' words (Swift, catalogs, the project's languages); the apps themselves are in UNTESTED
+        if path.startswith("ios-app/") and not path.endswith(".md"):
+            plan.add_test(APPLE_STRINGS_TEST, "backend", "the Apple apps: every word in every language")
 
         # ---- repo tools with unit tests
         parts = path.split("/")

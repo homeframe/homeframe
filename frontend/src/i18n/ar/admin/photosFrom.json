@@ -10,7 +10,8 @@
   "admin.photosFrom.offset.label": "تأخير تبديل الصور بمقدار",
   "admin.photosFrom.offset.none": "بلا تأخير",
   "admin.photosFrom.offset.hint": "بعد تحميل الشاشة ينتظر أول تبديل للصورة هذه المدة الإضافية، ثم تتابع الشاشة بوتيرتها المعتادة. اختر أوقاتًا مختلفة للشاشات المتجاورة كي لا تتبدل كلها معًا.",
-  "admin.photosFrom.offset.spread": "غير مستخدم الآن: شاشات Frame في {name} تتناوب (الغرف ← الصور في هذه الغرفة).",
+  "admin.photosFrom.offset.tvHint": "بعد بدء شاشة التوقف ينتظر أول تبديل للصورة هذه المدة الإضافية، ثم تتابع بوتيرتها المعتادة. اختر أوقاتًا مختلفة للشاشات المتجاورة كي لا تتبدل كلها معًا.",
+  "admin.photosFrom.offset.spread": "غير مستخدم الآن: الشاشات في {name} تتناوب (الغرف ← الصور في هذه الغرفة).",
   "admin.photosFrom.offset.saved": "{name}: تتبدل الصور الآن متأخرة بمقدار {time}.",
   "admin.photosFrom.offset.cleared": "{name}: تتبدل الصور الآن بلا تأخير."
 }

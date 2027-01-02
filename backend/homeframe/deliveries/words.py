@@ -121,6 +121,14 @@ WORDS: dict[str, dict[str, str]] = {
         "joined": "{first} · {second}",
         "list": "{rest}、{last}",
         "porch": "玄関に荷物があります",
+        "alert_delivered_one": "荷物が配達されました",
+        "alert_delivered_other": "荷物が{count}個配達されました",
+        "alert_still": "荷物がまだ玄関にあります",
+        "reason_dusk": "暗くなってきました。中に入れましょう。",
+        "reason_rain": "雨が降っています。中に入れましょう。",
+        "reason_while_one": "1時間前から置かれています。",
+        "reason_while_other": "{hours}時間前から置かれています。",
+        "sender": "荷物",
     },
     "zh": {
         "today_one": "今天有 1 个包裹",
@@ -131,6 +139,14 @@ WORDS: dict[str, dict[str, str]] = {
         "joined": "{first} · {second}",
         "list": "{rest}、{last}",
         "porch": "有包裹在门口",
+        "alert_delivered_one": "包裹已送达",
+        "alert_delivered_other": "{count} 个包裹已送达",
+        "alert_still": "包裹还在门口",
+        "reason_dusk": "天快黑了。该拿进来了。",
+        "reason_rain": "下雨了。该拿进来了。",
+        "reason_while_one": "已经放了一个小时。",
+        "reason_while_other": "已经放了 {hours} 个小时。",
+        "sender": "包裹",
     },
     "zh-Hant": {
         "today_one": "今天有 1 個包裹",
@@ -141,6 +157,14 @@ WORDS: dict[str, dict[str, str]] = {
         "joined": "{first} · {second}",
         "list": "{rest}、{last}",
         "porch": "門口有包裹",
+        "alert_delivered_one": "包裹已送達",
+        "alert_delivered_other": "{count} 個包裹已送達",
+        "alert_still": "包裹還在門口",
+        "reason_dusk": "天快黑了。該拿進來了。",
+        "reason_rain": "下雨了。該拿進來了。",
+        "reason_while_one": "已經放了一個小時。",
+        "reason_while_other": "已經放了 {hours} 個小時。",
+        "sender": "包裹",
     },
 }
 
@@ -222,4 +246,7 @@ def glyphs(tag: str | None) -> str:
     """Every character the packages line may need in the tag's language, for an
     ESP32 screen's font in a Chinese or Japanese house (esp/text.py)."""
     table = WORDS.get(language(tag), WORDS["en"])
-    return "".join(sorted({ch for text in table.values() for ch in text if ord(ch) > 0x7F}))
+    # An alert's and a phone's words are never on such a screen.
+    shown = (text for key, text in table.items()
+             if not key.startswith(("alert_", "reason_", "brief_", "sender")))
+    return "".join(sorted({ch for text in shown for ch in text if ord(ch) > 0x7F}))

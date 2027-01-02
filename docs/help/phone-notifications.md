@@ -16,6 +16,10 @@ Then in Homeframe pick that phone wherever a feature offers one: an alert rule's
 
 Homeframe lists the `notify.mobile_app_*` actions Home Assistant has.
 
+## In which language
+
+A camera rule's message is in the language of the person whose phone it is (their own under **Account → Your language**, when you set that phone for them under **People**), else the house's. An alert rule's words are yours and are sent as you wrote them.
+
 ## Common problems
 
 - **Nothing arrives**: test from Home Assistant first (Developer tools → Actions → `notify.mobile_app_…`). If that fails, check the app's notification permission.

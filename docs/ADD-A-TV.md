@@ -150,6 +150,10 @@ child's drawing is always shown alone and whole. Where photos have captions
 clock at the bottom of the screen stands above them. This needs a TV app after
 0.16.6; 0.16.6 and older show one photo at a time, cropped to fill the screen.
 
+Beside other photo screens a TV need not change with them: **Change its photos
+later by** on its page, or the room's **Spread pictures across the room's
+Frames** ([Several Frames side by side](help/frames.md#several-frames-side-by-side)).
+
 ## The calendar and lists pages
 
 Two pages of their own (#241), opened by the `show_calendar` and `show_lists`

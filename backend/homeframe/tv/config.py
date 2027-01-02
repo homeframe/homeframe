@@ -140,6 +140,9 @@ BASE: dict[str, Any] = {
     # Its screensaver (#312): "" as its screensaver profile says (photos, or the
     # profile's clock face), "photos", or a clock face of its own (CLOCK_FACES).
     "clock_face": "",
+    # "Change its photos later by" (#412): how much longer than the usual pace the
+    # first photo change of its screensaver waits, in seconds.
+    "photo_offset_seconds": 0,
     # Not "home_rows": the order of the home screen's rows (#310) is the house's
     # (models/appearance.py `tv_home_rows`) until a TV sets its own, top first
     # (`home_rows_for`); a row it leaves out keeps its place after them.
@@ -258,6 +261,8 @@ def copied_config(source: dict[str, Any], facts: dict[str, Any] | None = None) -
     # Not the other TV's own row order (#315): the new one follows the house's
     # (`home_rows_for`) until it picks one.
     cfg.pop("home_rows", None)
+    # Nor its photos' start (#412): it is what keeps two screens apart.
+    cfg["photo_offset_seconds"] = 0
     return cfg
 
 
@@ -289,6 +294,8 @@ def merge(cfg: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     for key in WEATHER_SWITCHES:
         if key in patch and not isinstance(patch[key], bool):
             raise Invalid(f"{key} must be true or false")
+    if "photo_offset_seconds" in patch:
+        out["photo_offset_seconds"] = clean_photo_offset(patch["photo_offset_seconds"])
     if "room_controls" in patch:
         out["room_controls"] = clean_room_controls(patch["room_controls"])
     if "other_input" in patch:
@@ -315,6 +322,16 @@ def merge(cfg: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
         except (TypeError, ValueError) as exc:
             raise Invalid(str(exc)) from exc
     return out
+
+
+def clean_photo_offset(value: Any) -> int:
+    """Seconds its first photo change waits (#412), as a screen's own
+    (`Panel.photo_offset_seconds`); None is none."""
+    if value is None:
+        return 0
+    if not isinstance(value, int) or isinstance(value, bool) or not 0 <= value <= 3600:
+        raise Invalid("photo_offset_seconds must be a whole number of seconds from 0 to 3600")
+    return value
 
 
 #: A remote key Android names (KEYCODE_BOOKMARK, KEYCODE_PROG_RED, KEYCODE_F1, ...).

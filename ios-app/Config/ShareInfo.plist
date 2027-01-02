@@ -36,9 +36,12 @@
 	<dict>
 		<key>NSExtensionAttributes</key>
 		<dict>
-			<!-- A link (Safari, the YouTube apps), words with one in them, or a photo. -->
+			<!-- A link, words, a photo, or a file: a PDF, and any other is told in the
+			     sheet what the household inbox takes. -->
 			<key>NSExtensionActivationRule</key>
 			<dict>
+				<key>NSExtensionActivationSupportsFileWithMaxCount</key>
+				<integer>1</integer>
 				<key>NSExtensionActivationSupportsImageWithMaxCount</key>
 				<integer>1</integer>
 				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>

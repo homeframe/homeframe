@@ -119,6 +119,7 @@ struct SetupView: View {
         }
         Button(L10n.setupChangeUse, action: changeUse)
             .font(.footnote.weight(.semibold))
+            .multilineTextAlignment(.leading)
             .foregroundStyle(Theme.dim)
             .frame(minHeight: 44)
     }

@@ -1,0 +1,36 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Why tvOS asks to let the app find devices on the local network.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "يعثر Homeframe على خادم Homeframe الخاص بك في شبكة بيتك ويتواصل معه."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Homeframe findet deinen Homeframe-Server in deinem Heimnetzwerk und spricht mit ihm."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Homeframe finds and talks to your Homeframe server on your home network."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Homeframe hittar och pratar med din Homeframe-server på ditt hemnätverk."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

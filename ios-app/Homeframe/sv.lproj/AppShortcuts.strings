@@ -1,0 +1,9 @@
+/* What can be said to Siri in Swedish (Personal/FavoriteShortcuts.swift): the English phrase, then ours.
+   Machine-drafted, not read by a native speaker yet (docs/TRANSLATING.md). */
+"Run ${favorite} in ${applicationName}" = "Kör ${favorite} i ${applicationName}";
+"Use ${favorite} in ${applicationName}" = "Använd ${favorite} i ${applicationName}";
+"Use a ${applicationName} favorite" = "Använd en favorit i ${applicationName}";
+"Turn on ${favorite} in ${applicationName}" = "Slå på ${favorite} i ${applicationName}";
+"Turn on a ${applicationName} favorite" = "Slå på en favorit i ${applicationName}";
+"Turn off ${favorite} in ${applicationName}" = "Stäng av ${favorite} i ${applicationName}";
+"Turn off a ${applicationName} favorite" = "Stäng av en favorit i ${applicationName}";
