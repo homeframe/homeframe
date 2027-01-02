@@ -184,6 +184,10 @@ def _record_configured(ctx: Any, record: str) -> Answer:
         from homeframe.pictures import synology
 
         return synology.is_configured()
+    if record == "art_tvs":
+        from homeframe.art_tv.model import store_of
+
+        return bool(store_of(ctx).tvs())
     if record == "tunarr":
         from homeframe.tunarr.service import tunarr_of
 

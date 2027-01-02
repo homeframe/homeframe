@@ -1,7 +1,7 @@
 {
   "admin.starter.title.room": "Starter-Board von {room}",
   "admin.starter.title.house": "Das Haus-Board",
-  "admin.starter.lead.room": "Erstellt aus dem, was Home Assistant in {room} hat. Du kannst alles später unter Räume → Kacheln & Szenen ändern.",
+  "admin.starter.lead.room": "Fertig gemacht für {room}. Du kannst alles später unter Räume → Kacheln & Szenen ändern.",
   "admin.starter.lead.house": "Für einen Bildschirm, der in keinem Raum ist: das ganze Haus auf einen Blick.",
   "admin.starter.loading": "Das Board wird aus Home Assistant ermittelt…",
   "admin.starter.unreachable": "Home Assistant antwortet nicht, daher lässt sich das Board noch nicht ermitteln. Prüfe die Verbindung unter Einstellungen und versuche es dann erneut.",
@@ -18,7 +18,6 @@
   "admin.starter.for_room": "Für diesen Raum",
   "admin.starter.note.timers": "Timer stehen zuerst: Starte einen mit einem Tipp.",
   "admin.starter.note.recipes": "Rezepte aus Mealie sind im Menü.",
-  "admin.starter.note.recipes_off": "Rezepte erscheinen im Menü, sobald Mealie verbunden ist.",
   "admin.starter.note.calendar_full": "Die nächsten Stunden und die heutigen Termine auf einen Blick.",
   "admin.starter.note.bedside": "Eine Nachttischuhr mit dem nächsten Wecker darunter.",
   "admin.starter.note.night": "Dimmt nachts auf ein tiefes Rot.",

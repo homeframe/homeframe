@@ -5,6 +5,7 @@
   "admin.featureWhere.alerts": "Automationen → Warnungen (eingebaute Regeln sind von Anfang an an)",
   "admin.featureWhere.photos": "Design → Bildschirmschoner; Design → Bilder",
   "admin.featureWhere.synology_albums": "Einstellungen → Verbindungen → Synology Photos; dann Design → Bilder → Ein Album aus einem Link",
+  "admin.featureWhere.frame_tv_art": "Design → Bilder → Samsung-Frame-Fernseher",
   "admin.featureWhere.send_photo": "Personen → Konten (jede Person kann von ihrem Handy senden)",
   "admin.featureWhere.notes": "Haushalt → Nachrichten → Notizen",
   "admin.featureWhere.night_mode": "Design → Nacht; „Nacht und Ruhe“ jedes Bildschirms",
@@ -97,5 +98,6 @@
   "admin.featureWhere.twitch_live": "Bildschirme → der TV → Startbildschirm → Extras → Twitch: Jetzt live (die Kanäle: die Twitch-Integration von Home Assistant)",
   "admin.featureWhere.game_mode": "Funktionen → Spielmodus und „Spielt gerade“; Bildschirme → der Fernseher → Tasten → Spielmodus",
   "admin.featureWhere.party_games": "Funktionen → Spiele, dann Haushalt → Aufgaben → Spiele für das, was ein Quiz auszahlt",
+  "admin.featureWhere.game_packages": "Funktionen → Spiele von anderen, dann Haushalt → Aufgaben → Spiele von anderen",
   "admin.featureWhere.guest_staying": "Automationen → Fertig eingebaut → Ein Gast übernachtet"
 }

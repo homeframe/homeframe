@@ -3,5 +3,20 @@
   "admin.signIn.ingress.line": "Home Assistant signs you in here. Reload this page to carry on.",
   "admin.signIn.ingress.reload": "Reload this page",
   "admin.signIn.code.label": "Setup code",
-  "admin.signIn.code.hint": "It's in the server's log. Run docker logs homeframe on the machine Homeframe runs on."
+  "admin.signIn.code.hint": "It's in the server's log. Run docker logs homeframe on the machine Homeframe runs on.",
+  "admin.signIn.first.title": "Welcome",
+  "admin.signIn.first.intro": "Nobody has an account here yet. Make the first one: it can change everything, so give it a password you keep somewhere safe. Setup comes next.",
+  "admin.signIn.first.username": "Username",
+  "admin.signIn.first.usernameHint": "Letters, digits, _ and -.",
+  "admin.signIn.first.usernameBad": "Start with a letter or digit; then letters, digits, _ or -.",
+  "admin.signIn.first.name": "Your name",
+  "admin.signIn.first.nameHint": "How Homeframe greets you. Optional.",
+  "admin.signIn.first.password": "Password",
+  "admin.signIn.first.passwordHint": "At least {count} characters.",
+  "admin.signIn.first.passwordMore": "{count} more to go",
+  "admin.signIn.first.again": "Password again",
+  "admin.signIn.first.mismatch": "These do not match.",
+  "admin.signIn.first.create": "Create account",
+  "admin.signIn.first.creating": "Creating…",
+  "admin.signIn.first.failed": "Could not create it"
 }

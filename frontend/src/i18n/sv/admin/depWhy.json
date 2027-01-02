@@ -75,5 +75,6 @@
   "admin.depWhy.jellyfin": "Jellyfin-raderna på TV-apparaterna (Nytt, Fortsätt titta, Nästa, Favoriter), säsongsraderna (”Till Halloween”), Jellyfin i TV:ns sökning och ”Titta på TV” från en surfplatta.",
   "admin.depWhy.emby": "Emby-raderna på TV-apparaterna (Nytt, Fortsätt titta, Nästa, Favoriter), säsongsraderna (”Till Halloween”), Emby i TV:ns sökning och ”Titta på TV” från en surfplatta.",
   "admin.depWhy.ha_jellyfin": "Mediecentralrutans bibliotek, som bläddras via Home Assistant.",
-  "admin.depWhy.ha_twitch": "En rad Live nu på TV-apparaterna med de kanaler du följer som sänder, som öppnas i Twitch-appen."
+  "admin.depWhy.ha_twitch": "En rad Live nu på TV-apparaterna med de kanaler du följer som sänder, som öppnas i Twitch-appen.",
+  "admin.depWhy.samsung_frame_tv": "Dina egna foton på den i stället för färdig konst, utan appen SmartThings."
 }

@@ -49,6 +49,7 @@
   "admin.depWhat.hdhomerun": "موالف تلفاز شبكي من SiliconDust يبث القنوات الأرضية المجانية من هوائي إلى أي جهاز في شبكة بيتك.",
   "admin.depWhat.immich": "مكتبة صور ذاتية الاستضافة، مثل Google Photos على خادمك الخاص.",
   "admin.depWhat.synology_photos": "تطبيق الصور على جهاز Synology NAS، مع مساحة شخصية لكل حساب ومساحة مشتركة للعائلة.",
+  "admin.depWhat.samsung_frame_tv": "تلفاز من Samsung يُعلّق كاللوحة ويعرض الفن عندما لا يشاهده أحد، في Art Mode.",
   "admin.depWhat.mealie": "مدير وصفات ومخطط وجبات ذاتي الاستضافة.",
   "admin.depWhat.kroger": "حسابك الخاص في Kroger (والمتاجر التي تديرها Kroger بأسماء أخرى)، عبر تطبيق مطوّر مجاني خاص بك من Kroger.",
   "admin.depWhat.watch_targets": "لتلفاز لا يعمل عليه تطبيق Homeframe: السلسلة التي تبدأ عنوانًا عليه، أي نشاط محور التحكم عن بُعد ثم التطبيق ثم مشغّل Plex، تُكتب مرة واحدة على كيانات Home Assistant لديك.",

@@ -75,5 +75,6 @@
   "admin.depName.jellyfin": "Jellyfin",
   "admin.depName.emby": "Emby",
   "admin.depName.ha_jellyfin": "Jellyfin eller Emby i Home Assistant",
-  "admin.depName.ha_twitch": "Twitch i Home Assistant"
+  "admin.depName.ha_twitch": "Twitch i Home Assistant",
+  "admin.depName.samsung_frame_tv": "Samsung Frame-tv"
 }

@@ -38,6 +38,7 @@ import { useAction } from './action';
 import { useServerOrigin } from '../lib/serverOrigin';
 import { StarterBoard } from './StarterBoard';
 import { LoopbackNote } from './screen/ServerAddress';
+import { sentence } from '../lib/sentence';
 import { t } from '../../src/core/i18n.js';
 
 type Mode = 'new' | 'existing';
@@ -95,7 +96,8 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
   handed?: Handed;
   /** The room a new screen goes in, chosen already (the guided setup's room step). */
   room?: string;
-  /** Its board is the next step (the guided setup): no starter board here. */
+  /** In the guided setup, which says the address to open and has its own steps
+   *  for the room and the board: neither is asked again here. */
   boardLater?: boolean;
 }) {
   const origin = useServerOrigin();
@@ -136,6 +138,9 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
     tvHub.listTvs().then(setTvs).catch(() => undefined);
     api.listUsers().then(({ users }) => setAccounts(users)).catch(() => undefined);
   }, []);
+
+  /** Picked from the guided setup's list: its code is known, so no field for one. */
+  const picked = Boolean(boardLater && handed && (waiting || find.busy));
 
   const tv = waiting?.kind === 'tv';
   // The Homeframe app can be someone's own (#90): their board, no room.
@@ -199,13 +204,13 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
   };
 
   const lookup = (typed = code) =>
-    find.run('Looking for the screen…', async () => {
+    find.run(t('admin.pair.code.finding'), async () => {
       setPaired(null);
       setAddressOk(false);
       const found = await api.pairLookup(typed);
       setWaiting(found);
       setUse(found.use === 'personal' ? 'personal' : 'room');
-      return `Found ${found.kind_label.toLowerCase()} at ${found.address}.`;
+      return ''; // what it is shows below
     });
 
   // Picked from the list: look it up now, as if typed.
@@ -233,7 +238,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
     : Boolean(name.trim()) && (!tv || Boolean(room)));
 
   const pair = () =>
-    claim.run('Pairing…', async () => {
+    claim.run(t('admin.pair.code.pairing'), async () => {
       const key = {
         ...(needsSetupKey ? { setup_key: setupPlain } : {}),
         ...(elsewhere ? { confirm_address: true } : {}),
@@ -261,60 +266,65 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
       reset();
       onPaired?.(result);
       return result.kind === 'tv'
-        ? `${result.name} is paired. The TV app picks up its settings now.`
+        ? t('admin.pair.code.pairedTv', { name: result.name })
         : personal
           ? t('admin.personal.paired', { name: result.name, owner: accounts.find((a) => a.id === owner)?.name ?? owner })
         : result.frame
           ? t('admin.pair.paired.frame', { name: result.name })
-          : `${result.name} is paired. The screen is opening its board now.`;
+          : t('admin.pair.code.pairedScreen', { name: result.name });
     });
 
   return (
     <Section
       id="code-add"
-      title={adopting ? `Adopt ${adopting.label || 'the screen'}` : 'Enter the code on the screen'}
+      title={adopting ? `Adopt ${adopting.label || 'the screen'}` : t(picked ? 'admin.found.waiting.setUp' : boardLater ? 'admin.pair.code.orType' : 'admin.pair.code.title')}
       hint={adopting
         ? 'The code proves you can see the screen, so nobody can adopt a screen they cannot see.'
-        : 'The quickest way for any screen with a browser: open one address on it, then type the code it shows here.'}
+        : picked ? undefined : t(boardLater ? 'admin.pair.code.orTypeHint' : 'admin.pair.code.hint')}
     >
       <div className="hda-stack min-w-0 max-w-(--measure)">
         {adopting ? (
           <p className="m-0">
             The screen at {adopting.address} shows a code like <strong>ACD-3FG</strong> on its screen. Type it here.
           </p>
-        ) : (
+        ) : boardLater ? null : (
           <p className="m-0">
-            On the new screen, open <code className="hda-id">{origin}/pair</code> in
-            its browser (or start the Homeframe tablet or TV app). It shows a code like <strong>ACD-3FG</strong>.
+            {sentence('admin.pair.code.open', {
+              address: <code className="hda-id">{origin}/pair</code>, code: <strong>ACD-3FG</strong>,
+            })}
           </p>
         )}
-        {adopting ? null : <LoopbackNote origin={origin} />}
-        <div className="hda-row">
-          <Field label="Code">
+        {/* The guided setup says the address, and this, above. */}
+        {adopting || boardLater ? null : <LoopbackNote origin={origin} />}
+        {picked ? null : <div className="hda-row">
+          <Field label={t('admin.pair.code.label')}>
             <Input
               mono
               value={code}
               placeholder="ACD-3FG"
               autoComplete="off"
               spellCheck={false}
-              aria-label="Code on the screen"
+              aria-label={t('admin.pair.code.aria')}
               onChange={(event) => { setCode(formatCode(event.target.value)); setWaiting(null); }}
               onKeyDown={(event) => { if (event.key === 'Enter' && code.length === 7) void lookup(); }}
             />
           </Field>
           <Button findable disabled={code.length !== 7 || find.busy} state={find.busy ? 'loading' : 'idle'} onClick={() => void lookup()}>
-            Find the screen
+            {t('admin.pair.code.find')}
           </Button>
-        </div>
+        </div>}
         <Status status={waiting ? null : find.status} />
         {paired && !waiting && <Note tone="ok">{t('admin.pair.isPaired', { name: paired })}</Note>}
 
         {waiting && (
           <>
             <Note tone="accent">
-              <strong>{waiting.kind_label}</strong>
-              {waiting.label ? <> — “<bdi>{waiting.label}</bdi>”</> : null} at {waiting.address}.
-              {' '}The code works for {Math.max(1, Math.round(waiting.expires_in / 60))} more minutes.
+              {sentence(waiting.label ? 'admin.pair.code.found' : 'admin.pair.code.foundBare', {
+                kind: <strong>{waiting.kind === 'agent' ? waiting.kind_label : t(`admin.pair.code.kind.${waiting.kind}`)}</strong>,
+                label: <bdi>{waiting.label}</bdi>,
+                address: <bdi>{waiting.address}</bdi>,
+              })}
+              {' '}{t('admin.pair.code.lasts', { count: Math.max(1, Math.round(waiting.expires_in / 60)) })}
               {handed ? <>{' '}{t('admin.pair.handedCheck', { code })}</> : null}
             </Note>
             {waiting.screen_url ? (
@@ -333,7 +343,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
                   />
                 </>
               ) : (
-                <Note>This screen reached Homeframe at <strong>{hostOf(waiting.screen_url)}</strong>.</Note>
+                <Note>{sentence('admin.pair.code.reached', { host: <strong><bdi>{hostOf(waiting.screen_url)}</bdi></strong> })}</Note>
               )
             ) : null}
             {waiting.kind === 'agent' && !needsSetupKey ? (
@@ -386,19 +396,23 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
                 </Select>
               </Field>
             ) : null}
-            <Segmented<Mode>
-              label="New or existing"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'new', label: tv ? 'A new TV' : 'A new screen' },
-                { value: 'existing', label: tv ? 'Replace a TV' : 'Replace a screen', disabled: replaceable.length === 0 },
-              ]}
-            />
+            {/* Asked only once there is a screen to replace. */}
+            {replaceable.length ? (
+              <Segmented<Mode>
+                label={t('admin.pair.code.mode')}
+                value={mode}
+                onChange={setMode}
+                options={[
+                  { value: 'new', label: t(tv ? 'admin.pair.code.newTv' : 'admin.pair.code.newScreen') },
+                  { value: 'existing', label: t(tv ? 'admin.pair.code.replaceTv' : 'admin.pair.code.replaceScreen') },
+                ]}
+              />
+            ) : null}
             {/* The room first (#368): it names the screen, and picks its board. Each
                 select named by its own word alone (#296): the Board hint mentions
                 the room, so no <label> holds it, and a search for "Room" finds one select. */}
-            {mode === 'new' && !personal ? (
+            {/* The guided setup asked for the room a step ago. */}
+            {mode === 'new' && !personal && !(boardLater && inRoom) ? (
               <Field as="div" label={t('admin.pair.room')}>
                 <Select aria-label={t('admin.pair.room')} value={room} onChange={(event) => chooseRoom(event.target.value)}>
                   <option value="">{tv ? t('admin.pair.roomPick') : t('admin.pair.noRoom')}</option>
@@ -425,7 +439,7 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
             ) : null}
             {mode === 'new' ? (
               <div className="hda-fields hda-fields--pair">
-                <Field label={t(tv ? 'admin.pair.name.tv' : 'admin.pair.name.screen')} hint={name.trim() ? t('admin.pair.idWillBe', { id }) : undefined}>
+                <Field label={t(tv ? 'admin.pair.name.tv' : 'admin.pair.name.screen')} hint={name.trim() && !boardLater ? t('admin.pair.idWillBe', { id }) : undefined}>
                   <Input
                     value={name}
                     placeholder={tv ? t('admin.pair.namePlaceholder.tv') : personal
@@ -434,19 +448,19 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
                     onChange={(event) => setName(event.target.value)}
                   />
                 </Field>
-                {!tv && !frame && !personal && (
+                {!tv && !frame && !personal && !boardLater && (
                   <Field as="div" label={t('admin.pair.board')} hint={t('admin.starter.pair.boardHint')}>
                     <Select aria-label={t('admin.pair.board')} value={board} onChange={(event) => setBoard(event.target.value)}>
-                      <option value="">The room’s board</option>
+                      <option value="">{t('admin.pair.code.roomsBoard')}</option>
                       {boards.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                     </Select>
                   </Field>
                 )}
               </div>
             ) : (
-              <Field label={tv ? 'TV' : 'Screen'} hint="It gets a new key; whatever showed it before stops.">
+              <Field label={t(tv ? 'admin.pair.code.tv' : 'admin.pair.code.screen')} hint={t('admin.pair.code.replaceHint')}>
                 <Select value={existing} onChange={(event) => setExisting(event.target.value)}>
-                  <option value="">Choose…</option>
+                  <option value="">{t('admin.pair.code.choose')}</option>
                   {replaceable.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
                 </Select>
               </Field>
@@ -459,9 +473,9 @@ export function PairByCode({ focus = false, onPaired, adopting, handed, room: in
             ) : null}
             <div className="hda-row">
               <Button variant="primary" disabled={!ready || claim.busy} state={claim.busy ? 'loading' : 'idle'} onClick={() => void pair()}>
-                Pair
+                {t('admin.pair.code.pair')}
               </Button>
-              <Button variant="quiet" onClick={reset}>Cancel</Button>
+              <Button variant="quiet" onClick={reset}>{t('admin.pair.code.cancel')}</Button>
             </div>
           </>
         )}

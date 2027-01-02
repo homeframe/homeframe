@@ -209,8 +209,9 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "Couldn’t reach Homeframe. Try again.",
         "pair_new": "new screen",
         "pair_sub": (
-            "In the admin, open <strong>Screens → Add a screen</strong> and type this code "
-            "under <strong>Enter the code on the screen</strong>."
+            "On the computer or phone where you manage Homeframe, this screen appears by "
+            "itself, in setup and under <strong>Screens → Add a screen</strong>. Press "
+            "<strong>Set it up</strong> there, or type this code."
         ),
         "pair_asking": "Asking the server for a code…",
         "pair_basic": (
@@ -399,8 +400,9 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "تعذر الوصول إلى Homeframe. حاول مرة أخرى.",
         "pair_new": "شاشة جديدة",
         "pair_sub": (
-            "في الإدارة، افتح <strong>الشاشات ← إضافة شاشة</strong> واكتب هذا الرمز "
-            "في خانة <strong>أدخل الرمز الظاهر على الشاشة</strong>."
+            "على الكمبيوتر أو الهاتف الذي تدير منه Homeframe تظهر هذه الشاشة من تلقاء "
+            "نفسها، في الإعداد وضمن <strong>الشاشات ← إضافة شاشة</strong>. اضغط "
+            "<strong>إعداد</strong> هناك، أو اكتب هذا الرمز."
         ),
         "pair_asking": "جارٍ طلب رمز من الخادم…",
         "pair_basic": (
@@ -576,8 +578,9 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "无法连接 Homeframe，请重试。",
         "pair_new": "新屏幕",
         "pair_sub": (
-            "在管理页中打开<strong>屏幕 → 添加屏幕</strong>，然后在<strong"
-            ">输入屏幕上的代码</strong>下输入此代码。"
+            "在你管理 Homeframe 的电脑或手机上，此屏幕会自动出现在设置向导和"
+            "<strong>屏幕 → 添加屏幕</strong>中。在那里按<strong>"
+            "设置</strong>，或输入此代码。"
         ),
         "pair_asking": "正在向服务器请求代码…",
         "pair_basic": (
@@ -757,8 +760,9 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "無法連線到 Homeframe，請再試一次。",
         "pair_new": "新螢幕",
         "pair_sub": (
-            "在管理頁中開啟<strong>螢幕 → 新增螢幕</strong>，然後在<strong"
-            ">輸入螢幕上的代碼</strong>下輸入此代碼。"
+            "在你管理 Homeframe 的電腦或手機上，此螢幕會自動出現在設定精靈和"
+            "<strong>螢幕 → 新增螢幕</strong>中。在那裡按<strong>"
+            "設定</strong>，或輸入此代碼。"
         ),
         "pair_asking": "正在向伺服器要求代碼…",
         "pair_basic": (
@@ -943,9 +947,10 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "Homeframe に接続できません。もう一度お試しください。",
         "pair_new": "新しい画面",
         "pair_sub": (
-            "管理画面で<strong>画面 → 画面を追加</strong>を開き、<strong"
-            ">画面に表示されたコードを入力</strong>の下にこのコードを入"
-            "力してください。"
+            "Homeframe を管理しているパソコンやスマートフォンで、セットアップと"
+            "<strong>画面 → 画面を追加</strong>にこの画面が自動で表示され"
+            "ます。そこで<strong>セットアップ</strong>を押すか、このコードを"
+            "入力してください。"
         ),
         "pair_asking": "サーバーにコードを要求しています…",
         "pair_basic": (
@@ -1144,8 +1149,10 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "Homeframe ist nicht erreichbar. Versuch es noch einmal.",
         "pair_new": "neuer Bildschirm",
         "pair_sub": (
-            "Öffne in der Verwaltung <strong>Bildschirme → Bildschirm hinzufügen</strong> und gib "
-            "diesen Code unter <strong>Code vom Bildschirm eingeben</strong> ein."
+            "Auf dem Computer oder Handy, mit dem du Homeframe verwaltest, erscheint "
+            "dieser Bildschirm von selbst, in der Einrichtung und unter "
+            "<strong>Bildschirme → Bildschirm hinzufügen</strong>. Drück dort auf "
+            "<strong>Einrichten</strong> oder gib diesen Code ein."
         ),
         "pair_asking": "Code wird vom Server angefordert…",
         "pair_basic": (
@@ -1335,8 +1342,10 @@ WORDS: dict[str, dict[str, str]] = {
         "acct_offline": "Kunde inte nå Homeframe. Försök igen.",
         "pair_new": "ny skärm",
         "pair_sub": (
-            "Öppna <strong>Skärmar → Lägg till skärm</strong> i admin och skriv den här "
-            "koden under <strong>Ange koden på skärmen</strong>."
+            "På datorn eller telefonen där du hanterar Homeframe dyker den här skärmen upp "
+            "av sig själv, i installationen och under <strong>Skärmar → Lägg till "
+            "skärm</strong>. Tryck på <strong>Ställ in den</strong> där, eller skriv den "
+            "här koden."
         ),
         "pair_asking": "Ber servern om en kod…",
         "pair_basic": (

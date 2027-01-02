@@ -1,7 +1,7 @@
 {
   "admin.starter.title.room": "{room}’s starter board",
   "admin.starter.title.house": "The house board",
-  "admin.starter.lead.room": "Made from what Home Assistant has in {room}. You can change any of it later under Rooms → Tiles & scenes.",
+  "admin.starter.lead.room": "Ready-made for {room}. You can change any of it later under Rooms → Tiles & scenes.",
   "admin.starter.lead.house": "For a screen that isn’t in a room: the whole house at a glance.",
   "admin.starter.loading": "Working out the board from Home Assistant…",
   "admin.starter.unreachable": "Home Assistant isn’t answering, so the board can’t be worked out yet. Check the connection under Settings, then try again.",
@@ -18,7 +18,6 @@
   "admin.starter.for_room": "For this room",
   "admin.starter.note.timers": "Timers come first: start one with a tap.",
   "admin.starter.note.recipes": "Recipes from Mealie are in the menu.",
-  "admin.starter.note.recipes_off": "Recipes appear in the menu once Mealie is connected.",
   "admin.starter.note.calendar_full": "The next few hours and today’s events at a glance.",
   "admin.starter.note.bedside": "A bedside clock with the next alarm under it.",
   "admin.starter.note.night": "Dims to a deep red at night.",

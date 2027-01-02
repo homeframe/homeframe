@@ -3,5 +3,20 @@
   "admin.signIn.ingress.line": "يسجّل Home Assistant دخولك هنا. أعد تحميل هذه الصفحة للمتابعة.",
   "admin.signIn.ingress.reload": "أعد تحميل هذه الصفحة",
   "admin.signIn.code.label": "رمز الإعداد",
-  "admin.signIn.code.hint": "تجده في سجل الخادم. شغّل docker logs homeframe على الجهاز الذي يعمل عليه Homeframe."
+  "admin.signIn.code.hint": "تجده في سجل الخادم. شغّل docker logs homeframe على الجهاز الذي يعمل عليه Homeframe.",
+  "admin.signIn.first.title": "أهلًا بك",
+  "admin.signIn.first.intro": "لا أحد لديه حساب هنا بعد. أنشئ الحساب الأول: يمكنه تغيير كل شيء، فاختر له كلمة مرور تحتفظ بها في مكان آمن. ثم يأتي الإعداد.",
+  "admin.signIn.first.username": "اسم المستخدم",
+  "admin.signIn.first.usernameHint": "حروف إنجليزية وأرقام و _ و -.",
+  "admin.signIn.first.usernameBad": "ابدأ بحرف إنجليزي أو رقم، ثم حروف إنجليزية أو أرقام أو _ أو -.",
+  "admin.signIn.first.name": "اسمك",
+  "admin.signIn.first.nameHint": "هكذا يرحّب بك Homeframe. اختياري.",
+  "admin.signIn.first.password": "كلمة المرور",
+  "admin.signIn.first.passwordHint": "{count} حرفًا على الأقل.",
+  "admin.signIn.first.passwordMore": "عدد الأحرف المتبقية: {count}",
+  "admin.signIn.first.again": "كلمة المرور مرة أخرى",
+  "admin.signIn.first.mismatch": "الكلمتان غير متطابقتين.",
+  "admin.signIn.first.create": "إنشاء الحساب",
+  "admin.signIn.first.creating": "جارٍ الإنشاء…",
+  "admin.signIn.first.failed": "تعذّر إنشاء الحساب"
 }

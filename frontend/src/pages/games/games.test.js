@@ -56,7 +56,7 @@ describe('the shared screen', () => {
 
   it('says hello with its pass and offers the games it can draw', async () => {
     const { s, conn } = await screen();
-    expect(conn.options.hello).toEqual({ screen: 'pass-1' });
+    expect(conn.options.hello).toEqual({ screen: 'pass-1', packages: expect.any(Boolean) });
     conn.options.onStatus('open');
     conn.options.onMessage({ type: 'idle', games: [
       { id: 'quiz', offered: true, options: { count: [10, 5, 15] } },

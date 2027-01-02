@@ -82,6 +82,8 @@ homeframe = ["pages/*"]
 "homeframe.alarms" = ["sounds/*", "sounds/recorded/*"]
 # Custom tiles' frame: the relay, the SDK and the base styles (tiles/frame.py).
 "homeframe.tiles" = ["assets/*"]
+# Game packages' frame: the game API, its message rules and its styles (games/packages/frame.py).
+"homeframe.games.packages" = ["assets/*"]
 # MeteoAlarm's warning regions, simplified (standalone/eu_alerts.py).
 "homeframe.standalone" = ["*.json.gz"]
 # Trivia's general-knowledge questions, CC BY-SA 4.0 (games/trivia.py).

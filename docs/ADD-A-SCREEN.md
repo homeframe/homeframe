@@ -5,11 +5,11 @@ All of these start in the admin under **Screens → Add a screen**. For a TV, se
 
 **Boards.** A screen shows a board: its own, or its room's. The guided setup
 shows your first screen's room its ready-made board, to keep or start blank; change one
-under **Rooms → Window**. A room added later gets one the same
-way (open its **Window**, press **Create and publish**).
+under **Rooms → a room → Tiles & scenes**. A room added later gets one when its
+first screen is paired, or from **Starter board** in its row under **Rooms**.
 
 **Board templates.** Kitchen, Bedroom, Hallway, Kids' room and Guest room are
-starting points on a room's **Window** page (and when pairing a screen into a
+starting points on a room's **Tiles & scenes** page (and when pairing a screen into a
 room that has no board yet). A template picks from what Home Assistant says
 the room has — which kinds of tile lead (the kitchen's timer and music, the
 bedroom's blinds and fan), which scenes, what the resting screen shows, the

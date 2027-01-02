@@ -5,6 +5,9 @@ a lobby or office display, a Raspberry Pi behind a picture mount. It shows your
 photos full screen, one after another, with a few quiet extras in a corner if
 you want them, and it goes dark at night like every other screen.
 
+A Samsung Frame TV can show your photos in its own Art Mode instead, with
+nothing plugged in: [Photos on a Samsung Frame TV](samsung-frame-tv.md).
+
 ## Make a screen a Frame
 
 A Frame is added like any other screen; there is nothing to type on it.

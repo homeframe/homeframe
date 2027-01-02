@@ -30,6 +30,7 @@ import { Section } from './Shell';
 import { IntegrationsBanner } from './IntegrationsBanner';
 import { ScreenFix } from './health/HealthCard';
 import { nameFromId } from './EntityPicker';
+import { browserZone } from '../lib/thisBrowser';
 import { t } from '../../src/core/i18n.js';
 
 type Tone = 'alert' | 'warn' | 'idle';
@@ -377,15 +378,6 @@ function HomeSuggestion({ id, catalog, moments, onMoments, onPut }: {
       </div>
     </Section>
   );
-}
-
-/** This browser's own time zone, or nothing when it does not say. */
-function browserZone(): string | undefined {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 export function Home() {

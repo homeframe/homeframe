@@ -48,6 +48,10 @@
   var ACTION = /^[a-z_]{1,40}\.[a-z_]{1,40}$/;
   var KEY = /^[a-z][a-z0-9_]{0,31}$/;
 
+  // A game's keeper (games/packages/assets/game.js runs before this file) lets
+  // the game's own messages through as well, each checked there. A tile's has none.
+  var GAME = typeof HomeframeGame === 'undefined' ? null : HomeframeGame;
+
   var scope = self;
   var send = scope.postMessage.bind(scope);
   var Tile = scope.Worker;
@@ -189,10 +193,21 @@
       toFrame({ type: 'hello', api: m.api });
       return;
     }
+    if (GAME && m.type === 'game') {
+      var update = GAME.check(m);
+      if (!update.ok) {
+        toFrame({ type: 'log', text: 'this update cannot be sent: ' + update.why });
+        strike();
+        return;
+      }
+      toFrame(update.message);
+      return;
+    }
     if (m.type === 'call') {
       var call = callOf(m);
       if (!call) { strike(); return; }
-      if (call.refused) toTile({ type: 'result', id: call.refused, ok: false, code: 'not_allowed' });
+      // A game has nothing of the house to call: answered here, and never passed on.
+      if (GAME || call.refused) toTile({ type: 'result', id: call.refused || call.id, ok: false, code: 'not_allowed' });
       else toFrame(call);
       return;
     }
@@ -251,6 +266,8 @@
     } else if (m.type === 'beat') {
       toFrame({ type: 'beat', n: m.n });
     } else if (m.type === 'init' || m.type === 'context' || m.type === 'state' || m.type === 'result' || m.type === 'event') {
+      toTile(m);
+    } else if (GAME && GAME.DOWN.indexOf(m.type) !== -1) {
       toTile(m);
     }
   };

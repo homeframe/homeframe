@@ -82,7 +82,7 @@ export function WaitingCard({ entry, scanned, onSetUp }: {
     <li className="hda-surface hda-surface--tight flex flex-wrap items-center gap-sm" data-waiting-code="">
       <div className="min-w-0 flex-[1_1_16rem]">
         <strong dir="auto">{title}</strong>
-        {' · '}{sentence('admin.found.waiting.code', { code: <code className="hda-id">{entry.code}</code> })}
+        {' · '}{sentence('admin.found.waiting.code', { code: <code className="hda-id whitespace-nowrap">{entry.code}</code> })}
         <div className="hda-small hda-dim">
           {entry.address}
           {scanned ? ` · ${t('admin.found.waiting.scannedHere')}` : entry.invite ? ` · ${t('admin.found.waiting.scanned')}` : ''}

@@ -33,8 +33,14 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.core.ratelimit import RateLimiter
 from homeframe.games import photos as photo_pool
 from homeframe.games.contract import Game, Seat, Table
+from homeframe.games.packages import PREFIX
+from homeframe.games.packages import rules as limits
+from homeframe.games.packages.rules import BadUpdate, PackagedGame
+from homeframe.games.packages.store import REASONS, packages_of
+from homeframe.games.packages.store import enabled as packages_on
 from homeframe.games.photos import PhotoTrivia, photo_questions
 from homeframe.games.quiz import KidsQuiz
 from homeframe.games.sketch import Sketch
@@ -142,10 +148,33 @@ class Session:
     last_seen: float = 0.0
     clock: asyncio.Task | None = None
     wake: asyncio.Event = field(default_factory=asyncio.Event)
+    #: A game somebody else wrote (games/packages/): it runs in the sandbox of
+    #: one of this game's screens, the last of `runners` (the screens that can).
+    packaged: PackagedGame | None = None
+    runners: list[Any] = field(default_factory=list)
+    #: Counts the starts, so a message from a round that ended is not this one's.
+    round: int = 0
+    #: The screen, and the round, that was handed the game to run.
+    handed: tuple[Any, int] | None = None
 
     @property
     def rules(self) -> Game:
-        return CATALOG[self.game]
+        return self.packaged or CATALOG[self.game]
+
+    @property
+    def runner(self) -> Any:
+        return self.runners[-1] if self.runners else None
+
+    def join_screen(self, ws: Any, *, runs: bool) -> None:
+        self.screens.add(ws)
+        # The newest: a page that reloaded, or came back before its old socket was missed.
+        if runs and ws not in self.runners:
+            self.runners.append(ws)
+
+    def drop_screen(self, ws: Any) -> None:
+        self.screens.discard(ws)
+        if ws in self.runners:
+            self.runners.remove(ws)
 
 
 class Games:
@@ -159,6 +188,8 @@ class Games:
         self.sessions: dict[str, Session] = {}
         self._tokens: dict[str, tuple[str, str]] = {}  # player token hash -> (session, player)
         self.pools = photo_pool.Pools(clock)
+        self._presses = RateLimiter(limits.PRESSES, limits.WINDOW_S)
+        self._updates = RateLimiter(limits.UPDATES, limits.WINDOW_S)
 
     # --- screens ------------------------------------------------------------------
 
@@ -225,7 +256,11 @@ class Games:
             return "no_photos"
         return None
 
-    def catalog(self, passed: ScreenPass) -> list[dict[str, Any]]:
+    def catalog(self, passed: ScreenPass, *, runs: bool | None = None) -> list[dict[str, Any]]:
+        """The games for this screen. `runs`: whether it can run a game
+        somebody else wrote (the page's own word: with False they are shown
+        and not offered); None, a screen that does not know of them, is not
+        told of any."""
         out = []
         for game in CATALOG.values():
             item = game.manifest.public()
@@ -234,13 +269,28 @@ class Games:
             if why is not None:
                 item["why"] = why
             out.append(item)
+        if runs is not None and packages_on(self._ctx):
+            for package in packages_of(self._ctx).list():
+                out.append({**PackagedGame(package).public(), "offered": runs,
+                            **({} if runs else {"why": "no_sandbox"})})
         return out
 
-    def open(self, passed: ScreenPass, game: str, options: dict[str, Any] | None) -> Session:
+    def _packaged(self, game: str) -> PackagedGame | None:
+        """The added game, while packages are on and it is still here."""
+        if not packages_on(self._ctx):
+            return None
+        package = packages_of(self._ctx).get(game.removeprefix(PREFIX))
+        return PackagedGame(package) if package is not None else None
+
+    def open(self, passed: ScreenPass, game: str, options: dict[str, Any] | None,
+             *, runs: bool = False) -> Session:
         """A new game on this screen, in its lobby; the screen's last one ends."""
-        rules = CATALOG.get(game)
+        packaged = self._packaged(game) if game.startswith(PREFIX) else None
+        rules = packaged or CATALOG.get(game)
         if rules is None:
             raise GameError("unknown_game", 404)
+        if packaged is not None and not runs:
+            raise GameError("no_sandbox")
         why = self._why_not(rules, passed)
         if why is not None:
             raise GameError(why, 403 if why == "not_here" else 409)
@@ -255,7 +305,7 @@ class Games:
             id=secrets.token_hex(8), host=passed.host, game=game, options=chosen,
             secret=secrets.token_urlsafe(18), code=self._code(), face_key=secrets.token_hex(12),
             created=self._now(), guest_screen=passed.guest, rooms=passed.rooms,
-            last_seen=self._now())
+            last_seen=self._now(), packaged=packaged)
         self.sessions[session.id] = session
         log.info("games_opened", session=session.id, game=game)
         return session
@@ -298,6 +348,9 @@ class Games:
         if any(p.name.casefold() == name.casefold() for p in session.players.values()):
             if who.person is None:
                 raise GameError("name_taken")
+        if (session.packaged is not None and session.phase == "playing" and session.state
+                and session.state["next"] > limits.MAX_SEATS):
+            raise GameError("full")  # a round's seat numbers are never used twice
         player = Player(id=secrets.token_hex(4), name=name, token_hash="",
                         person=who.person, kid=who.kid, colour=who.colour, photo=who.photo)
         session.players[player.id] = player
@@ -336,6 +389,7 @@ class Games:
                 asyncio.get_running_loop().create_task(ws.close(code=4410))
         if session.state is not None:
             session.scores.pop(player_id, None)
+            session.rules.leave(session.state, player_id)
 
     def _seat(self, player: Player) -> Seat:
         level = None
@@ -354,7 +408,15 @@ class Games:
     def start(self, session: Session) -> None:
         if session.phase == "playing":
             return
+        if session.packaged is not None:
+            # As it is now: removed or switched off since, and it is not played again.
+            session.packaged = self._packaged(session.game)
+            if session.packaged is None:
+                self.end(session)
+                raise GameError("unknown_game", 404)
         if len(session.players) < session.rules.manifest.min_players:
+            if session.packaged is not None and session.players:
+                raise GameError("need_more")
             raise GameError("no_players" if not session.players else "too_few")
         facts = None
         refs: list[str] = []
@@ -380,12 +442,14 @@ class Games:
         session.state = session.rules.start(table, self._now())
         session.photo_refs = refs
         session.phase = "playing"
+        session.round += 1
         session.paid = {}
         session.error = None
         log.info("games_started", session=session.id, game=session.game,
                  players=len(session.players))
         self._check_over(session)
-        self._run_clock(session)
+        if session.packaged is None:  # a package keeps its own time, in its sandbox
+            self._run_clock(session)
 
     def facts(self, session: Session) -> Facts:
         """The house's data the players and the screen may all see: the rooms
@@ -419,6 +483,64 @@ class Games:
             session.wake.set()
         return changed
 
+    async def press(self, session: Session, player: Player, move: dict[str, Any]) -> bool:
+        """A phone's press in a game somebody else wrote: to the one screen
+        that runs it, as the seat this socket's token is for. False when it
+        was dropped: too fast, or nothing that phone was shown."""
+        if session.packaged is None or session.phase != "playing" or session.state is None:
+            return False
+        key = f"{session.id}:{player.id}"
+        # Asked before it is counted: what is dropped leaves nothing behind.
+        if not (self._presses.allows(key) and self._presses.check(key)):
+            return False
+        told = session.packaged.press(session.state, player.id, move)
+        runner = session.runner
+        if told is None or runner is None:
+            return False
+        await _send(runner, {"type": "input", "round": session.round, **told}, session.screens)
+        return True
+
+    async def update(self, session: Session, ws: Any, message: dict[str, Any]) -> None:
+        """What a game somebody else wrote says, from the screen that runs it
+        (any other screen, or a round that ended: dropped). Each phone whose
+        view changed is sent its own. Raises GameError when it breaks the
+        rules: the round is stopped."""
+        if (session.packaged is None or session.phase != "playing" or session.state is None
+                or ws is not session.runner or message.get("round") != session.round):
+            return
+        if not (self._updates.allows(session.id) and self._updates.check(session.id)):
+            self.stopped(session, "flood")
+        try:
+            changed = session.packaged.update(session.state, message)
+        except BadUpdate as exc:
+            log.warning("games_package_refused", session=session.id, game=session.game,
+                        why=str(exc))
+            self.stopped(session, "protocol")
+        self._check_over(session)
+        if session.phase != "playing":
+            await self.push(session)
+            return
+        for player_id in changed:
+            await self._push_player(session, session.players.get(player_id))
+
+    def stopped(self, session: Session, reason: str) -> None:
+        """The game broke its rules, here or in its sandbox: back to the lobby,
+        said on the screen and kept for the admin. Always raises. `reason` may
+        be a screen's own word: one of the known ones, or "protocol"."""
+        reason = reason if reason in REASONS else "protocol"
+        if session.packaged is not None:
+            log.warning("games_package_stopped", session=session.id, game=session.game,
+                        reason=reason)
+            packages_of(self._ctx).stopped(session.packaged.package, reason)
+        self.again(session)
+        raise GameError("stopped")
+
+    def end_package(self, game_id: str) -> None:
+        """An admin removed it: nobody plays on."""
+        for session in list(self.sessions.values()):
+            if session.game == PREFIX + game_id:
+                self.end(session)
+
     def advance(self, session: Session) -> bool:
         if session.phase != "playing" or session.state is None:
             return False
@@ -441,7 +563,8 @@ class Games:
             return
         session.scores = session.rules.scores(session.state)
         session.phase = "results"
-        if session.rules.manifest.pays:
+        # Only a game of Homeframe's own ever pays: a package is not asked.
+        if session.packaged is None and session.rules.manifest.pays:
             from homeframe.games import payouts
 
             kids = {p.id: p.person for p in session.players.values()
@@ -469,6 +592,7 @@ class Games:
         # offered the games again (api/games.py).
         sockets = [ws for p in session.players.values() for ws in p.sockets]
         session.screens.clear()
+        session.runners.clear()
         for ws in sockets:
             with contextlib.suppress(Exception):
                 asyncio.get_running_loop().create_task(_bye(ws))
@@ -534,7 +658,12 @@ class Games:
             "paid": session.paid, "error": session.error,
             # A photos game's picture by its index ({n}): this game's, with the screens' key.
             **({"photos": f"/api/games/photos/{session.id}/{{n}}?k={session.face_key}"}
-               if session.photo_refs else {})}, "view": game}
+               if session.photo_refs else {}),
+            # A package: its words, and the sandboxed page that runs it (with the screens' key).
+            **({"package": session.packaged.label(), "round": session.round,
+                "frame": f"/api/games/packages/run/{session.id}"
+                         f"?k={session.face_key}&r={session.round}"}
+               if session.packaged is not None else {})}, "view": game}
 
     def player_view(self, session: Session, player: Player) -> dict[str, Any]:
         now = self._now()
@@ -548,20 +677,34 @@ class Games:
                             "options": session.options,
                             "may_start": self.may_start(session, player),
                             "players": self._players(session, faces=False),
-                            "paid": session.paid.get(player.id)},
+                            "paid": session.paid.get(player.id),
+                            **({"package": session.packaged.label()}
+                               if session.packaged is not None else {})},
                 "view": game}
 
     async def push(self, session: Session) -> None:
         """Every socket of the game, its own view."""
         if session.screens:
             shared = self.shared_view(session)
+            runner = session.runner if session.packaged is not None else None
+            if (runner is not None and session.phase == "playing" and session.state is not None
+                    and session.handed != (runner, session.round)):
+                # To this screen alone, once: the round is its to run, from what was saved.
+                session.handed = (runner, session.round)
+                await _send(runner, {"type": "run", "round": session.round,
+                                     "saved": session.state["saved"]}, session.screens)
             for ws in list(session.screens):
-                await _send(ws, shared, session.screens)
+                view = shared if session.packaged is None else {**shared, "runs": ws is runner}
+                await _send(ws, view, session.screens)
         for player in list(session.players.values()):
-            if player.sockets:
-                mine = self.player_view(session, player)
-                for ws in list(player.sockets):
-                    await _send(ws, mine, player.sockets)
+            await self._push_player(session, player)
+
+    async def _push_player(self, session: Session, player: Player | None) -> None:
+        """One player's own view, to their own phone."""
+        if player is not None and player.sockets:
+            mine = self.player_view(session, player)
+            for ws in list(player.sockets):
+                await _send(ws, mine, player.sockets)
 
 
 def _rooms_of(policies) -> frozenset[str] | None:

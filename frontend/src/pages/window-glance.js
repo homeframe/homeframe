@@ -86,10 +86,9 @@ export function installGlance(w) {
     const hhmm = now.toTimeString().slice(0, 5);
     // The brief's people by name: everyone in this room, or the one in front of it, or the phone's own.
     const name = joinNames(briefNames(w.brief));
-    // The greeting is English (no catalog holds it yet): beside an Arabic
-    // date it is isolated, so its words keep their order (format.js isolate;
-    // a left-to-right page's line is unchanged).
-    const greeting = previewPins().morning || (hhmm >= morning.from && hhmm < morning.until) ? ` · ${isolate(`Good morning${name ? `, ${name}` : ''}`)}` : '';
+    // Isolated beside the date, so its words keep their order in either
+    // direction (format.js isolate; a left-to-right page's line is unchanged).
+    const greeting = previewPins().morning || (hhmm >= morning.from && hhmm < morning.until) ? ` · ${isolate(name ? t('window.greeting.morningName', { name }) : t('window.greeting.morning'))}` : '';
     const long = now.toLocaleDateString(formatLocale(), { weekday: 'long', month: 'long', day: 'numeric' }) + greeting;
     // The short form is the date alone: it is said where there is no room.
     const short = now.toLocaleDateString(formatLocale(), { weekday: 'short', month: 'short', day: 'numeric' });

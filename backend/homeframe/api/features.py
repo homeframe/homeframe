@@ -218,7 +218,7 @@ _SCREEN_DEPENDENCIES = frozenset({"raspberry_pi", "android_tablet", "android_tv"
 _PROPER_NAMES = (
     "Bermuda", "Bluetooth", "Emby", "Frigate", "Fully Kiosk", "Home Assistant", "Homedocs",
     "Homeframe", "Immich", "Jellyfin", "Kroger", "Mealie", "Music Assistant", "Plex", "Seerr",
-    "Sonos", "Synology", "Tunarr", "Twitch", "Waze",
+    "Samsung", "Sonos", "Synology", "Tunarr", "Twitch", "Waze",
 )
 _PLAIN_WORD = re.compile(r"[A-Z][a-z]*(?:-[a-z]+)*,?")
 # Names that want an article inside a sentence and have none as a name ("How

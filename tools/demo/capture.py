@@ -247,6 +247,8 @@ class Recorder:
         self.tap: list | None = None
         #: Each label's sockets (their keys in `sockets`), for `wait_for`.
         self.keys: dict[str, set[str]] = {}
+        #: Reads a page made whose answer the browser no longer had (`_batch`).
+        self.lost: list[str] = []
 
     def attach(self, page: Page, label: str) -> None:
         page.on("response", self._response)
@@ -289,7 +291,12 @@ class Recorder:
                  if k == "p"]
         try:
             text = response.text()
-        except Exception:  # noqa: BLE001 - a body the page itself dropped
+        except Exception:  # noqa: BLE001 - see `lost`
+            # The page reads a batch as it streams, and Chromium often keeps no
+            # copy ("No data found for resource with given identifier"): asked
+            # for again by `ask_lost`. Dropped here in silence, they were
+            # missing from the capture though the page had asked (the meal plan).
+            self.lost.extend(items)
             return
         for line in text.splitlines():
             try:
@@ -366,6 +373,25 @@ class Recorder:
             page.wait_for_timeout(250)
             waited += 0.25
         return False
+
+    def wait_for_read(self, page: Page, path: str, seconds: float) -> bool:
+        """Wait (at most `seconds`) until a page has read `path`, at whatever
+        moment its query asks about; whether it did."""
+        want = timeless_key(request_key(path))
+        waited = 0.0
+        while not any(timeless_key(request_key(key)) == want for key in [*self.http, *self.lost]):
+            if waited >= seconds:
+                return False
+            page.wait_for_timeout(250)  # as in `wait_for`
+            waited += 0.25
+        return True
+
+    def ask_lost(self, page: Page) -> None:
+        """Ask again, as `page`'s session, for the reads whose answers were lost."""
+        lost, self.lost = self.lost, []
+        for path in dict.fromkeys(lost):
+            if request_key(path) not in self.http:
+                self.get(page, path)
 
 
 def sign_in(page: Page, who: tuple[str, str]) -> dict:
@@ -583,6 +609,15 @@ def events(browser, rec: Recorder, tokens: dict[str, str]) -> dict[str, list]:
     return out
 
 
+#: What a page built ahead reads with a day only the page names, so PANEL_GETS
+#: does not ask it: {screen: paths}. The kitchen's wall asks about 10 s after it
+#: opens (pages/window-open.js warmNext, then runtime/api.js readsAside), often
+#: after it rests, which was all the capture waited for.
+AHEAD_READS = {"kitchen": ["/api/mealie/mealplan?days=7"]}
+#: Long enough for a loaded runner; spent only when the read never comes, and
+#: then the drift check says it is gone.
+AHEAD_SECONDS = 60.0
+
 #: How long a screen waits for the server to settle its screen state (three of
 #: rules/screen.py's 5 s ticks, and the first heartbeat before them).
 SCREEN_TICKS = 16.0
@@ -632,8 +667,12 @@ def main(out: Path, tokens: dict[str, str]) -> int:
             # (2026-12-01); waited for, up to three ticks.
             if not rec.wait_for(page, panel_id, "screensaver", SCREEN_TICKS):
                 print(f"capture: {panel_id}: no screen state from the server in {SCREEN_TICKS:g} s")
+            for path in AHEAD_READS.get(panel_id, ()):
+                if not rec.wait_for_read(page, path, AHEAD_SECONDS):
+                    print(f"capture: {panel_id}: never read {path} in {AHEAD_SECONDS:g} s")
             for path in PANEL_GETS:
                 rec.get(page, path.replace("{panel}", panel_id))
+            rec.ask_lost(page)
             ctx.close()
 
         # A family member's phone, signed in.

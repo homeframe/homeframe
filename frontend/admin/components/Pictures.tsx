@@ -22,6 +22,7 @@ import { useAction } from './action';
 import { isolate } from '../../src/core/format.js';
 import { withBase } from '../lib/base';
 import { t } from '../../src/core/i18n.js';
+import { FrameTvs } from './FrameTvs';
 import { LinkedAlbum } from './standalone/LinkedAlbum';
 
 /** Thumbnails drawn per album until "Show all"; past this the grid is a scroll nobody makes. */
@@ -374,6 +375,7 @@ export function Pictures() {
           <Album key={album.id} album={album} onChange={load} onDeleted={(message) => setStatus({ tone: 'ok', message })} />
         ))
       )}
+      <FrameTvs />
     </>
   );
 }

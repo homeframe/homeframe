@@ -111,6 +111,10 @@ in at the server's address. Tested daily on iPhone.
 | Amazon Fire TV on Fire OS 7 or later (Stick 3rd gen and Lite, Stick HD 2024, Stick 4K Max, Stick 4K 2nd gen, Stick 4K Plus, Cube 2nd and 3rd gen, 2020 and later sets) | 9 or later | Not yet reported: testers wanted | Sideloaded, as an app you open: Fire OS does not let it be the home screen, and the doorbell over other apps needs one ADB command. [Fire TV](ADD-A-TV.md#fire-tv). |
 | Amazon Fire TV on Fire OS 6 or older (Stick 4K 1st gen, Cube 1st gen, sticks before 2020), and Vega OS sticks (Stick 4K Select, Stick HD 2026) | 7.1 or older, or not Android | Not supported | Below Android 9; Vega OS runs no Android apps. |
 
+A **Samsung Frame TV** runs no Homeframe app, but can show your photos in its own
+Art Mode: **beta, not yet reported, testers wanted** (2021 to 2024 models;
+[Photos on a Samsung Frame TV](help/samsung-frame-tv.md)).
+
 ## Limits and performance
 
 Homeframe gives each screen a performance tier, from the Raspberry Pi model or,
