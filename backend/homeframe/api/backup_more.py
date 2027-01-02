@@ -37,6 +37,7 @@ EXCLUDED = {
     "users": "accounts and their password hashes: a restore signs in with the box's own admin",
     "api_tokens": "credentials for Home Assistant's integration and scripts",
     "invites": "one-time sign-in links",
+    "phone_where": "who is home by their own phone: it is only ever about now",
     "oauth_grants": "the connected assistants' sign-ins: an assistant connects again",
 }
 

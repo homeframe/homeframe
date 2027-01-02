@@ -76,9 +76,9 @@ class PresenceSwitchWatcher:
         anyone named in rules (`consulted_persons`), and each account's own
         person entity — the viewer axis consults it without any rule naming
         it, and before the registry syncs the account record is the only place
-        it is written down. Nothing at all while no published board has rules
-        and no account has an away board, which is the FR-HA-6 posture the
-        resolver itself keeps.
+        it is written down. Nothing at all while no published board has rules,
+        no account has an away board and nobody's app opens apart, which is the
+        FR-HA-6 posture the resolver itself keeps.
         """
         resolver = self._ctx.presence
         accounts = [self._ctx.users.get(user_id) for user_id in self._ctx.users.list_ids()]
@@ -88,7 +88,16 @@ class PresenceSwitchWatcher:
             for account in accounts
         )
         if not resolver.has_any_rules() and not has_away:
-            return set()
+            # Or whose app opens on another tab while they are away (#400).
+            if getattr(self._ctx, "store", None) is None:
+                return set()
+            from homeframe.api.app_layout import opens_apart
+
+            return {
+                account.person_entity_id for account in accounts
+                if account is not None and account.person_entity_id
+                and opens_apart(self._ctx, account)
+            }
         wanted = set(resolver.consulted_persons())
         for account in accounts:
             person = getattr(account, "person_entity_id", None)
