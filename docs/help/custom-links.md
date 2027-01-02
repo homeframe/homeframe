@@ -28,7 +28,7 @@ Only `http://` and `https://` addresses are taken. An address with a name and pa
 
 An **open** tile can open a page of its own without adding a link to the board. Open **Rooms**, pick the room and find **Tiles & scenes** (the same list is the board editor's **Tiles** tab). Pick the tile, tick **Opens an outside page**, keep or type its **Name**, type the page's **Address**, then publish. The address follows the same rules as a link. A board link is used by an open tile whose path names it (`link:<id>`).
 
-Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Every page opened from a tile is gated by this list, whether it is the tile's own address or a board link its path names.
+Tiles may only open hosts listed in **Settings → Network & sign-in → Sites a board may embed**, the comma-separated list that also covers the web page tile. For example `recipes.example.com,example.com:8443`. The list must contain the host of your own Home Assistant: the address you open Home Assistant at, which is its name or IP address, and the port when it has one, for example `homeassistant.local:8123`. A Home Assistant page opened from a tile is refused unless that host is on the list. An empty list refuses every outside page from a tile. A page that is not on the list does not open: the tile stays on the screen and says the page can't be opened here. An allowed page that refuses to be shown gives the message below; one that does not answer opens the page area with a **did not load** message and **Back**. A change to the list applies to the next tile tap, without reloading the screen. Every page opened from a tile is gated by this list, whether it is the tile's own address or a board link its path names.
 
 ## Kid and Guest screens
 
@@ -60,13 +60,15 @@ A site can say it may only be shown on its own pages, never inside another site'
 
   Any site can then show your Home Assistant inside its own page. On a home network that only your screens reach, that is usually fine; if your Home Assistant is reachable from the internet, think it over first.
 
-- **Open the screen from Home Assistant's own address.** A screen that shows Homeframe from inside Home Assistant (the Homeframe add-on's page, at Home Assistant's address) is on the same site as Home Assistant, and its pages are shown.
+- **Open the screen from Home Assistant's own address.** A screen that shows Homeframe from inside Home Assistant (the Homeframe add-on's page, at Home Assistant's address) is on the same site as Home Assistant, and its pages are shown. This works on any Home Assistant install, and the address is that install's own address. A screen that opens Homeframe from a different Home Assistant install, or from Homeframe's own address, counts as another site.
 
 Other sites (a news site, a bank) usually refuse too and nothing on your side changes that. Open them on a phone.
 
 ## Signing in
 
 A Home Assistant page signs in as it does in a browser tab. If it asks you to sign in inside the frame, sign in once there; the screen's browser remembers it. Some browsers keep the sign-in of a site shown inside another site apart from the same site opened on its own, so signing in once in a normal tab may not be enough: signing in inside the frame is what counts.
+
+A screen that signs in to Home Assistant through the add-on page may ask for that sign-in again when its session expires or the add-on restarts.
 
 For an add-on, use the address of its page in Home Assistant's sidebar (`http://homeassistant.local:8123/` and the add-on's part after it), which **From Home Assistant** gives you. An address with `hassio_ingress` in it changes and stops working.
 
