@@ -9,7 +9,7 @@ Custom links is off until you turn it on. It is a beta feature.
 ## What you need
 
 - Admin access to Homeframe, to turn the feature on and change the board.
-- An **open** tile on the board: a tile that opens a page. The tile editor shows **Opens an outside page** only for an open tile.
+- A board to put the tile on. An **open** tile on the board is a tile that opens a page; the tile editor shows **Opens an outside page** only for an open tile. A board with no open tile gets one with **Add a tile that opens a page**, shown in the tile editor while **Custom links** is on.
 - The page's address, starting with `http://` or `https://`.
 - For a Home Assistant page, the address of your own Home Assistant.
 - The page's site on the list under **Settings → Network & sign-in → Sites a board may embed** (see below).
@@ -18,7 +18,7 @@ A link can also show on the board itself, as a tile or as a page of the board: s
 
 ## Turn it on
 
-Open **Features** in the admin. If **Custom links** is not in the list, switch on **Show beta features**, or search for it in **Find a feature**. Turn **Custom links** on. The screens reload on their own and the tile editor shows **Opens an outside page** on open tiles.
+Open **Features** in the admin. If **Custom links** is not in the list, switch on **Show beta features**, or search for it in **Find a feature**. Turn **Custom links** on. The screens reload on their own, and the tile editor shows **Opens an outside page** on open tiles and **Add a tile that opens a page**.
 
 ## Allow the page's site
 
@@ -35,12 +35,12 @@ A Home Assistant page can also refuse to be shown inside Homeframe; see [When a 
 ## Put a page on a tile
 
 1. Open the tile editor: **Rooms → the room → Tiles & scenes**, or **Design → Boards → the board → Tiles & scenes**, or **Screens → the screen → Edit what this shows**.
-2. Find the open tile: its row has an **Opens an outside page** box below its name. Keep the tile's name, or type a new one in the box at the top of its row.
-3. Tick **Opens an outside page**. An **Address for** box appears below the tile's name, for example **Address for Weather**.
+2. Find the open tile: its row has an **Opens an outside page** box below its name. Keep the tile's name, or type a new one in the box at the top of its row. If the board has no open tile, choose **Add a tile that opens a page** instead. A new row appears, labelled **Outside page** and marked **Open tile**, with **Opens an outside page** already ticked. Type the tile's name in the box at the top of the row.
+3. On an existing open tile, tick **Opens an outside page**. An **Address for** box appears below the tile's name, for example **Address for Weather**. On a new tile the box is already there.
 4. Type the page's address, starting with `http://` or `https://`. For example `http://homeassistant.local:8123/my-app` or `https://example.com/page`.
 5. Publish the board: choose **Publish** in the board editor, or **Publish changes** (or **Create and publish** for a room with no board yet) in the room's tiles.
 
-The tile keeps its name, icon and live value. The screen's menu does not change. A tap opens the page.
+The screen's menu does not change. A tap opens the page. An existing open tile keeps its name, icon and live value. A tile added with **Add a tile that opens a page** has no live value: it shows its name and **Open**.
 
 Only `http://` and `https://` addresses are taken. An address with no site in it, with spaces, with a name and password in it, or with a password or token in it (such as `access_token=...`) is refused: a Home Assistant page signs in on its own, the way it does in a browser. Homeframe does not publish the board. It says what is wrong beside the address box.
 
@@ -48,9 +48,11 @@ To change the page, change the address and publish the board.
 
 ## Turn it off or remove a page
 
-To remove the page from one tile, open its tile editor, untick **Opens an outside page**, and publish the board. The address is removed. The tile stays on the board and goes back to its normal action.
+To remove the page from one tile, open its tile editor, untick **Opens an outside page**, and publish the board. The address is removed. A tile that has its own action goes back to that action. A tile added with **Add a tile that opens a page** has no other action: it stays on the board and does nothing when tapped.
 
-To turn the feature off, open **Features** and turn **Custom links** off. The screens reload on their own. The **Opens an outside page** choice and the address box are not shown, and a tap does not open the tile's outside page. The stored addresses are kept for when you turn **Custom links** on again.
+To remove a tile, choose **Remove** on its row in the tile editor and publish the board. This removes any tile, including one added with **Add a tile that opens a page**.
+
+To turn the feature off, open **Features** and turn **Custom links** off. The screens reload on their own. The **Opens an outside page** choice, the address box and **Add a tile that opens a page** are not shown, and a tap does not open the tile's outside page. Tiles stay on the board and the stored addresses are kept for when you turn **Custom links** on again.
 
 ## Home Assistant add-on pages
 
