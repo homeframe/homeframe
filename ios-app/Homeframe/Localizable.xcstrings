@@ -7391,10 +7391,22 @@
             "value": "ينتظر في صندوق البيت. لا يُضاف شيء حتى يوافق أحدهم."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Es wartet im Haushalts-Posteingang. Nichts wird hinzugefügt, bis jemand es genehmigt."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It waits in the household inbox. Nothing is added until someone approves it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det väntar i hushållets inkorg. Inget läggs till förrän någon godkänner det."
           }
         }
       }
@@ -7409,10 +7421,22 @@
             "value": "ضعها في صندوق البيت بدلًا من ذلك"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Stattdessen in den Haushalts-Posteingang legen"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Put it in the household inbox instead"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lägg det i hushållets inkorg i stället"
           }
         }
       }
@@ -7427,10 +7451,22 @@
             "value": "تعذّر الوصول إلى خادم Homeframe. يبقى هذا على هاتفك ويصل إلى صندوق البيت عندما تفتح Homeframe وأنت متصل."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Homeframe-Server ist nicht erreichbar. Das bleibt auf deinem Handy und geht an den Haushalts-Posteingang, wenn du Homeframe mit einer Verbindung öffnest."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Can’t reach your Homeframe server. This stays on your phone and goes to the household inbox when you open Homeframe with a connection."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kan inte nå din Homeframe-server. Det här stannar på telefonen och går till hushållets inkorg när du öppnar Homeframe med en anslutning."
           }
         }
       }
@@ -7445,10 +7481,22 @@
             "value": "تعذّر إرسال هذا أو حفظه على هاتفك، لذا ليس في صندوق البيت. شاركه مرة أخرى عندما تكون متصلًا."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das konnte weder gesendet noch auf deinem Handy behalten werden und ist daher nicht im Haushalts-Posteingang. Teile es noch einmal, wenn du verbunden bist."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This couldn’t be sent or kept on your phone, so it isn’t in the household inbox. Share it again when you’re connected."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det här kunde varken skickas eller sparas på telefonen, så det finns inte i hushållets inkorg. Dela det igen när du är ansluten."
           }
         }
       }
@@ -7463,10 +7511,22 @@
             "value": "لا يسمح ملفك الشخصي بالإرسال إلى صندوق البيت."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Profil kann nichts an den Haushalts-Posteingang senden."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Your profile can’t send to the household inbox."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Din profil kan inte skicka till hushållets inkorg."
           }
         }
       }
@@ -7481,10 +7541,22 @@
             "value": "أضف ملاحظة (اختياري)"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Notiz hinzufügen (optional)"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Add a note (optional)"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Lägg till en anteckning (valfritt)"
           }
         }
       }
@@ -7499,10 +7571,22 @@
             "value": "لا يقبل صندوق البيت سوى صورة أو ملف PDF أو رابط أو نص."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nur ein Foto, ein PDF, ein Link oder Text kann in den Haushalts-Posteingang."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Only a photo, a PDF, a link or text can go to the household inbox."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bara ett foto, en PDF, en länk eller text kan skickas till hushållets inkorg."
           }
         }
       }
@@ -7517,10 +7601,22 @@
             "value": "ملف PDF"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ein PDF"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "A PDF"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "En PDF"
           }
         }
       }
@@ -7535,10 +7631,22 @@
             "value": "أصبح في صندوق البيت."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Es ist im Haushalts-Posteingang."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "It’s in the household inbox."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det ligger i hushållets inkorg."
           }
         }
       }
@@ -7553,10 +7661,22 @@
             "value": "صندوق البيت"
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Haushalts-Posteingang"
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Household inbox"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hushållets inkorg"
           }
         }
       }
@@ -7571,10 +7691,22 @@
             "value": "هذا الملف أكبر من 25 ميغابايت."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die Datei ist größer als 25 MB."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That file is larger than 25 MB."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Filen är större än 25 MB."
           }
         }
       }
@@ -7589,10 +7721,22 @@
             "value": "هذا النص أطول من أن يُشارَك. شارك جزءًا منه."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Das ist zu lang zum Teilen. Teile einen Teil davon."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "That’s too long to share. Share part of it."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det är för långt att dela. Dela en del av det."
           }
         }
       }
@@ -7607,10 +7751,22 @@
             "value": "تعذّرت قراءة هذا الملف، فلم يُرسَل شيء."
           }
         },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Die Datei konnte nicht gelesen werden, es wurde also nichts gesendet."
+          }
+        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t read that file, so nothing was sent."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte att läsa filen, så inget skickades."
           }
         }
       }
