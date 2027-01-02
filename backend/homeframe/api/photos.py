@@ -85,7 +85,7 @@ async def manifest(
     # the photos, unless that leaves it nothing to change to.
     turn = frames.turn_of(ctx, panel)
     if turn is not None:
-        mine = await frames.turn_share(ctx, *turn, today.toordinal())
+        mine = await frames.turn_share(*turn, today.toordinal())
         share = (fitting([r for r in refs if r in mine]), [r for r in drawn if r in mine])
         if len(share[0]) + len(share[1]) >= 2:
             everything = share

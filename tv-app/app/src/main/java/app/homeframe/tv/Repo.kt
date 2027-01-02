@@ -53,6 +53,7 @@ object Repo {
 
     fun setBundle(raw: String) {
         val b = decodeBundle(raw) ?: return
+        PhotoClock.note(b.screensaver_show)
         _bundle.value = b
         sleepEnds.value = (b.sleep_timer_ends * 1000).toLong()
         otherTvs.value = b.tv_activity.associateBy { it.tv }

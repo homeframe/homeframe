@@ -332,39 +332,68 @@ def photo_source(ctx: Any, panel: Any) -> tuple[list[str], int]:
 
 
 def frames_in(ctx: Any, room_id: str) -> list[Any]:
-    """A room's Frames by name, the order they take turns in."""
-    return sorted((p for p in ctx.panels.list() if p.room_id == room_id and is_frame(p)),
-                  key=lambda p: (str(p.name or "").casefold(), p.id))
+    """A room's Frames."""
+    return [p for p in ctx.panels.list() if p.room_id == room_id and is_frame(p)]
 
 
-def turn_of(ctx: Any, panel: Any) -> tuple[int, list[Any]] | None:
-    """(this Frame's place, the Frames it takes turns with) where its room
-    spreads its photos (`Room.spread_photos`); None for everything else, and
-    for a Frame alone in its room."""
-    if panel is None or not is_frame(panel) or not panel.room_id:
-        return None
-    room = ctx.panels.get_room(panel.room_id)
+@dataclass(frozen=True)
+class Taker:
+    """A screen that takes turns in its room, and the photos it brings: a Frame,
+    or a TV resting on photos (tv/photo_turns.py, `tv:<id>`)."""
+
+    id: str
+    name: str
+    albums: tuple[str, ...]
+    videos: bool = False
+    #: Whether it also shows the library's memories (a TV's screensaver).
+    memories: bool = False
+
+
+def takers_in(ctx: Any, room_id: str) -> list[Taker]:
+    """Everyone who takes turns in a room, by name: the order they go in."""
+    from homeframe.tv import photo_turns
+
+    out = photo_turns.takers(room_id)
+    for panel in frames_in(ctx, room_id):
+        plan = photo_plan(ctx, panel)
+        out.append(Taker(panel.id, str(panel.name or ""), plan.albums, plan.options.videos))
+    return sorted(out, key=lambda t: (t.name.casefold(), t.id))
+
+
+def turn_in(ctx: Any, room_id: str | None, taker: str) -> tuple[int, list[Taker]] | None:
+    """(this screen's place, the screens it takes turns with) where its room
+    spreads its photos (`Room.spread_photos`); None for a screen that takes no
+    turns, and for one alone in its room."""
+    room = ctx.panels.get_room(room_id) if room_id else None
     if room is None or not room.spread_photos:
         return None
-    group = frames_in(ctx, panel.room_id)
-    if len(group) < 2:
+    group = takers_in(ctx, room_id)
+    ids = [t.id for t in group]
+    if len(group) < 2 or taker not in ids:
         return None
-    return [p.id for p in group].index(panel.id), group
+    return ids.index(taker), group
 
 
-async def turn_share(ctx: Any, place: int, group: list[Any], day: int) -> set[str]:
-    """The refs that are this Frame's today: every photo of every Frame in the
+def turn_of(ctx: Any, panel: Any) -> tuple[int, list[Taker]] | None:
+    """`turn_in` for a screen's record: only a Frame takes turns."""
+    if panel is None or not is_frame(panel):
+        return None
+    return turn_in(ctx, panel.room_id, panel.id)
+
+
+async def turn_share(place: int, group: list[Taker], day: int) -> set[str]:
+    """The refs that are this screen's today: every photo of every screen in the
     group dealt out one each in a fixed order, so no photo is in two shares
     whatever each screen is doing, and dealt one place on each day, so every
-    Frame comes to show them all. Empty when there are too few to deal (fewer
+    screen comes to show them all. Empty when there are too few to deal (fewer
     than two each): a Frame on one photo all day would never change."""
     from homeframe.pictures import library
 
-    plans = {(plan.albums, plan.options.videos)
-             for plan in (photo_plan(ctx, panel) for panel in group)}
     pool: set[str] = set()
-    for albums, videos in plans:
+    for albums, videos in {(taker.albums, taker.videos) for taker in group}:
         pool.update(await library.album_items(list(albums), videos=videos))
+    if any(taker.memories for taker in group):
+        pool.update(ref for ref, _when in await library.immich_memories())
     if len(pool) < 2 * len(group):
         return set()
     dealt = sorted(pool, key=lambda ref: hashlib.sha256(ref.encode()).hexdigest())

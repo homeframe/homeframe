@@ -10,7 +10,8 @@
   "admin.photosFrom.offset.label": "Fotos später wechseln um",
   "admin.photosFrom.offset.none": "Keine Verzögerung",
   "admin.photosFrom.offset.hint": "Nach dem Laden wartet der erste Fotowechsel so viel länger, danach gilt das übliche Tempo. Gib Bildschirmen nebeneinander verschiedene Zeiten, dann wechseln sie nicht alle gleichzeitig.",
-  "admin.photosFrom.offset.spread": "Derzeit nicht verwendet: Die Bilderrahmen in {name} wechseln sich ab (Räume → Fotos in diesem Raum).",
+  "admin.photosFrom.offset.tvHint": "Nach dem Start des Bildschirmschoners wartet der erste Fotowechsel so viel länger, danach gilt das übliche Tempo. Gib Bildschirmen nebeneinander verschiedene Zeiten, dann wechseln sie nicht alle gleichzeitig.",
+  "admin.photosFrom.offset.spread": "Derzeit nicht verwendet: Die Bildschirme in {name} wechseln sich ab (Räume → Fotos in diesem Raum).",
   "admin.photosFrom.offset.saved": "{name} wechselt die Fotos jetzt {time} später.",
   "admin.photosFrom.offset.cleared": "{name} wechselt die Fotos jetzt ohne Verzögerung."
 }

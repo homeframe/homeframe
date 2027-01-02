@@ -22,7 +22,7 @@
   "admin.roomPhotos.summary.own": "{count, plural, one {# album} other {# album}}",
   "admin.roomPhotos.spread.label": "Ramar bredvid varandra",
   "admin.roomPhotos.spread.check": "Sprid bilderna över rummets ramar",
-  "admin.roomPhotos.spread.hint": "För två ramar eller fler: de byter en i taget med jämna mellanrum, och var och en visar olika foton.",
+  "admin.roomPhotos.spread.hint": "För två ramar eller fler: de byter en i taget med jämna mellanrum, och var och en visar olika foton. Android TV-apparater i rummet som visar foton i vila turas om med dem.",
   "admin.roomPhotos.spread.on": "Sparat. Ramarna i {name} turas nu om.",
   "admin.roomPhotos.spread.off": "Sparat. Varje ram i {name} byter för sig igen."
 }

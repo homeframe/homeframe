@@ -31,9 +31,14 @@ fun decodeBundle(raw: String): Bundle? = runCatching { json.decodeFromString<Bun
 @Serializable data class BoardPage(val name: String = "", val tiles: List<BoardTile> = emptyList())
 /**
  * The photo rules a TV's slideshow follows (#240): [no_repeats] (no picture again until each has had its turn),
- * [ordered] (the list's order is the server's: start at the top), [whole] (the kids' drawings, shown uncropped).
+ * [ordered] (the list's order is the server's: start at the top), [whole] (the kids' drawings, shown uncropped);
+ * and when they change (PhotoBeat.kt, #412): [offset_seconds] later after it starts, or its [turn] among the room's
+ * photo screens by the server's clock, which said [at_ms] as it sent this.
  */
-@Serializable data class SaverShow(val no_repeats: Boolean = false, val ordered: Boolean = false, val whole: List<String> = emptyList())
+@Serializable data class SaverShow(val no_repeats: Boolean = false, val ordered: Boolean = false, val whole: List<String> = emptyList(),
+    val offset_seconds: Int = 0, val turn: PhotoTurn? = null, val at_ms: Long = 0)
+/** This TV's [place] (0 first) among the [of] photo screens of its room that take turns (#412). */
+@Serializable data class PhotoTurn(val place: Int = 0, val of: Int = 0)
 /** Bedtime: after [after] the home screen dims; [warm] also shifts it amber (wind-down). */
 @Serializable data class Bedtime(val enabled: Boolean = false, val after: String = "22:00", val until: String = "06:00", val warm: Boolean = true)
 

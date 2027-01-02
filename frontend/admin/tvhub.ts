@@ -293,6 +293,8 @@ export interface TvConfig {
   show_sports?: boolean;
   /** Its own screensaver (#312): '' its screensaver's, 'photos', or a clock face. */
   clock_face?: string;
+  /** How much later its screensaver's first photo change comes, in seconds (#412). */
+  photo_offset_seconds?: number;
   /** The home screen's rows, top first (#310): 'plex', 'live_tv', 'apps'. Absent (or null,
    *  to clear it): the house's order (`tvHub.homeRows`, #315). */
   home_rows?: string[] | null;

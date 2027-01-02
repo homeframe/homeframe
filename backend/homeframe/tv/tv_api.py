@@ -593,9 +593,11 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
     # The people this screensaver leaves out (#83), memories included.
     saver = await library.leave_out(saver, cfg.get("screensaver", {}).get("leave_out") or [])
     # The kids' drawings among them (an album marked "Drawings by", #240).
+    from homeframe.core import frames
     from homeframe.pictures import captions as caption_facts
     from homeframe.pictures import drawings, shape, tv_show
     from homeframe.pictures import rules as rules_of
+    from homeframe.tv import photo_turns
 
     drawn = await drawings.of_albums(cfg.get("screensaver", {}).get("albums", ["bundled"]))
     arranged = bool(photo_rules.favor_recent or photo_rules.leads or drawn)
@@ -607,12 +609,22 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
         passed = set(rules_of.keep([ref for ref in saver if ref not in drawn], shapes,
                                    photo_rules))
         saver = [ref for ref in saver if ref in drawn or ref in passed]
+    # In a room that spreads its photos (#412, photo_turns.py): its own share of them,
+    # unless that leaves it nothing to change to, and its place among the screens.
+    day = datetime.date.today()
+    turn = photo_turns.turn_of(getattr(permissions, "ctx", None), tv)
+    if turn is not None:
+        mine = await frames.turn_share(*turn, day.toordinal())
+        share = [ref for ref in saver if ref in mine]
+        if len(set(share)) >= 2:
+            saver = share
+    photo_turns.note_sent(tv["id"], turn, day)
     kept = set(saver)
     captions = {ref: words for ref, words in captions.items() if ref in kept}
     show: dict[str, Any] = {}
     if photo_rules.no_repeats or arranged:
         # The order the photo rules ask for, as a wall gets it (pictures/tv_show.py).
-        today = datetime.date.today()
+        today = day
         birthdays = (await library.immich_birthdays(
             today, tuple(cfg.get("screensaver", {}).get("leave_out") or ()))
             if photo_rules.birthdays else {})
@@ -620,6 +632,13 @@ async def bundle_for(tv: dict[str, Any]) -> dict[str, Any]:
             saver, shapes, photo_rules, today=today,
             salt=f"tv:{tv['id']}:{today.isoformat()}", birthdays=birthdays, who=drawn)
         captions = {**captions, **said}
+    # When its photos change (#412), as a wall's manifest says it: so long after it
+    # starts, or its place in the turn by the server's clock (said here too).
+    if turn is not None:
+        show = {**show, "turn": {"place": turn[0], "of": len(turn[1])},
+                "at_ms": int(time.time() * 1000)}
+    elif offset := int(cfg.get("photo_offset_seconds") or 0):
+        show = {**show, "offset_seconds": offset}
     official = weather_alerts(cfg) if weather_alerts is not None else []
     return {
         "type": "config",

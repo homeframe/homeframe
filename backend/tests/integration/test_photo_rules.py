@@ -7,6 +7,7 @@ every call it is asked is recorded, and the tests say nothing was written.
 
 from __future__ import annotations
 
+import asyncio
 import datetime
 import io
 import json
@@ -21,6 +22,8 @@ from homeframe.api import photos as photos_api
 from homeframe.core import frames
 from homeframe.pictures import library, shape, shown
 from homeframe.pictures.rules import PhotoRules
+from homeframe.tv import config as tv_config
+from homeframe.tv import photo_turns, platform, pubsub, tv_api, tvs
 from homeframe.tv import store as db
 from tests.conftest import without_session
 from tests.doubles.boards import window_board
@@ -732,3 +735,117 @@ def test_a_frame_alone_in_its_room_takes_no_turns(admin_client, app):
     _room(admin_client, "den", spread_photos=True)
     body = _manifest(admin_client, app, name, tokens[name])
     assert body["turn"] is None and len(_ids(body)) == 12
+
+
+# --- a TV beside them (tv/photo_turns.py) ---------------------------------------------------
+
+
+@pytest.fixture
+def tv_rooms(app, monkeypatch):
+    """The TVs' configs ask this house's rooms and screensavers."""
+    monkeypatch.setattr(tv_api, "permissions", app.state.ctx.permissions)
+    monkeypatch.setattr(tv_api, "screensavers", app.state.ctx.screensavers)
+
+
+def _tv(admin_client, app, tv_id, room="den", **config):
+    made = admin_client.post("/api/tv-hub/tvs", json={"id": tv_id, "room": room, "name": tv_id})
+    assert made.status_code == 200, made.text
+    if config:
+        _tv_config(admin_client, tv_id, **config)
+
+
+def _tv_config(admin_client, tv_id, **config):
+    saved = admin_client.put(f"/api/tv-hub/tvs/{tv_id}/config", json=config)
+    assert saved.status_code == 200, saved.text
+
+
+def _tv_bundle(tv_id):
+    row = db.q("select * from tvs where id = ?", tv_id)[0]
+    return asyncio.run(tv_api.bundle_for(row))
+
+
+def test_a_tvs_photos_start_later_by_its_own_setting(admin_client, app, tv_rooms):
+    _wall_of_frames(admin_client, app, count=1)
+    _tv(admin_client, app, "den-tv")
+    assert "screensaver_show" not in _tv_bundle("den-tv")      # as ever, until it is set
+    _tv_config(admin_client, "den-tv", photo_offset_seconds=12)
+    bundle = _tv_bundle("den-tv")
+    assert bundle["screensaver_show"] == {"offset_seconds": 12}
+    assert len(bundle["screensaver"]) == 12
+    for wrong in (-1, 3601, "12", True):
+        assert admin_client.put("/api/tv-hub/tvs/den-tv/config",
+                                json={"photo_offset_seconds": wrong}).status_code == 422
+    # It is what keeps two screens apart, so a TV made from this one has none.
+    row = db.q("select config from tvs where id = 'den-tv'")[0]
+    assert tv_config.copied_config(json.loads(row["config"]))["photo_offset_seconds"] == 0
+
+
+def test_a_tv_takes_turns_with_its_rooms_frames(admin_client, app, tv_rooms):
+    names, tokens = _wall_of_frames(admin_client, app, count=2)     # den-0, den-1
+    _tv(admin_client, app, "den-tv", photo_offset_seconds=12)
+    _tv(admin_client, app, "den-clock", clock_face="flip")          # rests on a clock
+    _tv(admin_client, app, "den-apple")                             # has no screensaver
+    platform.note("den-apple", "tvos")
+    _tv(admin_client, app, "hall-tv", room="hall")
+    everything = {f"u_w{n}" for n in range(12)}
+    _room(admin_client, "den", spread_photos=True)
+
+    bundle = _tv_bundle("den-tv")
+    show = bundle["screensaver_show"]
+    assert show["turn"] == {"place": 2, "of": 3} and "offset_seconds" not in show
+    assert abs(show["at_ms"] - time.time() * 1000) < 60_000
+    frames_bodies = [_manifest(admin_client, app, n, tokens[n]) for n in names]
+    assert [b["turn"] for b in frames_bodies] == [{"place": 0, "of": 3}, {"place": 1, "of": 3}]
+    shares = [set(_ids(b)) for b in frames_bodies]
+    shares.append({ref.replace("/", "_") for ref in bundle["screensaver"]})
+    assert [len(share) for share in shares] == [4, 4, 4]
+    assert set.union(*shares) == everything                         # no photo twice
+    for other in ("den-clock", "den-apple", "hall-tv"):
+        assert "turn" not in _tv_bundle(other).get("screensaver_show", {})
+    assert len(_tv_bundle("den-clock")["screensaver"]) == 12
+
+
+def test_a_tv_is_told_when_its_turn_changes_and_only_then(
+        admin_client, app, tv_rooms, monkeypatch):
+    _wall_of_frames(admin_client, app, count=1)
+    _tv(admin_client, app, "den-tv")
+    _tv(admin_client, app, "hall-tv", room="hall")
+    turns = photo_turns.PhotoTurns(app.state.ctx)
+    told = []
+
+    async def push(tv_id):
+        told.append(tv_id)
+        row = db.q("select * from tvs where id = ?", tv_id)[0]
+        await tv_api.bundle_for(row)
+        return True
+
+    monkeypatch.setattr(tvs, "push_config", push)
+    monkeypatch.setattr(photo_turns, "_sent", {})
+    online = {"den-tv", "hall-tv"}
+    monkeypatch.setattr(pubsub.hub, "online", lambda tv_id: tv_id in online)
+
+    def look():
+        told.clear()
+        asyncio.run(turns.tick())
+        return list(told)
+
+    assert look() == []                     # never sent a config: it gets one as it connects
+    for tv_id in online:
+        _tv_bundle(tv_id)
+    assert look() == []
+    _room(admin_client, "den", spread_photos=True)
+    assert look() == ["den-tv"]
+    assert look() == []
+    _frame(admin_client, app, "den-9", "den")
+    online.clear()
+    assert look() == []                     # away: told when it is back
+    online.add("den-tv")
+    assert look() == ["den-tv"] and look() == []
+
+    class _Tomorrow(datetime.date):
+        @classmethod
+        def today(cls):
+            return datetime.date.fromordinal(TODAY.toordinal() + 1)
+
+    monkeypatch.setattr(photo_turns, "date", _Tomorrow)
+    assert look() == ["den-tv"]             # a new day, another share
