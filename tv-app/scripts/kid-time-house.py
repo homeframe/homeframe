@@ -11,8 +11,10 @@ Python, inside its container, against its admin API on the loopback.
     kid-time-house.py state                 what that TV last said of itself
     kid-time-house.py family 8              as many kids on the picker (0: the family again)
     kid-time-house.py live                  a wall puts Live TV's first channel on that TV
-    kid-time-house.py streams               Live TV's picture and sound: an HLS channel made with
-                                            ffmpeg, served on 127.0.0.1:8038 until stopped
+    kid-time-house.py streams               Live TV's picture and sound, which the demo's Tunarr
+                                            hasn't got: an HLS channel made with ffmpeg, the rest of
+                                            Tunarr passed on, on 127.0.0.1:8038 until stopped
+    kid-time-house.py tunarr PORT           where the server finds Tunarr (8038; the demo's: 8037)
 """
 
 from __future__ import annotations
@@ -56,6 +58,9 @@ def setup(c: httpx.Client) -> None:
         if name not in {p["name"] for p in c.get("/api/people").json()["people"]}:
             c.post("/api/people", json={"name": name, "kid": True}).raise_for_status()
     ids = people(c)
+    # one chore due all day, for "chores first"
+    c.put("/api/chores/setup/chores/robin-plants", json={
+        "id": "robin-plants", "name": "Water the plants", "assignee": ids["robin"]}).raise_for_status()
     made = c.post("/api/tv-hub/tvs", json={"id": TV, "room": "living_room", "name": "Kids' TV"})
     made.raise_for_status()
     TOKEN.write_text(made.json()["token"])
@@ -68,13 +73,15 @@ def setup(c: httpx.Client) -> None:
 
 
 def give(c: httpx.Client, person: str, minutes: int, chores: bool) -> None:
-    """`minutes` left from now: what was used today is given back first."""
+    """`minutes` left from now, or up to one more (minutes are given whole); 0 is none at
+    all. Prints the seconds left."""
     rule(c, person, minutes, chores)
     day = c.get("/api/allowance").json()["today"][person]["tv"]
     used = day["used_s"] - (day["extra"] + day["earned"]) * 60
-    if used:
+    if back := (-(-used // 60) if minutes else used // 60):
         c.post(f"/api/allowance/rules/{person}/tv/adjust",
-               json={"minutes": -(-used // 60), "note": "again"}).raise_for_status()
+               json={"minutes": back, "note": "again"}).raise_for_status()
+    print(c.get("/api/allowance").json()["today"][person]["tv"]["left_s"])
 
 
 def family(c: httpx.Client, size: int) -> None:
@@ -105,6 +112,17 @@ def streams() -> None:
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(top), **kwargs)
 
+        def do_GET(self):
+            if self.path.startswith("/stream/"):
+                super().do_GET()
+                return
+            r = httpx.get("http://127.0.0.1:8037" + self.path, timeout=10)
+            self.send_response(r.status_code)
+            self.send_header("Content-Type", r.headers.get("content-type", "application/json"))
+            self.send_header("Content-Length", str(len(r.content)))
+            self.end_headers()
+            self.wfile.write(r.content)
+
     ThreadingHTTPServer(("127.0.0.1", 8038), Files).serve_forever()
 
 
@@ -133,10 +151,18 @@ def main() -> None:
     if what == "family":
         family(c, int(rest[0]))
         return
+    if what == "tunarr":
+        c.put("/api/tunarr/config", json={"base_url": f"http://127.0.0.1:{rest[0]}"}).raise_for_status()
+        # the sound as it is: an emulator has no AC-3, which Homeframe makes of it otherwise
+        c.put("/api/tunarr/options", json={"convert_sound": False}).raise_for_status()
+        return
     if what == "live":
-        r = c.post(f"/api/tv-hub/tvs/{TV}/command", json={
-            "action": "play_live", "data": {"channel": rest[0]}})
-        r.raise_for_status()
+        # as a wall's "On TV now" does it
+        seen = c.get("/api/live-tv/channels").json()
+        r = c.post("/api/live-tv/watch", json={
+            "target": "Kids' TV",
+            "channel": seen["groups"][0]["channels"][0]["id"]})
+        print(r.text)
         return
     ids = people(c)
     person = ids[rest[0]]

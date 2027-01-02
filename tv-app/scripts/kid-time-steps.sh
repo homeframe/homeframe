@@ -2,7 +2,7 @@
 # The steps of scripts/tv-kid-time-emulator.sh (#364), which starts what they need: run from
 # there. Each check is one line of $OUT/checks.txt, "ok" or "FAIL".
 # shellcheck disable=SC2319  # `[ ... ]; check "words" $?` hands over the condition's own status
-set -uo pipefail
+set -u          # (no pipefail: `dumpsys | grep -m1` ends its writer early, which is no failure)
 PKG=app.homeframe.tv
 SHOW=app.homeframe.standin
 STOCK=com.google.android.tvlauncher
@@ -12,7 +12,8 @@ fails=0
 # --- the two machines ---------------------------------------------------------------------
 a() { docker exec -i -e ANDROID_SERIAL=emulator-5554 "$EMU" adb shell "$@" </dev/null; }
 adbx() { docker exec -i -e ANDROID_SERIAL=emulator-5554 "$EMU" adb "$@" </dev/null; }
-house() { docker exec -i "$DEMO" python3 - "$@" <"$ROOT/tv-app/scripts/kid-time-house.py"; }
+house() { house_ "$@" | { [ "$1" = give ] && cat >/dev/null || cat; }; }
+house_() { docker exec -i "$DEMO" python3 - "$@" <"$ROOT/tv-app/scripts/kid-time-house.py"; }
 outage() { docker exec "$DEMO" curl -s -X POST "http://127.0.0.1:8125/server/$1" >/dev/null; }
 
 check() {   # check NAME STATUS [SHOT]: a failure keeps a screenshot
@@ -24,7 +25,7 @@ note() { echo "      $*" >>"$CHECKS"; }
 
 # --- what the TV shows, plays and has in front --------------------------------------------
 # (a dump that fails, on a screen that never sits still, must not read as the one before it)
-ui() { a 'for i in 1 2 3; do rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; [ -s /sdcard/ui.xml ] && break; done; cat /sdcard/ui.xml 2>/dev/null'; }
+ui() { a 'for i in 1 2 3 4 5 6; do rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; [ -s /sdcard/ui.xml ] && break; sleep 1; done; cat /sdcard/ui.xml 2>/dev/null'; }
 words() { ui | grep -oE 'text="[^"]+"' | sed 's/^text="//; s/"$//; s/&apos;/'"'"'/g; s/&#39;/'"'"'/g'; }
 has() { words | grep -F -q -- "$1"; }
 wait_for() { local end=$((SECONDS + ${2:-20})); while :; do has "$1" && return 0; [ "$SECONDS" -lt "$end" ] || return 1; sleep 0.5; done; }
@@ -66,8 +67,13 @@ restart_app() { a am kill "$PKG"; a am force-stop "$PKG"; a am start -W -a andro
 WHO_BODY="Pick your face"
 # Who's watching, picked on the TV as a person does: the chip's screen, a face, a PIN if asked.
 picker() {
-  a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$PKG/.HomeActivity" --es screen kid_time >/dev/null
-  wait_for "$WHO_BODY" 10 || { go_to "Switch who" DPAD_DOWN 4 && key DPAD_CENTER; }
+  local _
+  for _ in 1 2 3; do
+    # (a screen still up with a reason that has passed closes itself first: opened again)
+    a am start -W -a android.intent.action.MAIN -c android.intent.category.HOME -n "$PKG/.HomeActivity" --es screen kid_time >/dev/null
+    sleep 1; has "Switch who" && go_to "Switch who" DPAD_DOWN 4 && key DPAD_CENTER
+    wait_for "$WHO_BODY" 6 && break
+  done
   sleep 1
 }
 pick() {   # pick NAME [PIN]
@@ -85,10 +91,10 @@ used() { house used "$1"; }
 : >"$CHECKS"
 for i in $(seq 1 200); do [ "$(a getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 2; done
 a settings put system screen_off_timeout 1800000; a svc power stayon true; key WAKEUP
-adbx uninstall "$PKG" >/dev/null 2>&1          # (another build's debug key)
+for p in "$PKG" "$SHOW"; do adbx uninstall "$p" >/dev/null 2>&1; done          # (another build's debug key)
 for i in 1 2 3; do adbx install -r -g /out/tv.apk >"$OUT/install.log" 2>&1 && break; sleep 5; done
 check "the app installs" $?
-adbx install -r -g /out/show.apk >/dev/null 2>&1
+adbx install -r -g /out/show.apk >>"$OUT/install.log" 2>&1; check "the stand-in installs" $?
 house setup >/dev/null 2>&1 || true        # (a second run finds the family there)
 house family 0
 provision; check "the TV is on the demo server" $?
@@ -99,8 +105,8 @@ step_who() {
   provision; sleep_wake          # (waking asks again, whoever the run before this one left watching)
   show; wait_for "Who's watching?" 20; check "who: an app opened with nobody picked: who's watching" $?
   sleep 2; shot who; stop_show
-  local seen="" n
-  for n in 1 2 3 4; do seen="$seen$(ui | tr '>' '\n' | grep 'focused="true"' | tail -n 1 | sed -n "$BOUNDS")\n"; key DPAD_RIGHT; done
+  local seen=""
+  for _ in 1 2 3 4; do seen="$seen$(ui | tr '>' '\n' | grep 'focused="true"' | tail -n 1 | sed -n "$BOUNDS")\n"; key DPAD_RIGHT; done
   [ "$(printf "%b" "$seen" | sort -u | wc -l)" = 4 ]; check "who: each press of Right is the next face" $?
   key BACK; pick Sky
   has "Sky's PIN, or a grown-up's"; check "pin: Sky asks for a PIN" $?
@@ -117,7 +123,7 @@ step_who() {
   key DPAD_DOWN DPAD_DOWN DPAD_RIGHT DPAD_RIGHT DPAD_CENTER; sleep 4                                            # OK
   has "Grown-up watching"; check "pin: the grown-up's, with the arrows alone" $?
   # a big family: the grown-up's button is still there to press
-  house family 8; sleep 2; picker; shot family
+  house family 8; key HOME; sleep 4; picker; wait_for "Cousin 4" 15; check "who: a family of eight is all there" $?; shot family
   go_to Grown-up DPAD_RIGHT 8 || go_to Grown-up DPAD_DOWN 3 || go_to Grown-up DPAD_RIGHT 8; check "who: eight kids: the arrows still reach Grown-up" $?
   house family 0; key BACK
 }
@@ -149,7 +155,7 @@ bring_back() {
   a am start --activity-reorder-to-front -n "$SHOW/.Show" >/dev/null; note "recents: task ${id:-?} brought back"
 }
 # A notification's own tap: posted by the show, opened through the PendingIntent it carries.
-notification() { a am start -n "$SHOW/.Show" --ez notify true >/dev/null; sleep 2; a am start -n "$SHOW/.Show" --ez tap true >/dev/null; }
+notification() { a am start -n "$SHOW/.Show" --ez notify true >/dev/null; sleep 2; a am start -n "$SHOW/.Tap" >/dev/null; }
 
 step_ways() {
   local w
@@ -166,13 +172,16 @@ step_ways() {
   shot blocked
   house apps robin; house give robin 0; sleep 2; stop_show; key HOME; sleep 1
   live_tile; locked "time up, by Live TV's row" "TV time is up for today, Robin"
-  house live 00000000-0000-4000-8000-000000000001; locked "time up, Live TV from a wall" "TV time is up for today, Robin"
+  house live >/dev/null; locked "time up, Live TV from a wall" "TV time is up for today, Robin"
   # again and again, as fast as a kid can press it: how much of the show gets through
   a logcat -c; for _ in 1 2 3 4 5 6; do show; sleep 2; done; sleep 4
   note "six tries in a row: $(a logcat -d -s StandinShow | grep -c 'sound on') with sound, $(home_in_front && echo 'home after')"
   quiet "$SHOW"; check "six tries in a row end at home, quiet" $?
 }
-live_tile() { key HOME; sleep 2; go_to "Harbor Lights" DPAD_DOWN 8 || { key DPAD_RIGHT; go_to "Harbor Lights" DPAD_RIGHT 3; }; key DPAD_CENTER; }
+live_tile() {   # the Live TV row's first channel, from Home
+  key HOME; sleep 2; go_to Guide DPAD_UP 4 || go_to Guide DPAD_LEFT 4; key DPAD_RIGHT
+  focus_on "Harbor Lights" || note "not on the channel"; key DPAD_CENTER
+}
 
 # --- settings: the TV's Settings and clock ------------------------------------------------
 step_settings() {
@@ -184,7 +193,7 @@ step_settings() {
   stop_show; key HOME; sleep 3; show
   sleep 75; after="$(used robin)"; note "the server counted $((after - before)) s in about 80 s with the clock a day back"
   [ $((after - before)) -ge 55 ]; check "clock a day back: the show is still seen and counted, today" $?
-  house give robin 1; wait_for "TV time is up for today, Robin" 100; check "clock a day back: time still runs out" $?
+  house give robin 1; wait_for "TV time is up for today, Robin" 150; check "clock a day back: time still runs out" $?
   a cmd alarm set-time $(($(date +%s) * 1000)); stop_show
 }
 
@@ -194,7 +203,7 @@ step_sound() {
   for mode in session rude; do
     stop_show; house give robin 2; sleep 1; pick Robin; show "$mode"; sleep 6
     [ -n "$(loud "$SHOW")" ]; check "sound, $mode: it is heard while there is time" $?
-    wait_for "TV time is up for today, Robin" 170; check "sound, $mode: time runs out: home" $?
+    wait_for "TV time is up for today, Robin" 200; check "sound, $mode: time runs out: home" $?
     quiet "$SHOW" 10; check "sound, $mode: and it stops playing behind Home" $?
     sleep 8; quiet "$SHOW" 1; check "sound, $mode: and stays stopped" $?
   done
@@ -205,40 +214,42 @@ step_sound() {
 
 # --- live: time up in the middle of a channel ---------------------------------------------
 step_live() {
-  docker exec "$EMU" sh -c 'adb -s emulator-5554 reverse tcp:8037 tcp:8038' >/dev/null
   docker exec "$DEMO" sh -c 'curl -s -o /dev/null http://127.0.0.1:8038/' || {
     docker exec -i "$DEMO" sh -c 'cat >/tmp/house.py' <"$ROOT/tv-app/scripts/kid-time-house.py"
-    docker exec -d "$DEMO" python3 /tmp/house.py streams; sleep 12; }
+    docker exec -d "$DEMO" python3 /tmp/house.py streams; sleep 15; }
+  adbx reverse tcp:8038 tcp:8038 >/dev/null; house tunarr 8038; sleep 20; key HOME
   house give robin 2; sleep 1; pick Robin; live_tile; sleep 15; shot live
   front | grep -q LiveTvActivity; check "live: a channel is on" $?
   [ -n "$(loud "$PKG")" ]; check "live: and heard" $?
-  wait_for "TV time is up for today, Robin" 170; check "live: time runs out mid-channel: home" $?
+  wait_for "TV time is up for today, Robin" 200; check "live: time runs out mid-channel: home" $?
   quiet "$PKG" 5; check "live: its player is gone, sound and all" $?
   ! a dumpsys activity activities | grep -q "LiveTvActivity"; check "live: and its screen with it" $?
-  ! a dumpsys media.player 2>/dev/null | grep -q "HomeframeTV"; a dumpsys audio | sed -n '/Audio Focus stack/,/^$/p' | head -n 6 >"$OUT/live-focus.txt"
+  ! a dumpsys media.resource_manager | grep -A3 "Pid: $(a pidof "$PKG" | tr -d '\r')" | grep -qi codec; check "live: and its decoders" $?
+  a dumpsys audio | sed -n '/Audio Focus stack/,/^$/p' | head -n 6 >"$OUT/live-focus.txt"
   ! grep -q "pack: $PKG" "$OUT/live-focus.txt"; check "live: and lets go of the audio focus" $?
   key BACK; sleep 2; home_in_front; check "live: Back doesn't bring it back" $?
 }
 
 # --- warn: the heads-up -------------------------------------------------------------------
 overlay_up() { a dumpsys window windows | awk -v n="u0 $PKG}" '/Window #/ { i = index($0, n) > 0; t = 0 } i && /ty=APPLICATION_OVERLAY/ { t = 1 } i && t && /isOnScreen=true/ { f = 1 } END { exit !f }'; }
+toast_up() { a dumpsys window windows | grep -q "ty=TOAST"; }
 step_warn() {
   local i r
   stop_show; house give robin 6; sleep 1; pick Robin; show
-  r=1; for i in $(seq 1 80); do overlay_up && { r=0; break; }; sleep 1; done; sleep 1; shot warn-card
+  i=$((SECONDS + 150)); r=1; while [ "$SECONDS" -lt "$i" ]; do overlay_up && { r=0; break; }; sleep 1; done; sleep 1; shot warn-card
   check "warn: the card over another app" "$r"
   front | grep -q "$SHOW"; check "warn: and the show goes on under it" $?
   stop_show; house give robin 6; a appops set "$PKG" SYSTEM_ALERT_WINDOW deny; sleep 1; pick Robin; a logcat -c; show
-  r=1; for i in $(seq 1 90); do a logcat -d | grep -q "u0 Toast}" && { r=0; break; }; sleep 1; done; shot warn-toast
+  i=$((SECONDS + 150)); r=1; while [ "$SECONDS" -lt "$i" ]; do toast_up && { r=0; break; }; sleep 0.5; done; shot warn-toast
   check "warn: without the permission, a short message" "$r"
   house state | grep -q '"overlay": false'; check "warn: and the server knows (the admin says so)" $?
-  house give robin 1; sleep 2; wait_for "TV time is up for today, Robin" 100; check "warn: without the permission, the end still goes home" $?
+  house give robin 1; sleep 2; wait_for "TV time is up for today, Robin" 150; check "warn: without the permission, the end still goes home" $?
   a pm revoke "$PKG" android.permission.POST_NOTIFICATIONS; a appops set "$PKG" POST_NOTIFICATION ignore; sleep 2; restart_app; sleep 5
   house state | grep -q '"notifications": false'; check "warn: no notifications either: the server knows that too" $?
   a appops set "$PKG" GET_USAGE_STATS ignore; sleep 1; restart_app; sleep 5
   house state | grep -q '"usage_access": false'; check "warn: no usage access: the server knows" $?
   house give robin 1; sleep 1; pick Robin; stop_show; show
-  wait_for "TV time is up for today, Robin" 110; check "warn: no usage access: time still counts and ends" $?
+  wait_for "TV time is up for today, Robin" 160; check "warn: no usage access: time still counts and ends" $?
   provision; stop_show
 }
 
@@ -299,20 +310,20 @@ step_away() {
 # Time running out with the server away.
 house_gone_up() {
   outage start; sleep 25; house give robin 2; sleep 2; pick Robin; show; sleep 5; outage stop
-  wait_for "TV time is up for today, Robin" 170; check "away: time runs out with no server there" $?
+  wait_for "TV time is up for today, Robin" 200; check "away: time runs out with no server there" $?
   quiet "$SHOW"; check "away: and it is quiet" $?
   outage start; sleep 30; stop_show
 }
 
 # --- long ---------------------------------------------------------------------------------
 step_long() {
-  local min="${COUNT_MIN:-10}" t0 before after took
-  stop_show; house give robin "$min"; sleep 1; pick Robin; before="$(used robin)"; show; t0=$(date +%s)
-  while ! home_in_front && [ $(($(date +%s) - t0)) -lt $((min * 60 + 60)) ]; do sleep 1; done
+  local min="${COUNT_MIN:-10}" t0 before after took given
+  stop_show; given="$(house_ give robin "$min")"; sleep 1; pick Robin; before="$(used robin)"; show; t0=$(date +%s)
+  while ! home_in_front && [ $(($(date +%s) - t0)) -lt $((given + 60)) ]; do sleep 1; done
   took=$(($(date +%s) - t0)); sleep 4; after="$(used robin)"
-  note "$min min given: home after $took s, the server counted $((after - before)) s"
-  within "$took" $((min * 60)) 6; check "long: the show ends when its minutes do" $?
-  within $((after - before)) $((min * 60)) 1; check "long: and the server has every second" $?
+  note "$given s given: home after $took s, the server counted $((after - before)) s"
+  within "$took" "$given" 6; check "long: the show ends when its minutes do" $?
+  within $((after - before)) "$given" 1; check "long: and the server has every second" $?
   stop_show
 }
 

@@ -19,8 +19,8 @@ import android.widget.TextView;
  *   rude    plays on behind other apps, with no media session: only audio focus reaches it
  *   session plays on behind other apps, with a media session, as music apps do
  *   pip     goes to picture-in-picture when Home is pressed, and plays on there
- * `notify` posts a notification that opens it, and closes it again; `tap` is that
- * notification chosen: its own PendingIntent, sent by the system as a tap sends it.
+ * `notify` posts a notification that opens it, and closes it again; Tap is that
+ * notification chosen.
  */
 public class Show extends Activity {
     private String mode = "polite";
@@ -42,7 +42,6 @@ public class Show extends Activity {
     private void read(Intent intent) {
         if (intent.hasExtra("mode")) mode = intent.getStringExtra("mode");
         if (intent.getBooleanExtra("notify", false)) { post(); finish(); }
-        if (intent.getBooleanExtra("tap", false)) { tap(); finish(); }
     }
 
     @Override protected void onStart() {
@@ -60,12 +59,6 @@ public class Show extends Activity {
 
     @Override protected void onUserLeaveHint() {
         if (mode.equals("pip")) Log.i("StandinShow", "pip " + enterPictureInPictureMode(new PictureInPictureParams.Builder().build()));
-    }
-
-    private void tap() {
-        for (android.service.notification.StatusBarNotification n : getSystemService(NotificationManager.class).getActiveNotifications()) {
-            try { n.getNotification().contentIntent.send(); } catch (PendingIntent.CanceledException e) { Log.w("StandinShow", "tap", e); }
-        }
     }
 
     private void post() {
