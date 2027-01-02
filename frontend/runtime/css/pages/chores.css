@@ -146,6 +146,7 @@
 .hd-timers { display: grid; gap: 1.1em; min-width: 0; }
 .hd-timers__row .hd-win__row-level { font-variant-numeric: tabular-nums; font-size: 1.15em; }
 .hd-timers__empty { margin: 0; padding: 1em 0; color: var(--hd-win-fg-a62); }
+.hd-timers__row [data-add] { flex: none; white-space: nowrap; }
 .hd-timers__note { margin: 0; padding: 1em 0 0; color: var(--hd-win-fg-a62); font-size: 0.9em; }
 
 /* Picture routines (#136). A step's picture: small on its row, large when the

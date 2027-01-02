@@ -11,6 +11,7 @@
 import { el } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import './window-menu-sheets-words.js';
+import { timersChanged } from '../core/native.js';
 import { getCook, onCook, setCook, timerLeft } from '../core/cook.js';
 import { countdownText, formatDuration } from './cook-time.js';
 import { chip, chips, label, row, rowLevel, rowName, rows } from './window-parts.js';
@@ -59,6 +60,9 @@ export function timersSheet(api, { say = () => {}, house = null, note = '' } = {
   async function act(call, failText) {
     try {
       await call();
+      // Someone's own app that is not in app mode (a board laid out for a wall)
+      // hears of what was pressed here; app mode tells it of every change itself.
+      if (!house) timersChanged();
     } catch (error) {
       if (!gone) say(error?.message && error.status < 500 ? error.message : failText);
     }

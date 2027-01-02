@@ -64,7 +64,10 @@ def test_a_phone_s_page_carries_its_app_layout_and_preloads_its_face(
     assert page.status_code == 200, page.text
     phone = _config(page.text)["phone"]
     # The very answer GET /api/app/layout gives the same caller.
-    assert phone["app"] == admin_client.get("/api/app/layout").json()
+    later = admin_client.get("/api/app/layout").json()
+    # The server's clock in it, which the timers' ends are on (#400), has moved on since.
+    assert 0 <= later["timers"].pop("now") - phone["app"]["timers"].pop("now") < 60
+    assert phone["app"] == later
     # The phone page's files and the app's, nothing the manifest should not name.
     assert _preloads(page.text) == [*PARTS["phone"], "assets/runtime-AppFace1.js"]
 

@@ -91,6 +91,13 @@ tablet). Android 9 to 11:
 a location; Data safety stays "location: not collected". The setup screen's
 "Nearby Bluetooth devices" row is its prominent disclosure.
 
+**Timers on someone's own phone (#400)** add nothing to declare: no foreground
+service, and no new exact-alarm permission (`SCHEDULE_EXACT_ALARM` was there for
+a room's alarms, and its person allows it). `POST_PROMOTED_NOTIFICATIONS`
+(Android 16's Live Updates) is granted at install and has no form. On the App
+Store they add `NSSupportsLiveActivities` to Info.plist, which is no entitlement
+and asks for nothing in App Store Connect.
+
 **Home or away (phones, #400)** needs no location permission as shipped: it goes
 by the home network. What Google Play would ask for before the app could use the
 phone's location instead (checked 2027-01):
