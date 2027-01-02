@@ -26,6 +26,9 @@
 #   "pause Sam's internet", "pause the internet for Sam for an hour"
 #   "turn Sam's internet back on"         (internet time, #345: a grown-up the
 #                                         voice ID knows, a kid with devices)
+#   "guest mode on in the office", "turn off guest mode", "a guest is staying
+#   in the office for two nights"         (a room's Guest staying switch, #410:
+#                                         no room said is the room you are in)
 # The camera, the screen, the list and the person are passed on as said, and
 # Homeframe finds them: a camera by its name or its area, a screen by its name
 # or its room ("the TV" is the one in the room you are in), and with no screen
@@ -149,6 +152,23 @@ intents:
           - "give {who} (the|their) (internet|wi-fi|wifi) back"
         slots:
           state: "resume"
+  HomeframeGuestStaying:
+    data:
+      - sentences:
+          - "<homeframe_guest_mode> on [in [the] {room}] [for {duration}]"
+          - "(turn|switch|put) on <homeframe_guest_mode> [in [the] {room}] [for {duration}]"
+          - "(turn|switch|put) <homeframe_guest_mode> on [in [the] {room}] [for {duration}]"
+          - "[there's|there is] [a] guest (is staying|staying|sleeping|is sleeping) in [the] {room} [for {duration}]"
+          - "[we have|we've got] [a] guest staying [over] [in [the] {room}] [for {duration}]"
+        slots:
+          state: "on"
+      - sentences:
+          - "<homeframe_guest_mode> off [in [the] {room}]"
+          - "(turn|switch) off <homeframe_guest_mode> [in [the] {room}]"
+          - "(turn|switch) <homeframe_guest_mode> off [in [the] {room}]"
+          - "[the] guest (has left|left|is gone|has gone) [from [the] {room}]"
+        slots:
+          state: "off"
 lists:
   camera:
     wildcard: true
@@ -167,6 +187,7 @@ lists:
   duration:
     wildcard: true
 expansion_rules:
+  homeframe_guest_mode: "[the] (guest mode|guest staying|guest stay)"
   homeframe_show: "(show|put|display|pull up|bring up)"
   homeframe_calendar: "[the|my|our] [family] (calendar|agenda|schedule)"
   homeframe_weather: "[the] (weather|forecast|weather forecast)"

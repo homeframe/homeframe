@@ -51,6 +51,9 @@ INTENT_GRANT_ACCESS: Final = "HomeframeGrantAccess"
 # "Pause Sam's internet", "turn Sam's internet back on": a grown-up's voice
 # pauses or resumes a kid's internet time at the router (#345).
 INTENT_PAUSE_INTERNET: Final = "HomeframePauseInternet"
+# "Guest mode on in the office", "turn off guest mode": a room's Guest
+# staying switch, so nothing automatic turns its lights on (#410).
+INTENT_GUEST_STAYING: Final = "HomeframeGuestStaying"
 # What `HomeframeShowOnScreen` can put on a screen (the camera wall on a TV
 # only, the shopping list on a wall screen or tablet only, #241).
 SCREEN_VIEWS: Final = ["calendar", "photos", "brief", "weather", "cameras", "shopping"]

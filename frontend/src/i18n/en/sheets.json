@@ -51,5 +51,18 @@
   "window.climate.here": "Here {temp}°",
   "window.climate.now": "Now {temp}°",
   "window.climate.thermostat": "Thermostat {temp}°",
-  "window.climate.setTo": "to {temp}°"
+  "window.climate.setTo": "to {temp}°",
+  "guestStay.title": "Guest staying",
+  "guestStay.titleIn": "Guest staying · {room}",
+  "guestStay.until": "Until {time}",
+  "guestStay.untilTomorrow": "Until tomorrow, {time}",
+  "guestStay.untilDay": "Until {day}, {time}",
+  "guestStay.untilOff": "Until you turn it off",
+  "guestStay.off": "Off",
+  "guestStay.earlier": "An hour earlier",
+  "guestStay.later": "An hour later",
+  "guestStay.noEnd": "No end time",
+  "guestStay.nextMorning": "Until tomorrow morning",
+  "guestStay.failed": "That did not go through",
+  "guestStay.hint": "While it's on, nothing turns this room's lights on by itself, and \"all lights on\" leaves it out. A tap or asking still works."
 }

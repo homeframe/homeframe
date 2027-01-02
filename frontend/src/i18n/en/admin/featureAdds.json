@@ -94,5 +94,6 @@
   "admin.featureAdds.library_rows.overseerr": "A Coming soon tab with what was requested and is on its way.",
   "admin.featureAdds.internet_time.ha_companion_app": "The heads-up on the kid's phone before their internet goes off.",
   "admin.featureAdds.custom_links.home_assistant": "Home Assistant's own sidebar pages offered as links, beside any address you type.",
-  "admin.featureAdds.party_games.home_assistant": "Household trivia's questions about your rooms and lights."
+  "admin.featureAdds.party_games.home_assistant": "Household trivia's questions about your rooms and lights.",
+  "admin.featureAdds.guest_staying.homeframe_integration": "A \"Guest staying\" switch per room in Home Assistant, for your own automations."
 }

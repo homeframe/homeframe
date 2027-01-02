@@ -119,8 +119,17 @@ export interface GuestWifiBody {
   hidden?: boolean;
 }
 
+/** A guest staying over (#410, backend api/guest_stay.py): which rooms offer the switch, and each stay. */
+export interface GuestStayAdmin {
+  offered: string[];
+  rooms: { id: string; name: string }[];
+  stays: { id: string; name: string; on: boolean; until: string | null }[];
+}
+
 export const momentsApi = {
   moments: () => request<MomentsOverview>('GET', '/api/moments'),
+  guestStay: () => request<GuestStayAdmin>('GET', '/api/guest-stay/admin'),
+  saveGuestStayRooms: (rooms: string[]) => request<GuestStayAdmin>('PUT', '/api/guest-stay/admin/rooms', { rooms }),
   saveMoments: (settings: MomentSettings) => request<MomentsOverview>('PUT', '/api/moments/settings', settings),
   /** "Try it": the doorbell's ring, marked as a test (never a missed call). */
   testDoorbell: (body: { silent: boolean; screen?: string; tvs: boolean; anyway?: boolean }) =>

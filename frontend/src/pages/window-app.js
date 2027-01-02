@@ -53,6 +53,8 @@ import { choreLine, choresIo } from './window-chores-io.js';
 import { createMiniPlayer, miniSource } from './window-phone-player.js';
 import { createMusicModeController } from './music-mode/controller.js';
 import { openMusicMode } from './music-mode/open.js';
+import { guestRoomFor, untilWords } from './window-guest-stay.js';
+import { getGuestStay, onGuestStay } from '../core/guest-stay.js';
 import { choresFor, eventLine, phoneCameras, phoneLayout, quickTiles, roomSummary, whoIsHome } from './window-phone.js';
 
 /** Each tab kind's glyph and words. */
@@ -464,6 +466,33 @@ export function installApp(w, doc = globalThis.document, given = {}) {
       if (domain === 'cover') setText(end[0], isOn(st) ? t('app.close') : t('app.open'));
     }
     screen.paints.push(paint);
+    return r.node;
+  }
+
+  /** A room's "Guest staying" switch (#410): its end on the line under it; the
+   *  room's page (Everything in this room) moves the end. */
+  function guestRow(roomId, room, screen) {
+    const stay = () => getGuestStay().find((r) => r.id === roomId);
+    const sw = toggle(t('guestStay.title'), () => {
+      const on = !stay()?.on;
+      setSwitch(sw, on);
+      sendJson('PUT', `/api/guest-stay/${encodeURIComponent(roomId)}`, { on }).catch((error) => {
+        w.showNote?.(error?.detail?.error ?? t('guestStay.failed'), 'warning');
+        paint();
+      });
+    });
+    const r = row({ glyph: 'sleep', name: t('guestStay.title'), open: () => w.openRoom?.(room, null), end: [sw], chevron: false, key: `guest-stay:${roomId}` });
+    function paint() {
+      const now = stay();
+      setSwitch(sw, Boolean(now?.on));
+      setText(r.subNode, now?.on ? untilWords(now.until) : t('guestStay.off'));
+    }
+    screen.paints.push(paint);
+    let shown = false;
+    const off = onGuestStay(() => {
+      if (r.node.isConnected) { shown = true; paint(); } else if (shown) off();
+    });
+    paint();
     return r.node;
   }
 
@@ -1020,6 +1049,8 @@ export function installApp(w, doc = globalThis.document, given = {}) {
         const media = (room.media ?? []).map((m) => m.entity).filter(Boolean);
         if (media.length) parts.push(group(t('app.section.speakers'), media.map((id, i) => entityRow(id, screen, { name: room.media[i].label || null }))));
         if (room.fans?.length) parts.push(group(t('app.fans'), room.fans.map((id) => entityRow(id, screen))));
+        const guest = guestRoomFor(room, w.live.registry);
+        if (guest) parts.push(group('', [guestRow(guest.id, room, screen)]));
         parts.push(group('', [row({ glyph: 'tune', name: t('app.everythingInRoom'), open: () => w.openRoom?.(room, null) }).node]));
         if (list.length > 1) {
           const prev = list[(at - 1 + list.length) % list.length];
