@@ -5,6 +5,8 @@
   "wifi.code": "Code für das WLAN",
   "wifi.loading": "Einen Moment",
   "wifi.none": "Das WLAN ist noch nicht eingerichtet: Frag deinen Gastgeber.",
+  "timers.add": "+1 Min.",
+  "timers.addTo": "Eine Minute mehr für {name}",
   "timers.start": "Timer starten",
   "timers.none": "Keine Timer aktiv",
   "timers.done": "Fertig",

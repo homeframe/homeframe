@@ -250,6 +250,7 @@ async def start_timer(ctx: Any, body: TimerBody, caller: Caller) -> dict[str, An
         state = cook_of(ctx).start(
             slug=TIMER_SLUG, recipe="", step=0, key=_length(seconds)[:32],
             label=body.label.strip() or _length(seconds), seconds=seconds,
+            caller=caller.actor,
         )
     except CookError as exc:
         raise ActionError(str(exc), status=exc.status) from exc

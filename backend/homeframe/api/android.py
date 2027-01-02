@@ -38,7 +38,7 @@ from pydantic import BaseModel, Field
 from homeframe.auth.deps import get_context, require_admin, require_viewer
 from homeframe.auth.users import User
 from homeframe.core.context import AppContext
-from homeframe.core.screen_url import screen_base
+from homeframe.core.screen_url import screen_base, screen_link_base
 from homeframe.models.panel import ESPHOME_NAME, SENDSPIN_URL, VOLUME_KINDS, WAKE_WORD
 from homeframe.panels import android, app_update, tablet_camera
 
@@ -363,7 +363,7 @@ async def switch_back(
     Fully and cuts the app off. The token is not in the answer: Fully gets it
     from the server, and nothing else needs it."""
     return await android.switch_back(
-        ctx, panel_id, base_url=screen_base(request, ctx), actor=admin.id, request=request
+        ctx, panel_id, base_url=screen_link_base(request, ctx), actor=admin.id, request=request
     )
 
 

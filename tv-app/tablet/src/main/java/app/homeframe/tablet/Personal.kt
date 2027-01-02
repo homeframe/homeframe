@@ -136,6 +136,7 @@ object Personal {
         // Perhaps somebody else's now: a PIN kept before is not theirs.
         pinVault(ctx).forget()
         PhoneWhere.forget()
+        PhoneTimers.forget(ctx)
         ctx.stopService(Intent(ctx, AgentService::class.java))
         AlarmScheduler.clear(ctx)
         Lockdown.release(ctx)
@@ -148,6 +149,7 @@ object Personal {
         Prefs.init(ctx)
         Prefs.use = UsePolicy.ROOM
         PersonalJob.cancel(ctx)
+        PhoneTimers.forget(ctx)
         ctx.getSystemService(NotificationManager::class.java)?.cancelAll()
         Quick.shortcuts(ctx, on = false)
         NextEventWidget.update(ctx)
@@ -200,6 +202,7 @@ object Personal {
         // Their PIN was changed or removed on the server: the one kept here goes (#400).
         pinVault(ctx).check(raw?.str("own_pin"))
         Prefs.personName = said.person.orEmpty()
+        PhoneTimers.take(ctx, raw?.obj("timers"))
         notify(ctx, said.messages)
         Prefs.nextEvent = said.nextEvent?.let {
             """{"title":${quote(it.title)},"start_ms":${it.startMs},"all_day":${it.allDay},"location":${quote(it.location)}}"""
@@ -387,6 +390,7 @@ class PersonalActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == ASK) showBoard()
+        if (requestCode == ASK_TIMERS) PhoneTimers.apply(applicationContext)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -476,7 +480,7 @@ class PersonalActivity : Activity() {
         super.onResume()
         if (!::root.isInitialized) return
         // What it showed is on the glass now: its notifications have done their job.
-        getSystemService(NotificationManager::class.java)?.cancelAll()
+        PhoneTimers.cancelOthers(this)
         if (Prefs.provisioned && web != null && leftAt > 0 && SystemClock.elapsedRealtime() - leftAt > Personal.RELOAD_AFTER_MS) load()
         Prefs.lastUsedAt = System.currentTimeMillis()
         if (Prefs.provisioned) recheck()
@@ -615,9 +619,22 @@ class PersonalActivity : Activity() {
         }
         "quickAdd" -> runCatching { startActivity(Intent(this, QuickAddActivity::class.java)) }
             .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
+        "timers" -> { followTimers(); AppBridge.reply(ask.id, true) }
         "sendPhoto" -> runCatching { startActivity(Intent(this, SendPhotoActivity::class.java)) }
             .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
         else -> AppBridge.reply(ask.id, false, error = "unsupported")
+    }
+
+    /** A timer started, changed or went on the board: this phone's own countdowns follow (#400). */
+    private fun followTimers() {
+        scope.launch {
+            PhoneTimers.refresh(applicationContext)
+            // Asked when there is something to ask for: they started a timer here.
+            if (Build.VERSION.SDK_INT >= 33 && PhoneTimers.shouldAsk(this@PersonalActivity)) {
+                Prefs.timersAsked = true
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_TIMERS)
+            }
+        }
     }
 
     private val pinDesk by lazy { PinDesk(this, Personal.pinVault(this)) }
@@ -656,6 +673,7 @@ class PersonalActivity : Activity() {
     companion object {
         private const val ASK = 4712
         private const val PICK = 4713
+        private const val ASK_TIMERS = 4714
         val TEXT = Color.rgb(0xE8, 0xEA, 0xED)
         val SUB = Color.rgb(0x9A, 0xA0, 0xA6)
     }
@@ -779,7 +797,7 @@ class PersonalSettingsActivity : Activity() {
         box.addView(text(if (tile != null) getString(R.string.settings_tile_runs, tile) else getString(R.string.settings_tile_detail), 15f))
         if (Prefs.provisioned) box.addView(button(getString(if (tile != null) R.string.settings_tile_another else R.string.settings_tile_choose)) { chooseTile() })
 
-        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); whereSection(box); pinSection(box) }
+        if (Prefs.provisioned && Prefs.use == UsePolicy.PERSONAL) { favoritesSection(box); whereSection(box); timersSection(box); pinSection(box) }
 
         box.addView(heading(getString(R.string.settings_notifications)))
         box.addView(text(getString(if (Personal.mayNotify(this)) R.string.settings_notifications_on else R.string.settings_notifications_off), 15f))
@@ -868,6 +886,7 @@ class PersonalSettingsActivity : Activity() {
             .setPositiveButton(R.string.settings_unpair) { _, _ ->
                 PersonalJob.cancel(this)
                 PhoneWhere.unpaired()
+                PhoneTimers.forget(this)
                 Prefs.forgetPairing()
                 Prefs.use = ""
                 Prefs.tileEntity = ""; Prefs.tileName = ""

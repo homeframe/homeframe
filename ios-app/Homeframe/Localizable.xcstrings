@@ -4429,6 +4429,402 @@
         }
       }
     },
+    "timer.add": {
+      "comment": "A button: one more minute. Short.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "+1 د"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+1 min"
+          }
+        }
+      }
+    },
+    "timer.add.label": {
+      "comment": "VoiceOver's words for the +1 min button.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "دقيقة إضافية"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One more minute"
+          }
+        }
+      }
+    },
+    "timer.away": {
+      "comment": "A press on a timer's Live Activity that got no answer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تعذّر الوصول إلى منزلك. لم يتغير شيء."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t reach your house. Nothing changed."
+          }
+        }
+      }
+    },
+    "timer.checked": {
+      "comment": "When the phone last heard from the house: a time of day.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "آخر تحقق %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checked %@"
+          }
+        }
+      }
+    },
+    "timer.maybe": {
+      "comment": "Under \"Time's up\", when the phone has not heard from the house since.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ما لم يوقفه أحد أو يغيّره في المنزل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unless someone stopped or changed it at home."
+          }
+        }
+      }
+    },
+    "timer.pause": {
+      "comment": "VoiceOver's words for the pause button on a timer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف مؤقت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause"
+          }
+        }
+      }
+    },
+    "timer.paused": {
+      "comment": "A timer's Live Activity: paused.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متوقف مؤقتًا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paused"
+          }
+        }
+      }
+    },
+    "timer.press": {
+      "comment": "The name of the action behind the Live Activity's buttons; not listed anywhere.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تغيير مؤقت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change a timer"
+          }
+        }
+      }
+    },
+    "timer.refused": {
+      "comment": "A press on a timer's Live Activity that the house refused.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم ينجح ذلك. افتح Homeframe."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That didn’t work. Open Homeframe."
+          }
+        }
+      }
+    },
+    "timer.resume": {
+      "comment": "VoiceOver's words for the button that carries on a paused timer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متابعة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carry on"
+          }
+        }
+      }
+    },
+    "timer.ringing": {
+      "comment": "Under \"Time's up\", when the house says so.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "انطلق في المنزل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It went off at home."
+          }
+        }
+      }
+    },
+    "timer.stop": {
+      "comment": "VoiceOver's words for the button that stops a timer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop"
+          }
+        }
+      }
+    },
+    "timer.up": {
+      "comment": "A timer's Live Activity at zero.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "انتهى الوقت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time’s up"
+          }
+        }
+      }
+    },
+    "timers.how": {
+      "comment": "Under the Timers setting.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "عدّ تنازلي على شاشة القفل (iOS 16.2 أو أحدث) وإشعار عند الانتهاء، حتى عندما يكون التطبيق مغلقًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Counts down on your lock screen (iOS 16.2 or later) and notifies you at the end, even with the app closed."
+          }
+        }
+      }
+    },
+    "timers.limit": {
+      "comment": "Under the Timers setting: what it can't do.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المؤقت الذي يبدأ أو يتغير أو يتوقف في مكان آخر من المنزل لا يصل إلى هذا الهاتف إلا عندما تفتح Homeframe أو عندما يتحقق التطبيق في المرة التالية."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A timer started, changed or stopped somewhere else in the house reaches this phone only when you open Homeframe or when the app next checks in."
+          }
+        }
+      }
+    },
+    "timers.note.body": {
+      "comment": "The body of the notification at a timer's end.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ما لم يوقفه أحد أو يغيّره في المنزل."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unless someone stopped or changed it at home."
+          }
+        }
+      }
+    },
+    "timers.note.stop": {
+      "comment": "A button on that notification: stops the timer ringing on the walls.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقافه في المنزل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop it at home"
+          }
+        }
+      }
+    },
+    "timers.note.title": {
+      "comment": "The title of the notification at a timer's end; the timer's name.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "انتهى الوقت: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time’s up: %@"
+          }
+        }
+      }
+    },
+    "timers.show.all": {
+      "comment": "Timers setting: every timer of the house.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "كل مؤقتات المنزل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All the house’s"
+          }
+        }
+      }
+    },
+    "timers.show.mine": {
+      "comment": "Timers setting: only the timers started in this app.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "التي أبدؤها هنا"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Those I start here"
+          }
+        }
+      }
+    },
+    "timers.show.off": {
+      "comment": "Timers setting: none.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "timers.title": {
+      "comment": "Settings: which of the house's timers this phone shows.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المؤقتات"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timers"
+          }
+        }
+      }
+    },
     "use.changeLater": {
       "comment": "The first screen: under the choices.",
       "extractionState": "manual",

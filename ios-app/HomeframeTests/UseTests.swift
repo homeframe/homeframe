@@ -63,7 +63,7 @@ final class UseTests: XCTestCase {
         XCTAssertFalse(AppBridge.maySettings(use: .personal, page: nil, servers: servers))
         XCTAssertTrue(AppBridge.script.contains("window.HomeframeApp"))
         XCTAssertTrue(AppBridge.script.contains("openSettings"))
-        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo', 'quickButton', 'quickAdd', 'sendPhoto', 'biometric']"))
+        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo', 'quickButton', 'quickAdd', 'sendPhoto', 'biometric', 'timers']"))
     }
 
     func testTheBridgeTakesOnlyVersionTwoRequestsForWhatTheAppCanDo() {

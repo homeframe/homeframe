@@ -39,7 +39,7 @@ from homeframe.auth.pin_lockout import panel_key
 from homeframe.auth.users import User
 from homeframe.core import asked_restarts
 from homeframe.core.context import AppContext
-from homeframe.core.screen_url import screen_base
+from homeframe.core.screen_url import screen_base, screen_link_base
 from homeframe.fully.client import FullyClient
 from homeframe.models.panel import HEARTBEAT_INTERVAL_SECONDS, Panel, Room
 from homeframe.panels import auth, registry, remote, rooms
@@ -82,7 +82,7 @@ def create_panel(
     return {
         "panel": panel.public(),
         "token": token,
-        "kiosk_url": _kiosk_url(request, panel, token),
+        "kiosk_url": auth.kiosk_url(screen_link_base(request, ctx), token),
         "note": "This token is shown once. Store it now — it cannot be retrieved later.",
         **({"starter": made} if made else {}),
     }
@@ -148,7 +148,7 @@ async def create_fully_panel(
         room_id=body.room_id,
         dashboard_id=body.dashboard_id,
         screen=body.screen,
-        base_url=screen_base(request, ctx),
+        base_url=screen_link_base(request, ctx),
         actor=admin.id,
         request=request,
     )
@@ -397,7 +397,7 @@ async def rotate_panel_token(
     admin: User = Depends(require_admin),
 ) -> dict:
     panel, token, kiosk_url, note = await registry.rotate_token(
-        ctx, panel_id, base_url=screen_base(request, ctx), actor=admin.id, request=request
+        ctx, panel_id, base_url=screen_link_base(request, ctx), actor=admin.id, request=request
     )
     return {"panel": panel.public(), "token": token, "kiosk_url": kiosk_url, "note": note}
 

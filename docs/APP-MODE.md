@@ -104,6 +104,7 @@ back to the browser's own share).
 | `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
 | `quickAdd` | yes | yes | open the app's quick add sheet |
 | `sendPhoto` | yes | yes | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
+| `timers` | yes | yes | a timer of the house started, changed or went: the app reads them again, so the phone's own countdowns follow ([Timers](#timers)) |
 
 ### The quick add corner
 
@@ -252,14 +253,90 @@ carries `where` and `house`. The apps also tell the board's page directly:
 another request. The page moves to it only while the person has not gone anywhere
 themselves since the app came to the front.
 
+## Timers
+
+A timer running at home shows on the phone (#400): in the app, and outside it
+as a Live Activity (iPhone) or a notification (Android). The server has the one
+list, `panels/timers.py`; nothing on the phone counts for itself.
+
+### Which timers
+
+- **The kitchen's** (`cook/service.py`): a recipe's, one started under
+  **Timers** on any screen or in the app, and one an AI assistant or an
+  automation started.
+- **Home Assistant's** `timer.*` that a board shows on a Timer tile, for who may
+  see that board. They can be paused and stopped where the person's profile
+  allows it. Home Assistant has no way to make one longer than it was set for,
+  so they have no **+1 min**.
+- **Not** a timer set by voice through Home Assistant's own assistant: it lives
+  on the speaker or tablet that heard it, and Home Assistant tells nobody else.
+
+The rules are the walls': any screen sees and stops the kitchen's timers, a
+child's and a guest's too. A guest whose stay is over sees none.
+
+### In the app
+
+While one runs, the home tab starts with **Timers** and a row for each; a tap
+opens the Timers sheet, which the **⋮** menu has always had: start one, add a
+minute, pause, stop. The list comes with the layout and follows the `cook`
+push; Home Assistant's are read when the sheet opens.
+
+### Outside the app
+
+**App settings → Timers**, kept on the phone: **Off**, **Those I start here**
+(how it starts) or all the house's. The system's question about notifications
+comes when somebody starts a timer in the app, or chooses to see them.
+
+| | iPhone | Android |
+| --- | --- | --- |
+| While it runs | A Live Activity on the lock screen and in the Dynamic Island, iOS 16.2 and later, for timers of up to 8 hours and at most four at once | A quiet notification that counts down. On Android 16 one started here asks to be a [Live Update](https://developer.android.com/develop/ui/views/notifications/live-update) |
+| Buttons | +1 min, pause, stop: iOS 17 and later, on an unlocked phone. Before that a tap opens the app | +1 min, pause, stop |
+| At the end | A notification iOS keeps, so it comes on time with the app closed | An alarm of the app's, which asks the house first |
+| When it starts | Only while the app is open | At any check |
+
+[ActivityKit](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)
+lets an app start a Live Activity only while it is in front; a button of the
+activity's own (a `LiveActivityIntent`) runs in the app's process without
+opening it. iOS ends one after 8 hours and keeps it on the lock screen for up to
+4 more. Nothing ends it at zero: it goes stale, and iOS draws it once more when
+it likes. One that was swiped away is not started again.
+
+### What a closed app can't know
+
+There is no push service, so a timer started, changed or stopped somewhere else
+in the house reaches a closed app only at its next check: about every 15 minutes
+on Android, when iOS allows it on an iPhone. What that means for a timer
+stopped at home:
+
+- **Android** asks the house at the end, for up to 4 seconds. Stopped: no sound,
+  the countdown goes. Changed: it waits for the new end. No answer: it rings.
+- **iPhone** can run nothing when a notification comes, so it rings.
+- It rings **once**, with the one short notification sound, and the words under
+  it say "Unless someone stopped or changed it at home." They are left out only
+  where the house itself said the timer went off.
+- The next time the app opens or checks, the countdown and the notification of a
+  timer that is gone go too.
+
+### On time, on Android
+
+An alarm is exact only where Android lets the app set exact ones
+([alarms](https://developer.android.com/develop/background-work/services/alarms)).
+The app from your own server may. The Google Play build asks for
+`SCHEDULE_EXACT_ALARM`, as it already did for a room's alarms, and its person
+allows it under **Alarms & reminders**; until then Android may be up to an hour
+late, later still in Doze, and the app's settings say so with a button to it.
+`USE_EXACT_ALARM` needs no such step, but Google Play allows it only for alarm,
+timer and calendar apps, with a declaration to fill in, and could take the whole
+app down for it. The Play build leaves it out.
+
 ## Next: what only the apps can do
 
 Planned, in order:
 
 1. **Actionable notifications**: "Garage left open: Close" from the lock
    screen, through the same checks as the app.
-2. **Live Activities**: a timer, the washer, or now playing on the lock screen
-   and in the Dynamic Island.
+2. **More Live Activities**: the washer, or now playing. The doorbell's needs a
+   push to arrive in time. ([Timers](#timers) are done.)
 3. **Lock screen and Control Center controls, and widgets**: a favorite as a
    control; "Add as widget" from a row.
 4. **App Intents, Siri and Shortcuts**: "Movie night" or "Lock up" by voice

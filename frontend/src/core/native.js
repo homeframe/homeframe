@@ -28,6 +28,7 @@
  *               {action: offer, secret, mark}                     a PIN just typed and right: the app asks to keep it
  *               {action: forget}
  *   quickButton {state: hidden|shown}                            the app's own floating + over the board
+ *   timers      {}                                               a timer of the house started, changed or went
  *   quickAdd    {}                                               the app's quick add sheet
  *   sendPhoto   {}                                               the app's Send a photo sheet
  *
@@ -225,6 +226,14 @@ export async function pinAnswered(pin, { ownPin = null, code = null } = {}, host
  */
 export async function setQuickButton(shown, host = globalThis) {
   return (await ask('quickButton', { state: shown ? 'shown' : 'hidden' }, host)).ok;
+}
+
+/**
+ * A timer of the house started, changed or went (#400): the app reads them again
+ * with its own key and sets the phone's countdowns by them. Never awaited.
+ */
+export function timersChanged(host = globalThis) {
+  ask('timers', {}, host).catch(() => {});
 }
 
 /** The app's quick add sheet; false where the app has none to open. */

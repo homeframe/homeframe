@@ -5,6 +5,8 @@
   "wifi.code": "Kod för att ansluta till Wi-Fi",
   "wifi.loading": "Ett ögonblick",
   "wifi.none": "Wi-Fi är inte inställt än: fråga din värd.",
+  "timers.add": "+1 min",
+  "timers.addTo": "En minut till på {name}",
   "timers.start": "Starta en timer",
   "timers.none": "Inga timers igång",
   "timers.done": "Klart",

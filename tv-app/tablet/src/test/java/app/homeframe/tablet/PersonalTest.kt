@@ -159,9 +159,9 @@ class PersonalTest {
         assertEquals(null, AppBridge.parse(AppBridge.OPEN_SETTINGS))
         assertEquals(null, AppBridge.parse("{not json"))
         assertTrue(AppBridge.reply(3, true, AppBridge.hello(biometric = false))
-            .contains("\"capabilities\":[\"haptic\",\"share\",\"photo\",\"quickButton\",\"quickAdd\",\"sendPhoto\"]"))
+            .contains("\"capabilities\":[\"haptic\",\"share\",\"photo\",\"quickButton\",\"quickAdd\",\"sendPhoto\",\"timers\"]"))
         // Said only by a phone that can; and what it carries is never written out.
-        assertTrue(AppBridge.reply(3, true, AppBridge.hello(biometric = true)).contains("\"sendPhoto\",\"biometric\"]"))
+        assertTrue(AppBridge.reply(3, true, AppBridge.hello(biometric = true)).contains("\"sendPhoto\",\"biometric\",\"timers\"]"))
         val offer = AppBridge.parse("""{"v":2,"id":8,"cmd":"biometric","args":{"action":"offer","secret":"4321","mark":"m1"}}""")!!
         assertEquals("4321", offer.args["secret"])
         assertFalse(offer.toString().contains("4321"))

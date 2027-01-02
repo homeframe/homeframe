@@ -7,6 +7,8 @@
   "app.tab.inbox": "收件箱",
   "app.tab.custom": "我的标签",
   "app.tabs": "标签",
+  "timers.up": "时间到",
+  "timers.phoneNote": "在家中其他地方启动、更改或停止的计时器，只有在您打开 Homeframe 或应用下次检查时才会更新到这部手机。",
   "app.back": "返回",
   "app.edit": "编辑",
   "app.more": "更多",
