@@ -36,6 +36,7 @@ from custom_components.homeframe.const import (
     INTENT_ADD_TO_LIST,
     INTENT_CLEAR_SCREEN,
     INTENT_GRANT_ACCESS,
+    INTENT_GUEST_STAYING,
     INTENT_PAUSE_INTERNET,
     INTENT_REQUEST_MEDIA,
     INTENT_SEND_MESSAGE,
@@ -53,7 +54,7 @@ from .test_scoped_voice import YES, _agent
 SENTENCES = (Path(__file__).parent.parent / "custom_components" / "homeframe" / "sentences"
              / "en")
 OURS = (INTENT_SHOW_CAMERA, INTENT_SHOW_ON_SCREEN, INTENT_ADD_TO_LIST, INTENT_WHATS_ON,
-        INTENT_CLEAR_SCREEN, INTENT_GRANT_ACCESS, INTENT_PAUSE_INTERNET)
+        INTENT_CLEAR_SCREEN, INTENT_GRANT_ACCESS, INTENT_PAUSE_INTERNET, INTENT_GUEST_STAYING)
 SHOWN = {"handled": True, "ok": True,
          "speech": "Okay, the front door camera is on the kitchen screen."}
 KID_NO = {"handled": True, "ok": False, "speech": "That needs a grown-up.", "why": "room",
@@ -327,6 +328,31 @@ async def test_a_grown_up_pauses_a_kids_internet(
     assert await _say(hass, said, kitchen) == answer
     [body] = _actions(aioclient_mock)
     assert _what(body) == {"action": "internet", **asked}
+    assert body["device"] == kitchen and body["text"] == said
+
+
+@pytest.mark.parametrize(("said", "asked"), [
+    ("guest mode on", {"state": "on"}),
+    ("guest mode on in the office", {"state": "on", "room": "office"}),
+    ("turn on guest mode in the spare room", {"state": "on", "room": "spare room"}),
+    ("a guest is staying in the office for two nights",
+     {"state": "on", "room": "office", "duration": "two nights"}),
+    ("guest mode off in the office", {"state": "off", "room": "office"}),
+    ("turn off guest mode", {"state": "off"}),
+    ("the guest has left", {"state": "off"}),
+])
+async def test_guest_staying_in_a_room(
+    hass: HomeAssistant, kitchen: str, aioclient_mock: AiohttpClientMocker,
+    said: str, asked: dict[str, str],
+) -> None:
+    """A room's Guest staying switch (#410, backend voice/guest_stay.py): no
+    room said is the room it was said in, which Homeframe works out."""
+    answer = "Okay, guest staying in the office until 11:00 AM."
+    aioclient_mock.post(f"{API}/voice/action", json={"handled": True, "ok": True,
+                                                     "speech": answer})
+    assert await _say(hass, said, kitchen) == answer
+    [body] = _actions(aioclient_mock)
+    assert _what(body) == {"action": "guest_stay", **asked}
     assert body["device"] == kitchen and body["text"] == said
 
 

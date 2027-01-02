@@ -1174,7 +1174,7 @@ features:
     maturity: stable
     standalone: full
     summary: When nobody is using a screen it shows photos, a clock or a calm picture, and TVs get a photo screensaver.
-    devices: [wall, tablet, tv]
+    devices: [wall, tablet, tv, eink]
     enable:
       admin: "Design → Screensavers; Design → Pictures"
     help_article: immich
@@ -2073,6 +2073,30 @@ features:
         user_explanation: Pick a Home Assistant entity that holds the guest password, and the card always has the current one.
         when_missing: The card uses the password typed in the admin.
 
+  - id: guest_staying
+    name: Guest staying over
+    tier: optional
+    # Never switched on by an upgrade or the setup guide: only a person's switch does it.
+    opt_in: true
+    maturity: beta
+    maturity_note: "The switch, its end time and every automatic light it holds back are tested in a browser and against a stand-in Home Assistant; not yet run overnight in a real house. Report anything that still turns a guest's light on on GitHub."
+    standalone: "no"
+    summary: 'A "Guest staying" switch for the rooms you pick. While it is on, nothing Homeframe does by itself turns that room''s lights on, and "all lights on" leaves it out; a tap or asking still works. It turns itself off the next morning at 11, or when you say.'
+    devices: [wall, tablet, phone, admin]
+    enable:
+      admin: "Automations → Ready-made → A guest staying over"
+    help_article: guest-staying
+    depends_on:
+      - id: home_assistant
+        required: true
+        user_explanation: The lights and the rooms they are in come from Home Assistant.
+        when_missing: There are no lights to hold back.
+      - id: homeframe_integration
+        required: false
+        adds: A "Guest staying" switch per room in Home Assistant, for your own automations.
+        user_explanation: Add the Homeframe integration to Home Assistant to use the switch in your own automations.
+        when_missing: Your own Home Assistant automations cannot see it; Homeframe's own still hold back.
+
   # ==========================================================================
   # People and presence
   # ==========================================================================
@@ -2835,7 +2859,7 @@ features:
     maturity: stable
     standalone: full
     summary: Chores and routines for each person, with points that an adult approves, a goal to save for, streaks, chores that take turns, chores for anyone to claim, and optional allowance wallets that points can be traded into, at a wall with a grown-up's PIN.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Household → Chores"
     help_article: getting-started
@@ -3086,7 +3110,7 @@ features:
     maturity: stable
     standalone: full
     summary: The week's meals on the screens and phones, tonight's dinner on the glance, and the ingredients reviewed and sent to your shopping list by aisle.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Settings → Connections → Mealie"
     help_article: mealie
@@ -3110,7 +3134,7 @@ features:
     maturity_note: "Built and tested in a browser; not yet used for weeks on a real kitchen screen. Plan a dish for each day under Household → Meals; the screens show it in Meals and as tonight's dinner. If a dish does not show where you expect it, tell us on GitHub which screen it was."
     standalone: full
     summary: A dish for each day, with a recipe link if you like, set in the admin and kept on your own server. The screens show it in Meals and as tonight's dinner. When Mealie is connected, its plan is used instead. Off until you plan a dish.
-    devices: [wall, tablet, phone]
+    devices: [wall, tablet, phone, eink]
     enable:
       admin: "Household → Meals"
     help_article: home-meal-plan

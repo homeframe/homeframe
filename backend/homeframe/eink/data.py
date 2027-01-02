@@ -91,6 +91,9 @@ class Gathered:
     # The household's teams' lines, where the board has a Sports tile (#316):
     # an ESP32 screen shows the first (esp/state.py).
     sports: list[State] = field(default_factory=list)
+    # The calendar events the face's list was made from, as Home Assistant has
+    # them, for the week layout (eink/extras.py).
+    calendar: list[dict] = field(default_factory=list)
 
 
 def _id_of(value: Any) -> str | None:
@@ -803,4 +806,4 @@ async def gather(ctx, display: EinkDisplay, now: datetime | None = None, *,
         problem=problem,
     )
     return Gathered(face, presence_from(ctx, states, config, display.room_id), watched,
-                    changes, teams)
+                    changes, teams, got_events)

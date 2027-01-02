@@ -109,8 +109,20 @@ enum AppBridge {
     /// The bridge's version (frontend core/native.js BRIDGE_VERSION).
     static let version = 2
     /// What this app does when the page asks (docs/APP-MODE.md). Face ID for the
-    /// house PIN is not here yet: it waits on the PIN screen's own work.
-    static let capabilities = ["haptic", "share", "photo"]
+    /// house PIN is not here yet: it waits on the PIN screen's own work. `quickButton`
+    /// hides or shows the + over the board, `quickAdd` opens its sheet (#411): app
+    /// mode's tab bar is in the +'s corner, so the page offers quick add itself there.
+    static let capabilities = ["haptic", "share", "photo", "quickButton", "quickAdd"]
+
+    /// What `quickButton` asks: true to show the + over the board, false to hide it,
+    /// nil for anything else (the + stays as it is).
+    static func quickButtonShown(_ args: [String: String]) -> Bool? {
+        switch args["state"] {
+        case "shown": return true
+        case "hidden": return false
+        default: return nil
+        }
+    }
 
     /// Put in the personal board's page before its own scripts run: the old
     /// `openSettings`, and version 2's `postMessage` of one JSON request

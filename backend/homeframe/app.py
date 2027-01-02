@@ -209,6 +209,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     from homeframe.internet.service import internet_time_of
 
     await internet_time_of(ctx).start()
+    # Guest staying over (guest_stay/, #410): the one timer that ends a kept stay.
+    from homeframe.guest_stay.service import guest_stays_of
+
+    await guest_stays_of(ctx).start_timer()
     # Game mode and playing now (consoles/playing.py, #342): opt-in; idle while off.
     from homeframe.consoles.playing import game_play_of
 
@@ -408,6 +412,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await chores_of(ctx).stop()
         await console_time_of(ctx).stop()
         await internet_time_of(ctx).stop()
+        await guest_stays_of(ctx).stop()
         await game_play_of(ctx).stop()
         await trips_of(ctx).stop()
         await leave_of(ctx).stop()

@@ -18,6 +18,7 @@ import { createSlider } from '../core/slider.js';
 import { chip, chips, label as caption, optimistic, row, rowLevel, rowName, rowOpen, rows, section as partSection, stateWords, switchButton } from './window-parts.js';
 import { tileValue } from './window-tiles.js';
 import { ownName, withoutRoom } from './window-names.js';
+import { guestRoomFor, guestStayPart } from './window-guest-stay.js';
 
 /** A member Home Assistant cannot reach, in the household's words. */
 const NOT_RESPONDING = () => t('window.room.notResponding');
@@ -249,6 +250,12 @@ export function roomSheets(w) {
       // Beside the lights, the blinds last: a column each. Stacked two to a column,
       // the living room scrolled on the 720 and 800 px walls (uicrawl, 2026-10-29).
       parts.splice(room.lights?.length ? 1 : 0, 0, { root: node, paint: (states) => extra.forEach((x) => x.paint(states)) });
+    }
+    // The room's "Guest staying" switch (#410), where the house offers it here.
+    const guest = guestRoomFor(room, w.live?.registry);
+    if (guest) {
+      const part = guestStayPart(guest.id, { say: (text) => w.showNote?.(text, 'warning') });
+      parts.push({ root: part.root, paint: () => part.paint() });
     }
     // A room with nothing in it (not set up yet, or every device gone) is a
     // page with its name and a line that says so, not a blank page with Back.

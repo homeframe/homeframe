@@ -15,6 +15,9 @@ task at a time, and **Look up** for what you come back to check.
 ### First steps
 - [Connecting Home Assistant](home-assistant.md) · [Without Home Assistant](without-home-assistant.md) · [Rooms and areas](rooms-and-areas.md) · [Arranging a board](arranging-boards.md) · [People](people.md)
 
+### Moving from another app
+- [Skylight](moving-from-skylight.md) · [MagicMirror²](moving-from-magicmirror.md) · [A Home Assistant dashboard](moving-from-a-home-assistant-dashboard.md)
+
 ## Do
 
 ### Run the household
@@ -27,7 +30,7 @@ task at a time, and **Look up** for what you come back to check.
 - Your own accounts: [Apple iCloud calendars](icloud-calendar.md) · [Nextcloud](nextcloud.md) · [Photos from Nextcloud](nextcloud-photos.md) · [Photos from Synology Photos](synology-photos.md) · [Photos from Google Photos](google-photos.md) · [iPhone photos (HEIC)](iphone-photos.md) · [CalDAV accounts](caldav.md) · [Todoist](todoist.md) · [Microsoft To Do](microsoft-to-do.md) · [Paperless-ngx](paperless.md)
 
 ### Control the home
-- [Lights](lights.md) · [Blinds and garage](blinds-and-covers.md) · [Heating and cooling](thermostat.md) · [Robot vacuum](vacuum.md) · [Energy](energy.md) · [Energy on the screens](energy-on-screens.md) · [Tiles for any device](tiles-for-any-device.md) · [Guest Wi-Fi](guest-wifi.md)
+- [Lights](lights.md) · [Blinds and garage](blinds-and-covers.md) · [Heating and cooling](thermostat.md) · [Robot vacuum](vacuum.md) · [Energy](energy.md) · [Energy on the screens](energy-on-screens.md) · [Tiles for any device](tiles-for-any-device.md) · [Guest Wi-Fi](guest-wifi.md) · [A guest staying over](guest-staying.md)
 
 ### Know who is in which room
 - [Room presence](room-presence.md) · [Bermuda](bermuda.md) · [Bluetooth proxies](bluetooth-proxies.md) · [Presence sensors](occupancy-sensors.md) · [Bed and sleep sensors](sleep-sensors.md) · [OK-to-wake clock](ok-to-wake.md)

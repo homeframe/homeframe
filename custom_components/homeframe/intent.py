@@ -32,6 +32,9 @@ here is one, with its `description` and slots), or fired by a custom agent:
   gives it only when the house's voice ID (or the conversation's user) says a
   grown-up is speaking, only to a kid or a guest, and never a lock, the
   alarm, the garage, a door or the cameras.
+- `HomeframeGuestStaying`: "guest mode on in the office", "a guest is staying
+  in the office for two nights", "turn off guest mode" (#410): a room's Guest
+  staying switch; with no room said, the room it was said in.
 - `HomeframePauseInternet`: "pause Sam's internet", "pause the internet for
   Sam for an hour", "turn Sam's internet back on" (#345). Homeframe does it
   only when it recognizes a grown-up speaking, and only for a kid with
@@ -65,6 +68,7 @@ from .const import (
     INTENT_ADD_TO_LIST,
     INTENT_CLEAR_SCREEN,
     INTENT_GRANT_ACCESS,
+    INTENT_GUEST_STAYING,
     INTENT_PAUSE_INTERNET,
     INTENT_REQUEST_MEDIA,
     INTENT_SEND_MESSAGE,
@@ -607,6 +611,39 @@ class PauseInternetIntent(intent.IntentHandler):
         return response
 
 
+class GuestStayingIntent(intent.IntentHandler):
+    """"Guest mode on in the office", "turn off guest mode" (#410)."""
+
+    intent_type = INTENT_GUEST_STAYING
+    description = (
+        "Turns a room's Guest staying switch on or off. While it is on, Homeframe does not "
+        "turn that room's lights on by itself (morning, motion, alarms, rules), and 'all "
+        "lights on' leaves it out; asking for its lights still works. room: the room, as "
+        "said; leave it out for the room the request came from. state: 'on' or 'off'. "
+        "duration: how long, as said ('two nights', '3 days'); leave it out to end the next "
+        "morning at 11."
+    )
+    slot_schema = {
+        vol.Optional("room"): cv.string,
+        vol.Optional("state"): vol.In(["on", "off"]),
+        vol.Optional("duration"): cv.string,
+    }
+
+    async def async_handle(self, intent_obj: intent.Intent) -> intent.IntentResponse:
+        slots = self.async_validate_slots(intent_obj.slots)
+        room, duration = _said(slots, "room"), _said(slots, "duration")
+        if not duration and " for " in room:
+            # "guest mode on in the office for two nights": the wildcard took it all.
+            room, duration = (part.strip() for part in room.split(" for ", 1))
+        payload: dict[str, Any] = {"action": "guest_stay", "state": _said(slots, "state") or "on"}
+        if room:
+            payload["room"] = room
+        if duration:
+            payload["duration"] = duration
+        response, _answer = await _voice_action(intent_obj, payload)
+        return response
+
+
 async def async_setup_intents(hass: HomeAssistant) -> None:
     """Register the intents once. Home Assistant's intent integration calls this
     itself (this module is an intent platform), and so does `async_setup`, for
@@ -618,6 +655,6 @@ async def async_setup_intents(hass: HomeAssistant) -> None:
         intent.async_register(hass, SendMessageIntent())
     for handler in (ShowCameraIntent(), ShowOnScreenIntent(), ClearScreenIntent(),
                     AddToListIntent(), WhatsOnIntent(), GrantAccessIntent(),
-                    PauseInternetIntent()):
+                    PauseInternetIntent(), GuestStayingIntent()):
         if handler.intent_type not in known:
             intent.async_register(hass, handler)

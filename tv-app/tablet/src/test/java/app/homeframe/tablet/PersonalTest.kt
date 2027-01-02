@@ -158,12 +158,24 @@ class PersonalTest {
         assertEquals(null, AppBridge.parse("""{"v":2,"id":1,"cmd":"biometric"}"""))
         assertEquals(null, AppBridge.parse(AppBridge.OPEN_SETTINGS))
         assertEquals(null, AppBridge.parse("{not json"))
-        assertTrue(AppBridge.reply(3, true, AppBridge.hello()).contains("\"capabilities\":[\"haptic\",\"share\"]"))
+        assertTrue(AppBridge.reply(3, true, AppBridge.hello())
+            .contains("\"capabilities\":[\"haptic\",\"share\",\"quickButton\",\"quickAdd\"]"))
+        assertEquals(AppBridge.Request(4, "quickButton", mapOf("state" to "hidden")),
+            AppBridge.parse("""{"v":2,"id":4,"cmd":"quickButton","args":{"state":"hidden"}}"""))
+        assertEquals("quickAdd", AppBridge.parse("""{"v":2,"id":5,"cmd":"quickAdd","args":{}}""")?.cmd)
         // Only the server's own page itself, as someone's own app.
         val servers = listOf("http://10.0.0.5:8080")
         assertTrue(AppBridge.mayAsk(UsePolicy.PERSONAL, "http://10.0.0.5:8080", true, servers))
         assertFalse(AppBridge.mayAsk(UsePolicy.PERSONAL, "http://10.0.0.5:8080", false, servers))
         assertFalse(AppBridge.mayAsk(UsePolicy.ROOM, "http://10.0.0.5:8080", true, servers))
+    }
+
+    @Test fun `the page may hide the plus over the board`() {
+        // App mode's tab bar is in the +'s corner (#411): the page hides it and offers its own.
+        assertEquals(false, AppBridge.quickButtonShown(mapOf("state" to "hidden")))
+        assertEquals(true, AppBridge.quickButtonShown(mapOf("state" to "shown")))
+        assertEquals(null, AppBridge.quickButtonShown(emptyMap()))
+        assertEquals(null, AppBridge.quickButtonShown(mapOf("state" to "off")))
     }
 
     @Test fun `a page that is not the server's asks for Settings in vain`() {

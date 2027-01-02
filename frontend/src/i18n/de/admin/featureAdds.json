@@ -94,5 +94,6 @@
   "admin.featureAdds.library_rows.overseerr": "Ein Tab „Demnächst“ mit dem, was angefragt wurde und unterwegs ist.",
   "admin.featureAdds.internet_time.ha_companion_app": "Die Vorwarnung auf dem Handy des Kindes, bevor sein Internet ausgeht.",
   "admin.featureAdds.custom_links.home_assistant": "Die eigenen Seiten aus der Seitenleiste von Home Assistant als Links zur Auswahl, neben jeder Adresse, die du eintippst.",
-  "admin.featureAdds.party_games.home_assistant": "Fragen des Haushaltsquiz zu deinen Räumen und Lichtern."
+  "admin.featureAdds.party_games.home_assistant": "Fragen des Haushaltsquiz zu deinen Räumen und Lichtern.",
+  "admin.featureAdds.guest_staying.homeframe_integration": "Ein Schalter „Gast übernachtet“ pro Raum in Home Assistant, für deine eigenen Automationen."
 }

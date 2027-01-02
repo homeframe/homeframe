@@ -61,6 +61,7 @@ import { setIntercomCall } from '../core/intercom.js';
 import { setMusicAccess } from '../core/music-access.js';
 import { setNowPlayingShown } from '../core/now-playing-pref.js';
 import { setWifiCard } from '../core/wifi-card.js';
+import { setGuestStay } from '../core/guest-stay.js';
 import { primePhone } from '../pages/window-phone-lazy.js';
 
 // The boot's parts are boot-*.js, sizing.js and mountgate.js; what main.js and
@@ -201,6 +202,8 @@ export function bootRuntime({
     setMusicAccess(message?.access);
     // The guests' Wi-Fi card, where this screen shows it (backend moments/wifi.py).
     setWifiCard(message);
+    // A "Guest staying" switch for this room, or a phone's rooms (backend guest_stay/, #410).
+    setGuestStay(message?.guest_stay);
     // Whether this screen may change its own settings (a tile's icon, #307): not a kid's.
     rt.mayChange = message?.access?.settings !== false;
     rt.homeAfterS = message?.home_after_s ?? null;

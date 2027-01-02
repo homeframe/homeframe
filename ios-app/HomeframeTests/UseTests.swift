@@ -63,7 +63,7 @@ final class UseTests: XCTestCase {
         XCTAssertFalse(AppBridge.maySettings(use: .personal, page: nil, servers: servers))
         XCTAssertTrue(AppBridge.script.contains("window.HomeframeApp"))
         XCTAssertTrue(AppBridge.script.contains("openSettings"))
-        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo']"))
+        XCTAssertTrue(AppBridge.script.contains("capabilities: ['haptic', 'share', 'photo', 'quickButton', 'quickAdd']"))
     }
 
     func testTheBridgeTakesOnlyVersionTwoRequestsForWhatTheAppCanDo() {
@@ -72,12 +72,26 @@ final class UseTests: XCTestCase {
         XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"hello"}"#)?.cmd, "hello")
         XCTAssertNil(AppBridge.Request.parse(#"{"v":1,"id":1,"cmd":"haptic"}"#))
         XCTAssertNil(AppBridge.Request.parse(#"{"v":2,"id":1,"cmd":"biometric"}"#))
+        XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":4,"cmd":"quickButton","args":{"state":"hidden"}}"#),
+                       AppBridge.Request(id: 4, cmd: "quickButton", args: ["state": "hidden"]))
+        XCTAssertEqual(AppBridge.Request.parse(#"{"v":2,"id":5,"cmd":"quickAdd","args":{}}"#)?.cmd, "quickAdd")
         XCTAssertNil(AppBridge.Request.parse("settings"))
         XCTAssertNil(AppBridge.Request.parse(42))
         let answer = AppBridge.reply(id: 3, ok: false, error: "</script>'\"")
         XCTAssertTrue(answer.hasPrefix("window.__homeframeNative && window.__homeframeNative({"))
         // The page's own words come back JSON-encoded: they cannot close the script.
         XCTAssertTrue(answer.contains(#"<\/script>"#))
+    }
+
+    func testThePageMayHideThePlusOverTheBoard() {
+        // App mode's tab bar is in the +'s corner (#411): the page hides it and offers its own.
+        XCTAssertEqual(AppBridge.quickButtonShown(["state": "hidden"]), false)
+        XCTAssertEqual(AppBridge.quickButtonShown(["state": "shown"]), true)
+        XCTAssertNil(AppBridge.quickButtonShown([:]))
+        XCTAssertNil(AppBridge.quickButtonShown(["state": "off"]))
+        XCTAssertTrue(AppBridge.capabilities.contains("quickButton"))
+        XCTAssertTrue(AppBridge.capabilities.contains("quickAdd"))
+        XCTAssertEqual(AppBridge.hello["capabilities"] as? [String], AppBridge.capabilities)
     }
 
     func testTheAdminsQrCode() {

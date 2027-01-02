@@ -95,6 +95,10 @@ class HomeframeClient:
     async def frame(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/frame", payload)
 
+    # A room's "Guest staying" switch (#410).
+    async def guest_stay(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", "/guest_stay", payload)
+
     # A wall screen's own video (media_player.py): a YouTube link, pause, stop, volume.
     async def screen_watch(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/screen_watch", payload)

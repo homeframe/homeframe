@@ -95,5 +95,6 @@
   "admin.featureName.library_rows": "Jellyfin- und Emby-Reihen auf TVs",
   "admin.featureName.twitch_live": "Twitch-Reihe „Jetzt live“ auf Fernsehern",
   "admin.featureName.game_mode": "Spielmodus und „Spielt gerade“",
-  "admin.featureName.party_games": "Spiele"
+  "admin.featureName.party_games": "Spiele",
+  "admin.featureName.guest_staying": "Gast übernachtet"
 }

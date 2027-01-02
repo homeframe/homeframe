@@ -100,6 +100,30 @@ back to the browser's own share).
 | `share` | yes | yes | the system share sheet |
 | `photo` | yes | later | the photo picker, for Send a photo |
 | `biometric` | later | later | Face ID or a fingerprint to unlock a PIN kept on the phone |
+| `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
+| `quickAdd` | yes | yes | open the app's quick add sheet |
+
+### The quick add corner
+
+The apps float a + (quick add) in the board's bottom trailing corner, 56
+points across and 16 from the edges. In app mode that corner holds the last
+tab and the end of the mini player, so the page decides who has it as soon as
+the app has said what it can do (`cornerOwner` in `core/native.js`):
+
+- **An app with `quickButton` and `quickAdd`:** the page sends
+  `quickButton {state: "hidden"}` and shows its own + in the top bar, which
+  sends `quickAdd`. Leaving app mode (the phone page, another board) sends
+  `quickButton {state: "shown"}`. The app also shows the + again at each new
+  page, so a page that never asks (an older server) keeps it.
+- **An older app, without them (a version 1 app included):** the + stays, and
+  the page keeps out from under it (`leaves-corner`): the tab bar and the mini
+  player end 72 px short of the trailing edge, and a screen with no tabs ends
+  above it.
+- **No app (a browser, an added-to-home-screen page):** there is no +, and
+  nothing changes.
+
+`window-app-corner.test.js` checks all three, and that the corner the page
+leaves is still as large as the + both apps draw.
 
 Only the server's own page, in the main frame, in a Personal app, is listened
 to; anything else is ignored, as the older `openSettings` message was.

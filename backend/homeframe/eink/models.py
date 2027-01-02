@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from homeframe.core.languages import validate_screen_locale
 from homeframe.eink.dither import LEVELS
+from homeframe.eink.layouts import DEFAULT_LAYOUT, Layout
 from homeframe.eink.readers import READERS, note_for
 from homeframe.eink.render import MAX_SIZE, MIN_SIZE
 
@@ -210,6 +211,9 @@ class EinkDisplay(BaseModel):
     # Larger type for the lists, notes and footer (eink/render.py): for a display
     # read from across a room or by someone who reads large print.
     large_text: bool = False
+    # What its face is (#398, eink/layouts.py): "day" is the house's own face,
+    # as every display had before there was a choice.
+    layout: Layout = DEFAULT_LAYOUT
     # A house list longer than the face has room for is drawn a page at a
     # time (eink/pages.py): the page turns on its own at the first wake this
     # many minutes after it was shown, 0 never; a display with a button turns

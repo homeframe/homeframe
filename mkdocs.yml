@@ -124,6 +124,10 @@ nav:
       - Add a TV: ADD-A-TV.md
       - Arranging a board: help/arranging-boards.md
       - People: help/people.md
+      - Moving from another app:
+          - Skylight: help/moving-from-skylight.md
+          - MagicMirror²: help/moving-from-magicmirror.md
+          - A Home Assistant dashboard: help/moving-from-a-home-assistant-dashboard.md
       - Guides:
           - Guides: guides/index.md
           - A self-hosted alternative to Skylight or Hearth: guides/skylight-hearth-alternative.md
@@ -144,6 +148,7 @@ nav:
           - Pets: help/pets.md
           - Sports scores: help/sports.md
           - Guest Wi-Fi: help/guest-wifi.md
+          - A guest staying over: help/guest-staying.md
           - Packages: help/packages.md
           - Household records: help/household-records.md
           - Messages for people: MESSAGES.md
