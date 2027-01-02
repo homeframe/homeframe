@@ -79,7 +79,7 @@ describe('games people made', () => {
     choose(container, new File(['x'], 'only-one.hfgame'));
     await screen.findByText(/Swedish words\./);
     expect(screen.getByText('Players: 2 players or more, up to 8. Now: 2 players or more, up to 6.')).toBeTruthy();
-    expect(screen.getByText('Languages: English and German. Now: English, German, and Swedish.')).toBeTruthy();
+    expect(screen.getByText('Languages: English and German. Now: English, German and Swedish.')).toBeTruthy();
     expect(screen.getByText('Reach the internet, your network or anything in your house')).toBeTruthy();
     expect(screen.getByText(/The version you have was reviewed/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Update to version 1.1.0' })).toBeTruthy();
