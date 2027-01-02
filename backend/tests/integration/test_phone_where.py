@@ -270,7 +270,8 @@ def test_it_never_opens_unlocks_disarms_or_skips_a_pin(
     assert admin_client.patch("/api/users/sam", json={
         "away_dashboard_id": "sams-away"}).status_code == 200
     # Nothing but the phone says where Sam is.
-    ha.state.states["person.sam"] = {"entity_id": "person.sam", "state": "unknown", "attributes": {}}
+    ha.state.states["person.sam"] = {"entity_id": "person.sam", "state": "unknown",
+                                     "attributes": {}}
     ctx._quick_states = None
     heard: list[Any] = []
     ctx.states.listen(heard.append)
