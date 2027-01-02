@@ -121,10 +121,17 @@ def test_a_tv_that_is_off_is_not_asked_to_pair(admin, tv) -> None:
     assert admin.get("/api/art-tvs").json()["tvs"] == []
 
 
-def test_a_photo_a_day_at_the_tvs_size_and_the_households_pictures_kept(admin, tv) -> None:
+def test_a_photo_a_day_at_the_tvs_size_and_the_households_pictures_kept(
+    admin, app, tv, monkeypatch
+) -> None:
     row = _add(admin, [_album(admin, ["red", "green", "blue"])])
     seen = []
-    for _ in range(3):
+    # A day apart, as on a wall. Within one second, the date of a picture that
+    # was already taken off the TV may be used again.
+    start = time.time()
+    for day in range(3):
+        monkeypatch.setattr(art_service.art_tvs_of(app.state.ctx), "_clock",
+                            lambda at=start + day * 86400: at)
         assert _change(admin, row) == "changed"
         assert len(_ours(tv)) == 1, "the last one is taken off once the new one shows"
         assert tv.showing in _ours(tv)

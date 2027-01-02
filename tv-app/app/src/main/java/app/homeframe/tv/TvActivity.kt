@@ -5,7 +5,10 @@ import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.media.session.PlaybackState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,8 +27,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
  */
 object TvActivity {
     private val http = OkHttpClient.Builder().addInterceptor(DemoNet).build()
-    private var foreground = ""
-    private var scannedTo = 0L
+    private val apps = AppFront()
+    /** A screensaver is up, ours or another app's (HubService hears it start and stop). */
+    @Volatile var dreaming = false
+    private var unseen = 0
     private var lastPos = -1L
     private var posChangedAt = 0L
 
@@ -41,15 +46,23 @@ object TvActivity {
     private fun foregroundApp(ctx: Context): String {
         val usm = ctx.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val now = System.currentTimeMillis()
-        val ev = usm.queryEvents(if (scannedTo == 0L) now - 6 * 3600_000L else scannedTo, now + 366 * 24 * 3600_000L)
+        val ev = usm.queryEvents(apps.from(now), now + 366 * 24 * 3600_000L)
         val e = UsageEvents.Event()
         while (ev.hasNextEvent()) {
             ev.getNextEvent(e)
-            if (e.eventType == UsageEvents.Event.ACTIVITY_RESUMED) foreground = e.packageName
+            apps.note(e.packageName.orEmpty(), e.className.orEmpty(), e.eventType)
         }
-        scannedTo = now
-        return foreground
+        return apps.front
     }
+
+    /** Whether Android tells this app which one is in front ("Usage access"): granted over ADB at
+     *  install, by hand in the TV's Settings for a store install. */
+    fun usageAccess(ctx: Context): Boolean = runCatching {
+        val ops = ctx.getSystemService(android.app.AppOpsManager::class.java)
+        @Suppress("DEPRECATION")     // unsafeCheckOpNoThrow is Android 10's; this says the same on 9
+        ops.checkOpNoThrow(android.app.AppOpsManager.OPSTR_GET_USAGE_STATS, android.os.Process.myUid(), ctx.packageName) ==
+            android.app.AppOpsManager.MODE_ALLOWED
+    }.getOrDefault(false)
 
     /** Whether the TV is on and on this input: "on", "off" or "" (can't tell). The TV's
      *  HDMI hot-plug is the truth, kept by Android as the sticky HDMI_AUDIO_PLUG broadcast
@@ -69,11 +82,13 @@ object TvActivity {
         }
     }
 
-    suspend fun reportLoop(ctx: Context) {
+    suspend fun reportLoop(ctx: Context) = coroutineScope {
+        val scope = this
         var last = ""
         var lastSent = 0L
         var lastHook = ""
         var lastHookSent = 0L
+        var hookJob: Job? = null
         while (true) {
             delay(1500)                     // quick enough for the movie-lights automation
             val sessions = MediaControl.sessions(ctx)
@@ -84,8 +99,15 @@ object TvActivity {
             MusicMode.onForeground(ctx, app)          // the Cast receiver over music mode: take the screen back
             // TV time for kids (#344): count a kid's app, warn, and come home at the end; the
             // screensaver is Homeframe's own, never a kid's app
-            KidTime.onForeground(ctx, if (Repo.screensaverActive.value) ctx.packageName else app,
-                (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive)
+            val display = displayState(ctx)
+            // (Android 9 never says a screen left the display, so nothing is known to be behind)
+            // No app named at all (no usage access) and nothing of ours on screen, twice running (one of
+            // our screens giving way to the next is neither for a moment): some app, unnamed
+            unseen = if (app.isEmpty() && Front.resumed.value == null) unseen + 1 else 0
+            KidTime.onForeground(ctx, if (Repo.screensaverActive.value || dreaming) ctx.packageName
+                else if (unseen >= 2) KidTimeLogic.UNNAMED else app,
+                (ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive, display,
+                if (android.os.Build.VERSION.SDK_INT >= 29) apps.behind() else emptySet())
             val session = sessions.let { s -> s.firstOrNull { it.packageName == app } ?: s.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING } }
             // A true pause vs skipping: scrubbing in Plex/YouTube reports "paused" while the position
             // jumps around. "paused" only once the position has held still for 6 s; until then
@@ -124,7 +146,7 @@ object TvActivity {
                 put("title", title)
                 put("subtitle", live?.subtitle ?: meta?.description?.subtitle?.toString() ?: "")
                 put("media_state", media); put("home_visible", JsonPrimitive(home))
-                put("display", displayState(ctx))
+                put("display", display)
                 put("awake", JsonPrimitive((ctx.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isInteractive))
             }
             val body = report.toString()
@@ -137,13 +159,16 @@ object TvActivity {
             val hook = Repo.bundle.value.config.activity_webhook
             if (hook.isEmpty() || Prefs.haUrl.isEmpty()) continue
             if (body == lastHook && now - lastHookSent < 10 * 60_000) continue
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
+            // Beside the loop, never in it: a house whose Home Assistant is down held it for the
+            // whole timeout, and a kid's minutes with it (#364)
+            if (hookJob?.isActive == true) continue
+            hookJob = scope.launch(Dispatchers.IO) {
+                val ok = runCatching {
                     http.newCall(Request.Builder().url("${Prefs.haUrl}/api/webhook/$hook")
                         .post(body.toRequestBody("application/json".toMediaType())).build()).execute().use { it.isSuccessful }
                 }.getOrDefault(false)
+                withContext(Dispatchers.Main) { if (ok) { lastHook = body; lastHookSent = now } }
             }
-            if (ok) { lastHook = body; lastHookSent = now }
         }
     }
 }

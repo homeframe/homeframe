@@ -51,6 +51,7 @@ export function RoomPhotosEditor({ room, onSaved }: {
   const [albums, setAlbums] = useState<TvAlbum[] | null>(null);
   const [mode, setMode] = useState<Mode>(modeOf(room.photos));
   const [draft, setDraft] = useState<RoomPhotos>({ ...BLANK, ...(room.photos ?? {}) });
+  const [spread, setSpread] = useState(Boolean(room.spread_photos));
   const [failure, setFailure] = useState<string | null>(null);
   const save = useAction();
   const name = isolate(room.name);
@@ -69,7 +70,9 @@ export function RoomPhotosEditor({ room, onSaved }: {
     : mode === 'same' ? { ...BLANK, same_as: draft.same_as }
       : { ...draft, same_as: null };
   const ready = mode === 'none' || (mode === 'same' ? Boolean(draft.same_as) : draft.albums.length > 0);
-  const changed = JSON.stringify(sent) !== JSON.stringify(room.photos ?? null);
+  const photosChanged = JSON.stringify(sent) !== JSON.stringify(room.photos ?? null);
+  const spreadChanged = spread !== Boolean(room.spread_photos);
+  const changed = photosChanged || spreadChanged;
   const toggleAlbum = (id: string) =>
     set({ albums: draft.albums.includes(id) ? draft.albums.filter((album) => album !== id) : [...draft.albums, id] });
 
@@ -129,13 +132,20 @@ export function RoomPhotosEditor({ room, onSaved }: {
           />
         </>
       ) : null}
+      <Field label={t('admin.roomPhotos.spread.label')} hint={t('admin.roomPhotos.spread.hint')} as="div">
+        <Check label={t('admin.roomPhotos.spread.check')} checked={spread} onChange={(event) => setSpread(event.target.checked)} />
+      </Field>
       <div className="hda-row">
         <Button
           variant="primary"
           disabled={!changed || !ready || save.busy}
           state={save.busy ? 'loading' : 'idle'}
           onClick={() => save.run(t('admin.roomPhotos.save.busy'), async () => {
-            onSaved(await api.saveRoom(room.id, { name: room.name, occupancy_sources: room.occupancy_sources, photos: sent }, room.revision));
+            onSaved(await api.saveRoom(room.id, {
+              name: room.name, occupancy_sources: room.occupancy_sources,
+              ...(photosChanged ? { photos: sent } : {}), ...(spreadChanged ? { spread_photos: spread } : {}),
+            }, room.revision));
+            if (!photosChanged) return t(spread ? 'admin.roomPhotos.spread.on' : 'admin.roomPhotos.spread.off', { name });
             return sent ? t('admin.roomPhotos.save.done', { name }) : t('admin.roomPhotos.save.cleared', { name });
           })}
         >

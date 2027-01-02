@@ -1,1 +1,0 @@
-- **Docs use the menu's own names.** Every direction in the docs and the admin's help now matches the admin's menu (for example **Design → Boards** instead of **Boards**, and **People → Permissions** instead of **Rooms & people → Permissions**). A check now catches a menu path that the admin doesn't have.

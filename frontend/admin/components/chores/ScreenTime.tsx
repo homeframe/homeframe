@@ -22,7 +22,7 @@ import { RowMenu } from '../RowMenu';
 import { Consoles } from './Consoles';
 import { Internet } from './Internet';
 import { Section } from '../Shell';
-import { Button, Check, EmptyState, Field, FIELD_FLOW, Input, RowForm, Select, Status, Table } from '../ui/ad';
+import { Button, Check, EmptyState, Field, FIELD_FLOW, Input, Note, RowForm, Select, Status, Table } from '../ui/ad';
 import { formatTime, isolate } from '../../../src/core/format.js';
 import { t } from '../../../src/core/i18n.js';
 
@@ -169,6 +169,25 @@ export function RuleForm({ initial, isNew, kids, apps, kidApps, onSave, onCancel
 /** An Apple TV (the tvOS app): it can't see, count or stop other apps. */
 const isAppleTv = (tv: TvInfo) => tv.state?.platform === 'tvos';
 
+/**
+ * What a TV that asks can't do, as it last said (its hello), by the words' key
+ * under admin.chores.screen.tvs (#364): `silent`, no heads-up at all; `short`,
+ * a short message in place of its card (`shortFire`: a Fire TV, whose settings
+ * have no switch for it); `blind`, it isn't told which app is open. A TV that
+ * says nothing of it runs an older app: nothing to say here either.
+ */
+export function tvLimits(tv: TvInfo): ('silent' | 'short' | 'shortFire' | 'blind')[] {
+  const s = tv.state ?? {};
+  if (isAppleTv(tv)) return [];
+  const out: ('silent' | 'short' | 'shortFire' | 'blind')[] = [];
+  if (s.overlay === false) {
+    if (s.notifications === false) out.push('silent');
+    else out.push(s.fire_os === true || s.distribution === 'amazon' ? 'shortFire' : 'short');
+  }
+  if (s.usage_access === false) out.push('blind');
+  return out;
+}
+
 export function ScreenTime({ version }: { version: number }) {
   const [setup, setSetup] = useState(null as AllowanceSetup | null);
   const [tvs, setTvs] = useState([] as TvInfo[]);
@@ -203,6 +222,12 @@ export function ScreenTime({ version }: { version: number }) {
   const tv: TvTime = setup.tv;
   // Apple TVs in the list: they ask and take PINs, but can't count or stop other apps (#376).
   const apple = tvs.filter(isAppleTv).map((one) => isolate(one.name || one.room));
+
+  // What the TVs that ask can't do there, each said once with the TVs it is true of.
+  const limits = (['silent', 'short', 'shortFire', 'blind'] as const).flatMap((key) => {
+    const names = tvs.filter((one) => tv.tvs.includes(one.id) && tvLimits(one).includes(key)).map((one) => isolate(one.name || one.room));
+    return names.length ? [{ key, names: names.join(', ') }] : [];
+  });
 
   async function run(action: () => Promise<unknown>, message: string): Promise<boolean> {
     setStatus({ tone: 'busy', message: t('admin.chores.screen.saving') });
@@ -286,6 +311,9 @@ export function ScreenTime({ version }: { version: number }) {
         <div className="flex flex-wrap gap-sm">
           {tvs.map((one) => <Check key={one.id} label={one.name || one.room} checked={tv.tvs.includes(one.id)} onChange={(event) => void toggleTv(one.id, event.target.checked)} />)}
         </div>
+        {limits.map(({ key, names }) => (
+          <Note key={key} tone="alert">{t(`admin.chores.screen.tvs.${key}`, { names })}</Note>
+        ))}
       </Field>
       <div className="flex flex-wrap items-end gap-sm">
         <Field label={t('admin.chores.screen.warn')} hint={t('admin.chores.screen.warn.hint')}>

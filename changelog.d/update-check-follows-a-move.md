@@ -1,1 +1,0 @@
-- **Update check:** it now follows GitHub when a project has a new address there, and only on GitHub itself.

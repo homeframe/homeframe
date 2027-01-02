@@ -260,6 +260,35 @@ def test_time_counted_offline_over_midnight_goes_to_its_own_day(house) -> None:
     assert ask(house, op="used", person=ROBIN, seconds=60, day="yesterday")["code"] == "bad_day"
 
 
+def test_a_report_sent_again_is_counted_once(house) -> None:
+    """#364: a TV that lost its connection before the answer sends the minute again."""
+    for _ in range(3):
+        assert ask(house, op="used", id="r1", person=ROBIN, seconds=60)["ok"] is True
+    assert kid(house.service.block_for("den"), ROBIN)["used_s"] == 60
+    assert ask(house, op="used", id="r2", person=ROBIN, seconds=60)["id"] == "r2"
+    assert kid(house.service.block_for("den"), ROBIN)["used_s"] == 120
+    # An older app gives no id: each counts.
+    ask(house, op="used", person=ROBIN, seconds=60)
+    ask(house, op="used", person=ROBIN, seconds=60)
+    assert kid(house.service.block_for("den"), ROBIN)["used_s"] == 240
+
+
+def test_a_report_that_failed_is_counted_when_it_comes_again(house, monkeypatch) -> None:
+    ledger = house.service.ledger
+    with monkeypatch.context() as broken:
+        broken.setattr(ledger, "use", lambda *a, **k: 1 / 0)
+        assert ask(house, op="used", id="r1", person=ROBIN, seconds=60)["code"] == "failed"
+    assert ask(house, op="used", id="r1", person=ROBIN, seconds=60)["ok"] is True
+    assert kid(house.service.block_for("den"), ROBIN)["used_s"] == 60
+
+
+def test_the_block_says_when_the_houses_day_ends(house) -> None:
+    """#364: so a TV keeps the house's days, not its own calendar's."""
+    block = house.service.block_for("den")
+    assert block["day"] == "2026-11-04"
+    assert datetime.fromtimestamp(block["day_ends_ms"] / 1000) == datetime(2026, 11, 5)
+
+
 def test_bedtime_and_console_time_come_in_the_block(house) -> None:
     """#367: when the TV's time ends at bedtime, and a grown-up's console minutes here."""
     house.ctx._allowance.save_rule(Allowance(  # noqa: SLF001

@@ -1,1 +1,0 @@
-- **A page for power users.** A new docs page, **For power users**, covers your own tiles, rules, the API and AI assistants, with one working example of each. The README's documentation table links to it and to the custom tiles and API guides.

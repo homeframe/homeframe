@@ -736,6 +736,10 @@ export function createApi() {
           ordered: Boolean(body?.ordered),
           report: Boolean(body?.report),
           caption: Boolean(body?.caption),
+          // When the photos change (#412): the screen's start offset, or its
+          // place among its room's Frames when they take turns.
+          offset_seconds: body?.offset_seconds ?? 0,
+          turn: body?.turn ?? null,
         };
       } catch {
         return null;

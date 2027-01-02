@@ -1,1 +1,0 @@
-- **The device picker says what it leaves out.** Home Assistant devices with no ID of their own (no unique ID, often things written in YAML) can't be picked. The picker now says how many of them there are and links to a new help article on how to make them pickable.

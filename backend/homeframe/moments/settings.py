@@ -53,6 +53,11 @@ class MomentSettings(BaseModel):
                                         max_length=DOOR_REPLIES_MAX)
     #: The phones of whoever is out get "Someone is at the front door".
     doorbell_phones: bool = True
+    #: With the door camera's picture, where their notification service can
+    #: carry it and their profile may see cameras (messages/door.py). On, as a
+    #: camera rule's push to a phone has always had its picture: setting up a
+    #: person's phone is the choice. An ntfy server is asked about for each person.
+    doorbell_phone_picture: bool = True
     #: When it rings, the server has the door camera's stream ready for a few
     #: seconds (frigate/client.py `warm`), so the card's picture starts at once.
     doorbell_warm: bool = True

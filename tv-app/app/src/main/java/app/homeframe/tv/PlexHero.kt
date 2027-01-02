@@ -97,6 +97,7 @@ object PlexDetails {
         if (Demo.active) { Demo.wouldNow("the trailer for ${d.title} would start now"); return }
         val machine = Repo.state(Repo.bundle.value.config.entities.plex_new)?.attrs?.get("machine_id") as? String
         if (d.trailerKey.isNotEmpty() && machine != null) { Apps.openPlex(ctx, machine, d.trailerKey, d.trailerTitle, retry = false); return }
+        if (!KidTime.mayLaunch(ctx, "com.google.android.youtube.tv")) return
         val q = "${d.title} ${d.year ?: ""} official trailer".trim()
         val yt = Intent(Intent.ACTION_SEARCH).setPackage("com.google.android.youtube.tv").putExtra("query", q)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

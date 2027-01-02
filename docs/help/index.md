@@ -15,6 +15,9 @@ task at a time, and **Look up** for what you come back to check.
 ### First steps
 - [Connecting Home Assistant](home-assistant.md) · [Without Home Assistant](without-home-assistant.md) · [Rooms and areas](rooms-and-areas.md) · [Arranging a board](arranging-boards.md) · [People](people.md)
 
+### Moving from another app
+- [Skylight](moving-from-skylight.md) · [MagicMirror²](moving-from-magicmirror.md) · [A Home Assistant dashboard](moving-from-a-home-assistant-dashboard.md)
+
 ## Do
 
 ### Run the household

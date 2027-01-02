@@ -17,7 +17,9 @@ from typing import Any
 from homeframe.core.logging import get_logger
 from homeframe.core.ratelimit import RateLimiter
 from homeframe.eink.data import Gathered, gather
+from homeframe.eink.extras import fill
 from homeframe.eink.face import sample_face
+from homeframe.eink.layouts import DEFAULT_LAYOUT
 from homeframe.eink.models import EinkDisplay
 from homeframe.eink.pages import PageState, drawn, turn
 from homeframe.eink.refresh import Refresh, next_refresh, spend
@@ -94,6 +96,7 @@ class EinkService:
         (a preview) page `page`, the first unless asked."""
         moment = now or self.now()
         gathered = await gather(self.ctx, display, moment)
+        face = await fill(self.ctx, display, gathered, moment)
         theme = self.theme_for(display)
         state = self._pages.get(display.id, PageState()) if device else None
         shown = state.index if state is not None else page
@@ -101,8 +104,8 @@ class EinkService:
 
         def draw(spec: Spec):
             nonlocal count
-            image, count = render_paged(gathered.face, spec, theme,
-                                        large_text=display.large_text, page=shown)
+            image, count = render_paged(face, spec, theme, large_text=display.large_text,
+                                        page=shown, layout=display.layout)
             return image
 
         data, media_type = await self._encode(draw, display, fmt or display.image_format)
@@ -144,9 +147,11 @@ class EinkService:
             display.image_format,
         )
 
-    async def sample_image(self, spec: Spec, *, large_text: bool = False) -> tuple[bytes, str]:
+    async def sample_image(self, spec: Spec, *, large_text: bool = False,
+                           layout: str = DEFAULT_LAYOUT) -> tuple[bytes, str]:
         face = sample_face(self.now())
-        return await self._encode(lambda s: render(face, s, large_text=large_text), spec, "png")
+        return await self._encode(
+            lambda s: render(face, s, large_text=large_text, layout=layout), spec, "png")
 
     def refresh_for(self, display: EinkDisplay, gathered: Gathered,
                     now: datetime | None = None) -> Refresh:

@@ -118,6 +118,27 @@ describe('screen time', () => {
     await waitFor(() => expect(mocks.saveTv).toHaveBeenCalledWith({ tvs: ['den'], apps: setup().tv.apps }));
   });
 
+  it('says what a TV that asks cannot do, and nothing of one that does not ask', async () => {
+    const tv = (id: string, name: string, state: object) => ({ ...DEN, id, name, state });
+    mocks.listTvs.mockResolvedValue([
+      tv('den', 'Den', { overlay: false, notifications: true, usage_access: true }),
+      tv('loft', 'Loft', { overlay: false, notifications: false, usage_access: false }),
+      tv('stick', 'Stick', { overlay: false, notifications: true, usage_access: true, fire_os: true }),
+      tv('fine', 'Good TV', { overlay: true, notifications: false, usage_access: true }),
+      tv('old', 'Older TV', {}),
+      tv('away', 'Spare TV', { overlay: false, usage_access: false }),
+    ]);
+    mocks.setup.mockResolvedValue({ ...setup(), tv: { tvs: ['den', 'loft', 'stick', 'fine', 'old'], apps: {} } });
+    render(<ScreenTime version={0} />);
+    expect(await screen.findByText(/On .*Den.*, the heads-up is a short message.*Display over other apps/)).toBeTruthy();
+    expect(screen.getByText(/On .*Loft.*, the heads-up can't be shown/)).toBeTruthy();
+    expect(screen.getByText(/On .*Stick.*Fire TV has no setting/)).toBeTruthy();
+    expect(screen.getByText(/Loft.* doesn't tell Homeframe which app is open/)).toBeTruthy();
+    expect(screen.queryByText(/Good TV.*(heads-up|which app)/)).toBeNull();
+    expect(screen.queryByText(/Older TV.*(heads-up|which app)/)).toBeNull();
+    expect(screen.queryByText(/Spare TV.*(heads-up|which app)/)).toBeNull();
+  });
+
   it('says what an Apple TV in the list can and cannot do', async () => {
     render(<ScreenTime version={0} />);
     await screen.findByLabelText('Den');

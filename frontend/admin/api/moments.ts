@@ -14,6 +14,8 @@ export interface MomentSettings {
   /** What one tap on the ring's card says at the door, in order. */
   doorbell_replies: string[];
   doorbell_phones: boolean;
+  /** With the door camera's picture, where their phone's service can carry it; unset: on. */
+  doorbell_phone_picture?: boolean;
   dinner: boolean;
   dinner_text: string;
   guest_lights: boolean;

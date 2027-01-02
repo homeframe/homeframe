@@ -261,6 +261,14 @@ export function Moments() {
         ) : null}
         <Check label={t('admin.moments.doorbell.phones')} checked={form.doorbell_phones}
           onChange={(event) => set('doorbell_phones', event.target.checked)} />
+        {form.doorbell_phones ? (
+          <>
+            <Check label={t('admin.moments.doorbell.phonePicture')} checked={form.doorbell_phone_picture ?? true}
+              aria-describedby="moments-phone-picture-hint"
+              onChange={(event) => set('doorbell_phone_picture', event.target.checked)} />
+            <p id="moments-phone-picture-hint" className="hda-field__hint">{t('admin.moments.doorbell.phonePictureHint')}</p>
+          </>
+        ) : null}
         <Field label={t('admin.moments.doorbell.tryTitle')} htmlFor="moments-try-screen" hint={t('admin.moments.doorbell.tryHint')}>
           <Select id="moments-try-screen" value={trialScreen} onChange={(event) => setTrialScreen(event.target.value)}>
             <option value="">{t('admin.moments.doorbell.tryAll')}</option>

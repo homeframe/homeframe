@@ -37,9 +37,34 @@ board, or one you pick for the display):
   Assistant is not reachable") — a display that wakes to an error has nothing
   else to show until its next wake, so it always gets a picture.
 
-Three layouts, picked by the panel's shape: landscape (7.5" 800×480 and
+It is drawn for the panel's shape: landscape (7.5" 800×480 and
 10.3" 1872×1404), portrait, and a small strip (2.9" 296×128: the date, the
 weather and the one thing worth knowing).
+
+### Other layouts
+
+That is the usual picture, and every display has it until you pick another in
+its **Settings** → **Layout**, where a preview shows the display's own picture
+before you save:
+
+| Layout | Shows | From |
+| --- | --- | --- |
+| The week's calendar | today and six more days with their events | the board's calendars |
+| Big type | the day, the weather and what is next, to read across a room | the same as the usual picture |
+| Family board | today's chores by person, the week's dinners | Chores; Mealie, or Homeframe's own meal plan |
+| Photo and the day | one photo a day, the day beside or under it | the photos the room's screens show, its rules and left-out people included |
+
+Each is drawn for all three shapes, in 2, 4 or 16 grays, in the display's
+theme, language and large text. Alerts and doors that want a look are a band
+across the top in all of them (on a strip, they take it over). A photo is
+drawn with error diffusion, which keeps faces clear on a black-and-white
+panel, and is the same all day, so a refresh never flashes up another.
+
+If a screen in the display's room has the Guest profile, the display shows only
+the day, the weather, alerts and the notes, in the big-type layout, whichever
+layout it has (the usual picture too). The **Guest staying** switch
+([A guest staying over](help/guest-staying.md)) holds lights and changes no
+picture.
 
 ### Grays and dithering
 

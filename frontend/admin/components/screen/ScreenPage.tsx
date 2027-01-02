@@ -57,7 +57,7 @@ import { SoundInRoomsRow } from './SoundInRoomsRow';
 import { WallWatch } from './WallWatch';
 import { languageLabel, ScreenLanguage, useHouseLanguage } from '../ScreenLanguage';
 import { FrameSection } from './FrameSettings';
-import { PhotosFromRow } from './PhotosFrom';
+import { PhotoOffsetRow, PhotosFromRow } from './PhotosFrom';
 import { ShowPhotoNow } from './ShowPhotoNow';
 
 /** A wall's microphone, speaker and camera (#232): fetched when its Device tab opens. */
@@ -724,6 +724,7 @@ function Overview({ panel, rooms, dashboards, boardName, roomBoard, themeRow, on
         {/* Its sound in other rooms (#265): only where the feature is on and the screen can. */}
         <SoundInRoomsRow panel={panel} onSave={onSave} />
         {panel.use === 'personal' ? null : <PhotosFromRow panel={panel} rooms={rooms} onSave={onSave} />}
+        {panel.use === 'personal' ? null : <PhotoOffsetRow panel={panel} rooms={rooms} onSave={onSave} />}
       </div>
 
       {/* When it rests (its screensaver), night and waking: one form, saved

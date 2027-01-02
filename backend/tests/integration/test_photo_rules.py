@@ -637,3 +637,98 @@ def test_no_repeats_holds_in_date_order_too(admin_client, app):
     assert _ids(_manifest(admin_client, app, token=token)) == ["u_middle", "u_old", "u_new"]
     _report(admin_client, token, ["u_middle", "u_old"])
     assert _ids(_manifest(admin_client, app, token=token)) == ["u_new", "u_middle", "u_old"]
+
+
+# --- screens side by side (#412) ------------------------------------------------------
+
+
+def _wall_of_frames(admin_client, app, count=3, photos=12):
+    _album("wall-pics", photos={f"w{n}": 1_700_000_000 + n for n in range(photos)})
+    _room(admin_client, "den", photos={"albums": ["wall-pics"]})
+    names = [f"den-{n}" for n in range(count)]
+    for name in names:
+        _frame(admin_client, app, name, "den")
+    return names, {name: _token(app, name) for name in names}
+
+
+def test_a_start_offset_rides_the_manifest_and_starts_the_frame_again(admin_client, app):
+    (name, *_), tokens = _wall_of_frames(admin_client, app, count=1)
+    before = _manifest(admin_client, app, name, tokens[name])
+    assert before["offset_seconds"] == 0 and before["turn"] is None
+    seen: list[dict] = []
+    app.state.ctx.directives.subscribe(name, seen.append, kind="browser")
+    saved = admin_client.patch(f"/api/panels/{name}", json={"photo_offset_seconds": 12})
+    assert saved.status_code == 200 and saved.json()["photo_offset_seconds"] == 12
+    assert {"type": "frame", "action": "photos"} in seen
+    after = _manifest(admin_client, app, name, tokens[name])
+    assert after["offset_seconds"] == 12 and _ids(after) == _ids(before)
+    for wrong in (-1, 3601):
+        assert admin_client.patch(f"/api/panels/{name}",
+                                  json={"photo_offset_seconds": wrong}).status_code == 422
+
+
+def test_an_offset_is_news_to_a_screen_that_revalidates(admin_client, app):
+    (name, *_), tokens = _wall_of_frames(admin_client, app, count=1)
+
+    def tag():
+        with without_session(admin_client) as wall:
+            return wall.get("/api/photos/manifest",
+                            headers={"X-Panel-Token": tokens[name]}).headers["etag"]
+
+    was = tag()
+    assert tag() == was
+    admin_client.patch(f"/api/panels/{name}", json={"photo_offset_seconds": 5})
+    assert tag() != was
+
+
+def test_a_rooms_frames_take_turns_and_never_share_a_photo(admin_client, app, monkeypatch):
+    names, tokens = _wall_of_frames(admin_client, app)
+    _screen(app, "den-tablet", "den")           # rests on its photos: not a Frame
+    everything = {f"u_w{n}" for n in range(12)}
+    # Off unless chosen: every Frame has every photo.
+    assert all(set(_ids(_manifest(admin_client, app, n, tokens[n]))) == everything for n in names)
+
+    seen: list[dict] = []
+    app.state.ctx.directives.subscribe(names[0], seen.append, kind="browser")
+    assert _room(admin_client, "den", spread_photos=True)["spread_photos"] is True
+    assert {"type": "frame", "action": "photos"} in seen
+
+    def shares():
+        bodies = [_manifest(admin_client, app, n, tokens[n]) for n in names]
+        assert [b["turn"] for b in bodies] == [{"place": at, "of": 3} for at in range(3)]
+        return [set(_ids(b)) for b in bodies]
+
+    today = shares()
+    assert [len(share) for share in today] == [4, 4, 4]
+    assert set.union(*today) == everything      # four each of twelve: no photo twice
+    # The next day each has another's share, so all of them see every photo.
+    tomorrow = photos_api.date.today() + datetime.timedelta(days=1)
+
+    class _Tomorrow(photos_api.date):
+        @classmethod
+        def today(cls):
+            return tomorrow
+
+    monkeypatch.setattr(photos_api, "date", _Tomorrow)
+    after = shares()
+    assert all(a.isdisjoint(b) for a, b in zip(today, after, strict=True))
+    assert set.union(*after) == everything
+
+    # The tablet keeps them all; a rename keeps the choice.
+    assert set(_ids(_manifest(admin_client, app, "den-tablet"))) == everything
+    assert _room(admin_client, "den")["spread_photos"] is True
+
+
+def test_too_few_photos_to_deal_out_are_shared(admin_client, app):
+    names, tokens = _wall_of_frames(admin_client, app, photos=5)
+    _room(admin_client, "den", spread_photos=True)
+    for at, name in enumerate(names):
+        body = _manifest(admin_client, app, name, tokens[name])
+        assert len(_ids(body)) == 5 and body["turn"] == {"place": at, "of": 3}
+
+
+def test_a_frame_alone_in_its_room_takes_no_turns(admin_client, app):
+    (name, *_), tokens = _wall_of_frames(admin_client, app, count=1)
+    _room(admin_client, "den", spread_photos=True)
+    body = _manifest(admin_client, app, name, tokens[name])
+    assert body["turn"] is None and len(_ids(body)) == 12

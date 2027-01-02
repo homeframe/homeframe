@@ -56,18 +56,20 @@ def apply_to_walls(ctx: Any, only: str | None = None) -> list[str]:
 
 
 def board_for_wall(record: dict[str, Any], profile: Screensaver,
-                   albums: list[str] | None = None) -> dict[str, Any]:
+                   albums: list[str] | None = None, offset: int = 0) -> dict[str, Any]:
     """A window board as one wall should draw it: its album background is the
     wall's screensaver photos, rotating at the profile's pace unless the board
     sets its own `rotate_minutes` (runtime/backgrounds.js decides). The
     after-dark variant too, when it is an album. `albums`: the wall's own
     plan's (its room's photos, a "same as": core/frames.py `photo_plan`)
-    where that is not the profile's."""
+    where that is not the profile's. `offset`: the wall's own start offset
+    (`Panel.photo_offset_seconds`, #412), sent only when it has one."""
     background = record.get("background") or {}
 
     def wall(bg: dict[str, Any]) -> dict[str, Any]:
         return {**bg, "value": ",".join(albums or profile.albums or ["bundled"]),
-                "interval_seconds": profile.interval_seconds}
+                "interval_seconds": profile.interval_seconds,
+                **({"offset_seconds": offset} if offset else {})}
 
     night = background.get("night_variant")
     night_album = isinstance(night, dict) and night.get("kind") == "album"

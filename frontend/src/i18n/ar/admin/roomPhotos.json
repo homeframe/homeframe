@@ -19,5 +19,10 @@
   "admin.roomPhotos.save.cleared": "تم الحفظ. تعرض كل شاشة في {name} صورها الخاصة من جديد.",
   "admin.roomPhotos.summary.none": "صور كل شاشة الخاصة بها",
   "admin.roomPhotos.summary.same": "مثل {name}",
-  "admin.roomPhotos.summary.own": "{count, plural, one {ألبوم واحد} two {ألبومان} few {# ألبومات} many {# ألبومًا} other {# ألبوم}}"
+  "admin.roomPhotos.summary.own": "{count, plural, one {ألبوم واحد} two {ألبومان} few {# ألبومات} many {# ألبومًا} other {# ألبوم}}",
+  "admin.roomPhotos.spread.label": "شاشات Frame المتجاورة",
+  "admin.roomPhotos.spread.check": "توزيع الصور على شاشات Frame في الغرفة",
+  "admin.roomPhotos.spread.hint": "لشاشتَي Frame أو أكثر: تتبدل واحدة تلو الأخرى بفواصل متساوية، وتعرض كل منها صورًا مختلفة.",
+  "admin.roomPhotos.spread.on": "تم الحفظ. شاشات Frame في {name} تتناوب الآن.",
+  "admin.roomPhotos.spread.off": "تم الحفظ. كل شاشة Frame في {name} تتبدل وحدها من جديد."
 }

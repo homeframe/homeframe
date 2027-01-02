@@ -6,5 +6,11 @@
   "admin.photosFrom.sameAs": "Same as {name}",
   "admin.photosFrom.rooms": "A room",
   "admin.photosFrom.screens": "Another screen",
-  "admin.photosFrom.saved": "{name} now shows: {what}."
+  "admin.photosFrom.saved": "{name} now shows: {what}.",
+  "admin.photosFrom.offset.label": "Change its photos later by",
+  "admin.photosFrom.offset.none": "No delay",
+  "admin.photosFrom.offset.hint": "After it loads, its first photo change waits this much longer, then it keeps its usual pace. Give screens side by side different times and they do not all change at once.",
+  "admin.photosFrom.offset.spread": "Not used now: the Frames in {name} take turns (Rooms → Photos in this room).",
+  "admin.photosFrom.offset.saved": "{name} changes its photos {time} later now.",
+  "admin.photosFrom.offset.cleared": "{name} changes its photos with no delay now."
 }

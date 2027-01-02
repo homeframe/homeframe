@@ -189,6 +189,12 @@ class PersonPush(BaseModel):
     ntfy_url: str | None = Field(default=None, pattern=r"^https?://[^\s/?#]+(/[^\s?#]*)?$",
                                  max_length=255)
     ntfy_topic: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    # The ntfy server the doorbell's picture and reply buttons may go through
+    # (#400): the one an admin said yes to, so another server asks again. None:
+    # that message is its words alone there. An ntfy server keeps a picture for
+    # hours for whoever knows the topic, and Homeframe cannot tell a house's
+    # own server from a public one by its address.
+    ntfy_doorbell: str | None = Field(default=None, max_length=255)
     # When a message goes to the phone (messages/route.py `push_allowed`):
     # "always", "away" (only while they are not home, or when the message is
     # sent to their phone on purpose) or "urgent" (only an urgent one, or one
@@ -199,6 +205,10 @@ class PersonPush(BaseModel):
     @property
     def ntfy(self) -> bool:
         return bool(self.ntfy_url and self.ntfy_topic)
+
+    @property
+    def ntfy_door(self) -> bool:
+        return self.ntfy and self.ntfy_doorbell == self.ntfy_url
 
     @property
     def any(self) -> bool:
