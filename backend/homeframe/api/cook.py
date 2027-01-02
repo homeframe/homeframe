@@ -16,6 +16,7 @@ from homeframe.auth.deps import get_context, require_viewer
 from homeframe.auth.users import User
 from homeframe.cook.service import MAX_SECONDS, MAX_STEPS, CookError, cook_of
 from homeframe.core.context import AppContext
+from homeframe.panels.timers import ADD_SECONDS
 
 router = APIRouter(prefix="/api/cook", tags=["cook"])
 
@@ -81,10 +82,10 @@ async def start_over(
 async def start_timer(
     body: TimerIn,
     ctx: AppContext = Depends(get_context),
-    _who=Depends(require_viewer),
+    who=Depends(require_viewer),
 ) -> dict:
     try:
-        return cook_of(ctx).start(**body.model_dump())
+        return cook_of(ctx).start(**body.model_dump(), caller=_caller(who))
     except CookError as exc:
         raise _fail(exc) from exc
 
@@ -102,6 +103,8 @@ async def control_timer(
             return service.pause(timer_id)
         if action == "resume":
             return service.resume(timer_id)
+        if action == "add":
+            return await service.add(timer_id, ADD_SECONDS, caller=_caller(who))
         if action == "cancel":
             return await service.cancel(timer_id, caller=_caller(who))
     except CookError as exc:

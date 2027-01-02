@@ -23,6 +23,7 @@ The app is then listed under that person in **Accounts**.
 - **Today and Your chores**: your next events from your own calendars, and the chores still on your list, with **Done**.
 - **Messages to you**: a message that comes to your phone (not to the screens of the room you are in, unless it was sent to your phone or to both) shows as a notification. Tapping it opens your board and marks the message seen, so it leaves every screen at once.
 - **How quickly**: with the app open, at once. For half an hour after you open or leave the app, it checks every minute or so (every few minutes after the first ten). After that, Android's job scheduler checks about every 15 minutes. There is no Google push service in the app. For notifications in seconds, link Home Assistant's app or ntfy to you under **People** (see [Messages](../MESSAGES.md)): a tap on those opens this app and marks the message seen too. **Send to the phone** there chooses which messages they bring: **Always**, **Only when away** (the default, so a message the room's screen already shows does not buzz your phone too) or **Only for urgent**. A message sent to your phone on purpose always comes.
+- **Timers**: start one in the app and watch it count down on your lock screen or in your notifications. See [Timers](#timers).
 - **Widgets**: long-press the home screen → Widgets → Homeframe:
   - **Next event**: your next event today.
   - **Your chores**: today's chores. Tap one to tick it off (tap again to undo); it shows ticked at once and on the wall within moments. Below them, **Up for grabs**: a chore for anyone, or one of someone who is away. Tap it to say you did it, and it's yours, with its points. Then **Pets**: each pet, and when and by whom it was last fed ("Fed 7:12 AM · Sam"). Tap a pet that isn't fed yet to mark it fed by you. A pet that is already fed for this meal can't be tapped there; to feed it twice or take a feeding back, use the board.
@@ -96,6 +97,28 @@ Your phone works it out from your home network: your house's own address answers
 
 **It says I'm away, and I'm home**: the phone is on mobile data, or on a guest network that can't reach the server. Turn Wi-Fi on. **It can't tell yet**: a VPN is on, or your server's home address isn't on your home network. **I left and still show as home**: without an [address away from home](remote-access.md) your phone can't say that you left; you stop showing as home about two hours later.
 
+## Timers
+
+Start a timer under **⋮** → **Timers**, or tap it at the top of your home tab while it runs. You can add a minute, pause it or stop it, and the walls follow at once.
+
+The timers you start in the app also show outside it:
+
+- **On an iPhone** (iOS 16.2 or later): a countdown on the lock screen and in the Dynamic Island. From iOS 17 it has buttons. Older iPhones get only the notification at the end.
+- **On Android**: a quiet countdown in your notifications, with the same buttons.
+- **When the time is up**: one notification with one sound, even with the app closed.
+
+The app asks to send notifications the first time you start a timer. To show every timer of the house, or none, open **App settings** → **Timers**.
+
+A timer started, changed or stopped somewhere else in the house reaches your phone only when you open Homeframe or when the app next checks in. So your phone may say **Time's up** for a timer someone already stopped at home. It makes one sound, says it can't be sure, and clears itself the next time you open the app.
+
+- **Timers from Home Assistant** show if they are on a Timer tile of a board you can see. They have no **+1 min**.
+- **Timers set by voice** through Home Assistant's assistant stay on the speaker or tablet that heard you, and never show on the phone.
+- **A countdown longer than 8 hours** has only the notification on an iPhone.
+
+**Android told me late**: if you installed the app from Google Play, open **App settings** → **Timers** → **Allow on-time alerts** and turn it on for Homeframe. Without it, Android may be up to an hour late.
+
+**I swiped the countdown away**: the timer still runs, and you still hear when it ends. Stop it in the app.
+
 ## Away from home
 
 The app pairs on your home network, then follows you out. When the home address does not answer, it uses your house's public address: the first domain name under **Settings → Network & sign-in → Names this server answers to** (for example `home.example.com`), always over https. It goes back to the home address when it answers again: each time you open the app, and when the phone changes network. Both use the app's own key; nothing else is stored on the phone.
@@ -116,12 +139,12 @@ access_control:
         - "^/api/messages/[a-f0-9]{12}/opened"
         - "^/api/messages/[a-f0-9]{12}/(reply$|picture/)"
         - "^/api/agent/app-update(/apk)?$"
-        - "^/api/agent/personal/(quick|do|share|favorite|where)$"
+        - "^/api/agent/personal/(quick|do|share|favorite|where|timers)$"
       policy: "bypass"
     # ... then your existing rules for home.example.com (two_factor)
 ```
 
-The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe, the chores widget's ticks, your favorites and home or away go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
+The `app-update` line lets the app check for and download its own updates away from home (see Updates); leave it out to update only at home or while signed in. The last line lets Quick add, messages, Share to Homeframe, the chores widget's ticks, your favorites, home or away and the buttons on a timer go out away from home without the sign-in; leave it out and they wait on the phone until you're home or signed in. All of them need the app's key, sent in a header no browser sends by itself.
 
 Trade-off: anyone on the internet can reach those addresses (as on your home network today). Without the app's key they get "not signed in" and learn nothing. The board itself stays behind your sign-in. Details: [Proxy sign-in](../PROXY-SIGN-IN.md#the-phone-app-away-from-home).
 

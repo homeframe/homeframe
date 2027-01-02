@@ -42,6 +42,11 @@ export function setCook(body, nowMs = Date.now()) {
   return true;
 }
 
+/** The server's clock as another answer of it gave it (core/house-timers.js). */
+export function setServerClock(now, nowMs = Date.now()) {
+  skew = Number(now) - nowMs / 1000;
+}
+
 export function getCook() {
   return state;
 }

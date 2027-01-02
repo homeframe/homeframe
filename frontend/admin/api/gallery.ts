@@ -6,10 +6,11 @@
 
 import { request } from './http';
 import type { Staged } from './packages';
+import { localizeFound, localizeGame, type GamePackage, type InspectedGame } from './gamePackages';
 
 export interface GalleryEntry {
   id: string;
-  kind: 'board' | 'theme' | 'tile';
+  kind: 'board' | 'theme' | 'tile' | 'game';
   title: string;
   /** A GitHub handle. */
   author: string;
@@ -32,6 +33,13 @@ export interface GalleryEntry {
   installed: boolean;
   /** A custom tile: its signed version and fingerprint, and the newest version installed here. */
   tile: { version: string; fingerprint: string; installed_version: string | null; update: boolean } | null;
+  /** A game somebody wrote: its signed version and fingerprint, who can play, the languages its
+   *  own words are in, its name and description in others, and the version added here. */
+  game?: {
+    version: string; fingerprint: string; min_players: number; max_players: number;
+    languages: string[]; words: Record<string, { name?: string; description?: string }>;
+    installed_version: string | null; update: boolean;
+  } | null;
 }
 
 export interface GalleryListing {
@@ -49,6 +57,14 @@ export interface GalleryListing {
   withdrawn: number;
   /** Whether Custom tiles are switched on (a tile can't be installed otherwise). */
   tiles_on: boolean;
+  /** Whether Games people made are switched on (off: the list leaves games out). */
+  games_on?: boolean;
+  /** Games in the list without the maintainers' signature: never shown. */
+  unsigned_games?: number;
+  /** Games added here that the gallery has just withdrawn. */
+  games_withdrawn?: number;
+  /** The language the house's screens speak ("auto": each device's own). */
+  language?: string;
   entries: GalleryEntry[];
 }
 
@@ -58,4 +74,12 @@ export const galleryApi = {
   /** Downloads the entry's file on the server, checks it against the list, and holds it for review. */
   stageGalleryEntry: (id: string) =>
     request<Staged>('POST', `/api/gallery/${encodeURIComponent(id)}/stage`, {}),
+  /** A game, downloaded and checked against the maintainers' signature; adds nothing. */
+  reviewGalleryGame: (id: string) =>
+    request<InspectedGame>('POST', `/api/gallery/${encodeURIComponent(id)}/game`, {})
+      .then(localizeFound),
+  /** Add exactly the fingerprint the admin reviewed. */
+  installGalleryGame: (id: string, fingerprint: string) =>
+    request<{ game: GamePackage; new: boolean }>('POST', `/api/gallery/${encodeURIComponent(id)}/game/install`, { fingerprint })
+      .then((out) => localizeGame(out.game)),
 };

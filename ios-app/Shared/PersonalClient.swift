@@ -215,6 +215,14 @@ struct PersonalClient {
         return await post("/api/agent/personal/where", body)
     }
 
+    /// `GET /api/agent/personal/timers`: the house's timers this person may see (#400).
+    func timers() async -> Result { await get("/api/agent/personal/timers") }
+
+    /// `POST /api/agent/personal/timers`: "add" (a minute), "pause", "resume" or "cancel"; the list as it is after.
+    func pressTimer(id: String, action: String) async -> Result {
+        await post("/api/agent/personal/timers", ["id": id, "action": action])
+    }
+
     /// `POST /api/messages/{id}/seen`: a message opened from its notification
     /// is seen, gone from every screen. The server's CSRF check is a double
     /// submit (a cookie and a header that match); a client that is not a

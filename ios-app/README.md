@@ -129,7 +129,8 @@ notification questions, a message's banner (iOS 16 and later), quick add, the
 household inbox from its notification, the settings, the widget gallery, a
 chore's tick, the control. `RoomFlowTests` does the same for a room's screen: a call answered
 on the board, with the camera in it (a drawn test picture: the simulator has
-no camera). Each test is one step; a server must be running
+no camera), and `TimerFlowTests` for a timer on the lock screen, in the Dynamic
+Island and at its end (iOS 16 and later). Each test is one step; a server must be running
 and the app paired to a person first. `TEST_RUNNER_HF_SHOTS=<folder>` keeps a
 screenshot of each step:
 

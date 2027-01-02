@@ -46,6 +46,8 @@ final class PersonalRuntime: NSObject, ObservableObject {
     private(set) var phoneWhere: PhoneWhere?
     @Published private(set) var whereScript: String?
     private var whereWatch: AnyCancellable?
+    /// The house's timers on this phone (#400).
+    private(set) var phoneTimers: PhoneTimers?
     private let notifier = SystemNotifier()
     private var watching: AnyCancellable?
     private var ticking: Task<Void, Never>?
@@ -113,6 +115,13 @@ final class PersonalRuntime: NSObject, ObservableObject {
         self.phoneWhere = phoneWhere
         whereWatch = phoneWhere.$shown.map { WherePolicy.script($0.state) }.removeDuplicates()
             .sink { [weak self] in self?.whereScript = $0 }
+        var activities: TimerShowing?
+        if #available(iOS 16.2, *) { activities = SystemTimerActivities() }
+        let phoneTimers = PhoneTimers(notes: SystemTimerNotes(), activities: activities)
+        phoneTimers.inFront = { [weak self] in self?.active == true && self?.askingNotify != true }
+        sync.phoneTimers = phoneTimers
+        self.phoneTimers = phoneTimers
+        TimerPresses.handle = { [weak phoneTimers] id, action in await phoneTimers?.press(id, action) }
         AppLinks.opener = { [weak self] in self?.open($0) }
         tileName = sync.prefs.tileName
         UNUserNotificationCenter.current().delegate = self
@@ -248,7 +257,9 @@ final class PersonalRuntime: NSObject, ObservableObject {
             return
         }
         let request = BGAppRefreshTaskRequest(identifier: Self.refreshTask)
-        request.earliestBeginDate = Date().addingTimeInterval(Self.refreshEvery)
+        // Sooner when a timer ends before that, to see whether it was stopped at home.
+        let usual = Date().addingTimeInterval(Self.refreshEvery)
+        request.earliestBeginDate = phoneTimers?.soonestEnd().map { min($0.addingTimeInterval(-60), usual) } ?? usual
         // Refused in the simulator and when Background App Refresh is off: the
         // check then happens at the next open.
         try? BGTaskScheduler.shared.submit(request)
@@ -366,6 +377,8 @@ extension PersonalRuntime: UNUserNotificationCenterDelegate {
             await PersonalRuntime.shared.sync?.seen(id)
         case .inbox(let item):
             PersonalRuntime.shared.show(.inbox(item))
+        case .timerStopped(let id):
+            await PersonalRuntime.shared.phoneTimers?.press(id, "cancel")
         case .alarmOpened, .other:
             break
         }

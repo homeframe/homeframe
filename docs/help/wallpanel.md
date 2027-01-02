@@ -6,7 +6,7 @@ WallPanel is no longer developed. It keeps working, but a tablet that can run th
 
 ## What Homeframe can do through it
 
-- Show a Homeframe board. WallPanel goes back to its launch page when it restarts; Homeframe sends the board again when WallPanel reconnects.
+- Show a Homeframe board. WallPanel goes back to its launch page when it restarts; Homeframe sees that its page is gone and sends the board again, usually within a minute.
 - Wake the screen when someone comes in, change the brightness, dim at night, and reload the page.
 - Battery and charging, shown on the screen's page and in Home Assistant.
 
@@ -27,4 +27,5 @@ Install the Homeframe app on the tablet, open it, and pair it onto this screen w
 ## Common problems
 
 - **"No word from WallPanel on MQTT yet"**: MQTT is off in WallPanel, it uses another broker, or its base topic does not start with `wallpanel/`. Add it by hand with its topic.
+- **The tablet stays on WallPanel's own page**: the address Homeframe sends may be one the tablet cannot open. Open Homeframe's admin at its address on your network, not `localhost`, and press **New token** on the screen's page.
 - **The screen never turns off**: expected. Shorten Android's display timeout in the tablet's settings.

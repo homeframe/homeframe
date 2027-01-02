@@ -5,6 +5,8 @@
   "wifi.code": "Wi-Fi接続用コード",
   "wifi.loading": "少々お待ちください",
   "wifi.none": "Wi-Fiはまだ設定されていません。ホストにお尋ねください。",
+  "timers.add": "+1分",
+  "timers.addTo": "{name}を1分延長",
   "timers.start": "タイマーを開始",
   "timers.none": "動作中のタイマーはありません",
   "timers.done": "完了",

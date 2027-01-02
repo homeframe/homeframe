@@ -530,3 +530,21 @@ New, for the iPhone and Android apps as someone's own (backend
 - **`GET /api/agent/personal`** carries the same object as `where`; a phone that
   reads `on: false` there stops. Only the app's own key is taken on all three.
 - **`GET /api/app/layout`** carries `where` and `house` (`[{name, where}]`).
+
+## Update — 2027-01-02, the house's timers on someone's own phone (#400)
+
+New, for the iPhone and Android apps as someone's own and app mode's Timers
+(backend `panels/timers.py`, [docs/APP-MODE.md](docs/APP-MODE.md#timers)):
+
+- **`GET /api/agent/personal/timers`** → `{timers, now}`, soonest first. A timer
+  is `{id, label, recipe, seconds, state: "running"|"paused"|"done", ends_at,
+  remaining, mine, add, pause, stop}`: `ends_at` is on the server's clock, which
+  `now` is; `mine` says it was started in this app; the last three say what may
+  be pressed.
+- **`POST /api/agent/personal/timers`** `{id, action: "add"|"pause"|"resume"|"cancel"}`,
+  the same answer as it is after. `add` is a minute. 404: that timer is gone.
+- **`GET /api/agent/personal`** carries the same object as `timers`.
+- **`GET /api/app/timers`** and **`POST /api/app/timers/{id}/{action}`**: the same
+  for the app's own page.
+- **`POST /api/cook/timers/{id}/add`**: a minute more on a kitchen timer, from
+  any screen.

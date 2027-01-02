@@ -11,6 +11,7 @@
 import { el } from '../core/dom.js';
 import { t } from '../core/i18n.js';
 import './window-menu-sheets-words.js';
+import { timersChanged } from '../core/native.js';
 import { getCook, onCook, setCook, timerLeft } from '../core/cook.js';
 import { countdownText, formatDuration } from './cook-time.js';
 import { chip, chips, label, row, rowLevel, rowName, rows } from './window-parts.js';
@@ -33,8 +34,13 @@ export function timerOrder(timers = [], nowMs = Date.now()) {
   return [...timers].sort((a, b) => (rank(a) - rank(b)) || (timerLeft(a, nowMs) - timerLeft(b, nowMs)));
 }
 
-/** The sheet. `api` is the screen's (runtime/api.js): cookState, cookTimerStart, cookTimer. */
-export function timersSheet(api, { say = () => {} } = {}) {
+/**
+ * The sheet. `api` is the screen's (runtime/api.js): cookState, cookTimerStart,
+ * cookTimer. In app mode `house` is core/house-timers.js: the list then has Home
+ * Assistant's timers on the boards too, each with what this person may press
+ * (appTimers, appTimer), and `note` is a line under it.
+ */
+export function timersSheet(api, { say = () => {}, house = null, note = '' } = {}) {
   const list = el('div', { class: 'hd-timers__list' });
   let tick = null;
   let unsubscribe = null;
@@ -44,18 +50,27 @@ export function timersSheet(api, { say = () => {} } = {}) {
   const levels = new Map();
 
   const take = (body) => { if (body) setCook(body); };
+  const read = () => (house
+    ? api.appTimers().then(house.takeHouseTimers, () => {})
+    : api.cookState?.().then(take, () => {}));
+  const press = (id, action) => (house
+    ? api.appTimer(id, action).then(house.takeHouseTimers)
+    : api.cookTimer(id, action).then(take));
 
   async function act(call, failText) {
     try {
-      take(await call());
+      await call();
+      // Someone's own app that is not in app mode (a board laid out for a wall)
+      // hears of what was pressed here; app mode tells it of every change itself.
+      if (!house) timersChanged();
     } catch (error) {
       if (!gone) say(error?.message && error.status < 500 ? error.message : failText);
     }
   }
 
-  const start = (minutes) => act(() => api.cookTimerStart({
+  const start = (minutes) => act(async () => take(await api.cookTimerStart({
     slug: TIMER_SLUG, recipe: '', step: 0, key: `${minutes}m`, label: t('timers.minutes', { count: minutes }), seconds: minutes * 60,
-  }), t('timers.notStarted'));
+  })), t('timers.notStarted'));
 
   const levelText = (timer) => {
     if (timer.state === 'done') return t('timers.done');
@@ -63,28 +78,39 @@ export function timersSheet(api, { say = () => {} } = {}) {
     return timer.state === 'paused' ? t('timers.paused', { left }) : left;
   };
 
+  const addChip = (name, go) => {
+    const node = chip(t('timers.add'), go, { label: t('timers.addTo', { name }) });
+    node.dataset.add = '';
+    return node;
+  };
+
   function timerRow(timer) {
     const level = rowLevel();
     level.textContent = levelText(timer);
     levels.set(timer.id, { level, timer });
-    const control = (action) => () => act(() => api.cookTimer(timer.id, action), t('timers.failed'));
+    const control = (action) => () => act(() => press(timer.id, action), t('timers.failed'));
+    // The kitchen's may all be pressed; the server says for Home Assistant's.
+    const may = (what) => timer[what] !== false;
     const node = row([
       rowName(timerName(timer)),
       level,
-      timer.state === 'done' ? null
+      may('add') ? addChip(timerName(timer), control('add')) : null,
+      timer.state === 'done' || !may('pause') ? null
         : chip('', control(timer.state === 'paused' ? 'resume' : 'pause'), {
           iconName: timer.state === 'paused' ? 'play' : 'pause',
           label: t(timer.state === 'paused' ? 'timers.resume' : 'timers.pause', { name: timerName(timer) }),
         }),
-      chip('', control('cancel'), { iconName: 'close', label: t('timers.stop', { name: timerName(timer) }) }),
+      may('stop') ? chip('', control('cancel'), { iconName: 'close', label: t('timers.stop', { name: timerName(timer) }) }) : null,
     ].filter(Boolean), ['hd-timers__row', timer.state === 'done' ? 'is-attention' : null].filter(Boolean));
     node.dataset.timer = timer.id;
     return node;
   }
 
-  function draw(cook = getCook()) {
+  const current = () => (house ? house.getHouseTimers() : getCook().timers);
+
+  function draw() {
     if (gone) return;
-    const timers = timerOrder(cook.timers ?? []);
+    const timers = timerOrder(current() ?? []);
     levels.clear();
     // A timer counting down here holds off going home (runtime/home-return.js).
     list.toggleAttribute('data-hd-timer-active', timers.some((timer) => timer.state !== 'done'));
@@ -104,7 +130,8 @@ export function timersSheet(api, { say = () => {} } = {}) {
       }), 'hd-timers__presets'),
       label(t('timers.title')),
       list,
-    ],
+      note ? el('p', { class: 'hd-timers__note', text: note }) : null,
+    ].filter(Boolean),
   });
 
   return {
@@ -113,9 +140,9 @@ export function timersSheet(api, { say = () => {} } = {}) {
     sections: [root],
     start: () => {
       draw();
-      unsubscribe = onCook((cook) => draw(cook));
+      unsubscribe = house ? house.onHouseTimers(() => draw()) : onCook(() => draw());
       // The push keeps it current; this catches a screen that missed one.
-      api.cookState?.().then(take, () => {});
+      read();
       // The countdowns, each second; the rows themselves only when the timers change.
       tick = setInterval(() => {
         for (const { level, timer } of levels.values()) {

@@ -15,6 +15,15 @@ signature, added after review (tiles/signing.py). A tile without a signature
 that verifies is not published. The gallery's withdrawn tiles are listed in
 `gallery/revoked-tiles.json` (REVOKED_FORMAT).
 
+A game (`"kind": "game"`, docs/GAME-PACKAGES.md) is code too and goes in the
+same way: `<id>.hfgame`, `source/` (manifest.json, screen.js, phone.js) and the
+maintainers' `signature.json`; withdrawn ones are in `gallery/revoked-games.json`.
+One difference: a game that is sound but not signed yet passes the check as
+*waiting* (`waiting`), so a submission's pull request is green before a
+maintainer has signed it. The docs site leaves it out until then, and no
+Homeframe lists one without the signature. Nothing of it is ever run here: its
+scripts are read as text (`script_problems`).
+
 The docs site's build (tools/gallery/gallery_index.py) turns the folder into
 `<site>/gallery/index.json` (INDEX_FORMAT, `Index`) beside the files, and a
 Homeframe's Gallery tab reads that one file (api/gallery.py).
@@ -43,22 +52,24 @@ import json
 import re
 import struct
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError
 
+from homeframe.core.safepath import inside
 from homeframe.packages import schema
 from homeframe.packages.reader import ZIP_MAGIC, Package, PackageRefused, ThemePackage, read_package
+from homeframe.tiles.signing import REVOKED_LISTS, Kind
 
 ENTRY_FORMAT = "homeframe-gallery/v1"
 INDEX_FORMAT = "homeframe-gallery-index/v1"
-REVOKED_FORMAT = "homeframe-tile-revocations/v1"
-REVOKED_FILE = "revoked-tiles.json"
+REVOKED_FILE, REVOKED_FORMAT = REVOKED_LISTS["tile"]
 MAX_REVOKED = 2000
 
 LICENSES = ("CC0-1.0", "CC-BY-4.0")
-#: A tile is code: an open-source license for code, or CC0.
+#: A tile or a game is code: an open-source license for code, or CC0.
 TILE_LICENSES = ("MIT", "Apache-2.0", "CC0-1.0")
 License = Literal["CC0-1.0", "CC-BY-4.0", "MIT", "Apache-2.0"]
 DEVICES = ("wall", "tablet", "phone", "tv", "eink")
@@ -79,10 +90,11 @@ HANDLE = r"^[A-Za-z0-9-]{1,39}$"
 _THEME_ID = r"^[a-z0-9][a-z0-9-]{0,47}$"
 _REQUIRE = r"^[a-z][a-z0-9_]{1,39}$"
 _SHA256 = r"^[0-9a-f]{64}$"
-_PACKAGE_PATH = r"^[a-z0-9][a-z0-9-]{1,39}/[a-z0-9][a-z0-9-]{1,39}\.(homeframe|hftile)$"
+_PACKAGE_PATH = r"^[a-z0-9][a-z0-9-]{1,39}/[a-z0-9][a-z0-9-]{1,39}\.(homeframe|hftile|hfgame)$"
 _VERSION = r"^\d{1,4}\.\d{1,4}\.\d{1,4}$"
 _KEY_ID = r"^[0-9a-f]{16}$"
 _SIGNATURE = r"^[A-Za-z0-9+/]{86}==$"
+_LANGUAGE = r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$"
 _PREVIEW_PATH = r"^[a-z0-9][a-z0-9-]{1,39}/preview\.(png|webp|jpg)$"
 
 
@@ -135,14 +147,14 @@ class Entry(_Closed):
 
     format: Literal["homeframe-gallery/v1"]
     id: Annotated[str, Field(pattern=ID)]
-    kind: Literal["board", "theme", "tile"]
+    kind: Literal["board", "theme", "tile", "game"]
     title: Title  # type: ignore[valid-type]
     author: Handle
     description: Description  # type: ignore[valid-type]
     devices: Devices
     requires: Requires
     license: License
-    package: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,39}\.(homeframe|hftile)$")]
+    package: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{1,39}\.(homeframe|hftile|hfgame)$")]
     preview: Annotated[str, Field(pattern=r"^preview\.(png|webp|jpg)$")]
     preview_alt: Alt  # type: ignore[valid-type]
     demo: Demo | None = None
@@ -191,9 +203,49 @@ class IndexTile(_Remote):
     signature: Annotated[str, Field(pattern=_SIGNATURE)]
 
 
+GameName = schema._text(40, 1)  # noqa: SLF001
+GameText = schema._text(280)  # noqa: SLF001
+Language = Annotated[str, Field(pattern=_LANGUAGE)]
+
+
+class IndexGameWords(_Remote):
+    name: GameName | None = None  # type: ignore[valid-type]
+    description: GameText | None = None  # type: ignore[valid-type]
+
+
+class IndexGame(IndexTile):
+    """What a game entry claims, signed like a tile's, and what its card says:
+    how many play, the languages its own words are in, and its name in others.
+    Those come from the file's manifest (`game_facts`), which the signature
+    covers: a list that says otherwise is refused with the file."""
+
+    min_players: Annotated[int, Field(ge=1, le=99)]
+    max_players: Annotated[int, Field(ge=1, le=99)]
+    languages: Annotated[list[Language], Field(min_length=1, max_length=40)]
+    words: Annotated[dict[Language, IndexGameWords], Field(max_length=40)]
+
+    def facts(self) -> dict[str, Any]:
+        return self.model_dump(include={"min_players", "max_players", "languages", "words"},
+                               exclude_none=True)
+
+
+def game_facts(manifest: Any) -> dict[str, Any]:
+    """What the gallery's list says of a game beside its claim, from its manifest."""
+    return {
+        "min_players": manifest.min_players,
+        "max_players": manifest.max_players,
+        "languages": list(manifest.languages),
+        "words": {
+            tag: {key: text for key in ("name", "description")
+                  if (text := getattr(words, key)) is not None}
+            for tag, words in manifest.translations.items()
+        },
+    }
+
+
 class IndexEntry(_Remote):
     id: Annotated[str, Field(pattern=ID)]
-    kind: Literal["board", "theme", "tile"]
+    kind: Literal["board", "theme", "tile", "game"]
     title: Title  # type: ignore[valid-type]
     author: Handle
     description: Description  # type: ignore[valid-type]
@@ -205,20 +257,28 @@ class IndexEntry(_Remote):
     demo: IndexDemo | None = None
     based_on: Annotated[str, Field(pattern=_THEME_ID)] | None = None
     tile: IndexTile | None = None
+    game: IndexGame | None = None
+
+    def claim(self) -> IndexTile | None:
+        """What the maintainers signed of this entry, for the kinds that are code."""
+        return self.tile if self.kind == "tile" else self.game if self.kind == "game" else None
 
     def sound(self) -> bool:
-        """The parts agree: a tile is an .hftile with its claim, anything
-        else a .homeframe without one."""
-        if self.kind == "tile":
+        """The parts agree: a tile is an .hftile with its claim, a game an
+        .hfgame with its own, anything else a .homeframe without one."""
+        if self.kind in CODE:
+            other = self.game if self.kind == "tile" else self.tile
             return (
-                self.tile is not None
-                and self.package.path == f"{self.id}/{self.id}.hftile"
+                self.claim() is not None
+                and other is None
+                and self.package.path == f"{self.id}/{self.id}.{CODE[self.kind].suffix}"
                 and self.license in TILE_LICENSES
                 and self.demo is None
                 and self.based_on is None
             )
         return (
             self.tile is None
+            and self.game is None
             and self.package.path.endswith(".homeframe")
             and self.license in LICENSES
         )
@@ -261,15 +321,16 @@ def parse_index(raw: Any) -> tuple[list[IndexEntry], int]:
     return good, skipped + max(0, len(entries) - MAX_ENTRIES)
 
 
-def parse_revoked(raw: Any) -> dict[str, str]:
-    """The index's withdrawn tiles: fingerprint -> why (tiles/signing.py
-    REVOKE_REASONS). Only a withdrawal with the project's signature on it
-    counts: a house keeps a withdrawal for good, so one that anyone who could
-    change the list could write would let them switch a house's tiles off.
-    One malformed or unsigned item never hides the rest."""
+def parse_revoked(raw: Any, kind: Kind = "tile") -> dict[str, str]:
+    """The index's withdrawn tiles (`revoked_tiles`; games: `revoked_games`):
+    fingerprint -> why (tiles/signing.py REVOKE_REASONS). Only a withdrawal with
+    the project's signature on it counts: a house keeps a withdrawal for good,
+    so one that anyone who could change the list could write would let them
+    switch a house's tiles off. One malformed or unsigned item never hides the
+    rest."""
     from homeframe.tiles import signing  # noqa: PLC0415 - one way only
 
-    items = raw.get("revoked_tiles") if isinstance(raw, dict) else None
+    items = raw.get(f"revoked_{kind}s") if isinstance(raw, dict) else None
     out: dict[str, str] = {}
     if not isinstance(items, list):
         return out
@@ -277,7 +338,9 @@ def parse_revoked(raw: Any) -> dict[str, str]:
         if not isinstance(item, dict):
             continue
         digest, why = item.get("fingerprint"), item.get("reason")
-        if signing.verify_revocation(digest, why, item.get("key"), item.get("signature")):
+        if signing.verify_revocation(
+            digest, why, item.get("key"), item.get("signature"), kind=kind
+        ):
             out[digest] = why
     return out
 
@@ -520,26 +583,27 @@ def check_entry(folder: Path) -> list[str]:
         problems.append(
             f"{where}/gallery.json: id is {entry.id!r}, but the folder is {folder.name!r}"
         )
-    if entry.kind != "tile" and entry.license not in LICENSES:
+    if entry.kind not in CODE and entry.license not in LICENSES:
         problems.append(f"{where}/gallery.json: a board or theme is licensed CC0-1.0 or CC-BY-4.0")
-    suffix = "hftile" if entry.kind == "tile" else "homeframe"
+    suffix = CODE[entry.kind].suffix if entry.kind in CODE else "homeframe"
     if entry.package != f"{entry.id}.{suffix}":
         problems.append(f"{where}/gallery.json: the package is named {entry.id}.{suffix}")
     allowed = {"gallery.json", entry.package, entry.preview}
-    if entry.kind == "tile":
-        allowed |= {"signature.json", TILE_SOURCE}
+    if entry.kind in CODE:
+        allowed |= {"signature.json", SOURCE}
     extra = sorted(p.name for p in folder.iterdir() if p.name not in allowed)
     if extra:
         problems.append(
             f"{where} holds {', '.join(extra)}; "
             + (
-                "a tile has gallery.json, its .hftile, its preview, source/ and signature.json only"
-                if entry.kind == "tile"
+                f"a {entry.kind} has gallery.json, its .{suffix}, its preview, source/ and "
+                "signature.json only"
+                if entry.kind in CODE
                 else "an entry has gallery.json, its package and its preview only"
             )
         )
     for p in folder.iterdir():
-        if entry.kind == "tile" and p.name == TILE_SOURCE and not p.is_symlink() and p.is_dir():
+        if entry.kind in CODE and p.name == SOURCE and not p.is_symlink() and p.is_dir():
             continue
         if p.is_symlink() or not p.is_file():
             problems.append(f"{where}/{p.name} isn't a plain file")
@@ -572,11 +636,11 @@ def check_entry(folder: Path) -> list[str]:
                 f"{where}/gallery.json: based_on names {entry.based_on!r}, "
                 "which isn't a shipped theme"
             )
-    if entry.kind == "tile":
-        problems += _check_tile(folder, entry)
+    if entry.kind in CODE:
+        problems += _check_code(folder, entry, CODE[entry.kind])
     else:
         problems += _check_package(folder, entry, shipped)
-    preview = folder / entry.preview
+    preview = Path(inside(folder, entry.preview))
     if not preview.is_file():
         problems.append(f"{where}: the preview {entry.preview} is missing")
     else:
@@ -586,7 +650,7 @@ def check_entry(folder: Path) -> list[str]:
 
 def _check_package(folder: Path, entry: Entry, shipped: set[str]) -> list[str]:
     where = f"{folder.name}/{entry.package}"
-    path = folder / entry.package
+    path = Path(inside(folder, entry.package))
     if not path.is_file():
         return [f"{where} is missing"]
     try:
@@ -634,50 +698,86 @@ def _check_package(folder: Path, entry: Entry, shipped: set[str]) -> list[str]:
     return problems
 
 
-#: A tile entry's unpacked source, beside its file.
-TILE_SOURCE = "source"
+#: A tile's or a game's unpacked source, beside its file.
+SOURCE = "source"
 
 
-def _check_tile(folder: Path, entry: Entry) -> list[str]:
-    """A tile entry: the importer's own reader, its source beside it byte for
-    byte, a code license, no personal data, and the maintainers' signature."""
+@dataclass(frozen=True)
+class Code:
+    """A kind of entry that is code: signed by a maintainer, its source beside it."""
+
+    kind: Kind
+    suffix: str
+    #: What `source/` holds: the package's own files.
+    files: tuple[str, ...]
+
+
+CODE: dict[str, Code] = {
+    "tile": Code("tile", "hftile", ("manifest.json", "tile.js")),
+    "game": Code("game", "hfgame", ("manifest.json", "phone.js", "screen.js")),
+}
+
+
+def _read_code(code: Code, data: bytes) -> tuple[Any, dict[str, bytes]]:
+    """The package by the importer's own reader, and its files by name."""
+    if code.kind == "game":
+        from homeframe.games.packages import package as games  # noqa: PLC0415 - one way only
+
+        game = games.read(data)
+        return game, dict(game.files)
+    from homeframe.tiles import package as tiles  # noqa: PLC0415
+
+    tile = tiles.read(data)
+    return tile, {"manifest.json": tile.manifest_bytes, "tile.js": tile.js}
+
+
+def _check_code(folder: Path, entry: Entry, code: Code) -> list[str]:
+    """A tile's or a game's entry: the importer's own reader, its source beside
+    it byte for byte, a code license, no personal data, and the maintainers'
+    signature. Nothing of the package is run."""
     from homeframe.tiles import package as tiles  # noqa: PLC0415
     from homeframe.tiles import signing  # noqa: PLC0415
 
+    kind = code.kind
     where = f"{folder.name}/{entry.package}"
     problems: list[str] = []
     if entry.demo is not None or entry.based_on is not None:
-        problems.append(f"{folder.name}/gallery.json: a tile has no demo and no based_on (null)")
+        problems.append(f"{folder.name}/gallery.json: a {kind} has no demo and no based_on (null)")
     if entry.license not in TILE_LICENSES:
         problems.append(
-            f"{folder.name}/gallery.json: a tile is licensed {', '.join(TILE_LICENSES)}"
+            f"{folder.name}/gallery.json: a {kind} is licensed {', '.join(TILE_LICENSES)}"
         )
-    path = folder / entry.package
+    path = Path(inside(folder, entry.package))
     if not path.is_file():
         return [*problems, f"{where} is missing"]
     try:
-        tile = tiles.read(path.read_bytes())
+        package, files = _read_code(code, path.read_bytes())
     except tiles.PackageRefused as refusal:
         return [*problems, f"{where}: Homeframe refuses it: {refusal}"]
-    manifest = tile.manifest
+    manifest = package.manifest
     if manifest.id != entry.id:
-        problems.append(f"{where}: the tile's id is {manifest.id!r}, and the entry's {entry.id!r}")
+        problems.append(
+            f"{where}: the {kind}'s id is {manifest.id!r}, and the entry's {entry.id!r}"
+        )
     if manifest.license != entry.license:
         problems.append(
             f"{where} is licensed {manifest.license or 'nothing'}, "
             f"and gallery.json says {entry.license}"
         )
-    source = folder / TILE_SOURCE
+    source = folder / SOURCE
+    listed = f"{', '.join(code.files[:-1])} and {code.files[-1]}"
     if not source.is_dir() or source.is_symlink():
         problems.append(
-            f"{folder.name}: the tile's source is missing (source/manifest.json, tile.js)"
+            f"{folder.name}: the {kind}'s source is missing (source/{', '.join(code.files)})"
         )
     else:
         names = sorted(p.name for p in source.iterdir())
-        if names != ["manifest.json", "tile.js"]:
-            problems.append(f"{folder.name}/source holds {', '.join(names) or 'nothing'}; "
-                            "it holds manifest.json and tile.js only")
-        for name, data in (("manifest.json", tile.manifest_bytes), ("tile.js", tile.js)):
+        if names != sorted(code.files):
+            problems.append(
+                f"{folder.name}/source holds {', '.join(names) or 'nothing'}; "
+                f"it holds {listed} only"
+            )
+        for name, data in files.items():
             file = source / name
             if file.is_symlink() or not file.is_file() or file.read_bytes() != data:
                 problems.append(
@@ -686,34 +786,149 @@ def _check_tile(folder: Path, entry: Entry) -> list[str]:
                 )
     words = [("name", manifest.name), ("description", manifest.description),
              ("author", manifest.author)]
-    words += [(f"entities.{slot.slot}.label", slot.label) for slot in manifest.entities]
+    if kind == "game":
+        words.append(("changes", manifest.changes))
+        words += [
+            (f"translations.{tag}.{key}", getattr(said, key) or "")
+            for tag, said in manifest.translations.items()
+            for key in ("name", "description", "changes")
+        ]
+        problems += _check_game(where, entry, manifest, files)
+    else:
+        words += [(f"entities.{slot.slot}.label", slot.label) for slot in manifest.entities]
     for field, text in words:
         for what in personal_data(text or ""):
             problems.append(f"{where}: {field} looks like it holds {what}")
     sig_path = folder / signing.SIGNATURE_FILE
     if not sig_path.is_file():
-        problems.append(
-            f"{folder.name}: not signed yet. A maintainer signs a tile after reviewing it "
-            "(python -m homeframe.tiles.signing sign)"
-        )
-    else:
-        try:
-            record = signing.read_record(json.loads(sig_path.read_text("utf-8")))
-        except (UnicodeDecodeError, ValueError):
-            record = None
-        if record is None or not signing.verify(
-            manifest.id, manifest.version, tile.hash, record["key"], record["signature"]
-        ):
+        # A game without one waits (`waiting`); nothing publishes it meanwhile.
+        if kind == "tile":
             problems.append(
-                f"{folder.name}/signature.json doesn't verify for {manifest.id} "
-                f"{manifest.version} with this release's keys; the file changed after it was "
-                "signed, or it was signed with another key"
+                f"{folder.name}: not signed yet. A maintainer signs a tile after reviewing it "
+                "(python -m homeframe.tiles.signing sign)"
             )
+        return problems
+    try:
+        record = signing.read_record(json.loads(sig_path.read_text("utf-8")), kind)
+    except (UnicodeDecodeError, ValueError):
+        record = None
+    if record is None or not signing.verify(
+        manifest.id, manifest.version, package.hash, record["key"], record["signature"],
+        kind=kind,
+    ):
+        problems.append(
+            f"{folder.name}/signature.json doesn't verify for {manifest.id} "
+            f"{manifest.version} with this release's keys; the file changed after it was "
+            "signed, or it was signed with another key"
+        )
     return problems
 
 
-def check_revoked(path: Path) -> list[str]:
-    """gallery/revoked-tiles.json, if there is one: every withdrawal signed."""
+#: The screens a game can name: the shared one that runs it, and the phones.
+GAME_DEVICES = ("wall", "phone")
+#: A line longer than this was written by a tool, not a person.
+MAX_LINE = 400
+#: What a game's script has no use for. The sandbox stops each of these anyway;
+#: here it tells the reviewer and the author that the code means to try.
+SCRIPT_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "asks for the network; a game has none",
+        re.compile(
+            r"\bfetch\s*\(|\bsendBeacon\b"
+            r"|\b(?:XMLHttpRequest|WebSocket|WebSocketStream|WebTransport|EventSource"
+            r"|RTCPeerConnection|BroadcastChannel|importScripts)\b"
+        ),
+    ),
+    ("has a web address in it", re.compile(r"\b(?:https?|wss?)://", re.IGNORECASE)),
+    (
+        "loads or builds more code; a game is its two scripts",
+        re.compile(
+            r"\bimport\s*\(|^\s*import\b[^;\n]*['\"]|\beval\s*\(|\bFunction\s*\(",
+            re.MULTILINE,
+        ),
+    ),
+    ("has an email address in it", re.compile(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", re.IGNORECASE)),
+    (
+        "has characters that hide or reorder what the code says",
+        re.compile("[\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]"),
+    ),
+)
+
+
+def script_problems(name: str, text: str) -> list[str]:
+    """What in a game's script a reviewer shouldn't have to find. Reading, not
+    running: an author who means to hide something can, and the reviewer and
+    the sandbox are what stop that."""
+    out = []
+    for what, pattern in SCRIPT_RULES:
+        if found := pattern.search(text):
+            out.append(f"{name}, line {text.count(chr(10), 0, found.start()) + 1}, {what}")
+    long = next((n for n, line in enumerate(text.splitlines(), 1) if len(line) > MAX_LINE), None)
+    if long is not None:
+        out.append(
+            f"{name}, line {long}, is longer than {MAX_LINE} characters; "
+            "send readable source, not minified or generated code"
+        )
+    return out
+
+
+def _check_game(where: str, entry: Entry, manifest: Any, files: dict[str, bytes]) -> list[str]:
+    """What a game owes the gallery beside what a tile does: who made it, the
+    languages it speaks and its words in them, and scripts a person can read."""
+    problems: list[str] = []
+    if not set(entry.devices) <= set(GAME_DEVICES) or "wall" not in entry.devices:
+        problems.append(
+            f"{entry.id}/gallery.json: a game's devices are wall (the shared screen) and phone"
+        )
+    if entry.requires:
+        problems.append(f"{entry.id}/gallery.json: a game requires nothing of the house ([])")
+    if not manifest.author.strip():
+        problems.append(f"{where}: manifest.json names no author; say who made it")
+    if not manifest.description.strip():
+        problems.append(f"{where}: manifest.json has no description")
+    if not manifest.languages:
+        problems.append(
+            f"{where}: manifest.json doesn't say which languages the game's words are in "
+            '(languages, as ["en", "de"])'
+        )
+    for tag in manifest.languages:
+        said = manifest.translations.get(tag)
+        # The manifest's own name and description are the English ones.
+        if tag.split("-")[0] != "en" and (said is None or not said.name or not said.description):
+            problems.append(
+                f"{where}: the game speaks {tag}, and translations has no name and description "
+                "in it"
+            )
+    try:
+        IndexGame.model_validate({
+            "version": manifest.version, "fingerprint": "0" * 64, "key": "0" * 16,
+            "signature": "A" * 86 + "==", **game_facts(manifest),
+        })
+    except ValidationError as error:
+        problems += [
+            f"{where}: manifest.json {'.'.join(str(p) for p in e.get('loc', ()))} "
+            f"{str(e.get('msg', 'is not allowed')).removeprefix('Value error, ')}"
+            for e in error.errors()
+            if manifest.languages or e.get("loc") != ("languages",)
+        ]
+    for name in ("screen.js", "phone.js"):
+        problems += [f"{where}: {p}" for p in script_problems(name, files[name].decode("utf-8"))]
+    return problems
+
+
+def waiting(folder: Path) -> bool:
+    """A game no maintainer has signed yet: in the repository, and published nowhere."""
+    try:
+        meta = json.loads((folder / "gallery.json").read_text("utf-8"))
+    except (OSError, ValueError):
+        return False
+    return (isinstance(meta, dict) and meta.get("kind") == "game"
+            and not (folder / "signature.json").exists())
+
+
+def check_revoked(path: Path, kind: Kind = "tile") -> list[str]:
+    """gallery/revoked-tiles.json (or revoked-games.json), if there is one:
+    every withdrawal signed."""
     from homeframe.tiles import signing  # noqa: PLC0415
     from homeframe.tiles.signing import REVOKE_REASONS  # noqa: PLC0415
 
@@ -723,8 +938,8 @@ def check_revoked(path: Path) -> list[str]:
         raw = json.loads(path.read_text("utf-8"))
     except (UnicodeDecodeError, ValueError) as error:
         return [f"{path.name} isn't valid JSON ({error})"]
-    if not isinstance(raw, dict) or raw.get("format") != REVOKED_FORMAT:
-        return [f"{path.name} isn't {REVOKED_FORMAT}"]
+    if not isinstance(raw, dict) or raw.get("format") != REVOKED_LISTS[kind][1]:
+        return [f"{path.name} isn't {REVOKED_LISTS[kind][1]}"]
     items = raw.get("revoked")
     if not isinstance(items, list):
         return [f"{path.name} has no revoked list"]
@@ -742,7 +957,7 @@ def check_revoked(path: Path) -> list[str]:
                 f"({', '.join(REVOKE_REASONS)}), a key and a signature"
             )
         elif not signing.verify_revocation(
-            item["fingerprint"], item["reason"], item["key"], item["signature"]
+            item["fingerprint"], item["reason"], item["key"], item["signature"], kind=kind
         ):
             problems.append(
                 f"{path.name}: item {at}'s signature doesn't verify with this release's keys "
@@ -758,15 +973,17 @@ def check_gallery(root: Path, only: list[Path] | None = None) -> dict[str, list[
     for folder in folders:
         out[folder.name] = check_entry(folder)
     if only is None:
+        known = {"README.md", *(name for name, _ in REVOKED_LISTS.values())}
         strays = sorted(
             p.name
             for p in root.iterdir()
-            if p.is_file() and p.name not in ("README.md", REVOKED_FILE)
+            if p.is_file() and p.name not in known
         )
         if strays:
             out["(gallery)"] = [f"gallery/ holds {', '.join(strays)}; entries are folders"]
-        if revoked := check_revoked(root / REVOKED_FILE):
-            out.setdefault("(gallery)", []).extend(revoked)
+        for kind, (name, _format) in REVOKED_LISTS.items():
+            if revoked := check_revoked(root / name, kind):  # type: ignore[arg-type]
+                out.setdefault("(gallery)", []).extend(revoked)
         if len(folders) > MAX_ENTRIES:
             out.setdefault("(gallery)", []).append(f"more than {MAX_ENTRIES} entries")
     return out
@@ -799,11 +1016,17 @@ def _main(argv: list[str] | None = None) -> int:
     root = args.root or _default_root()
     results = check_gallery(root, [p.resolve() for p in args.paths] or None)
     bad = {k: v for k, v in results.items() if v}
+    folders = {p.name: p for p in args.paths} if args.paths else {}
+    waits = {k for k in results if k not in bad and waiting(folders.get(k, root / k))}
     for name, problems in sorted(results.items()):
-        print(f"{'ok  ' if not problems else 'FAIL'} {name}")
+        print(f"{'FAIL' if problems else 'wait' if name in waits else 'ok  '} {name}")
+        if name in waits:
+            print("     - sound, and not signed: left out of the gallery until a maintainer "
+                  "has reviewed and signed it (docs/SUBMIT-TO-GALLERY.md)")
         for problem in problems:
             print(f"     - {problem}")
-    print(f"gallery: {len(results) - len(bad)} of {len(results)} entries can be published")
+    good = len(results) - len(bad) - len(waits)
+    print(f"gallery: {good} of {len(results)} entries can be published")
     return 1 if bad or not results else 0
 
 

@@ -388,4 +388,52 @@ enum SharedL10n {
     static func favoriteIs(_ name: String, _ state: String) -> String {
         String(format: String(localized: "favorite.is", defaultValue: "%1$@: %2$@."), name, state)
     }
+    /// A timer's Live Activity at zero.
+    static var timerUp: String {
+        String(localized: "timer.up", defaultValue: "Time’s up")
+    }
+    /// Under "Time's up", when the phone has not heard from the house since.
+    static var timerMaybe: String {
+        String(localized: "timer.maybe", defaultValue: "Unless someone stopped or changed it at home.")
+    }
+    /// Under "Time's up", when the house says so.
+    static var timerStopAtHome: String {
+        String(localized: "timer.ringing", defaultValue: "It went off at home.")
+    }
+    /// A timer's Live Activity: paused.
+    static var timerPaused: String {
+        String(localized: "timer.paused", defaultValue: "Paused")
+    }
+    /// A button: one more minute. Short.
+    static var timerAdd: String {
+        String(localized: "timer.add", defaultValue: "+1 min")
+    }
+    /// VoiceOver's words for the +1 min button.
+    static var timerAddLong: String {
+        String(localized: "timer.add.label", defaultValue: "One more minute")
+    }
+    /// VoiceOver's words for the pause button on a timer.
+    static var timerPause: String {
+        String(localized: "timer.pause", defaultValue: "Pause")
+    }
+    /// VoiceOver's words for the button that carries on a paused timer.
+    static var timerResume: String {
+        String(localized: "timer.resume", defaultValue: "Carry on")
+    }
+    /// VoiceOver's words for the button that stops a timer.
+    static var timerStop: String {
+        String(localized: "timer.stop", defaultValue: "Stop")
+    }
+    /// A press on a timer's Live Activity that got no answer.
+    static var timerAway: String {
+        String(localized: "timer.away", defaultValue: "Can’t reach your house. Nothing changed.")
+    }
+    /// A press on a timer's Live Activity that the house refused.
+    static var timerRefused: String {
+        String(localized: "timer.refused", defaultValue: "That didn’t work. Open Homeframe.")
+    }
+    /// When the phone last heard from the house: a time of day.
+    static func timerChecked(_ time: String) -> String {
+        String(format: String(localized: "timer.checked", defaultValue: "Checked %@"), time)
+    }
 }

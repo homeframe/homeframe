@@ -74,6 +74,16 @@ describe('timers without a recipe', () => {
     built.destroy();
   });
 
+  it('adds a minute, after it went off too', async () => {
+    setCook(cookBody([{ id: 'c3', slug: TIMER_SLUG, recipe: '', label: '3 min', seconds: 180, state: 'done', ends_at: null }]));
+    const api = { cookTimer: vi.fn(async () => cookBody([])) };
+    const { root, built } = mount(api);
+    root.querySelector('[aria-label="One more minute on 3 min"]').click();
+    expect(api.cookTimer).toHaveBeenCalledWith('c3', 'add');
+    await flush();
+    built.destroy();
+  });
+
   it('says when the server refuses', async () => {
     const refusal = Object.assign(new Error('12 timers are already running'), { status: 409 });
     const api = { cookTimerStart: vi.fn(async () => { throw refusal; }) };

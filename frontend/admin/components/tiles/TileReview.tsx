@@ -68,7 +68,7 @@ export function TileReview({ found, busy, onInstall, onCancel }: {
         <h3 className="m-0 text-sm font-[650]">{t('admin.customTiles.review.asks')}</h3>
         <Asks slots={tile.entities} />
       </div>
-      <p className="m-0 text-sm text-ink-2">
+      <p className="m-0 text-sm text-ink-2 [overflow-wrap:anywhere]">
         {sentence('admin.customTiles.review.hash', { hash: <Id>{tile.hash}</Id> })}
         <br />
         {gallery ? t('admin.customTiles.review.hashGallery') : t('admin.customTiles.review.hashHint')}

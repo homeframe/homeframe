@@ -5,6 +5,8 @@
   "wifi.code": "Code to join the Wi-Fi",
   "wifi.loading": "One moment",
   "wifi.none": "The Wi-Fi is not set up yet: ask your host.",
+  "timers.add": "+1 min",
+  "timers.addTo": "One more minute on {name}",
   "timers.start": "Start a timer",
   "timers.none": "No timers running",
   "timers.done": "Done",

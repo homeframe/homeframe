@@ -30,14 +30,15 @@ __all__ = ["API_VERSIONS", "MAX_MANIFEST_BYTES", "SCHEMA", "Manifest", "Manifest
 
 
 class Words(BaseModel):
-    """The game's name and description in one more language."""
+    """The game's name, description and what is new, in one more language."""
 
     model_config = ConfigDict(extra="forbid")
 
     name: str | None = Field(default=None, min_length=1, max_length=40)
     description: str | None = Field(default=None, max_length=280)
+    changes: str | None = Field(default=None, max_length=280)
 
-    @field_validator("name", "description")
+    @field_validator("name", "description", "changes")
     @classmethod
     def _text(cls, value: str | None) -> str | None:
         return None if value is None else plain_text(value)
@@ -56,9 +57,14 @@ class Manifest(BaseModel):
     license: str = Field(default="", max_length=40)
     min_players: int = Field(default=1, ge=1, le=MAX_PLAYERS, strict=True)
     max_players: int = Field(default=MAX_PLAYERS, ge=1, le=MAX_PLAYERS, strict=True)
+    #: The languages the game's own words are in, on the screen and the phones
+    #: (`translations` is only what the admin and the game list say of it).
+    languages: list[str] = Field(default_factory=list, max_length=MAX_TRANSLATIONS)
+    #: What is new in this version, shown before it takes an older one's place.
+    changes: str = Field(default="", max_length=280)
     translations: dict[str, Words] = Field(default_factory=dict, max_length=MAX_TRANSLATIONS)
 
-    @field_validator("name", "description", "author", "license")
+    @field_validator("name", "description", "author", "license", "changes")
     @classmethod
     def _text(cls, value: str) -> str:
         return plain_text(value)
@@ -78,6 +84,16 @@ class Manifest(BaseModel):
                 f"This game was written for game API {value}; this Homeframe speaks "
                 f"{', '.join(str(v) for v in API_VERSIONS)}. Update Homeframe to use it."
             )
+        return value
+
+    @field_validator("languages")
+    @classmethod
+    def _languages(cls, value: list[str]) -> list[str]:
+        for tag in value:
+            if not LOCALE_PATTERN.fullmatch(tag):
+                raise ValueError(f"Not a language tag: {tag!r} (say it as `ar` or `pt-BR`)")
+        if len(set(value)) != len(value):
+            raise ValueError("languages names one twice")
         return value
 
     @field_validator("translations")

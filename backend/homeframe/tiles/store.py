@@ -35,17 +35,18 @@ from pathlib import Path
 from typing import Any
 
 from homeframe.core.logging import get_logger
+from homeframe.core.safepath import PathEscape, inside
 from homeframe.tiles import package as packages
 from homeframe.tiles import signing
 from homeframe.tiles.manifest import ID_PATTERN
 from homeframe.tiles.package import PackageRefused, TilePackage
+from homeframe.tiles.withdrawn import Withdrawn
 
 log = get_logger(__name__)
 
 MAX_TILES = 40
 MAX_VERSIONS = 5
 MAX_PROBLEMS = 50
-MAX_REVOKED = 2000
 #: Why the gallery withdrew a tile: a closed list, so nothing the gallery
 #: writes is ever shown to the admin as text.
 REVOKE_REASONS = signing.REVOKE_REASONS
@@ -60,6 +61,7 @@ def _version_key(version: str) -> tuple[int, ...]:
 class TileStore:
     def __init__(self, root: Path) -> None:
         self._root = root
+        self._withdrawn = Withdrawn(root / "revoked.json")
 
     # --- reading ---------------------------------------------------------------
 
@@ -69,11 +71,12 @@ class TileStore:
         # `fullmatch`: `$` alone also matches before a trailing newline.
         if not _ID.fullmatch(tile_id) or len(tile_id) > 40:
             return None
-        if digest is None:
-            return self._root / tile_id
-        if not _HASH.fullmatch(digest):
+        if digest is not None and not _HASH.fullmatch(digest):
             return None
-        return self._root / tile_id / digest
+        try:
+            return Path(inside(self._root, tile_id, *([digest] if digest else [])))
+        except PathEscape:
+            return None
 
     def get(self, tile_id: str, digest: str, *, revoked: bool = False) -> TilePackage | None:
         """The installed version, checked against its hash. A version the
@@ -136,7 +139,7 @@ class TileStore:
             )
         if self.get(tile_id, package.hash) is not None:
             return False
-        if not (self._root / tile_id).is_dir() and len(self.list()) >= MAX_TILES:
+        if not folder.parent.is_dir() and len(self.list()) >= MAX_TILES:
             raise PackageRefused(f"At most {MAX_TILES} custom tiles can be installed.")
         if len(self.versions(tile_id)) >= MAX_VERSIONS:
             raise PackageRefused(
@@ -161,7 +164,7 @@ class TileStore:
         if folder is None or not folder.is_dir():
             return False
         shutil.rmtree(folder)
-        parent = self._root / tile_id
+        parent = folder.parent
         if digest is not None and parent.is_dir() and not any(parent.iterdir()):
             parent.rmdir()
         log.info("custom_tile_removed", tile=tile_id, hash=digest)
@@ -207,45 +210,20 @@ class TileStore:
         """Whether this version carries a signature that verifies now."""
         return self.signature(package) is not None
 
-    def _revoked_path(self) -> Path:
-        return self._root / "revoked.json"
-
     def revocations(self) -> dict[str, str]:
         """Withdrawn fingerprints, and why (REVOKE_REASONS)."""
-        try:
-            raw = json.loads(self._revoked_path().read_text())
-        except (OSError, ValueError):
-            return {}
-        if not isinstance(raw, dict):
-            return {}
-        return {
-            k: v for k, v in raw.items()
-            if isinstance(k, str) and _HASH.fullmatch(k) and v in REVOKE_REASONS
-        }
+        return self._withdrawn.all()
 
     def revoked(self, digest: str) -> str | None:
         """Why the gallery withdrew this fingerprint, or None."""
-        return self.revocations().get(digest)
+        return self._withdrawn.why(digest)
 
     def revoke(self, found: dict[str, str]) -> list[str]:
         """Add the gallery's withdrawn fingerprints; never removes one.
         Returns the ones that are new here."""
-        held = self.revocations()
-        new = [
-            digest for digest, why in found.items()
-            if _HASH.fullmatch(digest) and why in REVOKE_REASONS and digest not in held
-        ]
-        if not new:
-            return []
-        for digest in new:
-            if len(held) >= MAX_REVOKED:
-                break
-            held[digest] = found[digest]
-        self._root.mkdir(parents=True, exist_ok=True)
-        tmp = self._revoked_path().with_suffix(".new")
-        tmp.write_text(json.dumps(held, indent=1, sort_keys=True))
-        tmp.replace(self._revoked_path())
-        log.warning("custom_tiles_revoked", count=len(new))
+        new = self._withdrawn.add(found)
+        if new:
+            log.warning("custom_tiles_revoked", count=len(new))
         return new
 
     # --- what the screens' watchdogs said --------------------------------------

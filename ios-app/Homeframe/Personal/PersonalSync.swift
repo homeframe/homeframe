@@ -23,6 +23,10 @@ final class PersonalSync {
     var pinVault: PinVault?
     /// Home or away from this phone (#400), worked out from the checks made anyway.
     var phoneWhere: PhoneWhere?
+    /// The house's timers on this phone (#400), from the same checks.
+    var phoneTimers: PhoneTimers? {
+        didSet { phoneTimers?.client = { [weak self] in self?.personal == true ? self?.client() : nil } }
+    }
 
     init(store: PairingStore, prefs: PersonalPrefs, files: SharedFiles, notifier: Notifying,
          send: @escaping HTTPSend, form: String) {
@@ -78,6 +82,7 @@ final class PersonalSync {
             favoritesChanged()
             pinVault?.forget()
             phoneWhere?.forget()
+            phoneTimers?.forget()
         }
         reloadWidgets()
     }
@@ -100,7 +105,9 @@ final class PersonalSync {
         let whereTurn = phoneWhere?.turn ?? 0
         // The favorites with it (#400): Siri, Shortcuts and the widgets' own settings list them.
         switch await client.personal(form: form, widgets: ["favorites"]) {
-        case .unreachable: return .unreachable
+        case .unreachable:
+            await phoneTimers?.unheard()
+            return .unreachable
         case .rejected: return .rejected
         case .ok(let base, let object):
             let posted = await absorb(object)
@@ -248,9 +255,11 @@ final class PersonalSync {
             pinVault?.forget()
             // The server deleted its half as the use changed.
             phoneWhere?.forget()
+            phoneTimers?.forget()
             return 0
         }
         pinVault?.check(mark: object["own_pin"] as? String)
+        await phoneTimers?.take(object["timers"] as? [String: Any])
         var link = files.link
         if link.personal, link.person != (state.person ?? "") {
             link.person = state.person ?? ""
@@ -338,6 +347,7 @@ final class PersonalSync {
         prefs.forget()
         pinVault?.forget()
         pinVault?.declined = false
+        phoneTimers?.forget()
         publishLink()
     }
 }

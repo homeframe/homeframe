@@ -524,6 +524,11 @@ export function createApi() {
       }
     },
 
+    /** Every timer of the house this person may see (backend panels/timers.py, #400), for app mode. */
+    appTimers: () => getJson('/api/app/timers'),
+    /** `action`: add (a minute), pause, resume or cancel; the list as it is after. */
+    appTimer: (id, action) => postJson(`/api/app/timers/${encodeURIComponent(id)}/${action}`, {}),
+
     /**
      * Leave-by for calendar events (backend leave/, #349): the leave-bys of the
      * people this screen may show (the server decides whose), soonest first:
@@ -837,7 +842,7 @@ export function createApi() {
     cookReset: (slug) => postJson(`/api/cook/progress/${encodeURIComponent(slug)}/reset`, {}),
     cookTimerStart: ({ slug, recipe, step, key, label, seconds }) =>
       postJson('/api/cook/timers', { slug, recipe, step, key, label, seconds }),
-    /** `action`: pause, resume or cancel (a finished timer's cancel dismisses it). */
+    /** `action`: add (a minute), pause, resume or cancel (a finished timer's cancel dismisses it). */
     cookTimer: (id, action) =>
       postJson(`/api/cook/timers/${encodeURIComponent(id)}/${action}`, {}),
 

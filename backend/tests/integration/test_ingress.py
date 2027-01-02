@@ -16,6 +16,7 @@ from fastapi.testclient import TestClient
 
 from homeframe.app import create_app
 from homeframe.auth import ingress
+from homeframe.auth.csrf import CSRF_COOKIE_NAME
 from homeframe.core.settings import Settings
 
 SUPERVISOR = ingress.SUPERVISOR_PEER
@@ -62,6 +63,33 @@ def test_the_supervisor_signs_a_home_assistant_admin_in(app: FastAPI) -> None:
         # The same Home Assistant user next time: the same account, no new one.
         assert c.get("/api/auth/me", headers=HEADERS).json()["user"]["id"] == "ha-pat"
     assert [i for i in app.state.ctx.users.list_ids() if i.startswith("ha-")] == ["ha-pat"]
+
+
+def test_a_renewed_session_never_outlives_the_token_its_writes_need(app: FastAPI) -> None:
+    """#414: after 12 hours the session was renewed and its CSRF cookie was not,
+    so the browser dropped that one and every write was refused from then on."""
+    name = app.state.ctx.settings.session_cookie_name
+    with client(app, SUPERVISOR) as c:
+        c.get("/api/auth/me", headers=HEADERS)
+        held = c.cookies[CSRF_COOKIE_NAME]
+        # The session ends first: made again, with the same token kept alive.
+        del c.cookies[name]
+        again = c.get("/api/auth/me", headers=HEADERS).headers.get_list("set-cookie")
+        assert any(v.startswith(f"{name}=") for v in again)
+        assert any(v.startswith(f"{CSRF_COOKIE_NAME}={held};") for v in again)
+
+
+def test_a_session_without_its_token_is_given_one(app: FastAPI) -> None:
+    """A browser already in that state gets out of it on its next request."""
+    with client(app, SUPERVISOR) as c:
+        c.get("/api/auth/me", headers=HEADERS)
+        session = c.cookies[app.state.ctx.settings.session_cookie_name]
+        del c.cookies[CSRF_COOKIE_NAME]
+        c.get("/api/auth/me", headers=HEADERS)
+        assert c.cookies[app.state.ctx.settings.session_cookie_name] == session
+        token = c.cookies[CSRF_COOKIE_NAME]
+        said = c.post("/api/auth/logout", headers={**HEADERS, "X-CSRF-Token": token})
+        assert said.status_code != 403, said.text
 
 
 def test_the_shell_names_the_prefix_and_roots_its_assets_there(app: FastAPI) -> None:
@@ -134,17 +162,29 @@ def test_an_admin_opened_as_localhost_tells_screens_its_network_address(
 ) -> None:
     """#387: the address and the QR for a new screen said localhost, the screen itself."""
     import homeframe.announce as announce
-    from homeframe.api import admin
+    from homeframe.core import screen_url
 
     monkeypatch.setattr(announce, "lan_addresses", lambda: ["192.0.2.7"])
-    monkeypatch.setattr(admin, "DOCKERENV", tmp_path / "no-dockerenv")
+    monkeypatch.setattr(screen_url, "DOCKERENV", tmp_path / "no-dockerenv")
     # One client (one event loop for the app); each host signed in on its own.
     with TestClient(app) as c:
         said = _address(c, "http://localhost:8080")
         assert said == {"origin": "http://192.0.2.7:8080", "ingress": False, "loopback": True}
+        # So does the link of a new token, which a kiosk app is then sent (#415).
+        signed = c.post(
+            "http://localhost:8080/api/auth/login",
+            json={"username": "owner", "password": "an-owners-long-password"},
+        )
+        made = c.post(
+            "http://localhost:8080/api/panels", json={"id": "hall", "name": "Hall"},
+            headers={"X-CSRF-Token": signed.json()["csrf_token"]},
+        )
+        assert made.status_code in (200, 201), made.text
+        port = app.state.ctx.settings.port
+        assert made.json()["kiosk_url"].startswith(f"http://192.0.2.7:{port}/panel?")
         # In a container on Docker's network its own addresses are no use to a screen.
         (tmp_path / "dockerenv").touch()
-        monkeypatch.setattr(admin, "DOCKERENV", tmp_path / "dockerenv")
+        monkeypatch.setattr(screen_url, "DOCKERENV", tmp_path / "dockerenv")
         monkeypatch.setattr(announce, "lan_addresses", lambda: ["172.17.0.2"])
         assert _address(c, "http://127.0.0.1:8080")["origin"] is None
         # Opened by its network address: that one, as before.

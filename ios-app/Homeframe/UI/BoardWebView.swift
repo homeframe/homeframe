@@ -134,6 +134,9 @@ struct BoardWebView: UIViewRepresentable {
             case "quickAdd":
                 PersonalRuntime.shared.show(.quick(nil))
                 done(true, nil, nil)
+            case "timers":
+                Task { @MainActor in await PersonalRuntime.shared.phoneTimers?.refresh() }
+                done(true, nil, nil)
             case "sendPhoto":
                 PersonalRuntime.shared.show(.photo)
                 done(true, nil, nil)

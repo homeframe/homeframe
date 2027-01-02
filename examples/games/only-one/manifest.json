@@ -9,6 +9,7 @@
   "license": "MIT",
   "min_players": 2,
   "max_players": 8,
+  "languages": ["en", "de"],
   "translations": {
     "ar": {
       "name": "وحدك فقط",

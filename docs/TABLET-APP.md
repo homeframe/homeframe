@@ -359,6 +359,17 @@ browser opens can send them.
   queued. The widget shows how things were at the last check or press, so one
   changed on the wall may take up to 15 minutes to show there; a tile asks each
   time the shade opens. Unpairing, or becoming a room's screen, empties all of it.
+- **Timers** (#400, `PhoneTimers.kt`): a timer started in the app counts down in
+  the phone's notifications, with **+1 min**, pause and stop, and one
+  notification says when it ends. What shows, what a closed app can't know and
+  when Android is late: docs/APP-MODE.md, "Timers". Tried on an Android 14
+  emulator only, against the demo house, in English, German and Arabic: the
+  question when the first timer starts; the buttons but Stop, each seen at the
+  server; in forced Doze the end within a second; no sound for a timer stopped
+  at home; the "Unless someone stopped or changed it" words when the house did
+  not answer. The Play build without **Alarms & reminders**, its process ended,
+  told of a 1-minute timer 45 seconds late. Not tried: a real phone, a maker's
+  own battery saver, and Android 16's Live Updates.
 - **Fingerprint or face for your own PIN** (#400, `PinVault.kt`): where the
   board asks for a PIN, the app can send the person's own once their finger or
   face is seen. The server still checks it. Kept only after it took the PIN, said

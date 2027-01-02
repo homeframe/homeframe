@@ -7,6 +7,8 @@
   "app.tab.inbox": "受信箱",
   "app.tab.custom": "マイタブ",
   "app.tabs": "タブ",
+  "timers.up": "時間になりました",
+  "timers.phoneNote": "家の別の場所で開始、変更、停止されたタイマーは、Homeframeを開いたとき、またはアプリが次に確認したときにだけこのスマートフォンに届きます。",
   "app.back": "戻る",
   "app.edit": "編集",
   "app.more": "その他",
