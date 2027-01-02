@@ -9,6 +9,8 @@
 :root.hd-app {
   --hd-app-bar: 44px;
   --hd-app-tabs: 56px;
+  /* The older apps' floating + (56 points, 16 from the edges): the corner they keep (#411). */
+  --hd-app-corner: 72px;
   --hd-app-gap: 16px;
   --hd-app-row: max(52px, var(--hd-touch-min, 44px));
   --hd-app-r: 14px;
@@ -56,7 +58,8 @@
   padding-block-start: env(safe-area-inset-top, 0px);
   padding-inline: calc(4px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  /* The actions' column is never narrower than its buttons: a long title gives way instead. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
   background: transparent;
   border-block-end: 1px solid transparent;
@@ -387,6 +390,17 @@ button.hd-app__row-main:active, button.hd-app__row-main.is-pressed { background:
   border-block-start: 1px solid var(--hd-win-fg-a10);
 }
 .hd-app__tabs[hidden] { display: none; }
+/* An older Homeframe app's own + floats in the bottom trailing corner and cannot
+   be asked to hide (#411): the last tab, the mini player and the end of a screen
+   with no tabs keep out from under it. A newer app hides its + instead. */
+.hd-win--app.leaves-corner .hd-app__tabs {
+  padding-inline-end: calc(var(--hd-app-corner) + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+}
+.hd-win--app.leaves-corner .hd-ph-mini.hd-app__mini {
+  width: calc(100% - 8px - var(--hd-app-corner) - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
+  margin-inline: calc(8px + max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))) auto;
+}
+.hd-win--app.leaves-corner:not(.has-tabs) .hd-app__views { padding-block-end: calc(var(--hd-app-gap) + var(--hd-app-corner)); }
 .hd-app__tab {
   flex: 1 1 0;
   min-width: 0;

@@ -280,8 +280,19 @@ object AppBridge {
     /** The bridge's version (frontend core/native.js BRIDGE_VERSION). */
     const val VERSION = 2
 
-    /** What this app does when the page asks (docs/APP-MODE.md); Face-ID-style PIN unlock waits. */
-    val CAPABILITIES = listOf("haptic", "share")
+    /**
+     * What this app does when the page asks (docs/APP-MODE.md); Face-ID-style PIN unlock waits.
+     * `quickButton` hides or shows the + over the board, `quickAdd` opens quick add (#411): app
+     * mode's tab bar is in the +'s corner, so the page offers quick add itself there.
+     */
+    val CAPABILITIES = listOf("haptic", "share", "quickButton", "quickAdd")
+
+    /** What `quickButton` asks: true to show the + over the board, false to hide it, null for anything else. */
+    fun quickButtonShown(args: Map<String, String>): Boolean? = when (args["state"]) {
+        "shown" -> true
+        "hidden" -> false
+        else -> null
+    }
 
     /** One thing the page asked: a version-2 request for something this app does. */
     data class Request(val id: Int, val cmd: String, val args: Map<String, String>)
