@@ -1369,6 +1369,24 @@
         }
       }
     },
+    "widget.household.out": {
+      "comment": "The household widget: who is out, where the others are not known; %@ is their names.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "خارج البيت: %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Out: %@"
+          }
+        }
+      }
+    },
     "widget.household.title": {
       "comment": "The household widget's heading.",
       "extractionState": "manual",
@@ -1383,6 +1401,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Household"
+          }
+        }
+      }
+    },
+    "widget.household.unknown": {
+      "comment": "The household widget: nobody's whereabouts are known.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يُعرف من في البيت"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not known who’s home"
           }
         }
       }

@@ -22,6 +22,9 @@ struct BoardWebView: UIViewRepresentable {
     /// The page asked to hide (false) or show (true) the + over the board (#411);
     /// shown again for every new page, which asks again if it offers its own.
     var onQuickButton: (Bool) -> Void = { _ in }
+    /// Someone's own app: what its page is told of home or away (#400), once it
+    /// is there and at each change.
+    var whereScript: String?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -60,6 +63,7 @@ struct BoardWebView: UIViewRepresentable {
 
     func updateUIView(_ view: WKWebView, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.tellWhere(view)
         let wanted = Coordinator.Load(url: url, reloads: reloads)
         guard wanted != context.coordinator.shown, let url else { return }
         context.coordinator.shown = wanted
@@ -238,12 +242,25 @@ struct BoardWebView: UIViewRepresentable {
             UIApplication.shared.open(url)
         }
 
+        /// What the page showing now was told of home or away.
+        private var toldWhere: String?
+
+        func tellWhere(_ view: WKWebView, again: Bool = false) {
+            if again { toldWhere = nil }
+            guard let script = parent.whereScript, script != toldWhere, !view.isLoading,
+                  AppBridge.maySettings(use: parent.use, page: view.url?.absoluteString, servers: parent.servers)
+            else { return }
+            toldWhere = script
+            view.evaluateJavaScript(script)
+        }
+
         func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
             // A new page: the + is back until it asks otherwise (an older page never does).
             parent.onQuickButton(true)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            tellWhere(webView, again: true)
             parent.onLoaded()
         }
 
