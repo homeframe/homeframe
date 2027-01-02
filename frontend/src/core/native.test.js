@@ -49,6 +49,22 @@ describe('the native bridge (core/native.js)', () => {
     expect(sent.map((m) => m.cmd)).toEqual(['hello']);
   });
 
+  it('takes a slow phone\'s late hello for what comes after', async () => {
+    vi.useFakeTimers();
+    try {
+      const { host, sent } = appHost();
+      const asked = capabilities(host);
+      await vi.advanceTimersByTimeAsync(900);
+      expect((await asked).size).toBe(0);
+      host.__homeframeNative({ id: 99, ok: true, result: { capabilities: ['share'] } });
+      expect(knownCapabilities(host).size).toBe(0);
+      host.__homeframeNative({ id: sent[0].id, ok: true, result: { capabilities: ['sendPhoto'] } });
+      expect(knownCapabilities(host).has('sendPhoto')).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('goes on without an app that does not answer hello (an older app)', async () => {
     vi.useFakeTimers();
     try {

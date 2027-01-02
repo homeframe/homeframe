@@ -56,7 +56,7 @@
     <string name="settings_room_confirm">Für einen Raum nutzen</string>
     <string name="settings_unreachable">Dein Homeframe-Server ist nicht erreichbar. Versuche es gleich noch einmal.</string>
     <string name="settings_shortcuts">Verknüpfungen für den Startbildschirm</string>
-    <string name="settings_shortcuts_detail">Lege Termin hinzufügen, Aufgabe hinzufügen, Zur Liste hinzufügen, Essen hinzufügen oder Nachricht senden als eigenes Symbol auf deinen Startbildschirm. Halte das App-Symbol gedrückt für dieselben Verknüpfungen.</string>
+    <string name="settings_shortcuts_detail">Lege Termin hinzufügen, Aufgabe hinzufügen, Zur Liste hinzufügen, Essen hinzufügen, Nachricht senden oder Foto senden als eigenes Symbol auf deinen Startbildschirm. Halte das App-Symbol gedrückt für die Verknüpfungen zum schnellen Hinzufügen.</string>
     <string name="settings_shortcuts_add">Verknüpfung hinzufügen</string>
     <string name="settings_shortcuts_pick">Zum Startbildschirm hinzufügen</string>
     <string name="settings_shortcuts_unsupported">Deine Startbildschirm-App unterstützt keine Verknüpfungen. Halte stattdessen das Homeframe-Symbol gedrückt für Schnell hinzufügen.</string>
@@ -425,4 +425,25 @@
     <!-- What a screen reader says for the share chooser's two groups of choices (#213) -->
     <string name="share_group_screen">Welcher Bildschirm</string>
     <string name="share_group_how_long">Wie lange er angezeigt wird</string>
+    <!-- Send a photo (#400, SendPhoto.kt): chosen or taken, then onto the screens -->
+    <string name="photo_title">Foto senden</string>
+    <string name="photo_choose">Foto auswählen</string>
+    <string name="photo_choose_another">Anderes Foto auswählen</string>
+    <string name="photo_take">Foto aufnehmen</string>
+    <string name="photo_camera_off">Um ein Foto aufzunehmen, erlaube Homeframe die Kamera in den Android-Einstellungen.</string>
+    <string name="photo_preview">Das Foto, das du sendest</string>
+    <string name="photo_unreadable">Dieses Foto ließ sich nicht lesen. Wähle ein anderes.</string>
+    <string name="photo_caption">Bildtext hinzufügen (optional)</string>
+    <string name="photo_everywhere">Überall</string>
+    <!-- A room's every screen, told apart from one screen named after the room -->
+    <string name="photo_room">%1$s, alle Bildschirme</string>
+    <string name="photo_night">Bildschirme in ihrer Nacht bleiben dunkel. Wähle einen einzeln aus, um es dort trotzdem zu zeigen.</string>
+    <string name="photo_finding">Bildschirme werden gesucht…</string>
+    <string name="photo_retry">Erneut versuchen</string>
+    <string name="photo_send">Senden</string>
+    <string name="photo_none">Gerade konnte es kein Bildschirm zeigen.</string>
+    <plurals name="photo_on">
+        <item quantity="one">Auf %1$d Bildschirm.</item>
+        <item quantity="other">Auf %1$d Bildschirmen.</item>
+    </plurals>
 </resources>

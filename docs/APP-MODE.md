@@ -98,11 +98,11 @@ back to the browser's own share).
 | `hello` | yes | yes | version, mode and capabilities |
 | `haptic` | yes | yes | a tap under the finger on a switch or a scene |
 | `share` | yes | yes | the system share sheet |
-| `photo` | yes | later | the photo picker, handed to the page |
+| `photo` | yes | yes | the photo picker, handed to the page |
 | `biometric` | yes | later | the person's own PIN, kept behind Face ID or Touch ID: `{action: "status" \| "unlock" \| "offer" \| "forget"}` |
 | `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
 | `quickAdd` | yes | yes | open the app's quick add sheet |
-| `sendPhoto` | yes | later | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
+| `sendPhoto` | yes | yes | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
 
 ### The quick add corner
 

@@ -50,7 +50,7 @@
     <string name="settings_room_confirm">استخدامه لغرفة</string>
     <string name="settings_unreachable">تعذّر الوصول إلى خادم Homeframe لديك. حاول مرة أخرى بعد قليل.</string>
     <string name="settings_shortcuts">اختصارات الشاشة الرئيسية</string>
-    <string name="settings_shortcuts_detail">ضع «إضافة حدث» أو «إضافة مهمة» أو «إضافة إلى قائمة» أو «إضافة وجبة» أو «إرسال رسالة» على شاشتك الرئيسية كأيقونة مستقلة. اضغط مطولًا على أيقونة التطبيق للوصول إلى الاختصارات نفسها.</string>
+    <string name="settings_shortcuts_detail">ضع «إضافة حدث» أو «إضافة مهمة» أو «إضافة إلى قائمة» أو «إضافة وجبة» أو «إرسال رسالة» أو «إرسال صورة» على شاشتك الرئيسية كأيقونة مستقلة. اضغط مطولًا على أيقونة التطبيق للوصول إلى اختصارات الإضافة السريعة.</string>
     <string name="settings_shortcuts_add">إضافة اختصار</string>
     <string name="settings_shortcuts_pick">إضافة إلى شاشتك الرئيسية</string>
     <string name="settings_shortcuts_unsupported">تطبيق الشاشة الرئيسية لديك لا يقبل الاختصارات. اضغط مطولًا على أيقونة Homeframe لاستخدام «إضافة سريعة» بدلًا من ذلك.</string>
@@ -426,4 +426,29 @@
     <!-- ما يقوله قارئ الشاشة لمجموعتَي الخيارات في المشاركة -->
     <string name="share_group_screen">أي شاشة</string>
     <string name="share_group_how_long">مدة العرض</string>
+    <!-- Send a photo (#400, SendPhoto.kt): chosen or taken, then onto the screens -->
+    <string name="photo_title">إرسال صورة</string>
+    <string name="photo_choose">اختيار صورة</string>
+    <string name="photo_choose_another">اختيار صورة أخرى</string>
+    <string name="photo_take">التقاط صورة</string>
+    <string name="photo_camera_off">لالتقاط صورة، اسمح لتطبيق Homeframe باستخدام الكاميرا من إعدادات Android.</string>
+    <string name="photo_preview">الصورة التي ترسلها</string>
+    <string name="photo_unreadable">تعذرت قراءة هذه الصورة. اختر صورة أخرى.</string>
+    <string name="photo_caption">أضف تعليقًا (اختياري)</string>
+    <string name="photo_everywhere">كل الشاشات</string>
+    <!-- A room's every screen, told apart from one screen named after the room -->
+    <string name="photo_room">%1$s، كل الشاشات</string>
+    <string name="photo_night">تبقى الشاشات في وقت الليل مطفأة. اختر شاشة بعينها لعرضها هناك على أي حال.</string>
+    <string name="photo_finding">جارٍ البحث عن الشاشات…</string>
+    <string name="photo_retry">إعادة المحاولة</string>
+    <string name="photo_send">إرسال</string>
+    <string name="photo_none">لم تتمكن أي شاشة من عرضها الآن.</string>
+    <plurals name="photo_on">
+        <item quantity="zero">ليست على أي شاشة.</item>
+        <item quantity="one">على شاشة واحدة.</item>
+        <item quantity="two">على شاشتين.</item>
+        <item quantity="few">على %1$d شاشات.</item>
+        <item quantity="many">على %1$d شاشة.</item>
+        <item quantity="other">على %1$d شاشة.</item>
+    </plurals>
 </resources>

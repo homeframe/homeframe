@@ -56,7 +56,7 @@
     <string name="settings_room_confirm">Använd för ett rum</string>
     <string name="settings_unreachable">Kan inte nå din Homeframe-server. Försök igen om en stund.</string>
     <string name="settings_shortcuts">Genvägar på startskärmen</string>
-    <string name="settings_shortcuts_detail">Lägg Lägg till händelse, Lägg till uppgift, Lägg till i lista, Lägg till måltid eller Skicka ett meddelande på startskärmen som en egen ikon. Tryck länge på appikonen för samma genvägar.</string>
+    <string name="settings_shortcuts_detail">Lägg Lägg till händelse, Lägg till uppgift, Lägg till i lista, Lägg till måltid, Skicka ett meddelande eller Skicka ett foto på startskärmen som en egen ikon. Tryck länge på appikonen för genvägarna till Snabbtillägg.</string>
     <string name="settings_shortcuts_add">Lägg till en genväg</string>
     <string name="settings_shortcuts_pick">Lägg till på startskärmen</string>
     <string name="settings_shortcuts_unsupported">Din startskärmsapp tar inte genvägar. Tryck länge på Homeframe-ikonen för Snabbtillägg i stället.</string>
@@ -425,4 +425,25 @@
     <!-- What a screen reader says for the share chooser's two groups of choices (#213) -->
     <string name="share_group_screen">Vilken skärm</string>
     <string name="share_group_how_long">Hur länge den visas</string>
+    <!-- Send a photo (#400, SendPhoto.kt): chosen or taken, then onto the screens -->
+    <string name="photo_title">Skicka ett foto</string>
+    <string name="photo_choose">Välj ett foto</string>
+    <string name="photo_choose_another">Välj ett annat foto</string>
+    <string name="photo_take">Ta ett foto</string>
+    <string name="photo_camera_off">Tillåt kameran för Homeframe i Androids inställningar för att ta ett foto.</string>
+    <string name="photo_preview">Fotot du skickar</string>
+    <string name="photo_unreadable">Det gick inte att läsa fotot. Välj ett annat.</string>
+    <string name="photo_caption">Lägg till en bildtext (valfritt)</string>
+    <string name="photo_everywhere">Överallt</string>
+    <!-- A room's every screen, told apart from one screen named after the room -->
+    <string name="photo_room">%1$s, alla skärmar</string>
+    <string name="photo_night">Skärmar som har natt förblir mörka. Välj en enskild skärm för att visa det där ändå.</string>
+    <string name="photo_finding">Letar efter skärmarna…</string>
+    <string name="photo_retry">Försök igen</string>
+    <string name="photo_send">Skicka</string>
+    <string name="photo_none">Ingen skärm kunde visa det just nu.</string>
+    <plurals name="photo_on">
+        <item quantity="one">På %1$d skärm.</item>
+        <item quantity="other">På %1$d skärmar.</item>
+    </plurals>
 </resources>

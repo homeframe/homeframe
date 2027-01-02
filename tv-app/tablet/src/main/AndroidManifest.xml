@@ -35,7 +35,8 @@
 
     <!-- The security-camera stream (CameraStreamer): granted over adb at install (pm grant),
          used from the agent service with the camera foreground-service type. Also "Scan a
-         code" on the setup screen (#108, ScanActivity): asked for when it is tapped. -->
+         code" on the setup screen (#108, ScanActivity), and Take a photo in someone's own
+         app (#400, SendPhotoActivity): asked for when it is tapped. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
@@ -73,6 +74,10 @@
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.HOME" />
+        </intent>
+        <!-- Whether there is a camera app to take a photo with (SendPhoto.kt PhotoSource). -->
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
     </queries>
 
@@ -284,6 +289,26 @@
             android:taskAffinity="app.homeframe.tablet.quick"
             android:theme="@style/Theme.HomeframeSheet"
             android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <!-- Send a photo (#400, SendPhoto.kt): from Android's photo picker or the camera onto
+             the screens. Only from the app: the board's menu, Quick add, its own shortcut. -->
+        <activity
+            android:name=".SendPhotoActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/photo_title"
+            android:launchMode="singleTop"
+            android:taskAffinity="app.homeframe.tablet.quick"
+            android:theme="@style/Theme.HomeframeSheet"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+        <!-- The one file the phone's camera app writes the photo into, in the app's cache. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/photo_paths" />
+        </provider>
 
         <!-- The chores widget (#127): their chores today, ticked from the home screen. Its
              ticks are our own PendingIntents (the row fills in which chore). -->

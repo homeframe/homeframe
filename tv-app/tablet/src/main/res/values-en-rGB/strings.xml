@@ -49,7 +49,7 @@
     <string name="settings_room_confirm">Use for a room</string>
     <string name="settings_unreachable">Can\'t reach your Homeframe server. Try again in a moment.</string>
     <string name="settings_shortcuts">Home screen shortcuts</string>
-    <string name="settings_shortcuts_detail">Put Add event, Add task, Add to list, Add meal or Send a message on your home screen as an icon of its own. Long-press the app icon for the same shortcuts.</string>
+    <string name="settings_shortcuts_detail">Put Add event, Add task, Add to list, Add meal, Send a message or Send a photo on your home screen as an icon of its own. Long-press the app icon for the Quick add shortcuts.</string>
     <string name="settings_shortcuts_add">Add a shortcut</string>
     <string name="settings_shortcuts_pick">Add to your home screen</string>
     <string name="settings_shortcuts_unsupported">Your home screen app doesn\'t take shortcuts. Long-press the Homeframe icon for Quick add instead.</string>
@@ -398,4 +398,23 @@
     <string name="scan_cancel">Cancel</string>
     <string name="share_group_screen">Which screen</string>
     <string name="share_group_how_long">How long it shows</string>
+    <string name="photo_title">Send a photo</string>
+    <string name="photo_choose">Choose a photo</string>
+    <string name="photo_choose_another">Choose another photo</string>
+    <string name="photo_take">Take a photo</string>
+    <string name="photo_camera_off">To take a photo, allow the camera for Homeframe in Android\'s settings.</string>
+    <string name="photo_preview">The photo you\'re sending</string>
+    <string name="photo_unreadable">Couldn\'t read that photo. Choose another.</string>
+    <string name="photo_caption">Add a caption (optional)</string>
+    <string name="photo_everywhere">Everywhere</string>
+    <string name="photo_room">%1$s, every screen</string>
+    <string name="photo_night">Screens in their night stay dark. Pick one on its own to show it there anyway.</string>
+    <string name="photo_finding">Finding the screens…</string>
+    <string name="photo_retry">Try again</string>
+    <string name="photo_send">Send</string>
+    <string name="photo_none">No screen could show it right now.</string>
+    <plurals name="photo_on">
+        <item quantity="one">On %1$d screen.</item>
+        <item quantity="other">On %1$d screens.</item>
+    </plurals>
 </resources>

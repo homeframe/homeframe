@@ -538,13 +538,18 @@ class PersonalActivity : Activity() {
                 }
                 if (!AppBridge.mayAsk(Prefs.use, sourceOrigin.toString(), isMainFrame, Personal.servers())) return@addWebMessageListener
                 val ask = AppBridge.parse(text) ?: return@addWebMessageListener
-                runCatching { replies.postMessage(answerBridge(w, ask)) }
+                answerBridge(w, ask) { said -> runCatching { replies.postMessage(said) } }
             }
         }.onFailure { Log.w("Personal", "no board bridge: ${it.message}") }
     }
 
     /** What the board's page asked ([AppBridge.Request]): one answer per request. */
-    private fun answerBridge(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
+    private fun answerBridge(w: WebView, ask: AppBridge.Request, say: (String) -> Unit) = when (ask.cmd) {
+        "photo" -> pickForPage(ask.id, say)
+        else -> say(answerNow(w, ask))
+    }
+
+    private fun answerNow(w: WebView, ask: AppBridge.Request): String = when (ask.cmd) {
         "hello" -> AppBridge.reply(ask.id, true, AppBridge.hello())
         "haptic" -> {
             val strong = ask.args["style"] == "medium" || ask.args["style"] == "heavy"
@@ -570,7 +575,34 @@ class PersonalActivity : Activity() {
         }
         "quickAdd" -> runCatching { startActivity(Intent(this, QuickAddActivity::class.java)) }
             .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
+        "sendPhoto" -> runCatching { startActivity(Intent(this, SendPhotoActivity::class.java)) }
+            .fold({ AppBridge.reply(ask.id, true) }, { AppBridge.reply(ask.id, false, error = "refused") })
         else -> AppBridge.reply(ask.id, false, error = "unsupported")
+    }
+
+    /** The page's wait for a photo from the picker: its answer, once there is one. */
+    private var picking: ((ByteArray?) -> Unit)? = null
+
+    /** `photo`: one photo from Android's picker, made ready to send ([PhotoPrep]), for the page itself. */
+    private fun pickForPage(id: Int, say: (String) -> Unit) {
+        if (picking != null) { say(AppBridge.reply(id, false, error = "busy")); return }
+        picking = { jpeg ->
+            say(if (jpeg == null) AppBridge.reply(id, false, error = "nothing") else AppBridge.reply(id, true,
+                AppBridge.photo(android.util.Base64.encodeToString(jpeg, android.util.Base64.NO_WRAP))))
+        }
+        @Suppress("DEPRECATION")
+        runCatching { startActivityForResult(PhotoSource.pick(), PICK) }.onFailure { picking?.invoke(null); picking = null }
+    }
+
+    @Deprecated("A plain Activity's results")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK) return
+        val answer = picking ?: return
+        picking = null
+        val uri = data?.data.takeIf { resultCode == RESULT_OK }
+        if (uri == null) { answer(null); return }
+        scope.launch { answer(withContext(Dispatchers.IO) { PhotoPrep.jpeg(contentResolver, uri) }) }
     }
 
     /** A screen for a room: the wall's activity, its agent and its lock take over. */
@@ -581,6 +613,7 @@ class PersonalActivity : Activity() {
 
     companion object {
         private const val ASK = 4712
+        private const val PICK = 4713
         val TEXT = Color.rgb(0xE8, 0xEA, 0xED)
         val SUB = Color.rgb(0x9A, 0xA0, 0xA6)
     }

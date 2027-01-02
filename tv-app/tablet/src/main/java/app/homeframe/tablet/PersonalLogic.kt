@@ -285,7 +285,7 @@ object AppBridge {
      * `quickButton` hides or shows the + over the board, `quickAdd` opens quick add (#411): app
      * mode's tab bar is in the +'s corner, so the page offers quick add itself there.
      */
-    val CAPABILITIES = listOf("haptic", "share", "quickButton", "quickAdd")
+    val CAPABILITIES = listOf("haptic", "share", "photo", "quickButton", "quickAdd", "sendPhoto")
 
     /** What `quickButton` asks: true to show the + over the board, false to hide it, null for anything else. */
     fun quickButtonShown(args: Map<String, String>): Boolean? = when (args["state"]) {
@@ -318,6 +318,11 @@ object AppBridge {
         if (result != null) put("result", result)
         if (error != null) put("error", error)
     }.toString()
+
+    /** What `photo` answers (frontend core/native.js `pickPhoto`). */
+    fun photo(base64: String): JsonElement = buildJsonObject {
+        put("name", "photo.jpg"); put("type", "image/jpeg"); put("data", base64)
+    }
 
     /** What `hello` answers: the version, the mode and the capabilities. */
     fun hello(): JsonElement = buildJsonObject {

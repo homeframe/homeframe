@@ -41,8 +41,12 @@ screen for a room.
 **As my personal app** (#90, docs/TABLET-APP.md "Phone mode") the app never asks
 for the microphone, starts no foreground service and holds no kiosk: after
 pairing it asks only for notifications (messages to the person), with a screen
-saying what they are for first. The camera is asked for in one place only, on
-either use: the setup screen's **Scan a code** button (#108, `ScanActivity`),
+saying what they are for first. The camera is asked for in two places. **Take a
+photo** in Send a photo (#400, `SendPhotoActivity`, someone's own app) asks when
+it is tapped, and the phone's own camera app takes the picture, which goes to
+the person's server when they tap Send. No media permission is used: a photo is
+chosen in Android's photo picker. The other, on either use, is the setup
+screen's **Scan a code** button (#108, `ScanActivity`),
 which reads the QR code on the Homeframe admin's Add a screen page. The camera
 is asked for when that button is tapped, used only while the scanner is on
 screen, the pictures are looked at on the device for the code and never kept

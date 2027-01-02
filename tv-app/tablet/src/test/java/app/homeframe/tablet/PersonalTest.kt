@@ -159,7 +159,7 @@ class PersonalTest {
         assertEquals(null, AppBridge.parse(AppBridge.OPEN_SETTINGS))
         assertEquals(null, AppBridge.parse("{not json"))
         assertTrue(AppBridge.reply(3, true, AppBridge.hello())
-            .contains("\"capabilities\":[\"haptic\",\"share\",\"quickButton\",\"quickAdd\"]"))
+            .contains("\"capabilities\":[\"haptic\",\"share\",\"photo\",\"quickButton\",\"quickAdd\",\"sendPhoto\"]"))
         assertEquals(AppBridge.Request(4, "quickButton", mapOf("state" to "hidden")),
             AppBridge.parse("""{"v":2,"id":4,"cmd":"quickButton","args":{"state":"hidden"}}"""))
         assertEquals("quickAdd", AppBridge.parse("""{"v":2,"id":5,"cmd":"quickAdd","args":{}}""")?.cmd)

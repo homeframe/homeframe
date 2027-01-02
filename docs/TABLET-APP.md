@@ -139,9 +139,10 @@ One app, two uses. The first screen asks **How will you use this device?**
 - **As my personal app**: the person's own board, opened on demand. No kiosk
   lock, no keep-awake, no foreground service, no wake word, no camera, no
   microphone, no alarms. None of them is started, and the microphone is never
-  asked for. The camera is asked for only if **Scan a code** is tapped on the
-  setup screen (the admin's QR code, docs/ADD-A-SCREEN.md), used only while
-  scanning, and never once the app is set up.
+  asked for. The camera is asked for only when it is tapped for: **Scan a code**
+  on the setup screen (the admin's QR code, docs/ADD-A-SCREEN.md), used only
+  while scanning, and **Take a photo** (below), where the phone's own camera app
+  takes it.
 
 The answer offered first follows the device: a phone (smallest width under
 600 dp) is someone's own, a tablet a room's. A tablet set up before the choice
@@ -288,7 +289,20 @@ browser opens can send them.
   `seconds` (60, or 600 for **Until dismissed**: the card also goes on a tap
   there) is `pictures/send.py`, as a signed-in phone's photo send, the sender
   being the app's person; someone's own app is never offered as a screen.
-  Show needs a connection; offline the sheet offers the inbox instead.
+  Show needs a connection; offline the sheet offers the inbox instead. Since
+  #400 a shared photo goes everywhere, to a room or to one screen, as below.
+- **Send a photo** (#400, `SendPhotoActivity`, `SendPhoto.kt`), as the iPhone
+  app's: from the board's menu (the bridge's `sendPhoto`), Quick add, or its own
+  icon (Settings → Home screen shortcuts). **Choose a photo** opens Android's
+  photo picker (Android 13 and later, and 11 and 12 with Google's system
+  updates), which hands over the one photo and needs no permission; on an older
+  Android, the system's file chooser. **Take a photo** opens the phone's camera
+  app, which writes into the app's cache (a `FileProvider`); it is not offered
+  without a camera. Then **Everywhere**, a room (`photo_rooms`) or a screen, a
+  caption, and for a minute or until dismissed. What is sent is drawn again
+  (`PhotoPrep`): upright, at most 2048 px, a JPEG with nothing in it but the
+  picture. Shown now or not at all: with no connection it says so and keeps the
+  photo in the sheet.
 - **Widgets.** **Your chores** (`ChoresWidget`, a collection widget): today's
   chores, done ones last, each row a tick (a fill-in on one mutable template
   broadcast, our own). Under them (#136) **Up for grabs** (`grabs`: a chore
