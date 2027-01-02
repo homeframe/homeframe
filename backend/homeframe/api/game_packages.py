@@ -11,7 +11,9 @@ frames they play in.
   GET    /api/games/packages/draw            the frame a phone draws in: Homeframe's own
                                              renderer, nothing of any game, so no sign-in
 
-A package only ever arrives as a file an admin chose. The feature is off until
+A package only ever arrives as a file an admin chose, or as a reviewed game an
+admin chose in the community gallery (api/gallery.py, which answers with
+`looked` and adds with `keep`, as a file does here). The feature is off until
 an admin switches it on (Features → Games people made), and needs Games on too.
 """
 
@@ -49,7 +51,38 @@ def _out(package: GamePackage) -> dict[str, Any]:
 
 
 def _added(store: GameStore, package: GamePackage) -> dict[str, Any]:
-    return {**_out(package), "problem": store.problem(package.manifest.id)}
+    return {**_out(package), "problem": store.problem(package.manifest.id),
+            # Reviewed only while the gallery's signature on exactly this verifies.
+            "reviewed": store.reviewed(package), "revoked": store.revoked(package.hash)}
+
+
+def looked(ctx: AppContext, package: GamePackage) -> dict[str, Any]:
+    """What a package is, beside what is here already. Adds nothing."""
+    store = packages_of(ctx)
+    held = store.get(package.manifest.id, revoked=True)
+    return {"game": _out(package),
+            "installed": held is not None and held.hash == package.hash,
+            # The gallery withdrew exactly this one: it can't be added.
+            "revoked": store.revoked(package.hash),
+            # Another version of a game with this id: adding this one replaces it.
+            "replaces": {**_out(held), "reviewed": store.reviewed(held)}
+            if held is not None and held.hash != package.hash else None}
+
+
+def keep(ctx: AppContext, package: GamePackage, admin: User, *,
+         signature: dict[str, str] | None = None) -> dict[str, Any]:
+    """Add what the admin looked at; from the gallery, with its signature."""
+    store = packages_of(ctx)
+    try:
+        new = store.install(package)
+    except PackageRefused as error:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
+    if signature is not None:
+        store.keep_signature(package, signature)
+    ctx.audit.record(actor=admin.id, action="games.package_add", target=package.manifest.id,
+                     detail={"hash": package.hash, "version": package.manifest.version,
+                             "new": new, "source": "file" if signature is None else "gallery"})
+    return {"game": _added(store, package), "new": new}
 
 
 @router.get("")
@@ -57,7 +90,7 @@ def list_games(ctx: AppContext = Depends(get_context),
                _admin: User = Depends(require_admin)) -> dict[str, Any]:
     store = packages_of(ctx)
     return {"enabled": enabled(ctx), "file_bytes": packages.MAX_ZIP_BYTES,
-            "games": [_added(store, package) for package in store.list()]}
+            "games": [_added(store, package) for package in store.list(revoked=True)]}
 
 
 async def _read(request: Request) -> GamePackage:
@@ -80,13 +113,7 @@ async def _read(request: Request) -> GamePackage:
 async def inspect(request: Request, ctx: AppContext = Depends(get_context),
                   _admin: User = Depends(require_admin),
                   _on: None = Depends(require_on)) -> dict[str, Any]:
-    package = await _read(request)
-    held = packages_of(ctx).get(package.manifest.id)
-    return {"game": _out(package),
-            "installed": held is not None and held.hash == package.hash,
-            # Another version of a game with this id: adding this one replaces it.
-            "replaces": {"name": held.manifest.name, "version": held.manifest.version}
-            if held is not None and held.hash != package.hash else None}
+    return looked(ctx, await _read(request))
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -97,15 +124,7 @@ async def install(request: Request, hash: str = Query(max_length=64),  # noqa: A
     if not hmac.compare_digest(package.hash.encode(), hash.encode()):
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "This is not the file you looked at. Choose it again.")
-    store = packages_of(ctx)
-    try:
-        new = store.install(package)
-    except PackageRefused as error:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    ctx.audit.record(actor=admin.id, action="games.package_add", target=package.manifest.id,
-                     detail={"hash": package.hash, "version": package.manifest.version,
-                             "new": new})
-    return {"game": _added(store, package), "new": new}
+    return keep(ctx, package, admin)
 
 
 @router.delete("/{game_id}")

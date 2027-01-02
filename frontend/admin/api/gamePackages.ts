@@ -7,6 +7,7 @@
 import { request, requestBytes } from './http';
 import { withBase } from '../lib/base';
 import { getLocale } from '../../src/core/i18n.js';
+import type { RevokeReason } from './customTiles';
 
 export interface GamePackage {
   id: string;
@@ -17,26 +18,38 @@ export interface GamePackage {
   license: string;
   min_players: number;
   max_players: number;
-  translations?: Record<string, { name?: string; description?: string }>;
+  /** The languages its own words are in; none said: nobody knows. */
+  languages?: string[];
+  /** What its author says is new in this version. */
+  changes?: string;
+  translations?: Record<string, { name?: string; description?: string; changes?: string }>;
   /** The content hash: the same file always has the same one. */
   hash: string;
   bytes: number;
   /** Why a screen last stopped it (the listing only). */
   problem?: { reason: 'load' | 'unresponsive' | 'flood' | 'protocol' | 'navigation'; at: string } | null;
+  /** From the gallery, with the maintainers' signature on exactly this version (the listing only). */
+  reviewed?: boolean;
+  /** Why the community gallery withdrew it; it can't be played any more. */
+  revoked?: RevokeReason | null;
 }
 
 export interface InspectedGame {
   game: GamePackage;
   installed: boolean;
   /** The version this one would take the place of. */
-  replaces: { name: string; version: string } | null;
+  replaces: GamePackage | null;
+  /** The gallery withdrew exactly this one: it can't be added. */
+  revoked?: RevokeReason | null;
+  /** From the gallery: whose it is, and that its signature verified. */
+  gallery?: { id: string; title: string; author: string; license: string; preview: string; preview_alt: string; reviewed: true };
 }
 
 /** The game in the admin's language, where its author gave the words. */
 export function localizeGame(game: GamePackage, tag: string = getLocale()): GamePackage {
   const all = game.translations ?? {};
   const words = all[tag] ?? all[tag.split('-')[0] ?? tag];
-  return words ? { ...game, name: words.name || game.name, description: words.description || game.description } : game;
+  return words ? { ...game, name: words.name || game.name, description: words.description || game.description, changes: words.changes || game.changes } : game;
 }
 
 const BASE = '/api/games/packages';

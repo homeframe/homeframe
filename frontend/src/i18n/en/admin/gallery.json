@@ -1,5 +1,5 @@
 {
-  "admin.gallery.intro": "Boards, themes and custom tiles other households shared. Each one is checked before it’s published and again before it’s installed, and nothing on a screen changes until you choose it. Custom tiles are code: each one is read and signed by a Homeframe maintainer, and shown here only when its signature checks out.",
+  "admin.gallery.intro": "Boards, themes, custom tiles and games other households shared. Each one is checked before it’s published and again before it’s installed, and nothing on a screen changes until you choose it. Custom tiles and games are code: each one is read and signed by a Homeframe maintainer, and shown here only when its signature checks out.",
   "admin.gallery.refresh": "Check for new ones",
   "admin.gallery.loading": "Reading the gallery…",
   "admin.gallery.retry": "Try again",
@@ -44,11 +44,19 @@
   "admin.gallery.unsigned": "{count, plural, one {# custom tile in the list isn’t shown: it doesn’t carry} other {# custom tiles in the list aren’t shown: they don’t carry}} a signature from Homeframe’s maintainers that checks out.",
   "admin.gallery.withdrawn": "{count, plural, one {The gallery withdrew # custom tile installed here. It no longer runs on any screen.} other {The gallery withdrew # custom tiles installed here. They no longer run on any screen.}} See Design → Custom tiles.",
   "admin.gallery.share.title": "Share yours",
-  "admin.gallery.share.body": "Made a board, a theme or a custom tile others would like? Open its Share… (for a board or a theme), choose Export for the gallery, and send it in. A custom tile goes in as its source; the guide says how.",
+  "admin.gallery.share.body": "Made a board, a theme, a custom tile or a game others would like? Open its Share… (for a board or a theme), choose Export for the gallery, and send it in. A custom tile or a game goes in as its source; the guide says how.",
   "admin.gallery.share.link": "How to send one in",
   "admin.gallery.source": "The list comes from {source}; nothing about this house is sent.",
   "admin.gallery.back": "Back to the gallery",
   "admin.gallery.fetching": "Downloading it and checking it…",
   "admin.gallery.tile.added": "Added “{name}”. Put it on a board under Design → Boards → a board → Arrange tiles.",
-  "admin.gallery.from": "From the community gallery · by {author} · {license}"
+  "admin.gallery.from": "From the community gallery · by {author} · {license}",
+  "admin.gallery.filter.games": "Games",
+  "admin.gallery.kind.game": "Game",
+  "admin.gallery.updateButton": "Update…",
+  "admin.gallery.unsignedGames": "{count, plural, one {# game in the list isn’t shown: it doesn’t carry} other {# games in the list aren’t shown: they don’t carry}} a signature from Homeframe’s maintainers that checks out.",
+  "admin.gallery.gamesWithdrawn": "{count, plural, one {The gallery withdrew # game added here. It can’t be played any more.} other {The gallery withdrew # games added here. They can’t be played any more.}} See Household → Chores → Games people made.",
+  "admin.gallery.games.none": "No reviewed games in the gallery yet. You can add one from a file under Household → Chores → Games people made.",
+  "admin.gallery.games.off": "Turn on Games and Games people made under Features to see games here.",
+  "admin.gallery.games.yours": "See your games"
 }

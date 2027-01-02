@@ -1,5 +1,5 @@
 {
-  "admin.gallery.intro": "Tavlor, teman och anpassade rutor som andra hushåll har delat. Varje sak kontrolleras innan den publiceras och igen innan den installeras, och inget på en skärm ändras förrän du väljer den. Anpassade rutor är kod: varje ruta läses och signeras av en Homeframe-utvecklare, och visas här bara när signaturen stämmer.",
+  "admin.gallery.intro": "Tavlor, teman, anpassade rutor och spel som andra hushåll har delat. Varje sak kontrolleras innan den publiceras och igen innan den installeras, och inget på en skärm ändras förrän du väljer den. Anpassade rutor och spel är kod: varje sådan läses och signeras av en Homeframe-utvecklare, och visas här bara när signaturen stämmer.",
   "admin.gallery.refresh": "Sök efter nya",
   "admin.gallery.loading": "Läser galleriet…",
   "admin.gallery.retry": "Försök igen",
@@ -44,11 +44,19 @@
   "admin.gallery.unsigned": "{count, plural, one {# anpassad ruta i listan visas inte: den saknar} other {# anpassade rutor i listan visas inte: de saknar}} en giltig signatur från Homeframes utvecklare.",
   "admin.gallery.withdrawn": "{count, plural, one {Galleriet drog tillbaka # anpassad ruta som är installerad här. Den körs inte längre på någon skärm.} other {Galleriet drog tillbaka # anpassade rutor som är installerade här. De körs inte längre på någon skärm.}} Se Design → Anpassade rutor.",
   "admin.gallery.share.title": "Dela din",
-  "admin.gallery.share.body": "Har du gjort en tavla, ett tema eller en anpassad ruta som andra skulle gilla? Öppna dess Dela… (för en tavla eller ett tema), välj Exportera för galleriet och skicka in den. En anpassad ruta skickas in som sin källkod; guiden berättar hur.",
+  "admin.gallery.share.body": "Har du gjort en tavla, ett tema, en anpassad ruta eller ett spel som andra skulle gilla? Öppna dess Dela… (för en tavla eller ett tema), välj Exportera för galleriet och skicka in den. En anpassad ruta eller ett spel skickas in som sin källkod; guiden berättar hur.",
   "admin.gallery.share.link": "Så skickar du in en",
   "admin.gallery.source": "Listan kommer från {source}; inget om det här huset skickas.",
   "admin.gallery.back": "Tillbaka till galleriet",
   "admin.gallery.fetching": "Laddar ner den och kontrollerar den…",
   "admin.gallery.tile.added": "Lade till ”{name}”. Lägg den på en tavla under Tavlor → en tavla → Ordna rutor.",
-  "admin.gallery.from": "Från communitygalleriet · av {author} · {license}"
+  "admin.gallery.from": "Från communitygalleriet · av {author} · {license}",
+  "admin.gallery.filter.games": "Spel",
+  "admin.gallery.kind.game": "Spel",
+  "admin.gallery.updateButton": "Uppdatera…",
+  "admin.gallery.unsignedGames": "{count, plural, one {# spel i listan visas inte: det saknar} other {# spel i listan visas inte: de saknar}} en giltig signatur från Homeframes utvecklare.",
+  "admin.gallery.gamesWithdrawn": "{count, plural, one {Galleriet drog tillbaka # spel som är tillagt här. Det går inte längre att spela.} other {Galleriet drog tillbaka # spel som är tillagda här. De går inte längre att spela.}} Se Hushåll → Sysslor → Spel som andra gjort.",
+  "admin.gallery.games.none": "Inga granskade spel i galleriet än. Du kan lägga till ett från en fil under Hushåll → Sysslor → Spel som andra gjort.",
+  "admin.gallery.games.off": "Slå på Spel och Spel som andra gjort under Funktioner för att se spel här.",
+  "admin.gallery.games.yours": "Visa dina spel"
 }

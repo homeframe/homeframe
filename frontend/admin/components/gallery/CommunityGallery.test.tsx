@@ -11,7 +11,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, type GalleryEntry, type GalleryListing, type InspectedTile, type StagedPackage, type StagedTheme } from '../../api';
+import { ApiError, type GalleryEntry, type GalleryListing, type InspectedGame, type InspectedTile, type StagedPackage, type StagedTheme } from '../../api';
 
 const mocks = vi.hoisted(() => ({
   galleryEntries: vi.fn(),
@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   listRooms: vi.fn(),
   reviewGalleryTile: vi.fn(),
   installGalleryTile: vi.fn(),
+  reviewGalleryGame: vi.fn(),
+  installGalleryGame: vi.fn(),
 }));
 vi.mock('../../api', async (importOriginal) => {
   const real = await importOriginal<typeof import('../../api')>();
@@ -286,6 +288,84 @@ describe('custom tiles from the gallery', () => {
     render(<CommunityGallery route={['gallery', 'porch-glow']} go={go} />);
     expect(await screen.findByText(/doesn’t match what the gallery’s maintainers signed/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Add this tile' })).toBeNull();
+  });
+});
+
+const GAME_FACTS = { version: '1.1.0', fingerprint: FINGERPRINT, min_players: 2, max_players: 8, languages: ['en', 'de'] };
+const GAME_ENTRY = entry({
+  id: 'odd-socks', kind: 'game', title: 'Odd socks', author: 'a-neighbor', license: 'MIT', demo: null, requires: [], devices: ['wall', 'phone'],
+  description: 'Find the other sock.',
+  game: { ...GAME_FACTS, words: { de: { name: 'Einzelne Socken' } }, installed_version: null, update: false },
+});
+const GAME_LISTING: GalleryListing = { ...LISTING, games_on: true, unsigned_games: 1, games_withdrawn: 0, language: 'en-US', entries: [...LISTING.entries, GAME_ENTRY] };
+const ONE_GAME = {
+  id: 'odd-socks', name: 'Odd socks', version: '1.1.0', description: 'Find the other sock.', author: 'a-neighbor', license: 'MIT',
+  min_players: 2, max_players: 8, languages: ['en', 'de'], changes: 'Faster rounds.', hash: FINGERPRINT, bytes: 4000,
+};
+const REVIEWED_GAME: InspectedGame = {
+  game: ONE_GAME, installed: false, revoked: null, replaces: null,
+  gallery: { id: 'odd-socks', title: 'Odd socks', author: 'a-neighbor', license: 'MIT', preview: '/api/gallery/odd-socks/preview', preview_alt: 'Socks.', reviewed: true },
+};
+
+describe('games from the gallery', () => {
+  it('opens on the games, saying who can play and in which language', async () => {
+    mocks.galleryEntries.mockResolvedValue({ ...GAME_LISTING, language: 'de' });
+    render(<CommunityGallery route={['gallery', 'only', 'game']} go={go} />);
+    await screen.findByRole('heading', { name: 'Odd socks' });
+    expect(cards().map((one) => one.dataset.galleryEntry)).toEqual(['odd-socks']);
+    const card = within(cards()[0]!);
+    expect(card.getByText('By a-neighbor · MIT · Version 1.1.0')).toBeTruthy();
+    expect(card.getByText('Reviewed and signed')).toBeTruthy();
+    expect(card.getByText('2 players or more, up to 8')).toBeTruthy();
+    expect(card.getByText('Its words are in German.')).toBeTruthy();
+    expect(screen.getByText(/1 game in the list isn’t shown/)).toBeTruthy();
+    fireEvent.click(card.getByRole('button', { name: 'Install…' }));
+    expect(go).toHaveBeenLastCalledWith('gallery/odd-socks');
+  });
+
+  it('says when the house’s language isn’t among the game’s, and offers an update', async () => {
+    const game = { ...GAME_ENTRY.game!, installed_version: '1.0.0', update: true };
+    mocks.galleryEntries.mockResolvedValue({ ...GAME_LISTING, language: 'ar', games_withdrawn: 1, entries: [{ ...GAME_ENTRY, game }] });
+    render(<CommunityGallery route={['gallery', 'only', 'game']} go={go} />);
+    expect(await screen.findByText('Its words aren’t in Arabic. They’re in: English and German.')).toBeTruthy();
+    expect(screen.getByText('Version 1.0.0 is installed; this one is newer')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Update…' })).toBeTruthy();
+    expect(screen.getByText(/withdrew 1 game added here/)).toBeTruthy();
+  });
+
+  it('says so when there are none, or they are switched off', async () => {
+    mocks.galleryEntries.mockResolvedValue({ ...LISTING, games_on: true });
+    const { unmount } = render(<CommunityGallery route={['gallery', 'only', 'game']} go={go} />);
+    expect(await screen.findByText(/No reviewed games in the gallery yet/)).toBeTruthy();
+    unmount();
+    mocks.galleryEntries.mockResolvedValue({ ...LISTING, games_on: false });
+    render(<CommunityGallery route={['gallery', 'only', 'game']} go={go} />);
+    expect(await screen.findByText(/Turn on Games and Games people made/)).toBeTruthy();
+  });
+
+  it('says what it can and can’t do, then adds exactly the fingerprint shown', async () => {
+    mocks.galleryEntries.mockResolvedValue(GAME_LISTING);
+    mocks.reviewGalleryGame.mockResolvedValue(REVIEWED_GAME);
+    mocks.installGalleryGame.mockResolvedValue(ONE_GAME);
+    render(<CommunityGallery route={['gallery', 'odd-socks']} go={go} />);
+    expect(await screen.findByRole('heading', { name: 'Add “Odd socks”?' })).toBeTruthy();
+    expect(mocks.stageGalleryEntry).not.toHaveBeenCalled();
+    expect(screen.getByText('Pay chore points or TV time')).toBeTruthy();
+    expect(screen.getByText('Keep the score and decide who wins')).toBeTruthy();
+    expect(screen.getByText(/maintainer read this game’s code/)).toBeTruthy();
+    expect(screen.queryByText(/Nobody reviewed/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add this game' }));
+    await waitFor(() => expect(mocks.installGalleryGame).toHaveBeenCalledWith('odd-socks', FINGERPRINT));
+    expect(await screen.findByText(/^Added “Odd socks”/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'See your games' })).toBeTruthy();
+  });
+
+  it('says why a game that isn’t the signed one wasn’t opened', async () => {
+    mocks.galleryEntries.mockResolvedValue(GAME_LISTING);
+    mocks.reviewGalleryGame.mockRejectedValue(new ApiError('This game doesn’t match what the gallery’s maintainers signed, so it wasn’t opened and nothing was installed.', 422));
+    render(<CommunityGallery route={['gallery', 'odd-socks']} go={go} />);
+    expect(await screen.findByText(/doesn’t match what the gallery’s maintainers signed/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add this game' })).toBeNull();
   });
 });
 

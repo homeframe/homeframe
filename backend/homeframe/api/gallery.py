@@ -13,6 +13,8 @@ while the `community_gallery` feature is on.
                                      signature, and say what it asks for; installs nothing
   POST /api/gallery/{id}/tile/install   the same checks again, then install exactly
                                      the fingerprint the admin reviewed
+  POST /api/gallery/{id}/game        a game somebody wrote: the same as a tile's
+  POST /api/gallery/{id}/game/install
 
 Custom tiles are code (docs/CUSTOM-TILES.md). The list is read only when an
 admin opens the gallery, and a tile entry is listed only when the project's
@@ -24,6 +26,12 @@ it with the fingerprint they saw: the gallery changing in between refuses the
 install. The list's withdrawn tiles are kept for good at each read
 (tiles/store.py `revoke`): such a tile is never served again, whatever its
 origin.
+
+Games (docs/GAME-PACKAGES.md) are code too and go the same way, through the
+same functions (`Code`): only signed entries are listed, and only while Games
+people made is on; the file is held to the signature before anyone sees what
+it is; a newer version is only pointed out (`update`); and a withdrawn game is
+never played again, a round of it ends, and the admin sees it marked.
 
 The server asks, not the browser: the requests leave from the server with no
 cookie, no query string, no referrer and a generic user agent, so nothing
@@ -44,6 +52,8 @@ import asyncio
 import hashlib
 import json
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode, urljoin, urlsplit
 
@@ -59,7 +69,11 @@ from homeframe.core.context import AppContext
 from homeframe.core.env import getenv
 from homeframe.core.logging import get_logger
 from homeframe.features import registry
-from homeframe.packages.gallery import ID, IndexEntry, parse_index, parse_revoked
+from homeframe.games.packages import package as game_packages
+from homeframe.games.packages.store import enabled as game_packages_on
+from homeframe.games.packages.store import packages_of
+from homeframe.games.sessions import games_of
+from homeframe.packages.gallery import ID, IndexEntry, game_facts, parse_index, parse_revoked
 from homeframe.packages.reader import MAX_PACKAGE, PackageRefused, ThemePackage, reencode
 from homeframe.packages.store import installed_of
 from homeframe.tiles import package as tile_packages
@@ -110,6 +124,8 @@ class Gallery:
         self._index: tuple[float, list[IndexEntry], int] | None = None
         #: The withdrawn tiles of the list last read (fingerprint -> why).
         self.revoked: dict[str, str] = {}
+        #: The same for games.
+        self.revoked_games: dict[str, str] = {}
         self._previews: dict[str, tuple[str, bytes]] = {}
         self._lock = asyncio.Lock()
 
@@ -157,6 +173,7 @@ class Gallery:
                 raw = json.loads(blob.decode("utf-8"))
                 entries, skipped = parse_index(raw)
                 self.revoked = parse_revoked(raw)
+                self.revoked_games = parse_revoked(raw, "game")
             except (UnicodeDecodeError, ValueError, RecursionError) as error:
                 log.info("gallery_index_refused", error=str(error)[:120])
                 raise GalleryUnavailable(
@@ -232,11 +249,25 @@ def _demo_url(gallery: Gallery, entry: IndexEntry) -> str | None:
 
 
 def signed(entry: IndexEntry) -> bool:
-    """Whether a tile entry's claim carries the project's signature."""
-    tile = entry.tile
-    return tile is not None and signing.verify(
-        entry.id, tile.version, tile.fingerprint, tile.key, tile.signature
+    """Whether a tile's or a game's claim carries the project's signature."""
+    claim = entry.claim()
+    return claim is not None and signing.verify(
+        entry.id, claim.version, claim.fingerprint, claim.key, claim.signature,
+        kind=CODE[entry.kind].kind,
     )
+
+
+def _withdraw_games(ctx: AppContext, gallery: Gallery) -> int:
+    """Keep the gallery's withdrawn games, end their rounds, and say how many
+    of the games added here were just withdrawn."""
+    if not gallery.revoked_games:
+        return 0
+    store = packages_of(ctx)
+    newly = store.revoke(gallery.revoked_games)
+    if not newly:
+        return 0
+    games_of(ctx).end_withdrawn(newly)
+    return sum(1 for package in store.list(revoked=True) if package.hash in newly)
 
 
 def _installed(ctx: AppContext, entry: IndexEntry) -> bool:
@@ -245,6 +276,9 @@ def _installed(ctx: AppContext, entry: IndexEntry) -> bool:
         return bool(entry.tile) and any(
             p.hash == entry.tile.fingerprint for p in tiles_of(ctx).versions(entry.id)
         )
+    if entry.kind == "game":
+        held = packages_of(ctx).get(entry.id)
+        return bool(entry.game) and held is not None and held.hash == entry.game.fingerprint
     if entry.kind == "theme":
         return any(origin.get("entry") == entry.id for origin in ctx.themes.origins().values())
     return any(
@@ -268,13 +302,17 @@ async def entries(
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
     store = tiles_of(ctx)
     newly = store.revoke(gallery.revoked) if gallery.revoked else []
-    held = store.revocations()
-    # A tile entry is shown only with the project's signature on what it
-    # claims, and never once withdrawn.
-    unsigned = sum(1 for e in found if e.kind == "tile" and not signed(e))
+    games_withdrawn = _withdraw_games(ctx, gallery)
+    held = {"tile": store.revocations(), "game": packages_of(ctx).revocations()}
+    games_on = game_packages_on(ctx)
+    if not games_on:
+        found = [e for e in found if e.kind != "game"]
+    # An entry that is code is shown only with the project's signature on what
+    # it claims, and never once withdrawn.
+    unsigned = {kind: sum(1 for e in found if e.kind == kind and not signed(e)) for kind in CODE}
     found = [
         e for e in found
-        if e.kind != "tile" or (signed(e) and e.tile is not None and e.tile.fingerprint not in held)
+        if (claim := e.claim()) is None or (signed(e) and claim.fingerprint not in held[e.kind])
     ]
     deps = registry.load().dependencies
     return {
@@ -283,9 +321,15 @@ async def entries(
         # The contributor guide beside the gallery's page (docs/SUBMIT-TO-GALLERY.md).
         "contribute": urljoin(gallery.base, "../SUBMIT-TO-GALLERY/"),
         "skipped": skipped,
-        "unsigned": unsigned,
+        "unsigned": unsigned["tile"],
         "withdrawn": len(newly),
         "tiles_on": custom_tiles_on(ctx),
+        "games_on": games_on,
+        "unsigned_games": unsigned["game"],
+        "games_withdrawn": games_withdrawn,
+        # What the house's screens speak: a game's words are on them and the
+        # phones, not in the admin. "auto" is each device's own.
+        "language": ctx.appearance.get().locale,
         "entries": [
             {
                 "id": entry.id,
@@ -309,6 +353,7 @@ async def entries(
                 "sha256": entry.package.sha256,
                 "installed": _installed(ctx, entry),
                 "tile": _tile_facts(ctx, entry),
+                "game": _game_entry_facts(ctx, entry),
             }
             for entry in found
         ],
@@ -328,6 +373,23 @@ def _tile_facts(ctx: AppContext, entry: IndexEntry) -> dict[str, Any] | None:
         "installed_version": newest,
         "update": newest is not None
         and _version_key(entry.tile.version) > _version_key(newest),
+    }
+
+
+def _game_entry_facts(ctx: AppContext, entry: IndexEntry) -> dict[str, Any] | None:
+    """A game entry's version, who can play and in which languages, and the
+    version added here (so the gallery can offer a newer reviewed one)."""
+    if entry.game is None:
+        return None
+    held = packages_of(ctx).get(entry.id, revoked=True)
+    newest = held.manifest.version if held is not None else None
+    return {
+        "version": entry.game.version,
+        "fingerprint": entry.game.fingerprint,
+        **entry.game.facts(),
+        "installed_version": newest,
+        "update": newest is not None
+        and _version_key(entry.game.version) > _version_key(newest),
     }
 
 
@@ -386,10 +448,10 @@ async def stage(
         blob = await gallery.package(entry)
     except GalleryUnavailable as error:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
-    if entry.kind == "tile":
+    if entry.kind in CODE:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
-            "This is a custom tile. Open it from the gallery's list to review it.",
+            f"This is a {CODE[entry.kind].name}. Open it from the gallery's list to review it.",
         )
     package = await read_checked(blob)
     if isinstance(package, ThemePackage) != (entry.kind == "theme"):
@@ -412,44 +474,78 @@ async def stage(
     return out
 
 
-# --- custom tiles ------------------------------------------------------------------
-
-REFUSED = (
-    "This tile doesn't match what the gallery's maintainers signed, so it wasn't opened "
-    "and nothing was installed."
-)
+# --- custom tiles and games: code, so signed --------------------------------------
 
 
-async def _checked_tile(request: Request, ctx: AppContext, entry_id: str) -> tuple[
-    IndexEntry, tile_packages.TilePackage
-]:
-    """The entry's tile, downloaded and held to everything: the list's size
+@dataclass(frozen=True)
+class Code:
+    """What differs between the two kinds of entry that are code. What is
+    checked, and in which order, is the same (`_checked`)."""
+
+    kind: signing.Kind
+    name: str
+    enabled: Callable[[AppContext], bool]
+    off: str
+    read: Callable[[bytes], Any]
+    #: The most its file can weigh.
+    most: int
+    #: The store it is kept in: both answer `revoke` and `revoked`.
+    store: Callable[[AppContext], Any]
+
+
+CODE: dict[str, Code] = {
+    "tile": Code(
+        "tile", "custom tile", custom_tiles_on,
+        "Custom tiles are switched off. Switch them on under Features first.",
+        tile_packages.read, tile_packages.MAX_ZIP_BYTES, tiles_of,
+    ),
+    "game": Code(
+        "game", "game", game_packages_on,
+        "Games people made are switched off. Switch them on under Features first.",
+        game_packages.read, game_packages.MAX_ZIP_BYTES, packages_of,
+    ),
+}
+
+
+def _refused(what: str) -> str:
+    return (
+        f"This {what} doesn't match what the gallery's maintainers signed, so it wasn't opened "
+        "and nothing was installed."
+    )
+
+
+async def _checked(
+    request: Request, ctx: AppContext, entry_id: str, code: Code
+) -> tuple[IndexEntry, Any]:
+    """The entry's package, downloaded and held to everything: the list's size
     and checksum, the importer's own reader, the signed id, version and
-    fingerprint, and the list of withdrawn tiles. Any miss is a refusal."""
-    from homeframe.api.custom_tiles import enabled  # noqa: PLC0415
-
-    if not enabled(ctx):
-        raise HTTPException(
-            status.HTTP_409_CONFLICT,
-            "Custom tiles are switched off. Switch them on under Features first.",
-        )
+    fingerprint, and the list of withdrawn ones. Any miss is a refusal."""
+    kind = code.kind
+    if not code.enabled(ctx):
+        raise HTTPException(status.HTTP_409_CONFLICT, code.off)
     gallery = gallery_of(request)
     try:
         entry = await gallery.entry(entry_id)
-        if entry.kind != "tile" or entry.tile is None:
-            raise HTTPException(status.HTTP_404_NOT_FOUND, "That entry isn't a custom tile.")
+        claim = entry.claim()
+        if entry.kind != kind or claim is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"That entry isn't a {code.name}.")
         # Before anything is downloaded: the claim must carry the signature.
         if not signed(entry):
-            log.warning("gallery_tile_unsigned", entry=entry.id)
-            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, REFUSED)
+            log.warning(f"gallery_{kind}_unsigned", entry=entry.id)
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, _refused(kind))
+        if entry.package.size > code.most:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"This {code.name} is bigger than {code.most // 1024} KB, the most a {kind} can "
+                "be, so it wasn't downloaded.",
+            )
         blob = await gallery.package(entry)
     except GalleryUnavailable as error:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(error)) from error
     try:
-        package = tile_packages.read(blob)
+        package = code.read(blob)
     except tile_packages.PackageRefused as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error
-    claim = entry.tile
     if (
         package.hash != claim.fingerprint
         or package.manifest.id != entry.id
@@ -457,18 +553,22 @@ async def _checked_tile(request: Request, ctx: AppContext, entry_id: str) -> tup
         # Once more on the file itself, not on what the list said about it.
         or not signing.verify(
             package.manifest.id, package.manifest.version, package.hash, claim.key,
-            claim.signature,
+            claim.signature, kind=kind,
         )
+        # The players and languages a game's card said are the signed file's own.
+        or (entry.game is not None and entry.game.facts() != game_facts(package.manifest))
     ):
-        log.warning("gallery_tile_mismatch", entry=entry.id)
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, REFUSED)
-    store = tiles_of(ctx)
-    if gallery.revoked:
+        log.warning(f"gallery_{kind}_mismatch", entry=entry.id)
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, _refused(kind))
+    store = code.store(ctx)
+    if kind == "game":
+        _withdraw_games(ctx, gallery)
+    elif gallery.revoked:
         store.revoke(gallery.revoked)
     if store.revoked(package.hash) is not None:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            "The community gallery withdrew this tile, so it can't be added.",
+            f"The community gallery withdrew this {kind}, so it can't be added.",
         )
     return entry, package
 
@@ -495,7 +595,7 @@ async def review_tile(
 ) -> dict[str, Any]:
     from homeframe.api.custom_tiles import describe  # noqa: PLC0415
 
-    entry, package = await _checked_tile(request, ctx, entry_id)
+    entry, package = await _checked(request, ctx, entry_id, CODE["tile"])
     store = tiles_of(ctx)
     log.info("gallery_tile_reviewed", entry=entry.id, hash=package.hash)
     return {
@@ -510,14 +610,14 @@ async def review_tile(
     }
 
 
-class TileInstall(BaseModel):
+class Install(BaseModel):
     #: The fingerprint the admin reviewed: anything else is refused.
     fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
 @router.post("/{entry_id}/tile/install", status_code=status.HTTP_201_CREATED)
 async def install_tile(
-    body: TileInstall,
+    body: Install,
     request: Request,
     entry_id: str = Path(pattern=ID),
     ctx: AppContext = Depends(get_context),
@@ -526,7 +626,7 @@ async def install_tile(
 ) -> dict[str, Any]:
     from homeframe.api.custom_tiles import describe  # noqa: PLC0415
 
-    entry, package = await _checked_tile(request, ctx, entry_id)
+    entry, package = await _checked(request, ctx, entry_id, CODE["tile"])
     if package.hash != body.fingerprint:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
@@ -541,3 +641,40 @@ async def install_tile(
     store.keep_signature(package, {"key": entry.tile.key, "signature": entry.tile.signature})
     log.info("gallery_tile_installed", entry=entry.id, hash=package.hash, by=admin.id, new=new)
     return {"tile": describe(package), "new": new}
+
+
+@router.post("/{entry_id}/game")
+async def review_game(
+    request: Request,
+    entry_id: str = Path(pattern=ID),
+    ctx: AppContext = Depends(get_context),
+    _admin: User = Depends(require_admin),
+    _on: None = Depends(require_on),
+) -> dict[str, Any]:
+    from homeframe.api.game_packages import looked  # noqa: PLC0415 - one way only
+
+    entry, package = await _checked(request, ctx, entry_id, CODE["game"])
+    log.info("gallery_game_reviewed", entry=entry.id, hash=package.hash)
+    return {**looked(ctx, package), "gallery": _gallery_facts(entry)}
+
+
+@router.post("/{entry_id}/game/install", status_code=status.HTTP_201_CREATED)
+async def install_game(
+    body: Install,
+    request: Request,
+    entry_id: str = Path(pattern=ID),
+    ctx: AppContext = Depends(get_context),
+    admin: User = Depends(require_admin),
+    _on: None = Depends(require_on),
+) -> dict[str, Any]:
+    from homeframe.api.game_packages import keep  # noqa: PLC0415 - one way only
+
+    entry, package = await _checked(request, ctx, entry_id, CODE["game"])
+    if package.hash != body.fingerprint:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "The gallery has changed this game since you reviewed it. Review it again.",
+        )
+    assert entry.game is not None
+    return keep(ctx, package, admin,
+                signature={"key": entry.game.key, "signature": entry.game.signature})

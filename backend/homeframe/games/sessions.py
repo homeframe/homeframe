@@ -541,6 +541,12 @@ class Games:
             if session.game == PREFIX + game_id:
                 self.end(session)
 
+    def end_withdrawn(self, hashes: list[str]) -> None:
+        """The gallery withdrew these games (by fingerprint): nobody plays on."""
+        for session in list(self.sessions.values()):
+            if session.packaged is not None and session.packaged.package.hash in hashes:
+                self.end(session)
+
     def advance(self, session: Session) -> bool:
         if session.phase != "playing" or session.state is None:
             return False
