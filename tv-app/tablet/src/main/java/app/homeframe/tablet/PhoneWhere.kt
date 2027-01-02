@@ -67,6 +67,8 @@ object WherePolicy {
     /** What the server's `where` means for a phone that has it on: false tells it to stop. */
     fun stillOn(answer: JsonObject?): Boolean = answer?.obj("where")?.bool("on") != false
 
+    const val SILENCE = "window.__homeframeWhere=null;"
+
     /** The script that tells the board's page (frontend core/native.js `appWhere`), or null. */
     fun script(on: Boolean, said: String): String? = if (!on || (said != HOME && said != AWAY)) null else
         "window.__homeframeWhere='$said';window.dispatchEvent(new Event('homeframe:where'));"

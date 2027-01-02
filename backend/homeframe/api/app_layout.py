@@ -151,7 +151,11 @@ def _out(ctx: AppContext, owner: Owner) -> dict[str, Any]:
     from homeframe.panels import phone_where
 
     layout, stored = _layout_of(ctx, owner)
-    told = [] if owner.kid else phone_where.household(ctx)
+    # Not somebody Home Assistant says it for by now: the board has them.
+    told = [] if owner.kid else [
+        one for one in phone_where.household(ctx)
+        if phone_where.word(ctx.states.get(one.entity_id) if one.entity_id else None) is None
+    ]
     return {
         "layout": layout,
         # Which of `first` it opens on (#400); None: not known, the board says.

@@ -247,7 +247,8 @@ struct BoardWebView: UIViewRepresentable {
 
         func tellWhere(_ view: WKWebView, again: Bool = false) {
             if again { toldWhere = nil }
-            guard let script = parent.whereScript, script != toldWhere, !view.isLoading,
+            let wanted = parent.whereScript ?? (toldWhere == nil ? nil : WherePolicy.silence)
+            guard let script = wanted, script != toldWhere, !view.isLoading,
                   AppBridge.maySettings(use: parent.use, page: view.url?.absoluteString, servers: parent.servers)
             else { return }
             toldWhere = script

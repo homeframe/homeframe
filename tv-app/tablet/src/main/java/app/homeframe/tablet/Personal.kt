@@ -504,9 +504,15 @@ class PersonalActivity : Activity() {
     /** The board's page opens on the tab for home or away (#400): only the server's own page is told. */
     private fun tellWhere() {
         val w = web ?: return
-        val script = WherePolicy.script(Prefs.whereOn, Prefs.whereSaid) ?: return
-        if (AppBridge.maySettings(Prefs.use, w.url, Personal.servers())) w.evaluateJavascript(script, null)
+        // Turned off since: the page forgets the word it was told.
+        val script = WherePolicy.script(Prefs.whereOn, Prefs.whereSaid) ?: if (whereTold) WherePolicy.SILENCE else return
+        if (AppBridge.maySettings(Prefs.use, w.url, Personal.servers())) {
+            whereTold = true
+            w.evaluateJavascript(script, null)
+        }
     }
+
+    private var whereTold = false
 
     /** A network change (Wi-Fi at home, mobile data out) is a moment to look again. */
     private fun watchNetwork() {

@@ -82,6 +82,9 @@ enum WherePolicy {
         return !name.contains(".") || [".local", ".lan", ".home", ".internal", ".home.arpa"].contains { name.hasSuffix($0) }
     }
 
+    /// Turned off, or not known any more: the page forgets the word it was told.
+    static let silence = "window.__homeframeWhere=null;"
+
     /// What tells the board's page (frontend core/native.js `appWhere`); nil: nothing to say.
     static func script(_ state: State?) -> String? {
         state.map { "window.__homeframeWhere='\($0.rawValue)';window.dispatchEvent(new Event('homeframe:where'));" }
