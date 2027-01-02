@@ -386,6 +386,8 @@ async def test_a_restart_nobody_saw_still_gets_its_page(tmp_path) -> None:
     page_gone()
     await bridge.poll_once()
     assert sent() == 2
+    await bridge.poll_once()
+    assert sent() == 2  # Time to open it.
     # It was still starting and missed it: again, then ever more rarely.
     await bridge.poll_once()
     assert sent() == 3

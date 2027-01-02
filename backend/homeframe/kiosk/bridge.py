@@ -49,7 +49,7 @@ log = get_logger(__name__)
 #: An app that is online while none of our pages is open on it is sent its page
 #: at these looks, then every `PAGE_MISSING_EVERY`: it may still have been
 #: starting the first time, and it may be asleep.
-PAGE_MISSING_AT = (2, 4, 8, 16)
+PAGE_MISSING_AT = (3, 5, 9, 17)
 PAGE_MISSING_EVERY = 20
 
 #: A screen that keeps not answering is asked less often: 1, 2, 4 … ticks, capped.
