@@ -19,7 +19,8 @@ Send a photo from your phone to every screen, one room's screens or one screen, 
 
 ## With the app
 
-In any app's **Share**, choose **Share to Homeframe**, then **Show on a screen now**. See [The app on your phone](phone-app.md).
+- **iPhone**: open your board's menu and choose **Send a photo**, or tap **+** and then **Send a photo**. Choose a photo or take one, pick where it goes, and tap **Send**. From Photos or another app, tap **Share**, then **Homeframe**. Only the picture is sent, not where or when it was taken.
+- **Android**: the same: **Send a photo** in your board's menu or under the **+**. From Photos or another app, tap **Share**, choose **Share to Homeframe**, then **Show on a screen now**. Only the picture is sent, not where or when it was taken.
 
 ## Common problems
 

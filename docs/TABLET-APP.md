@@ -139,9 +139,10 @@ One app, two uses. The first screen asks **How will you use this device?**
 - **As my personal app**: the person's own board, opened on demand. No kiosk
   lock, no keep-awake, no foreground service, no wake word, no camera, no
   microphone, no alarms. None of them is started, and the microphone is never
-  asked for. The camera is asked for only if **Scan a code** is tapped on the
-  setup screen (the admin's QR code, docs/ADD-A-SCREEN.md), used only while
-  scanning, and never once the app is set up.
+  asked for. The camera is asked for only when it is tapped for: **Scan a code**
+  on the setup screen (the admin's QR code, docs/ADD-A-SCREEN.md), used only
+  while scanning, and **Take a photo** (below), where the phone's own camera app
+  takes it.
 
 The answer offered first follows the device: a phone (smallest width under
 600 dp) is someone's own, a tablet a room's. A tablet set up before the choice
@@ -288,7 +289,20 @@ browser opens can send them.
   `seconds` (60, or 600 for **Until dismissed**: the card also goes on a tap
   there) is `pictures/send.py`, as a signed-in phone's photo send, the sender
   being the app's person; someone's own app is never offered as a screen.
-  Show needs a connection; offline the sheet offers the inbox instead.
+  Show needs a connection; offline the sheet offers the inbox instead. Since
+  #400 a shared photo goes everywhere, to a room or to one screen, as below.
+- **Send a photo** (#400, `SendPhotoActivity`, `SendPhoto.kt`), as the iPhone
+  app's: from the board's menu (the bridge's `sendPhoto`), Quick add, or its own
+  icon (Settings → Home screen shortcuts). **Choose a photo** opens Android's
+  photo picker (Android 13 and later, and 11 and 12 with Google's system
+  updates), which hands over the one photo and needs no permission; on an older
+  Android, the system's file chooser. **Take a photo** opens the phone's camera
+  app, which writes into the app's cache (a `FileProvider`); it is not offered
+  without a camera. Then **Everywhere**, a room (`photo_rooms`) or a screen, a
+  caption, and for a minute or until dismissed. What is sent is drawn again
+  (`PhotoPrep`): upright, at most 2048 px, a JPEG with nothing in it but the
+  picture. Shown now or not at all: with no connection it says so and keeps the
+  photo in the sheet.
 - **Widgets.** **Your chores** (`ChoresWidget`, a collection widget): today's
   chores, done ones last, each row a tick (a fill-in on one mutable template
   broadcast, our own). Under them (#136) **Up for grabs** (`grabs`: a chore
@@ -321,6 +335,43 @@ browser opens can send them.
   three rows, one at a large text size. One not seen yet is bold, and a tap
   on it opens the board and marks it seen everywhere, as its notification
   does; any other tap opens the app.
+- **Your favorites outside the app** (#400, `Favorites.kt`, pure parts
+  `FavoritesLogic.kt`): the favorites pinned in app mode, used without opening
+  the app.
+  - The **Favorites** widget (`FavoritesWidget`): a button for each, lit while
+    it is on, as many as its size holds (sixteen at most).
+  - Three quick-settings tiles (`FavoriteTile1` to `3`; Android has a tile only
+    for each service an app declares), each one favorite chosen in Settings.
+    Android 13 and later offers to add the tile then. They work on a locked
+    phone, as the scene tile does.
+  - Launcher shortcuts (`FavoriteActivity`, not exported): the first two on the
+    icon's long press, and any of them as an icon of its own (**Add a
+    favorite to your home screen** in the app's settings), grayed out when it may not be used outside
+    anymore.
+
+  **The server decides which** (`panels/favorites.py`), when it lists them (the
+  poll's `widgets=favorites`) and again at every press (`POST
+  /api/agent/personal/favorite`): never a lock, a door, a gate, the garage, the
+  alarm, a car's remote start, a scene or script that touches one, or anything
+  the board asks a PIN for. The app shows what it is given and adds nothing. A
+  press asks for on or off, not "the other way", so a second tap on a slow
+  widget cannot undo the first. With no connection it says so; nothing is
+  queued. The widget shows how things were at the last check or press, so one
+  changed on the wall may take up to 15 minutes to show there; a tile asks each
+  time the shade opens. Unpairing, or becoming a room's screen, empties all of it.
+- **Fingerprint or face for your own PIN** (#400, `PinVault.kt`): where the
+  board asks for a PIN, the app can send the person's own once their finger or
+  face is seen. The server still checks it. Kept only after it took the PIN, said
+  it is theirs and they said yes; the rules are in docs/APP-MODE.md. Only with a
+  strong (Class 3) reader: many phones' face unlock is not one, and there the
+  prompt asks for the finger. On Android 9 and 10 the app finds out by asking the
+  keystore for such a key. Settings turns it off, or has it asked again.
+  Tried on emulators only, not yet on a phone: on Android 14 the whole of it
+  (offered, a wrong finger, the right one, a PIN changed on the server, another
+  finger added); on Android 9 only that the phone is found able, as its original
+  WebView shows the basic page, which never asks. Nothing with a face. Send a
+  photo and the favorites were tried the same way: on Android 9 the photo
+  chooser and a tile, on Android 14 all of it.
 - **The Quick add tile** (`QuickAddTile`, #241): a second quick-settings tile
   beside the scene one. One tap opens Quick add over whatever is in front (an
   event, a task, a list item, a meal, or a message), as the board's **+**

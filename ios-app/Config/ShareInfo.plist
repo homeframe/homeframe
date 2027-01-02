@@ -36,9 +36,11 @@
 	<dict>
 		<key>NSExtensionAttributes</key>
 		<dict>
-			<!-- A link (Safari, the YouTube apps) or words with one in them. -->
+			<!-- A link (Safari, the YouTube apps), words with one in them, or a photo. -->
 			<key>NSExtensionActivationRule</key>
 			<dict>
+				<key>NSExtensionActivationSupportsImageWithMaxCount</key>
+				<integer>1</integer>
 				<key>NSExtensionActivationSupportsWebURLWithMaxCount</key>
 				<integer>1</integer>
 				<key>NSExtensionActivationSupportsText</key>

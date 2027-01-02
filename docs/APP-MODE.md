@@ -98,10 +98,11 @@ back to the browser's own share).
 | `hello` | yes | yes | version, mode and capabilities |
 | `haptic` | yes | yes | a tap under the finger on a switch or a scene |
 | `share` | yes | yes | the system share sheet |
-| `photo` | yes | later | the photo picker, for Send a photo |
-| `biometric` | later | later | Face ID or a fingerprint to unlock a PIN kept on the phone |
+| `photo` | yes | yes | the photo picker, handed to the page |
+| `biometric` | yes | yes, where the device has a strong fingerprint or face reader | the person's own PIN, kept behind Face ID, Touch ID or Android's fingerprint or face: `{action: "status" \| "unlock" \| "offer" \| "forget"}` |
 | `quickButton` | yes | yes | hide or show the app's floating + (quick add): `{state: "hidden" \| "shown"}` |
 | `quickAdd` | yes | yes | open the app's quick add sheet |
+| `sendPhoto` | yes | yes | open the app's Send a photo sheet (the camera, the photo picker, the screens) |
 
 ### The quick add corner
 
@@ -128,27 +129,45 @@ leaves is still as large as the + both apps draw.
 Only the server's own page, in the main frame, in a Personal app, is listened
 to; anything else is ignored, as the older `openSettings` message was.
 
-**Face ID never replaces the PIN check.** When it lands, the phone keeps the
-house PIN in the Keychain (or Android Keystore) behind the person's face or
-finger, and hands it to the page to send; the server checks it exactly as if
-it were typed, with the same lockout.
+**A face or finger never replaces the PIN check.** The app keeps the person's own
+PIN locked behind it and hands it to the page to send; the
+server checks it exactly as if it were typed, with the same lockout. Nothing in
+the app or the page says "it was them" to anybody.
+
+- **Kept only when** they typed it, the server took it, and the server said it
+  is this app's person's own: the result then carries `own_pin`, a mark of
+  their PIN as it is now (`panels/personal.py`). Another adult's PIN typed on
+  this phone gets no mark. Then the app itself asks, once.
+- **Where, on the iPhone:** `kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly` with
+  `.biometryCurrentSet` (`Personal/PinVault.swift`): in no backup, on no other
+  device, and gone when a face or finger is added or removed.
+- **Where, on Android:** sealed (AES-GCM) by a key made in Android's keystore
+  (`PinVault.kt`) that needs a strong (Class 3) fingerprint or face for every
+  single use, through the prompt's `CryptoObject`, and that Android throws away
+  when a fingerprint or face is added. Never a weaker face unlock, never the
+  device's own PIN or pattern. The sealed PIN is in the app's no-backup folder.
+  A device without a strong reader does not name `biometric` in its `hello`, so
+  the page never offers it.
+- **Let go of when** the mark in `GET /api/agent/personal` changes or goes (the
+  PIN was changed or removed, or they are no adult of the house any more), the
+  server says the PIN is wrong, the app is unpaired or becomes a room's
+  screen, or they turn it off in the app's settings. Until the app has heard of
+  a change, the old PIN is refused like any wrong one.
 
 ## Next: what only the apps can do
 
 Planned, in order:
 
-1. **Face ID or a fingerprint for PIN actions**: `biometric` above, offered on
-   the PIN prompt once a PIN has been accepted once.
-2. **Actionable notifications**: "Garage left open: Close" from the lock
+1. **Actionable notifications**: "Garage left open: Close" from the lock
    screen, through the same checks as the app.
-3. **Live Activities**: a timer, the washer, or now playing on the lock screen
+2. **Live Activities**: a timer, the washer, or now playing on the lock screen
    and in the Dynamic Island.
-4. **Lock screen and Control Center controls, and widgets**: a favorite as a
+3. **Lock screen and Control Center controls, and widgets**: a favorite as a
    control; "Add as widget" from a row.
-5. **App Intents, Siri and Shortcuts**: "Movie night" or "Lock up" by voice
+4. **App Intents, Siri and Shortcuts**: "Movie night" or "Lock up" by voice
    or in a Shortcut.
-6. **Home and away by the phone's own location**: a geofence that tells the
+5. **Home and away by the phone's own location**: a geofence that tells the
    server, instead of waiting on Home Assistant's companion app.
-7. **Background refresh**: the app opens on fresh states.
+6. **Background refresh**: the app opens on fresh states.
 
 Each needs a build and signing on a Mac (iPhone) or a release build (Android).

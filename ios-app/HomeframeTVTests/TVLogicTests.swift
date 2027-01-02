@@ -324,6 +324,14 @@ final class CameraLogicTests: XCTestCase {
         XCTAssertLessThan(CameraLogic.liveStallSeconds, CameraLogic.liveStartSeconds)
     }
 
+    func testEveryAskForAStillIsAnAddressOfItsOwn() {
+        let now = Date(timeIntervalSince1970: 1)
+        let still = URL(string: "http://192.0.2.30:5000/api/front_door/latest.webp?h=480")!
+        XCTAssertEqual(CameraLogic.fresh(still, now: now).absoluteString, still.absoluteString + "&_=1000")
+        let cover = URL(string: "http://192.0.2.7:8520/api/media/cover?id=2")!
+        XCTAssertEqual(CameraLogic.fresh(cover, now: now), cover)
+    }
+
     func testTheKeyGoesOnlyToTheServer() {
         let hub = "http://192.0.2.7:8520"
         XCTAssertTrue(CameraLogic.needsKey(URL(string: "http://192.0.2.7:8520/api/tv/frigate/a/latest.webp")!, hub: hub))

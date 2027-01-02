@@ -115,6 +115,16 @@ enum CameraLogic {
         return URL(string: "\(root)/\(name)/latest.webp?h=\(height)")
     }
 
+    /// A camera's latest frame asked for at `now`: never the same address twice,
+    /// so a reverse proxy that caches pictures (Nginx Proxy Manager's "Cache
+    /// Assets") cannot answer with an old one. Any other picture as it is.
+    static func fresh(_ url: URL, now: Date) -> URL {
+        guard url.lastPathComponent == "latest.webp",
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        parts.queryItems = (parts.queryItems ?? []) + [URLQueryItem(name: "_", value: String(Int(now.timeIntervalSince1970 * 1000)))]
+        return parts.url ?? url
+    }
+
     /// Whether a request to `url` carries the TV's key: only the server's own
     /// addresses, never Frigate's.
     static func needsKey(_ url: URL, hub: String) -> Bool {

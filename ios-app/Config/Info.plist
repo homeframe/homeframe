@@ -59,7 +59,9 @@
 		<string>_sendspin-server._tcp</string>
 	</array>
 	<key>NSCameraUsageDescription</key>
-	<string>Homeframe uses the camera while you scan the setup code shown in the Homeframe admin, and on a screen for a room during a live intercom call, if your household turned on the camera in calls.</string>
+	<string>Homeframe uses the camera while you scan the setup code shown in the Homeframe admin, when you take a photo to send to your screens, and on a screen for a room during a live intercom call, if your household turned on the camera in calls.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>If you turn it on, Homeframe uses Face ID in place of typing your own PIN when your house asks for it.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Homeframe finds your Homeframe server on your home network and shows its screens. A screen for a room that is a voice assistant is also found by Home Assistant there, and one that is a speaker finds Music Assistant there.</string>
 	<key>NSMicrophoneUsageDescription</key>

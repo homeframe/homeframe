@@ -20,6 +20,21 @@ enum SharedHTTP {
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         return (data, http)
     }
+
+    /// A photo's: up to two minutes, for a phone with one bar.
+    private static let slow: URLSession = {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 60
+        config.timeoutIntervalForResource = 120
+        config.waitsForConnectivity = false
+        return URLSession(configuration: config)
+    }()
+
+    static let upload: HTTPSend = { request in
+        let (data, response) = try await slow.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        return (data, http)
+    }
 }
 
 /// The calls of someone's own app, beyond its board (backend api/agent.py,
@@ -120,6 +135,16 @@ struct PersonalClient {
         return result.ok ? result.object : nil
     }
 
+    /// `POST /api/agent/personal/share` with `to=show`: a photo on a screen, a
+    /// room's screens or every one, now. The server checks whose app this is,
+    /// whether a guest's time has ended and how many photos came lately.
+    func showPhoto(_ form: PhotoForm, boundary: String = "homeframe-" + UUID().uuidString) async -> Result {
+        await post("/api/agent/personal/share", [:]) { request in
+            request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+            request.httpBody = form.body(boundary: boundary)
+        }
+    }
+
     /// `GET /api/agent/personal/inbox`: the household inbox's proposals for this person.
     func inbox() async -> Result { await get("/api/agent/personal/inbox") }
 
@@ -156,6 +181,11 @@ struct PersonalClient {
             return TileChoice.parseAll(object["choices"])
         }
         return nil
+    }
+
+    /// One of their favorites pressed outside the app (#400); the server judges it again.
+    func pressFavorite(_ id: String, _ action: FavoriteAction) async -> Result {
+        await post("/api/agent/personal/favorite", ["entity_id": id, "action": action.rawValue])
     }
 
     /// `POST /api/messages/{id}/seen`: a message opened from its notification

@@ -41,6 +41,8 @@ struct NotifyAsk: View {
 struct PersonalSettingsSections: View {
     @ObservedObject var runtime = PersonalRuntime.shared
     @State private var messages = true
+    @State private var pinKept = false
+    @State private var pinDeclined = false
 
     var body: some View {
         Section {
@@ -100,6 +102,47 @@ struct PersonalSettingsSections: View {
             Text(PersonalL10n.settingsControlTitle)
         } footer: {
             Text(PersonalL10n.settingsControlDetail)
+        }
+        if runtime.pinVault.able {
+            Section {
+                if pinKept {
+                    Button(runtime.pinVault.stopLabel, role: .destructive) {
+                        runtime.pinVault.forget()
+                        // Turned off here: not offered again by itself either.
+                        runtime.pinVault.declined = true
+                        pinKept = false
+                        pinDeclined = true
+                    }
+                } else if pinDeclined {
+                    Button(runtime.pinVault.offerAgainLabel) {
+                        runtime.pinVault.declined = false
+                        pinDeclined = false
+                    }
+                } else {
+                    Text(PersonalL10n.pinSettingsHow).foregroundColor(.secondary)
+                }
+            } header: {
+                Text(runtime.pinVault.settingsTitle)
+            } footer: {
+                Text(PersonalL10n.pinSettingsDetail)
+            }
+            .onAppear {
+                pinKept = runtime.pinVault.kept
+                pinDeclined = runtime.pinVault.declined
+            }
+        }
+        // What the server lets this person use outside the app (#400), so a
+        // favorite that is missing there is seen to be missing here.
+        Section {
+            let favorites = SharedFiles.group.snapshot.favorites ?? []
+            if favorites.isEmpty {
+                Text(PersonalL10n.favoritesNone).foregroundColor(.secondary)
+            }
+            ForEach(favorites) { Label($0.name, systemImage: $0.symbol) }
+        } header: {
+            Text(PersonalL10n.favoritesTitle)
+        } footer: {
+            Text(PersonalL10n.favoritesDetail)
         }
     }
 }

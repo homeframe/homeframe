@@ -248,6 +248,11 @@ class AgentClient(
     suspend fun runTile(entityId: String): Pair<Int?, JsonObject?> = raw(request("/api/agent/tile")
         .post(buildJsonObject { put("entity_id", entityId) }.toString().toRequestBody(JSON)).build())
 
+    /** One of their favorites pressed outside the app (#400); the server judges it again. */
+    suspend fun pressFavorite(entityId: String, action: FavoriteAction): Pair<Int?, JsonObject?> =
+        raw(request("/api/agent/personal/favorite")
+            .post(buildJsonObject { put("entity_id", entityId); put("action", action.wire) }.toString().toRequestBody(JSON)).build())
+
     /** A call whose refusal is worth saying (its status and `detail`), not only null. */
     private suspend fun raw(req: Request, longCall: Boolean = false): Pair<Int?, JsonObject?> = withContext(Dispatchers.IO) {
         // A file of 25 MB over a phone's upload takes longer than a poll may.

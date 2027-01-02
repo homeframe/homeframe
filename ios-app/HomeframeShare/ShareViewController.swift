@@ -1,8 +1,10 @@
+import Combine
+import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import WebKit
 
-/// Share to Homeframe: a YouTube or YouTube Music link from any app's share sheet,
+/// Share to Homeframe: a photo, shown on the screens (#400, `showPhoto`), or a YouTube or YouTube Music link from any app's share sheet,
 /// played on a wall screen or the house's speakers. Where a screen can take it the
 /// sheet offers its own buttons first (#241): each screen, and Play next / Add to its
 /// queue where one is playing, sent to the server's YouTube routes (api/youtube.py).
@@ -37,14 +39,71 @@ final class ShareViewController: UIViewController, WKNavigationDelegate {
         ])
         navigationItem.title = ShareWords.title
         navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(done))
-        Task { await open(await sharedText()) }
+        Task {
+            let text = await sharedText()
+            // A photo (#400), unless a YouTube link came with it (a video's own thumbnail).
+            if YouTubeShare.link(in: text) == nil, let photo = providers.first(where: PhotoItem.isPhoto) {
+                await showPhoto(photo)
+            } else {
+                await open(text)
+            }
+        }
+    }
+
+    private var providers: [NSItemProvider] {
+        (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
+    }
+
+    /// Send a photo (Shared/SendPhotoView.swift): the shared photo, and where to.
+    @MainActor private func showPhoto(_ provider: NSItemProvider) async {
+        let link = SharedFiles.group.link
+        guard link.personal, !link.bases.isEmpty, SharedCredentials.token() != nil else {
+            note.text = ShareWords.openTheApp; return
+        }
+        let model = SendPhotoModel.forExtension()
+        let form = UIHostingController(rootView: SendPhotoForm(model: model) { EmptyView() })
+        addChild(form)
+        form.view.frame = view.bounds
+        form.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(form.view)
+        form.didMove(toParent: self)
+        navigationItem.title = SharedL10n.photoTitle
+        navigationItem.leftBarButtonItem = UIBarButtonItem(
+            barButtonSystemItem: .cancel, target: self, action: #selector(done))
+        let send = UIBarButtonItem(title: SharedL10n.photoSend, style: .done, target: self, action: #selector(sendPhoto))
+        send.accessibilityIdentifier = "photo-send"
+        let busy = UIActivityIndicatorView(style: .medium)
+        busy.startAnimating()
+        let sending = UIBarButtonItem(customView: busy)
+        photo = model
+        watching = model.objectWillChange.receive(on: RunLoop.main).sink { [weak self, weak model] _ in
+            guard let model else { return }
+            send.isEnabled = model.ready
+            self?.navigationItem.rightBarButtonItem = model.busy ? sending : send
+        }
+        send.isEnabled = false
+        navigationItem.rightBarButtonItem = send
+        model.take(await PhotoItem.jpeg(from: provider))
+    }
+
+    private var photo: SendPhotoModel?
+    private var watching: AnyCancellable?
+
+    @objc private func sendPhoto() {
+        guard let photo else { return }
+        Task { @MainActor in
+            await photo.send()
+            guard photo.sent?.ok == true else { return }
+            // Long enough to read where it is, then back to the photo.
+            try? await Task.sleep(nanoseconds: 1_600_000_000)
+            done()
+        }
     }
 
     @objc private func done() { extensionContext?.completeRequest(returningItems: nil) }
 
     /// The shared words: a URL where one came, else the text.
     private func sharedText() async -> String {
-        let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
         for provider in providers where provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
             if let url = try? await provider.loadItem(forTypeIdentifier: UTType.url.identifier) as? URL { return url.absoluteString }
         }
