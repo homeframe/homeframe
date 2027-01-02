@@ -54,8 +54,18 @@ SAID = re.compile(
 )
 
 
+def once(pairs: list[tuple[str, object]]) -> dict:
+    """An object whose every key is there once: a merge can leave one in twice, and
+    a JSON reader then drops the first without a word."""
+    names = [name for name, _ in pairs]
+    twice = sorted({name for name in names if names.count(name) > 1})
+    assert not twice, f"in the file twice: {twice}"
+    return dict(pairs)
+
+
 def entries(catalog: str) -> dict:
-    return json.loads((APP / catalog).read_text(encoding="utf-8"))["strings"]
+    text = (APP / catalog).read_text(encoding="utf-8")
+    return json.loads(text, object_pairs_hook=once)["strings"]
 
 
 def units(localization: dict) -> dict[str, dict]:
@@ -128,6 +138,11 @@ def test_a_translation_nobody_read_says_so(catalog: str) -> None:
         if unit["state"] != ("needs_review" if language in UNREVIEWED else "translated")
     ]
     assert wrong == []
+
+
+def test_a_word_in_the_file_twice_is_found() -> None:
+    with pytest.raises(AssertionError, match="twice: ..a"):
+        json.loads('{"strings": {"a": 1, "a": 2}}', object_pairs_hook=once)
 
 
 def test_a_gap_is_found() -> None:
