@@ -86,7 +86,7 @@ struct FavoriteButton: View {
             Text(item.name)
                 .font(.caption2.weight(.medium))
                 .lineLimit(2)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)
                 .multilineTextAlignment(.center)
         }
         .foregroundColor(item.on ? WidgetTheme.paper : WidgetTheme.ink)

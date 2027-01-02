@@ -217,7 +217,7 @@ struct ChoresView: View {
                 .foregroundColor(meal.fed ? WidgetTheme.accent : WidgetTheme.dim)
             Text(pet.name).font(.subheadline).foregroundColor(WidgetTheme.ink).lineLimit(1)
             Spacer(minLength: 4)
-            Text(words).font(.caption).foregroundColor(WidgetTheme.dim).lineLimit(1)
+            Text(words).font(.caption).foregroundColor(WidgetTheme.dim).lineLimit(1).minimumScaleFactor(0.75)
         }
         .frame(minHeight: 22)
         .accessibilityElement(children: .ignore)

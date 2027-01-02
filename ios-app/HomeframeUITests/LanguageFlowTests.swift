@@ -98,4 +98,24 @@ final class LanguageFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["photo-choose"].waitForExistence(timeout: 10))
         all("photo", atMost: 3)
     }
+
+    /// A timer already counting at home when the app opens (`TimerFlowTests` starts one
+    /// itself): the Dynamic Island, opened, and the Lock Screen.
+    func testTheTimerOutsideTheApp() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        launch()
+        XCTAssertTrue(app.buttons["quick-add"].waitForExistence(timeout: 20))
+        sleep(8)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        shot("timer-1-island")
+        springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.03)).press(forDuration: 1.5)
+        shot("timer-2-island-open")
+        XCUIDevice.shared.press(.home)
+        XCUIDevice.shared.perform(NSSelectorFromString("pressLockButton"))
+        sleep(2)
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        shot("timer-3-lock")
+    }
 }

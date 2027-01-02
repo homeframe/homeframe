@@ -314,7 +314,7 @@
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Homeframe: Schnell hinzufügen"
+            "value": "Homeframe: Hinzufügen"
           }
         },
         "en": {
@@ -326,7 +326,7 @@
         "sv": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Homeframe-snabbtillägg"
+            "value": "Homeframe: Snabbtillägg"
           }
         }
       }
@@ -2444,7 +2444,7 @@
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Wer zuhause ist, was offen ist und dein nächster Termin."
+            "value": "Wer zu Hause ist, was offen ist und dein nächster Termin."
           }
         },
         "en": {
@@ -2594,7 +2594,7 @@
         "de": {
           "stringUnit": {
             "state": "needs_review",
-            "value": "Niemand ist zuhause"
+            "value": "Niemand ist zu Hause"
           }
         },
         "en": {

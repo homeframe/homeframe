@@ -34,6 +34,8 @@ final class PersonalFlowTests: XCTestCase {
         return springboard.buttons.matching(NSCompoundPredicate(orPredicateWithSubpredicates: any)).firstMatch
     }
 
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+
     private var said: String { ProcessInfo.processInfo.environment["HF_TEXT"] ?? "Dinner is ready" }
 
     /// The message's notification on the system's side. iOS 17 and later give
@@ -138,13 +140,14 @@ final class PersonalFlowTests: XCTestCase {
     func testShareAPhotoFromPhotos() {
         let photos = XCUIApplication(bundleIdentifier: "com.apple.mobileslideshow")
         photos.launch()
-        for name in ["Continue", "Not Now", "Get Started"] where photos.buttons[name].waitForExistence(timeout: 3) {
+        for name in ["Continue", "Not Now", "Get Started", "Fortfahren", "Nicht jetzt", "Fortsätt", "Inte nu"] where photos.buttons[name].waitForExistence(timeout: 3) {
             photos.buttons[name].tap()
         }
-        let share = photos.buttons["Share"].firstMatch
+        let share = photos.buttons.matching(NSPredicate(format: "label IN %@", ["Share", "Teilen", "Dela"])).firstMatch
         // Photos reopens on the photo it was left at.
         if !share.waitForExistence(timeout: 3) {
-            let first = photos.images.matching(NSPredicate(format: "label CONTAINS %@", "Photo")).firstMatch
+            let first = photos.images.matching(
+                NSPredicate(format: "label CONTAINS 'Photo' OR label CONTAINS 'Foto'")).firstMatch
             XCTAssertTrue(first.waitForExistence(timeout: 20), "the library")
             first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
@@ -176,7 +179,10 @@ final class PersonalFlowTests: XCTestCase {
         host.buttons["photo-send"].tap()
         let words = host.staticTexts["photo-said"]
         XCTAssertTrue(words.waitForExistence(timeout: 20), "what came of it")
-        XCTAssertTrue(words.label.hasPrefix("On ") || words.label.hasPrefix("No screen"), words.label)
+        // What it says is read in English only; in another language the picture shows it.
+        if env["HF_LANG"] == nil {
+            XCTAssertTrue(words.label.hasPrefix("On ") || words.label.hasPrefix("No screen"), words.label)
+        }
         shot(name + "-4-sent")
     }
 

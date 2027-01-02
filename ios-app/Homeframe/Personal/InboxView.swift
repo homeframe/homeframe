@@ -319,6 +319,9 @@ extension View {
                         .lineLimit(2)
                         .minimumScaleFactor(0.75)
                         .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // The bar stays one height, as iOS's own title does with larger text.
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .accessibilityAddTraits(.isHeader)
                 }
             }
