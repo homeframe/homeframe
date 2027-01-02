@@ -78,5 +78,7 @@
   "admin.nav.household.tab.trash.label": "Sopdag",
   "admin.nav.automations.tab.moments.label": "Färdiga",
   "admin.nav.settings.tab.language.label": "Språk och enheter",
-  "admin.nav.household.tab.energy.label": "Energi"
+  "admin.nav.household.tab.energy.label": "Energi",
+  "admin.nav.setup.title": "Ställ in Homeframe",
+  "admin.nav.setup.leave": "Lämna installationen"
 }
