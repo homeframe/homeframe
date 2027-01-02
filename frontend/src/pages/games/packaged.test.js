@@ -7,6 +7,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 
+import './io.js'; // brings the games' words
 import { DRAW, gameAbout, gameName, packagedPhone, packagedScreen } from './packaged.js';
 
 /** core/sandbox-frame.js without a browser's frame: `say(raw)` is what the frame would say. */
