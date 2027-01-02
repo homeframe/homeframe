@@ -10,6 +10,70 @@ follow semantic versioning (docs/VERSIONING.md).
 Changes on the main branch since the last release. Each pull request a user
 would notice adds a line here; the release moves them under a new version.
 
+## [0.7.0]
+
+Mostly fixes, and worth installing soon: games could not start in 0.5.0 and
+0.6.0, and the admin opened inside Home Assistant could stop saving after about
+12 hours. New: timers on your phone's lock screen, the doorbell camera's
+picture on your phone, games in the community gallery, and TV time for kids
+that is harder to get around.
+
+### Fixed
+
+- **Games start again.** Opening a game on a wall, a TV or a phone failed in a
+  real browser before it could reach the server; it connects now.
+- **Games people made can be read on a dark screen.** Their words were drawn in
+  a light color on a white sheet.
+- **The admin inside Home Assistant keeps saving (#414):** after about 12
+  hours every change could be refused with "CSRF token missing or invalid".
+  The same could happen behind a sign-in proxy.
+- **WallPanel gets its board back after a quick restart (#415):** Homeframe now
+  notices that its page is gone, where before it had to catch the tablet offline.
+- **A new screen link made on `localhost` (#415)** uses the server's address on
+  your network, where it can be told.
+- **App mode in other languages (#400):** the phone app keeps its margins and
+  rounded rows when its words arrive in a language other than English.
+- **TV time counts every minute (#364):** time watched while the server was
+  away for more than an hour, or while the connection was failing, is no
+  longer lost or counted twice. The heads-up comes again after a grown-up
+  adds minutes, and with a big family the Grown-up button stays on screen.
+
+### New
+
+- **Find games people made in the gallery.** With Community gallery and Games
+  people made on, Household → Chores → Games people made opens the gallery's
+  games: a picture, who made each, how many can play and whether its words are
+  in your language. Each one was read, played and signed by a maintainer, and
+  Homeframe checks that before it shows or adds it. See what a game can and
+  can't do, then add it; a newer version is offered with what changed. The
+  list is empty until the first game has been signed.
+- A game added from a file is marked **From a file**, and one the gallery took
+  back is marked **Withdrawn** and can't be played any more.
+- Made a game? Send it to the gallery: the guide says how, and what a reviewer
+  looks for.
+- **TV time for kids is harder to get around (#364):** an app that keeps
+  playing in the background is now stopped when time is up, not only covered
+  by the home screen. Changing the TV's date or time gives no extra minutes,
+  and the TV's Settings are locked for a kid with limits. "Who's watching?" is
+  asked after a restart and after waking without a connection, so a
+  grown-up's turn isn't left for the next person. YouTube from search and
+  trailers follows the same rules as from its tile.
+- **The admin says what a TV can't do (#364):** under "TVs that ask who's
+  watching", a TV that can't show the heads-up over other apps, or doesn't say
+  which app is open, is named, with where to turn that on.
+- **The doorbell's picture on your phone (#400):** when somebody rings and you
+  are out, the message through the Home Assistant app now shows the door
+  camera's picture a moment after the words, and the first two quick replies
+  as buttons when the door has a speaker. Only people who may see cameras get
+  the picture, and it can be turned off under **Automations → Ready-made**.
+  ntfy can carry both too, once you allow it for a person's server. Not yet
+  tried on a real phone.
+- **Timers on your phone (#400):** start a timer in the phone app and it counts
+  down on an iPhone's lock screen and in the Dynamic Island, or in an Android
+  phone's notifications, with buttons for one more minute, pause and stop. One
+  notification says when the time is up, also with the app closed. Every
+  screen's Timers now has **+1 min** too.
+
 ## [0.6.0]
 
 The phone apps are real apps now: your own tabs, favorites on the Home Screen,
