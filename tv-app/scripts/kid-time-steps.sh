@@ -233,14 +233,14 @@ step_live() {
 # --- warn: the heads-up -------------------------------------------------------------------
 overlay_up() { a dumpsys window windows | awk -v n="u0 $PKG}" '/Window #/ { i = index($0, n) > 0; t = 0 } i && /ty=APPLICATION_OVERLAY/ { t = 1 } i && t && /isOnScreen=true/ { f = 1 } END { exit !f }'; }
 toast_up() { a dumpsys window windows | grep -q "ty=TOAST"; }
-step_warn() {
+step_warn() {   # (7 minutes: the heads-up is at 5, and comes again only after a minute more than that)
   local i r
-  stop_show; house give robin 6; sleep 1; pick Robin; show
-  i=$((SECONDS + 150)); r=1; while [ "$SECONDS" -lt "$i" ]; do overlay_up && { r=0; break; }; sleep 1; done; sleep 1; shot warn-card
+  stop_show; house give robin 7; sleep 1; pick Robin; show
+  i=$((SECONDS + 200)); r=1; while [ "$SECONDS" -lt "$i" ]; do overlay_up && { r=0; break; }; sleep 1; done; sleep 1; shot warn-card
   check "warn: the card over another app" "$r"
   front | grep -q "$SHOW"; check "warn: and the show goes on under it" $?
-  stop_show; house give robin 6; a appops set "$PKG" SYSTEM_ALERT_WINDOW deny; sleep 1; pick Robin; a logcat -c; show
-  i=$((SECONDS + 150)); r=1; while [ "$SECONDS" -lt "$i" ]; do toast_up && { r=0; break; }; sleep 0.5; done; shot warn-toast
+  stop_show; house give robin 7; a appops set "$PKG" SYSTEM_ALERT_WINDOW deny; sleep 1; pick Robin; a logcat -c; show
+  i=$((SECONDS + 200)); r=1; while [ "$SECONDS" -lt "$i" ]; do toast_up && { r=0; break; }; sleep 0.5; done; shot warn-toast
   check "warn: without the permission, a short message" "$r"
   house state | grep -q '"overlay": false'; check "warn: and the server knows (the admin says so)" $?
   house give robin 1; sleep 2; wait_for "TV time is up for today, Robin" 150; check "warn: without the permission, the end still goes home" $?
@@ -250,6 +250,7 @@ step_warn() {
   house state | grep -q '"usage_access": false'; check "warn: no usage access: the server knows" $?
   house give robin 1; sleep 1; pick Robin; stop_show; show
   wait_for "TV time is up for today, Robin" 160; check "warn: no usage access: time still counts and ends" $?
+  note "$(house state | grep -oE '"(home_visible|foreground)": [^,]*' | tr '\n' ' ') used $(used robin)"
   provision; stop_show
 }
 
