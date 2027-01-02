@@ -60,7 +60,7 @@ struct TVServer: Sendable {
     /// (a Frigate the TV reads directly is asked without it).
     func image(_ url: URL) async -> Data? {
         let key = CameraLogic.needsKey(url, hub: hub) ? token : nil
-        guard let (data, response) = try? await transport.send(Self.request(url, token: key)),
+        guard let (data, response) = try? await transport.send(Self.request(CameraLogic.fresh(url, now: Date()), token: key)),
               (200..<300).contains(response.statusCode), !data.isEmpty else { return nil }
         return data
     }
