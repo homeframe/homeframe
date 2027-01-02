@@ -15,6 +15,8 @@ final class PersonalSync {
     private let form: String
     /// Ask the widgets (and the control) to draw themselves again.
     var reloadWidgets: () -> Void = {}
+    /// Another favorite, one gone, or one renamed: Siri is told.
+    var favoritesChanged: () -> Void = {}
 
     init(store: PairingStore, prefs: PersonalPrefs, files: SharedFiles, notifier: Notifying,
          send: @escaping HTTPSend, form: String) {
@@ -65,7 +67,10 @@ final class PersonalSync {
         let before = files.link
         guard link != before else { return }
         files.save(link)
-        if !link.personal { files.remove("snapshot") }
+        if !link.personal {
+            files.remove("snapshot")
+            favoritesChanged()
+        }
         reloadWidgets()
     }
 
@@ -82,7 +87,8 @@ final class PersonalSync {
     @discardableResult
     func poll(recheckLan: Bool = false) async -> Polled {
         guard personal, let client = client(recheckLan: recheckLan) else { return .notPersonal }
-        switch await client.personal(form: form) {
+        // The favorites with it (#400): Siri, Shortcuts and the widgets' own settings list them.
+        switch await client.personal(form: form, widgets: ["favorites"]) {
         case .unreachable: return .unreachable
         case .rejected: return .rejected
         case .ok(_, let object):
@@ -235,7 +241,10 @@ final class PersonalSync {
         let before = files.snapshot
         let snapshot = before.merged(object, at: Date())
         files.save(snapshot)
-        if snapshot.nextEvent != before.nextEvent { reloadWidgets() }
+        if snapshot.nextEvent != before.nextEvent || snapshot.favorites != before.favorites { reloadWidgets() }
+        if snapshot.favorites?.map({ [$0.id, $0.name] }) != before.favorites?.map({ [$0.id, $0.name] }) {
+            favoritesChanged()
+        }
         let messages = await notify(InboxMessage.parseAll(object["messages"]))
         return messages + (await notifyInbox(InboxWaiting.parseAll(object["inbox"])))
     }

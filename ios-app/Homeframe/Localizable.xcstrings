@@ -325,6 +325,438 @@
         }
       }
     },
+    "favorite.choose": {
+      "comment": "The Favorite control before one is chosen, or when it is not one of yours anymore.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اختر مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a favorite"
+          }
+        }
+      }
+    },
+    "favorite.chooseHere": {
+      "comment": "The one-favorite widget before one is chosen.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "اضغط مطولاً لاختيار مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touch and hold to choose a favorite"
+          }
+        }
+      }
+    },
+    "favorite.gone": {
+      "comment": "A favorite was pressed that is no longer pinned or allowed.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لم تعد هذه ضمن مفضلاتك."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That’s not one of your favorites anymore."
+          }
+        }
+      }
+    },
+    "favorite.is": {
+      "comment": "What Siri says after a press: the favorite's name, its state.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%1$@: %2$@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$@."
+          }
+        }
+      }
+    },
+    "favorite.on": {
+      "comment": "The Favorite control's value.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "قيد التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "favorite.ran": {
+      "comment": "What Siri says after a scene or script ran.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تم تشغيل %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ran %@."
+          }
+        }
+      }
+    },
+    "favorite.run": {
+      "comment": "A favorite that runs (a scene, a script): what a tap does.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run"
+          }
+        }
+      }
+    },
+    "favorite.state.closed": {
+      "comment": "A favorite's state: a blind.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مغلق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed"
+          }
+        }
+      }
+    },
+    "favorite.state.off": {
+      "comment": "A favorite's state: a light, a switch, a fan.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "متوقف"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "favorite.state.on": {
+      "comment": "A favorite's state: a light, a switch, a fan.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "قيد التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "favorite.state.open": {
+      "comment": "A favorite's state: a blind.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفتوح"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
+    "favorite.state.paused": {
+      "comment": "A favorite's state: a speaker that is not playing.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يتم التشغيل"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not playing"
+          }
+        }
+      }
+    },
+    "favorite.state.playing": {
+      "comment": "A favorite's state: a speaker.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يتم التشغيل الآن"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Playing"
+          }
+        }
+      }
+    },
+    "favorite.state.unavailable": {
+      "comment": "A favorite's state: the device does not answer.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا يستجيب"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not answering"
+          }
+        }
+      }
+    },
+    "favorite.turnOff": {
+      "comment": "The Shortcuts action.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off a favorite"
+          }
+        }
+      }
+    },
+    "favorite.turnOff.description": {
+      "comment": "The Shortcuts action's description.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يوقف ضوءًا أو مفتاحًا أو مروحة، أو يغلق ستارة، أو يوقف مكبر صوت مؤقتًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns off a light, a switch or a fan, closes a blind, or pauses a speaker."
+          }
+        }
+      }
+    },
+    "favorite.turnOff.summary ${favorite}": {
+      "comment": "The Shortcuts action as it reads in a shortcut.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "إيقاف ${favorite}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off ${favorite}"
+          }
+        }
+      }
+    },
+    "favorite.turnOn": {
+      "comment": "The Shortcuts action.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on a favorite"
+          }
+        }
+      }
+    },
+    "favorite.turnOn.description": {
+      "comment": "The Shortcuts action's description.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يشغّل ضوءًا أو مفتاحًا أو مروحة، أو يفتح ستارة، أو يشغّل مكبر صوت، أو ينفذ مشهدًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns on a light, a switch or a fan, opens a blind, plays a speaker, or runs a scene."
+          }
+        }
+      }
+    },
+    "favorite.turnOn.summary ${favorite}": {
+      "comment": "The Shortcuts action as it reads in a shortcut.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "تشغيل ${favorite}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on ${favorite}"
+          }
+        }
+      }
+    },
+    "favorite.type": {
+      "comment": "A favorite pinned in the app: its kind in Shortcuts and in a widget's settings.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorite"
+          }
+        }
+      }
+    },
+    "favorite.use": {
+      "comment": "The Shortcuts action: turn a favorite the other way, or run it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام مفضلة"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a favorite"
+          }
+        }
+      }
+    },
+    "favorite.use.description": {
+      "comment": "The Shortcuts action's description.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "يشغّل المفضلة إن كانت متوقفة ويوقفها إن كانت قيد التشغيل، أو ينفذها إن كانت مشهدًا أو نصًا برمجيًا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns a favorite on if it’s off and off if it’s on, or runs it if it’s a scene or a script."
+          }
+        }
+      }
+    },
+    "favorite.use.summary ${favorite}": {
+      "comment": "The Shortcuts action as it reads in a shortcut.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "استخدام ${favorite}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use ${favorite}"
+          }
+        }
+      }
+    },
     "inbox.added": {
       "comment": "The household inbox: a proposal was approved; %@ is its title.",
       "extractionState": "manual",
@@ -1275,6 +1707,60 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t add “%@”"
+          }
+        }
+      }
+    },
+    "personal.favorites.detail": {
+      "comment": "The app settings: how favorites are used outside the app and what stays in it.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ثبّت المفضلات في علامة تبويب الصفحة الرئيسية، ثم استخدمها من أداة أو مركز التحكم أو شاشة القفل أو Siri أو الاختصارات. تبقى الأقفال والأبواب والكراج والإنذار داخل التطبيق، وكذلك كل ما يطلب رمز PIN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin favorites on your Home tab, then use them from a widget, Control Center, the Lock Screen, Siri or Shortcuts. Locks, doors, the garage and the alarm stay in the app, and so does anything that asks for a PIN."
+          }
+        }
+      }
+    },
+    "personal.favorites.none": {
+      "comment": "The app settings: no favorite can be used outside the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "لا توجد مفضلات لاستخدامها خارج التطبيق بعد"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None to use outside the app yet"
+          }
+        }
+      }
+    },
+    "personal.favorites.title": {
+      "comment": "The app settings: the heading about widgets, controls and Siri.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "المفضلات خارج التطبيق"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Favorites outside the app"
           }
         }
       }
@@ -4245,6 +4731,24 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your chores today"
+          }
+        }
+      }
+    },
+    "widget.favorites.none": {
+      "comment": "The favorites widget with no favorite that can be used outside the app.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "ثبّت المفضلات في Homeframe لتظهر هنا."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin favorites in Homeframe and they show here."
           }
         }
       }

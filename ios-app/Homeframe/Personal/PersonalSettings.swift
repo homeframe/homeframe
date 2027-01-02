@@ -101,6 +101,19 @@ struct PersonalSettingsSections: View {
         } footer: {
             Text(PersonalL10n.settingsControlDetail)
         }
+        // What the server lets this person use outside the app (#400), so a
+        // favorite that is missing there is seen to be missing here.
+        Section {
+            let favorites = SharedFiles.group.snapshot.favorites ?? []
+            if favorites.isEmpty {
+                Text(PersonalL10n.favoritesNone).foregroundColor(.secondary)
+            }
+            ForEach(favorites) { Label($0.name, systemImage: $0.symbol) }
+        } header: {
+            Text(PersonalL10n.favoritesTitle)
+        } footer: {
+            Text(PersonalL10n.favoritesDetail)
+        }
     }
 }
 

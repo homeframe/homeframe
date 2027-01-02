@@ -67,4 +67,19 @@ enum PersonalL10n {
     static var settingsControlAway: String {
         String(localized: "settings.control.away", defaultValue: "Can’t reach your Homeframe server.")
     }
+
+    // MARK: favorites outside the app (#400)
+
+    /// The app settings: the heading about widgets, controls and Siri.
+    static var favoritesTitle: String {
+        String(localized: "personal.favorites.title", defaultValue: "Favorites outside the app")
+    }
+    /// The app settings: how favorites are used outside the app and what stays in it.
+    static var favoritesDetail: String {
+        String(localized: "personal.favorites.detail", defaultValue: "Pin favorites on your Home tab, then use them from a widget, Control Center, the Lock Screen, Siri or Shortcuts. Locks, doors, the garage and the alarm stay in the app, and so does anything that asks for a PIN.")
+    }
+    /// The app settings: no favorite can be used outside the app.
+    static var favoritesNone: String {
+        String(localized: "personal.favorites.none", defaultValue: "None to use outside the app yet")
+    }
 }

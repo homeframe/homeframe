@@ -32,6 +32,8 @@ final class PersonalServer: @unchecked Sendable {
     var decideAnswer: (Int, [String: Any]) = (200, [:])
     /// `POST /api/agent/personal/share`: a photo shown on the screens.
     var shareAnswer: (Int, [String: Any]) = (200, ["ok": true, "shown": 1, "held": []])
+    /// `POST /api/agent/personal/favorite`.
+    var favoriteAnswer: (Int, [String: Any]) = (200, ["ok": true])
     /// Hosts that do not answer at all.
     var deadHosts: Set<String> = []
     var validToken = "key-1"
@@ -72,6 +74,7 @@ final class PersonalServer: @unchecked Sendable {
         case "/api/agent/personal/do": return doAnswer
         case "/api/agent/personal/push": return pushAnswer
         case "/api/agent/personal/share": return shareAnswer
+        case "/api/agent/personal/favorite": return favoriteAnswer
         case "/api/agent/personal/quick": return quickAnswer
         case "/api/agent/personal/inbox": return inboxAnswer
         case "/api/agent/tile":

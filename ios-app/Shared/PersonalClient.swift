@@ -183,6 +183,11 @@ struct PersonalClient {
         return nil
     }
 
+    /// One of their favorites pressed outside the app (#400); the server judges it again.
+    func pressFavorite(_ id: String, _ action: FavoriteAction) async -> Result {
+        await post("/api/agent/personal/favorite", ["entity_id": id, "action": action.rawValue])
+    }
+
     /// `POST /api/messages/{id}/seen`: a message opened from its notification
     /// is seen, gone from every screen. The server's CSRF check is a double
     /// submit (a cookie and a header that match); a client that is not a

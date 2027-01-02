@@ -1860,7 +1860,8 @@ async def agent_personal(
     `widgets` names the home-screen widgets the phone has placed (#127):
     `chores` adds their chores today, the chores up for grabs (`grabs`) and the
     pets with today's feedings (`pets`, #136), `household` who is home and what is open,
-    `messages` their latest messages (`recent_messages`, #241).
+    `messages` their latest messages (`recent_messages`, #241), `favorites`
+    those pinned in the app that may be used outside it (#400, panels/favorites.py).
 
     Asked every 15 minutes at most by Android's job scheduler, and on open.
     Each ask is its check-in (`personal_last_seen`): the admin's "Checks in
@@ -1876,10 +1877,16 @@ async def agent_personal(
     if panel.use == "personal":
         out["messages"] = personal.inbox(ctx, panel)
         out["next_event"] = await personal.next_event(ctx, panel)
-        wanted = {w.strip() for w in widgets.split(",")[:4]}
+        wanted = {w.strip() for w in widgets.split(",")[:5]}
         # The messages widget (#241): their latest, seen or not.
         if "messages" in wanted:
             out["recent_messages"] = personal.recent_messages(ctx, panel)
+        if "favorites" in wanted:
+            from homeframe.panels import favorites
+
+            found = await favorites.listed(ctx, panel)
+            if found is not None:
+                out["favorites"] = found
         if wanted & {"chores", "household"}:
             from homeframe.panels import quick
 
@@ -1961,6 +1968,35 @@ async def agent_tile(
         actor=f"panel:{panel.id}", action="panel.tile", target=body.entity_id, request=request
     )
     return {"ok": True}
+
+
+class FavoriteBody(BaseModel):
+    entity_id: str = Field(min_length=3, max_length=255, pattern=r"^[a-z_]+\.[a-z0-9_]+$")
+    action: Literal["on", "off", "toggle", "run"] = "toggle"
+
+
+@router.post("/personal/favorite")
+async def agent_personal_favorite(
+    body: FavoriteBody, request: Request, ctx: AppContext = Depends(get_context)
+) -> dict:
+    """One of their favorites pressed outside the app (#400): a widget, a
+    control, Siri or a shortcut. What may be pressed is decided again here
+    (panels/favorites.py): 422 says why not, in words; 503: try later."""
+    from homeframe.panels import favorites
+
+    panel = await _personal_app(request, ctx)
+    try:
+        item = await favorites.press(ctx, panel, body.entity_id, body.action)
+    except favorites.Refused as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    except Exception as exc:  # noqa: BLE001 - said to the person, on the widget or by Siri
+        log.info("personal_favorite_failed", panel=panel.id, error=str(exc))
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "Home Assistant did not answer."
+        ) from exc
+    ctx.audit.record(actor=f"panel:{panel.id}", action="panel.favorite", target=body.entity_id,
+                     detail={"action": body.action}, request=request)
+    return {"ok": True, "favorite": item}
 
 
 class PushBody(BaseModel):

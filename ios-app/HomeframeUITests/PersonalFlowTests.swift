@@ -278,6 +278,21 @@ final class PersonalFlowTests: XCTestCase {
         shot("chores-2-ticked")
     }
 
+    /// iOS 17 and later: a favorite (#400) pressed on a favorites widget (`HF_FAVORITE`, its name).
+    func testPressAFavoriteOnTheWidget() {
+        XCUIDevice.shared.press(.home)
+        let name = ProcessInfo.processInfo.environment["HF_FAVORITE"] ?? ""
+        let favorite = springboard.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH %@", name + ", ")).firstMatch
+        XCTAssertTrue(favorite.waitForExistence(timeout: 15), "the favorite is on the widget")
+        let before = favorite.label
+        shot("favorites-1-before")
+        favorite.tap()
+        sleep(6)
+        shot("favorites-2-pressed")
+        XCTAssertNotEqual(favorite.label, before, "its state follows")
+    }
+
     /// iOS 18 and later: the control added to Control Center and pressed
     /// (`HF_CONTROL`: the Quick add one, by its label).
     func testAddTheControlAndPressIt() {
@@ -306,12 +321,30 @@ final class PersonalFlowTests: XCTestCase {
         XCTAssertTrue(ours.waitForExistence(timeout: 8), "the Homeframe control is offered")
         ours.tap()
         sleep(2)
+        // The Favorite control (#400) asks which at once (`HF_FAVORITE`, its name).
+        let favorite = ProcessInfo.processInfo.environment["HF_FAVORITE"] ?? ""
+        if !favorite.isEmpty {
+            shot("control-2b-choose")
+            springboard.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS 'Choose'")).allElementsBoundByIndex.last?.tap()
+            sleep(2)
+            shot("control-2c-list")
+            let choice = springboard.staticTexts.matching(NSPredicate(format: "label == %@", favorite)).firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 10), "the favorites to choose from")
+            choice.tap()
+            sleep(1)
+            shot("control-2d-chosen")
+            // Away from the card: back to Control Center's edit mode.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            sleep(2)
+        }
         shot("control-3-added")
         // Leave edit mode, then press the control.
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
         sleep(1)
         let control = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS[c] %@", wanted.isEmpty ? "Goodnight" : wanted)).firstMatch
+            NSPredicate(format: "label CONTAINS[c] %@",
+                        !favorite.isEmpty ? favorite : wanted.isEmpty ? "Goodnight" : wanted)).firstMatch
         if control.waitForExistence(timeout: 5) {
             control.tap()
             sleep(4)
@@ -333,6 +366,39 @@ final class PersonalFlowTests: XCTestCase {
         control.tap()
         sleep(4)
         shot("control-5-after-press")
+    }
+
+    /// Siri and Shortcuts (#400): the app's shortcuts are in the Shortcuts app
+    /// with nothing set up, and one turns a favorite (`HF_FAVORITE`) off.
+    func testAShortcutUsesAFavorite() {
+        let shortcuts = XCUIApplication(bundleIdentifier: "com.apple.shortcuts")
+        shortcuts.launch()
+        for name in ["Continue", "Get Started"] where shortcuts.buttons[name].waitForExistence(timeout: 3) {
+            shortcuts.buttons[name].tap()
+        }
+        shortcuts.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Create' OR label CONTAINS[c] 'Add' OR label CONTAINS[c] 'New'")).firstMatch.tap()
+        let search = shortcuts.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "a new shortcut's actions")
+        search.tap()
+        search.typeText("Homeframe")
+        sleep(3)
+        shot("shortcuts-1")
+        shortcuts.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Turn off a favorite'")).firstMatch.tap()
+        sleep(2)
+        shot("shortcuts-2")
+        // Run with none filled in: it asks which, from the server's list.
+        shortcuts.coordinate(withNormalizedOffset: CGVector(dx: 0.845, dy: 0.937)).tap()
+        sleep(4)
+        shot("shortcuts-3")
+        let name = ProcessInfo.processInfo.environment["HF_FAVORITE"] ?? ""
+        let asked = NSPredicate(format: "label == %@", name)
+        let choice = [springboard, shortcuts].map { $0.descendants(matching: .any).matching(asked).firstMatch }
+            .first { $0.waitForExistence(timeout: 4) }
+        XCTAssertNotNil(choice, "the favorites to choose from")
+        choice?.tap()
+        sleep(4)
+        shot("shortcuts-4")
     }
 
     /// The Home Screen as it is (after widgets were placed).

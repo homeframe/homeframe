@@ -77,6 +77,9 @@ final class PersonalRuntime: NSObject, ObservableObject {
             prefs: PersonalPrefs(), files: .group, notifier: notifier,
             send: { try await transport.send($0) }, form: PairLogic.form(isPhone: isPhone))
         sync.reloadWidgets = { PersonalRuntime.reloadWidgets() }
+        sync.favoritesChanged = {
+            if #available(iOS 16.0, *) { HomeframeShortcuts.updateAppShortcutParameters() }
+        }
         self.sync = sync
         AppLinks.opener = { [weak self] in self?.open($0) }
         tileName = sync.prefs.tileName

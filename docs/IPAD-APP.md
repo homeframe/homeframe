@@ -472,13 +472,16 @@ quick add. Not on a real device.
 
 ### Widgets
 
-Four, the Android app's own, with the same data from your server:
+Four are the Android app's own, with the same data from your server; the two
+favorites widgets are only here:
 
 | Widget | Home Screen | Lock Screen (iOS 16 and later) |
 | --- | --- | --- |
 | **Next event**: your next event today, from your own calendars | small | rectangular, and the line beside the date |
 | **Your chores**: your chores today, then **Up for grabs** and **Pets** (#136) | medium, large | a circle with how many are left |
 | **Household**: who's home, anything open, your next event | medium | rectangular |
+| **Favorites** (#400): the favorites pinned in the app, up to 4 or 8 | small, medium | none |
+| **One favorite** (#400, iOS 17 and later): one, chosen in the widget's settings | small | circular, rectangular |
 | **Messages**: your latest messages from the last week, seen or not | medium (two), large (three) | rectangular, the newest |
 
 On the messages widget a message not seen yet is bold; a tap on it opens your
@@ -512,6 +515,38 @@ a later tick of the same chore, or another day.
 app on 16.0, Apple's own too, and its Lock Screen cannot be customized, so no
 widget was placed there. Placed and used on iOS 26.2 only; the Lock Screen
 widgets are unproven until a real device.
+
+### Your favorites outside the app
+
+The favorites pinned in the app (**Edit your app → Favorites**) can be used
+without opening the app (#400):
+
+- **Widgets:** the two favorites widgets above. On iOS 17 and later a tap uses
+  the favorite; on iOS 15 and 16 it opens the app.
+- **Control Center, the Lock Screen, the Action button** (iOS 18 and later):
+  add the **Homeframe favorite** control and choose which; once for each.
+- **Siri and Shortcuts** (iOS 16 and later), with nothing to set up: "Turn on
+  Kitchen in Homeframe", "Turn off Kitchen in Homeframe", "Run Movie night in
+  Homeframe". In Shortcuts: **Use a favorite**, **Turn on a favorite**, **Turn
+  off a favorite**.
+
+**Your server decides which** (`backend/homeframe/panels/favorites.py`), when
+it lists them and again at every press: only what your board holds and your
+profile allows, and never a lock, a door, a gate, the garage, the alarm, a
+car's remote start, a scene or script that touches one, or anything the board
+asks a PIN for. Those stay in the app, with its confirms. A light, switch, fan,
+blind or speaker turns on and off; a scene or script runs; a thermostat is not
+offered. The app's settings list what is left under **Favorites outside the
+app**. A press with no connection says so and is not kept for later. The Lock
+Screen and Siri use them while the phone is locked, as iOS does for any
+control that is not a door.
+
+Run in an iPhone 17 simulator (iOS 26.2) against the demo: the medium widget
+placed and a light turned off on it, the control added to Control Center and a
+lamp turned off with it, a shortcut made and run that closed the blinds; a
+pinned garage door, lock and thermostat never left the app. Not tried: speaking
+to Siri, the Action button, the Lock Screen's widget and control, and any real
+device.
 
 ### A button in Control Center (iOS 18 and later)
 

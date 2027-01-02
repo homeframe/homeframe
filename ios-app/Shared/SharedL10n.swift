@@ -262,4 +262,67 @@ enum SharedL10n {
     static func photoHeld(_ names: String) -> String {
         String(format: String(localized: "photo.held", defaultValue: "Not on %@: it’s night there."), names)
     }
+
+    // MARK: favorites outside the app (#400)
+
+    /// A favorite pinned in the app: its kind in Shortcuts and in a widget's settings.
+    static var favoriteTitle: String {
+        String(localized: "favorite.type", defaultValue: "Favorite")
+    }
+    /// A favorite's state: a light, a switch, a fan.
+    static var favoriteOn: String {
+        String(localized: "favorite.state.on", defaultValue: "On")
+    }
+    /// A favorite's state: a light, a switch, a fan.
+    static var favoriteOff: String {
+        String(localized: "favorite.state.off", defaultValue: "Off")
+    }
+    /// A favorite's state: a blind.
+    static var favoriteOpen: String {
+        String(localized: "favorite.state.open", defaultValue: "Open")
+    }
+    /// A favorite's state: a blind.
+    static var favoriteClosed: String {
+        String(localized: "favorite.state.closed", defaultValue: "Closed")
+    }
+    /// A favorite's state: a speaker.
+    static var favoritePlaying: String {
+        String(localized: "favorite.state.playing", defaultValue: "Playing")
+    }
+    /// A favorite's state: a speaker that is not playing.
+    static var favoritePaused: String {
+        String(localized: "favorite.state.paused", defaultValue: "Not playing")
+    }
+    /// A favorite's state: the device does not answer.
+    static var favoriteUnavailable: String {
+        String(localized: "favorite.state.unavailable", defaultValue: "Not answering")
+    }
+    /// A favorite that runs (a scene, a script): what a tap does.
+    static var favoriteRun: String {
+        String(localized: "favorite.run", defaultValue: "Run")
+    }
+    /// The Favorite control before one is chosen, or when it is not one of yours anymore.
+    static var favoriteChoose: String {
+        String(localized: "favorite.choose", defaultValue: "Choose a favorite")
+    }
+    /// The one-favorite widget before one is chosen.
+    static var favoriteChooseHere: String {
+        String(localized: "favorite.chooseHere", defaultValue: "Touch and hold to choose a favorite")
+    }
+    /// A favorite was pressed that is no longer pinned or allowed.
+    static var favoriteGone: String {
+        String(localized: "favorite.gone", defaultValue: "That’s not one of your favorites anymore.")
+    }
+    /// The favorites widget with no favorite that can be used outside the app.
+    static var favoritesNone: String {
+        String(localized: "widget.favorites.none", defaultValue: "Pin favorites in Homeframe and they show here.")
+    }
+    /// What Siri says after a scene or script ran.
+    static func favoriteRan(_ name: String) -> String {
+        String(format: String(localized: "favorite.ran", defaultValue: "Ran %@."), name)
+    }
+    /// What Siri says after a press: the favorite's name, its state.
+    static func favoriteIs(_ name: String, _ state: String) -> String {
+        String(format: String(localized: "favorite.is", defaultValue: "%1$@: %2$@."), name, state)
+    }
 }
