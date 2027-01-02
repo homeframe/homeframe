@@ -38,6 +38,7 @@
   "admin.featureWhere.car": "an mit dem Auto aus Home Assistant; Bildschirme → der TV → Startbildschirm → Was die Infozeilen zeigen → Auto",
   "admin.featureWhere.blinds": "an, wenn der Raum Jalousien hat; Grenzen unter Räume → Fahrgrenzen",
   "admin.featureWhere.thermostat": "Räume → ein Raum → Kacheln & Szenen → Klima",
+  "admin.featureWhere.heating_schedule": "Räume → Heizplan",
   "admin.featureWhere.vacuum": "Räume → ein Raum → Kacheln & Szenen → Gerät hinzufügen",
   "admin.featureWhere.energy": "Räume → ein Raum → Kacheln & Szenen → Energie",
   "admin.featureWhere.rules": "Automationen → Regeln",

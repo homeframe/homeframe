@@ -94,6 +94,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
       'widgets/todo-details.css',
       'faces/ambient.css',
       'detail/entity-screen.css',
+      'detail/heating.css',
       'pages/music-face.css',
       'pages/media-center.css',
       'pages/media-start.css',
@@ -129,6 +130,7 @@ describe('the parts a screen fetches on demand (issue 201)', () => {
     expect(css).toContain('.hd-calday__meal {');
     expect(css).toContain('.hd-win__photo-pick {');
     expect(css).toContain('.hd-alarm-form {');
+    expect(css).toContain('.hd-heat {');
   });
 
   it('keeps them out of the sheet the build makes: the entry imports none of them', () => {

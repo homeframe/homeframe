@@ -56,6 +56,7 @@
   "admin.featureNeed.car.car_integration": "أضف تكامل سيارتك إلى Home Assistant. يجد Homeframe السيارة؛ وإن وُجدت أكثر من واحدة فاختر أيها من إعدادات التلفاز.",
   "admin.featureNeed.blinds.covers": "تحتاج إلى ستائر أو باب مرآب في Home Assistant، في غرفة.",
   "admin.featureNeed.thermostat.climate": "تحتاج إلى منظم حرارة في Home Assistant.",
+  "admin.featureNeed.heating_schedule.climate": "تحتاج إلى منظم حرارة في Home Assistant.",
   "admin.featureNeed.vacuum.vacuum_integration": "تحتاج إلى مكنسة روبوتية في Home Assistant.",
   "admin.featureNeed.energy.ha_energy": "أعدّ لوحة الطاقة في Home Assistant أولًا.",
   "admin.featureNeed.rules.home_assistant": "تبدأ القواعد من حالات Home Assistant.",

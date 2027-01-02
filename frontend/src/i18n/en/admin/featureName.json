@@ -38,6 +38,7 @@
   "admin.featureName.car": "Car on the screens",
   "admin.featureName.blinds": "Blinds and garage",
   "admin.featureName.thermostat": "Heating and cooling",
+  "admin.featureName.heating_schedule": "Heating schedule",
   "admin.featureName.vacuum": "Robot vacuum",
   "admin.featureName.energy": "Energy use",
   "admin.featureName.rules": "Rules",

@@ -37,6 +37,7 @@
   "admin.featureWhere.car": "på från Home Assistants bil; Skärmar → TV:n → Startskärm → Vad informationsraderna läser → Bil",
   "admin.featureWhere.blinds": "på när rummet har persienner; gränser under Rum → Rörelsegränser",
   "admin.featureWhere.thermostat": "Rum → ett rum → Rutor och scener → Klimat",
+  "admin.featureWhere.heating_schedule": "Rum → Värmeschema",
   "admin.featureWhere.vacuum": "Rum → ett rum → Rutor och scener → Lägg till en enhet",
   "admin.featureWhere.energy": "Rum → ett rum → Rutor och scener → Energi",
   "admin.featureWhere.rules": "Automatiseringar → Regler",

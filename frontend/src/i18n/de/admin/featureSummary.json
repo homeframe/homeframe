@@ -38,6 +38,7 @@
   "admin.featureSummary.car": "Akku, Reichweite, Ladestatus und Verriegelung des Autos auf Bildschirmen und dem TV.",
   "admin.featureSummary.blinds": "Jalousien, Rollos und das Garagentor von einem Bildschirm aus öffnen und schließen, mit sicheren Grenzen für jedes.",
   "admin.featureSummary.thermostat": "Die Temperatur auf einem Bildschirm sehen und einstellen.",
+  "admin.featureSummary.heating_schedule": "Ein Wochenplan für jedes Thermostat, mit Uhrzeiten und Temperaturen für Werktage und das Wochenende oder für jeden Tag, den die Familie auf einem Bildschirm oder Handy ändert. Homeframe stellt das Thermostat bei jedem Wechsel ein; eine Änderung von Hand gilt bis zum nächsten. Aus, bis Sie es einschalten.",
   "admin.featureSummary.vacuum": "Den Saugroboter von einem Bildschirm aus starten, pausieren und zur Station schicken.",
   "admin.featureSummary.energy": "Den heutigen Stromverbrauch und die Kosten auf einem Bildschirm.",
   "admin.featureSummary.rules": "Lass Bildschirme reagieren, zum Beispiel den Bildschirm aufwecken, wenn jemand hereinkommt, oder das Board wechseln, wenn jemand zu Hause ist.",

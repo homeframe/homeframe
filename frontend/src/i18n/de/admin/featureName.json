@@ -38,6 +38,7 @@
   "admin.featureName.car": "Auto auf den Bildschirmen",
   "admin.featureName.blinds": "Jalousien und Garage",
   "admin.featureName.thermostat": "Heizen und Kühlen",
+  "admin.featureName.heating_schedule": "Heizplan",
   "admin.featureName.vacuum": "Saugroboter",
   "admin.featureName.energy": "Energieverbrauch",
   "admin.featureName.rules": "Regeln",
